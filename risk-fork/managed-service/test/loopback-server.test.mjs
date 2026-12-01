@@ -69,6 +69,27 @@ test('invalid Retry-After values are ignored rather than forwarded', async () =>
   } finally { await server.close(); }
 });
 
+test('loopback returns a final error for informational handler results', async () => {
+  const server = createManagedLoopbackServer({ enabled: true, handler: async ({ path }) => ({
+    status: Number(path.slice(1)), headers: { 'retry-after': '9' }, body: { fixture: true },
+  }) });
+  try {
+    const { url } = await server.start();
+    for (const status of [100, 101, 103, 199, 200, 599]) {
+      const response = await fetch(`${url}/${status}`, { signal: AbortSignal.timeout(3000) });
+      if (status < 200) {
+        assert.equal(response.status, 500);
+        assert.deepEqual(await response.json(), { error: { code: 'REQUEST_FAILED_CLOSED' } });
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.equal(response.headers.get('retry-after'), null);
+      } else {
+        assert.equal(response.status, status);
+        assert.deepEqual(await response.json(), { fixture: true });
+      }
+    }
+  } finally { await server.close(); }
+});
+
 test('real handler policy rate denial reaches the socket and blocks admission', async () => {
   let effects = 0;
   const principal = { key_id: 'key_1', tenant_id: 'tenant_1', scopes: ['invocations:write'] };
