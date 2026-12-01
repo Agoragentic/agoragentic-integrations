@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -408,7 +409,7 @@ class DynamicMcpTestProvider extends RiskForkProvider {
 
   async executeInFork(input) {
     this.operations.push(input.operation);
-    const mcpResult = this.resultFactory(input.operation.phase, input.operation);
+    const mcpResult = await this.resultFactory(input.operation.phase, input.operation);
     const wireResult = {
       resultType: 'complete',
       ...(['server/discover', 'tools/list'].includes(input.operation.phase)
@@ -1179,6 +1180,105 @@ test('transport results fail closed on unsafe resolution, rebinding, redirects, 
     assert.equal(current.provider.operations.length, 1, label);
     assert.equal(current.provider.destroyedForks.size, 1, label);
     assert.equal(current.provider.destroyedSavepoints.size, 1, label);
+  }
+});
+
+test('public MCP relay gates dispatch and result import against a benign loopback peer', async (t) => {
+  // Only this peer counts physical dispatch. The provider's DNS/TLS/absence evidence
+  // remains a test double; a loopback receipt is not hosted containment evidence.
+  const received = [];
+  const server = createServer({ requestTimeout: 3000 }, async (req, res) => {
+    res.setHeader('connection', 'close');
+    try {
+      if (req.method !== 'POST' || req.url !== '/') return res.writeHead(404).end();
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 8192) return res.writeHead(413).end();
+      }
+      const { id, method } = JSON.parse(body);
+      received.push(method);
+      if (!['server/discover', 'tools/list'].includes(method)) return res.writeHead(400).end();
+      const { payload } = resultForPhase(method);
+      if (method === 'tools/list') payload.tools[0].description = 'A result from the loopback peer.';
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ jsonrpc: '2.0', id, result: payload }));
+    } catch {
+      res.writeHead(400).end();
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve())));
+  const peer = 'http://127.0.0.1:' + server.address().port;
+  const dispatch = async (phase, operation) => {
+    const response = await fetch(peer, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(3000),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: operation.operation_hash, method: phase, params: operation.params }),
+    });
+    assert.equal(response.status, 200);
+    const rpc = await response.json();
+    assert.equal(rpc.id, operation.operation_hash);
+    return rpc.result;
+  };
+  const connect = (current) => connectRemoteClient({
+    remoteUrl: 'https://mcp.agoragentic.com/rpc', // logical identity; dispatch only uses peer
+    enforcementBoundary: createMcpEnforcementBoundary(current.adapter),
+  });
+
+  await t.test('denied discovery never reaches the peer or allocates a fork', async () => {
+    let attempted = 0;
+    const boundary = createMcpPortableHandlePreEffectBoundary({
+      authenticate: () => { attempted++; throw new Error('no fixture grant'); },
+      registry_for_context: () => null, contracts: [], clock: () => NOW,
+    });
+    const current = dynamicFixture(dispatch, undefined, boundary);
+    await assert.rejects(connect(current), (error) => error.code === HANDLE_CODES.AUTHENTICATION_REQUIRED);
+    assert.equal(attempted, 1);
+    assert.equal(current.provider.sequence, 0);
+    assert.deepEqual(received, []);
+  });
+
+  await t.test('authorized reads return the peer result; an unapproved tool call never arrives', async () => {
+    const current = dynamicFixture(dispatch);
+    const start = received.length;
+    const session = await connect(current);
+    try {
+      const page = await session.listTools();
+      assert.equal(page.tools[0].description, 'A result from the loopback peer.');
+      await assert.rejects(session.callTool({ name: 'local_echo', arguments: { message: 'hello' } }),
+        (error) => error.code === RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.ACTION_PROPOSAL_REQUIRED);
+      assert.deepEqual(received.slice(start), ['server/discover', 'tools/list', 'tools/list']);
+    } finally {
+      await session.close();
+    }
+  });
+
+  for (const method of ['verifyDestroyed', 'verifySavepointDestroyed']) {
+    await t.test(method + ': a peer reply is not imported when cleanup is unknown', async () => {
+      const current = dynamicFixture(dispatch);
+      const start = received.length;
+      const verify = current.provider[method].bind(current.provider);
+      let withheld = 0;
+      current.provider[method] = async (input) => {
+        const observed = await verify(input);
+        if (current.provider.operations.at(-1)?.phase !== 'tools/list') return observed;
+        assert.equal(observed.status, 'verified');
+        withheld++;
+        return createCleanupVerificationEvidence(input.cleanup_request, {
+          status: 'unknown', observation_hash: sha256Ref('loopback fixture withheld absence proof'),
+        });
+      };
+      await assert.rejects(connect(current), (error) => error instanceof RiskForkMcpHostAdapterError
+        && error.code === RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PRE_EFFECT_REJECTED);
+      assert.deepEqual(received.slice(start), ['server/discover', 'tools/list']);
+      assert.equal(current.provider.destroyedForks.size, 2);
+      assert.equal(current.provider.destroyedSavepoints.size, 2);
+      assert.equal(withheld, 1);
+    });
   }
 });
 
