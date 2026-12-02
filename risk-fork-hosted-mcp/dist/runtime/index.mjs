@@ -77428,6 +77428,22 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     maxLength: 8192,
     pattern: /^[\x21-\x7e]+$/
   });
+  class SandboxNotFoundError extends Error {
+    constructor() {
+      super("E2B SDK process boundary reported sandbox absence; cleanup is not established");
+      Object.assign(this, failure(), { name: "SandboxNotFoundError", code: "SANDBOX_NOT_FOUND" });
+    }
+  }
+  class FileNotFoundError extends Error {
+    constructor() {
+      super("E2B SDK process boundary reported file absence; cleanup is not established");
+      Object.assign(this, failure(), { name: "FileNotFoundError", code: "ENOENT" });
+    }
+  }
+  for (const ErrorClass of [SandboxNotFoundError, FileNotFoundError]) {
+    Object.freeze(ErrorClass.prototype);
+    Object.freeze(ErrorClass);
+  }
   let child;
   let startup;
   let loaded;
@@ -77545,15 +77561,9 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             clearTimeout(entry.timer);
             if (value.error) {
               if (value.error === "sandbox_not_found" && entry.operation === "get_info") {
-                const error = failure();
-                error.name = "SandboxNotFoundError";
-                error.code = "SANDBOX_NOT_FOUND";
-                entry.reject(error);
+                entry.reject(new SandboxNotFoundError());
               } else if (value.error === "file_not_found" && ["read_open", "file_remove"].includes(entry.operation)) {
-                const error = failure();
-                error.name = "FileNotFoundError";
-                error.code = "ENOENT";
-                entry.reject(error);
+                entry.reject(new FileNotFoundError());
               } else if (value.error === "not_entered") {
                 metrics.requests_rejected_before_sdk += 1;
                 const error = failure("E2B_SDK_PROCESS_NOT_ENTERED");
@@ -77822,7 +77832,11 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         PROCESS_SANDBOX_CLASS_SCOPES.set(SandboxFacade, Object.freeze({}));
         Object.freeze(SandboxFacade.prototype);
         Object.freeze(SandboxFacade);
-        return Object.freeze({ module: Object.freeze({ Sandbox: SandboxFacade }), ...current });
+        return Object.freeze({ module: Object.freeze({
+          Sandbox: SandboxFacade,
+          SandboxNotFoundError,
+          FileNotFoundError
+        }), ...current });
       })().catch((error) => {
         terminate();
         throw error;
@@ -86099,7 +86113,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:2e82ce67f61cf70208e5dcb2043bc9506961203b5174c967764da562bbe1aa0d" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1bba333f741e6dc528c523f1f1b316e04eb52abd8126c88a2a78b75a2b6493a3" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
