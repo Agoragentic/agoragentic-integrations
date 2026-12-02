@@ -60,7 +60,7 @@
         "n8n-workflow": "file:fixtures/zod4-compat/packages/n8n-workflow",
         "prettier": "3.10.1",
         "typescript": "5.9.2",
-        "typescript-eslint": "8.73.0",
+        "typescript-eslint": "8.74.0",
         "zod": "4.6.7"
     },
     "peerDependencies": {
