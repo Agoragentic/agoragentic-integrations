@@ -23,9 +23,19 @@ Credential-free dependency checks, from the repository root on the selected supp
 npm --prefix risk-fork/examples/runtime-dynamic/live ci --ignore-scripts --no-audit --no-fund
 npm --prefix risk-fork/examples/runtime-dynamic/live ls --all --ignore-scripts
 npm --prefix risk-fork/examples/runtime-dynamic/live audit --ignore-scripts
+npm --prefix risk-fork/examples/runtime-dynamic/live test
 ```
 
 These commands contact the package registry, not Dynamic or a blockchain RPC. Run them in a clean environment without credentials; do not pass lifecycle-script approval or launch `live/run.mjs` as an installation check. Audit results are time-specific. A credential-free SDK import must use its ESM import condition, as `dynamic-action.mjs` does, with network access disabled. Passing these checks does not grant the live-attempt approval below.
+
+The December 2 source repair pins both WebSocket majors to the upstream
+GHSA-37g9-w4hg-h9qr fixes: WalletConnect's ws 7.5.14 and viem/Dynamic's
+ws 8.23.0. The dependency suite resolves the actual installed consumers,
+checks every locked ws copy, and exercises bounded loopback ping/pong
+backpressure plus redirect credential handling. Its separate Node 22/24
+CI job installs without lifecycle scripts and never starts the live runner.
+These dependency regressions do not initialize the native wallet SDK or
+establish wallet, provider, sandbox, or production qualification.
 
 ## 1. Prepare without credentials
 
