@@ -24,6 +24,8 @@ test('public entrypoints do not export a raw provider process capability', () =>
     assert.equal(Object.hasOwn(entry, 'isE2BRuntimeSdkProcessBoundary'), false);
     assert.equal(Object.hasOwn(entry, 'isE2BRuntimeSdkProcessPreEntryFailure'), false);
     assert.equal(Object.hasOwn(entry, 'isE2BRuntimeSdkProcessSandboxClass'), false);
+    assert.equal(Object.hasOwn(entry, 'SandboxNotFoundError'), false);
+    assert.equal(Object.hasOwn(entry, 'FileNotFoundError'), false);
   }
 });
 test('adapter cannot configure provider process options without authentic signed qualification', () => {
