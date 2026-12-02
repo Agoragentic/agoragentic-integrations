@@ -70,6 +70,45 @@ network disabled and observes its disposable process-tree cleanup. A standalone
 checkout without that exact supplied runtime cannot run this integration route.
 
 This primitive does not migrate the live-qualification CLI. That separate repair
-still needs process-bound request cancellation/deadlines, exact worker/Node/SDK
-intent binding and bounded cleanup-only recovery after an uncertain allocation.
+still needs exact worker/Node/SDK intent binding and bounded cleanup-only recovery
+after an uncertain allocation, then qualification of the assembled CLI route.
 The existing live source controls and production holds remain unchanged.
+
+## Per-call lifecycle cancellation
+
+The private facade accepts only `signal` and `requestTimeoutMs` as transport
+options for create, get-info, static/instance kill, lease changes and pagination.
+Signals remain in the parent; the worker receives only a validated numeric
+request timeout alongside its existing closed provider payload. A call cannot
+increase the boundary's configured deadline. Pagination retains both the list
+and page cancellation signals, takes the tighter timeout and bounds opening plus
+fetching within each page call's parent deadline. As in the pinned SDK, the
+timeout is per request, not the paginator's total lifetime; a caller-owned signal
+must bound a whole multi-page operation. Explicit paginator close accepts its own
+transport options so it need not reuse an already-cancelled listing signal.
+
+An already-aborted call dispatches nothing. Cancellation after dispatch retires
+the entire SDK worker and rejects outstanding requests; an entered effect stays
+unknown and cannot be replayed. Settled calls remove their abort listeners.
+Cancellation while a file stream is still opening also retires the worker;
+after opening, the existing bounded cursor cancellation remains in use. Process
+exit is not proof of remote sandbox absence or whole-tree cleanup. No fresh
+cleanup worker, live CLI migration or operational authorization is added here.
+
+## Exact private worker-source pin
+
+Private host preparation can obtain the SHA-256 of the exact serialized eval
+payload and supply it as `workerSourceHash`. The factory captures those bytes
+once and checks an explicitly supplied pin before reading the provider-key
+property. The child checks its actual Node eval argument before runtime or SDK
+import, and the parent checks the authenticated startup echo. The SDK's existing
+three-field inspection result and public package exports remain unchanged.
+
+This is consistency checking within a trusted parent/worker route, not independent
+host attestation: malicious replacement code could remove its own check. A
+computed hash is not approval. Omission remains compatible with existing private
+callers; a future live route must require an independently approved pin together
+with the exact Node, runtime and SDK bindings in its one-use intent before any
+credential release. Raw-source and generated-bundle serialization can differ, so
+derive and review the pin for the actual selected route. This prerequisite does
+not migrate the current live CLI, authorize provider access or qualify production.
