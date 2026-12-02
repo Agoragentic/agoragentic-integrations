@@ -150,4 +150,46 @@ npm run verify
 # equivalent: node scripts/verify-integrity.mjs
 ```
 
+### Offline standalone-source acquisition (opt-in, no cutover)
+
+An already available, clean standalone checkout may supply the Risk Fork source
+bytes to the **same builder**. No clone, fetch, provider call or package install
+is performed by this route:
+
+```text
+node scripts/build.mjs --standalone-checkout /absolute/path/to/risk-fork-checkout --standalone-commit 803fbf4c569f49bdd19db4ccc064581ba407cdae
+npm run verify:source
+```
+
+The commit is an explicit input, not an automatically trusted release. The
+checkout must be its real Git worktree root at that exact full lowercase SHA,
+with no staged changes, dirty tracked bytes, links, submodules or untracked
+files (including ignored files; use a fresh checkout without `node_modules`).
+CRLF/LF equivalence follows the existing reviewed-text normalization contract.
+Git environment overrides are stripped; acquisition reads and checks immutable
+local Git blobs, never checkout filters or hooks. The complete selected Risk
+Fork inventory must match the current reviewed manifest exactly: missing, extra
+or different source bytes fail closed. `--refresh-reviewed-sources` cannot be
+combined with this lane. Dirty state is checked again before generated outputs
+are written; immutable blobs, not later worktree reads, supply the build.
+
+This is a **mixed-source compatibility build**, not adoption of the standalone
+package graph. All reviewed `risk-fork/` inputs except `risk-fork/package.json`
+come from the explicit standalone commit. MCP, Transaction Assurance, the
+compatibility package metadata and hosted build/dependency closure remain from
+this integrations checkout. In particular, hosted `pg@8.16.3` remains unchanged;
+the standalone package's `pg@8.23.1` is recorded but not resolved or bundled.
+The ordinary no-argument build and v2 artifact/manifest bytes remain unchanged.
+
+A successful opt-in build emits one JSON acquisition receipt on stdout, binding
+the selected commit/tree, exact acquired and retained inventories, excluded
+package metadata, hosted package/lock hashes and resulting artifact/manifest
+hashes. It is local build evidence, **not a signed release attestation** or proof
+of remote repository ownership. Retain it with the command's exit status; a
+saved receipt does not authorize a later build. The existing independent
+`verify:source` rebuild still uses the integrations compatibility source tree
+and proves closure/output equivalence, not the standalone acquisition history.
+The receipt is not added to the packed runtime. Publication, deployment,
+consumer cutover and live protection remain disabled or separately gated.
+
 `integrity-manifest.json` records the source-attestation normalization contract, sorted reviewed-source digest inventory, upstream versions, every bundled source input, build version, runtime exports, packaged assets, optional exact E2B peer, and final bundle digest. The bundle is licensed under Apache-2.0. Its top-level `LICENSE` and `NOTICE` are exact, integrity-bound copies of the canonicalized reviewed Risk Fork core files, so Risk Fork attribution survives both the build and npm packing. The separately bundled MIT-licensed `agoragentic-mcp` source retains its complete ACRE copyright and permission notice in the exact, integrity-bound `LICENSE-MCP-MIT.txt` artifact. `THIRD_PARTY_NOTICES.txt` remains separate and is generated from exact dependency source bytes under each dependency's original license: a standalone license file is preferred, discovered from the package's actual directory entries, and recorded with its exact on-disk casing. Ambiguous or non-file license entries fail closed. Only the reviewed `pg-types@2.2.0` and `pgpass@1.0.5` fallbacks may use their complete single README license sections. The source path, byte count, source hash, extraction method, extracted byte count, and extracted hash are recorded and verified; a missing, ambiguous, unsupported, or incomplete fallback fails the build. The packed artifact has no mandatory runtime package dependencies or cross-worktree imports. Publication remains blocked by `prepublishOnly`.
