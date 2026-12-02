@@ -38,6 +38,8 @@ function syntheticSdk() {
   const commandGates = new Map();
   const orphanFile = '/tmp/risk-fork-sdk-process-synthetic-orphan.json';
   const orphan = () => fs.existsSync(orphanFile) ? JSON.parse(fs.readFileSync(orphanFile, 'utf8')) : null;
+  const cleanupFile = '/tmp/risk-fork-sdk-process-cleanup-fixture.json';
+  const cleanup = () => fs.existsSync(cleanupFile) ? JSON.parse(fs.readFileSync(cleanupFile, 'utf8')) : null;
   class SandboxNotFoundError extends Error {}
   class FileNotFoundError extends Error {}
   class Sandbox {
@@ -58,6 +60,18 @@ function syntheticSdk() {
       children.set(value.sandboxId, value); return value;
     }
     static async getInfo(id, request = {}) {
+      const fixture = cleanup();
+      if (fixture && id.startsWith('cleanup-')) {
+        log(`cleanup:info:${id}`);
+        if (fixture.mode === 'slow-info') await new Promise((resolve) => setTimeout(resolve, 100));
+        if (fixture.mode === 'expired-info') {
+          const until = performance.now() + 1_100;
+          while (performance.now() < until) { /* Deliberately hold timers: check budget at the mutation itself. */ }
+        }
+        const item = fixture.items.find((item) => item.sandboxId === id);
+        if (!item) throw new SandboxNotFoundError('synthetic cleanup absence');
+        return item;
+      }
       if (id === 'hang-info') { log('request:info:entered'); return new Promise(() => {}); }
       if (id === 'forged-sandbox-absence') {
         throw Object.assign(new Error('synthetic private forged absence'), {
@@ -74,6 +88,15 @@ function syntheticSdk() {
       } };
     }
     static list(options) {
+      const fixture = cleanup();
+      if (fixture) {
+        log(`cleanup:query:${JSON.stringify(options.query)}`);
+        let page = 0;
+        return { get hasNext() { return fixture.mode === 'unbounded-pages' || page === 0; }, async nextItems(request) {
+          log(`cleanup:page:${request.requestTimeoutMs}`); page += 1;
+          return fixture.items;
+        } };
+      }
       if (options.query?.metadata?.transport === 'probe') log(`request:list:${options.requestTimeoutMs}`);
       const items = [...children.values()].map((value) => ({ sandboxId: value.sandboxId, templateId: value.template }));
       const stored = orphan(); if (stored) items.push(stored);
@@ -85,6 +108,15 @@ function syntheticSdk() {
       } };
     }
     static async kill(id, request = {}) {
+      const fixture = cleanup();
+      if (fixture && id.startsWith('cleanup-')) {
+        log(`cleanup:kill:${id}`);
+        if (fixture.mode === 'kill-error') throw new Error('synthetic cleanup unknown');
+        if (fixture.mode === 'kill-false') return false;
+        fixture.items = fixture.items.filter((item) => item.sandboxId !== id);
+        fs.writeFileSync(cleanupFile, JSON.stringify(fixture));
+        return true;
+      }
       log('kill');
       if (children.get(id)?.template === 'request-options') log(`request:kill:${request.requestTimeoutMs}`);
       children.delete(id); commandGates.get(id)?.(); if (orphan()?.sandboxId === id) fs.unlinkSync(orphanFile); return true;
@@ -183,6 +215,170 @@ if (mode === '--prepare') {
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
   };
+  const cleanupFile = '/tmp/risk-fork-sdk-process-cleanup-fixture.json';
+  const cleanupMetadata = { 'agoragentic.risk_fork.profile': 'agoragentic.risk-fork.e2b-live-qualification.v1',
+    'agoragentic.risk_fork.run_hash': sha256Ref('synthetic-cleanup-run') };
+  const cleanupItem = (sandboxId = 'cleanup-owned') => ({ sandboxId, templateId: 'synthetic-cleanup', metadata: { ...cleanupMetadata } });
+  const cleanupOptions = async (extra = {}) => ({ ...options, cleanupScope: {
+    attempt_intent_hash: sha256Ref('synthetic-attempt-only-not-a-persisted-claim'),
+    run_ref_hash: cleanupMetadata['agoragentic.risk_fork.run_hash'], template_id: 'synthetic-cleanup',
+    sdk_integrity_hash: (await createE2BRuntimeSdkIntegrityVerifier({ packageDirectory: options.packageDirectory }).inspect()).integrity_hash,
+    metadata: { ...cleanupMetadata }, known_sandbox_ids: ['cleanup-owned'], kill_attempted_ids: [], ...extra,
+  } });
+  const cleanupFixture = async (t, mode = 'normal', items = [cleanupItem()]) => {
+    await writeFile(cleanupFile, JSON.stringify({ mode, items }));
+    t.after(() => rm(cleanupFile, { force: true }));
+  };
+  test('cleanup-only worker has closed detached scope and no allocation, execution or lease capability', async (t) => {
+    await cleanupFixture(t);
+    const request = await cleanupOptions();
+    const boundary = createE2BRuntimeSdkProcessBoundary(request);
+    t.after(() => boundary.close());
+    request.cleanupScope.template_id = 'changed-after-snapshot';
+    request.cleanupScope.metadata['agoragentic.risk_fork.run_hash'] = sha256Ref('changed');
+    request.cleanupScope.known_sandbox_ids.push('cleanup-injected');
+    const { module: { Sandbox } } = await boundary.load(await boundary.inspect());
+    assert.deepEqual(Object.keys(Sandbox).sort(), ['getInfo', 'kill', 'listExact']);
+    assert.equal(Object.isFrozen(Sandbox), true);
+    assert.equal(isE2BRuntimeSdkProcessSandboxClass(Sandbox), false);
+    const before = await effects();
+    await assert.rejects(Sandbox.getInfo('cleanup-injected'), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+    await assert.rejects(Sandbox.listExact({ query: {} }), TypeError);
+    assert.deepEqual(await effects(), before);
+    assert.equal((await Sandbox.getInfo('cleanup-owned')).templateId, 'synthetic-cleanup');
+    assert.deepEqual(await Sandbox.listExact(), [cleanupItem()]);
+    assert.ok((await effects()).includes(`cleanup:query:${JSON.stringify({ state: ['running', 'paused'], metadata: cleanupMetadata })}`));
+    assert.equal(await Sandbox.kill('cleanup-owned'), true);
+    await assert.rejects(Sandbox.getInfo('cleanup-owned'), { name: 'SandboxNotFoundError' });
+    await assert.rejects(Sandbox.kill('cleanup-owned'), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+    assert.deepEqual(await Sandbox.listExact(), []);
+    assert.equal((await boundary.close()).provider_cleanup_verified, false);
+  });
+  test('cleanup checks exact SDK closure before import and authenticates scope echo', async () => {
+    const wrong = await cleanupOptions({ sdk_integrity_hash: sha256Ref('wrong') });
+    const before = await effects();
+    const boundary = createE2BRuntimeSdkProcessBoundary(wrong);
+    try { await assert.rejects(boundary.inspect()); assert.deepEqual(await effects(), before); }
+    finally { await boundary.close(); }
+    const childProcess = createRequire(import.meta.url)('node:child_process');
+    const original = childProcess.spawn;
+    const pinned = createE2BRuntimeSdkProcessBoundary(await cleanupOptions());
+    childProcess.spawn = (...args) => {
+      const child = original(...args); const on = child.stdout.on;
+      child.stdout.on = function (event, listener) {
+        if (event !== 'data') return on.call(this, event, listener);
+        let buffer = '';
+        return on.call(this, event, (chunk) => {
+          buffer += chunk.toString('utf8');
+          for (let end; (end = buffer.indexOf('\n')) >= 0;) {
+            const frame = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
+            if (frame.id === 0 && frame.result) frame.result.cleanupScopeHash = sha256Ref('different scope');
+            listener(Buffer.from(`${JSON.stringify(frame)}\n`));
+          }
+        });
+      };
+      return child;
+    };
+    syncBuiltinESMExports();
+    try { await assert.rejects(pinned.inspect()); assert.deepEqual(await effects(), before); }
+    finally { childProcess.spawn = original; syncBuiltinESMExports(); await pinned.close(); }
+  });
+  test('cleanup dispatcher independently denies forbidden wire operations before SDK entry', async (t) => {
+    await cleanupFixture(t);
+    const childProcess = createRequire(import.meta.url)('node:child_process');
+    const original = childProcess.spawn;
+    let injected;
+    childProcess.spawn = (...args) => {
+      const child = original(...args); const write = child.stdin.write;
+      child.stdin.write = function (bytes, ...rest) {
+        const frame = JSON.parse(bytes.toString());
+        if (frame.id > 0 && frame.operation === 'kill') { frame.operation = injected; frame.args = { template: 'normal', options: {}, requestTimeoutMs: 500 }; }
+        return write.call(this, `${JSON.stringify(frame)}\n`, ...rest);
+      };
+      return child;
+    };
+    syncBuiltinESMExports();
+    let boundary;
+    try {
+      const openedCleanup = await opened(t, await cleanupOptions());
+      boundary = openedCleanup.boundary;
+      const { Sandbox } = openedCleanup;
+      const before = await effects();
+      for (const forbidden of ['create', 'set_timeout', 'command_run', 'write_begin', 'list_open', 'read_open']) {
+        injected = forbidden;
+        await assert.rejects(Sandbox.kill('cleanup-owned'), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+      }
+      assert.deepEqual(await effects(), before, 'worker restriction, not facade shape, prevents effects');
+    } finally { childProcess.spawn = original; syncBuiltinESMExports(); await boundary?.close(); }
+  });
+  test('cleanup duplicate concurrent kill is reserved before fresh getInfo', async (t) => {
+    await cleanupFixture(t, 'slow-info');
+    const { Sandbox } = await opened(t, await cleanupOptions());
+    const start = (await effects()).length;
+    const results = await Promise.allSettled([Sandbox.kill('cleanup-owned'), Sandbox.kill('cleanup-owned')]);
+    assert.equal(results.filter((value) => value.status === 'fulfilled' && value.value === true).length, 1);
+    assert.equal(results.filter((value) => value.status === 'rejected').length, 1);
+    assert.deepEqual((await effects()).slice(start), ['cleanup:info:cleanup-owned', 'cleanup:kill:cleanup-owned']);
+  });
+  test('cleanup previously attempted IDs remain inspection-only', async (t) => {
+    await cleanupFixture(t);
+    const { Sandbox } = await opened(t, await cleanupOptions({ kill_attempted_ids: ['cleanup-owned'] }));
+    await Sandbox.getInfo('cleanup-owned');
+    const before = await effects();
+    await assert.rejects(Sandbox.kill('cleanup-owned'), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+    assert.deepEqual(await effects(), before);
+  });
+  test('cleanup discovers new IDs only from a complete exact listing', async (t) => {
+    await cleanupFixture(t, 'normal', [cleanupItem('cleanup-discovered')]);
+    const { Sandbox } = await opened(t, await cleanupOptions({ known_sandbox_ids: [] }));
+    await assert.rejects(Sandbox.kill('cleanup-discovered'), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+    assert.deepEqual(await Sandbox.listExact(), [cleanupItem('cleanup-discovered')]);
+    assert.equal(await Sandbox.kill('cleanup-discovered'), true);
+  });
+  for (const variant of ['template', 'metadata', 'missing', 'alias']) {
+    test(`cleanup ${variant} mismatch cannot authorize kill from seeded IDs`, async (t) => {
+      const item = cleanupItem();
+      if (variant === 'template') item.templateId = 'other-template';
+      if (variant === 'metadata') item.metadata['agoragentic.risk_fork.run_hash'] = sha256Ref('other-run');
+      if (variant === 'alias') item.sandboxID = 'other-id';
+      await cleanupFixture(t, 'normal', variant === 'missing' ? [] : [item]);
+      const { Sandbox, module, boundary } = await opened(t, await cleanupOptions());
+      const start = (await effects()).length;
+      await assert.rejects(Sandbox.kill('cleanup-owned'), (error) => {
+        assert.equal(error instanceof module.SandboxNotFoundError, false, 'pre-kill observation is not a successful kill or absence receipt');
+        return error.provider_outcome === 'unknown';
+      });
+      assert.equal((await effects()).slice(start).some((value) => value.startsWith('cleanup:kill:')), false);
+      assert.equal(boundary.metrics().provider_cleanup_verified, false);
+    });
+  }
+  for (const mode of ['kill-false', 'kill-error', 'expired-info']) {
+    test(`cleanup ${mode} preserves unknown outcome without retry or deadline extension`, async (t) => {
+      await cleanupFixture(t, mode);
+      const { Sandbox, boundary } = await opened(t, { ...await cleanupOptions(), ...(mode === 'expired-info' ? { lifetimeMs: 1_000 } : {}) });
+      const start = (await effects()).length;
+      if (mode === 'kill-false') assert.equal(await Sandbox.kill('cleanup-owned'), false);
+      else await assert.rejects(Sandbox.kill('cleanup-owned'), { provider_outcome: 'unknown' });
+      await assert.rejects(Sandbox.kill('cleanup-owned'));
+      assert.equal((await effects()).slice(start).filter((value) => value === 'cleanup:kill:cleanup-owned').length, mode === 'expired-info' ? 0 : 1);
+      assert.equal((await boundary.close()).provider_cleanup_verified, false);
+    });
+  }
+  for (const scenario of ['wrong-scope', 'duplicate', 'page-limit', 'item-limit']) {
+    test(`cleanup ${scenario} listing fails rather than reporting complete absence`, async (t) => {
+      const items = scenario === 'page-limit' ? [] : scenario === 'item-limit'
+        ? Array.from({ length: 1_000 }, (_, i) => cleanupItem(`cleanup-${i}`))
+        : [cleanupItem('cleanup-discovered')];
+      if (scenario === 'wrong-scope') items[0].metadata['agoragentic.risk_fork.run_hash'] = sha256Ref('wrong');
+      if (scenario === 'duplicate') items.push(items[0]);
+      await cleanupFixture(t, ['page-limit', 'item-limit'].includes(scenario) ? 'unbounded-pages' : 'normal', items);
+      const { Sandbox } = await opened(t, await cleanupOptions({ known_sandbox_ids: [] }));
+      await assert.rejects(Sandbox.listExact(), { provider_outcome: 'unknown' });
+      const before = await effects();
+      await assert.rejects(Sandbox.kill('cleanup-discovered'), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+      assert.deepEqual(await effects(), before, 'incomplete discoveries grant no ID capability');
+    });
+  }
   let workspaceInspectionTail = Promise.resolve();
   const inspectInStateHome = async (stateHome, source, maxBytes = 32 * 1024 * 1024) => {
     let release;
@@ -649,7 +845,9 @@ if (mode === '--prepare') {
   });
   for (const command of ['throw', 'error', 'oversize', 'exit', 'hang']) {
     test(`effectful command ${command} retires its process, retains unknown outcome and never replays`, async (t) => {
-      const { boundary, Sandbox } = await opened(t, { deadlineMs: 500 });
+      // Startup verifies the whole immutable SDK closure. Keep the standard
+      // setup bound; the command itself still has its exact 500 ms deadline.
+      const { boundary, Sandbox } = await opened(t);
       const child = await Sandbox.create('normal', {});
       const before = (await effects()).filter((value) => value === 'command').length;
       await assert.rejects(child.commands.run(command, { timeoutMs: 500 }), /outcome is not established/);

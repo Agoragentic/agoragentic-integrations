@@ -39,6 +39,40 @@ const options = () => ({ runtimeArtifactPath: path.join(os.tmpdir(), 'not-an-sdk
   runtimeArtifactHash: hash, nodeArtifactHash: hash,
   packageDirectory: path.join(os.tmpdir(), 'not-an-sdk-package') });
 
+const cleanupScope = () => ({ attempt_intent_hash: hash, run_ref_hash: hash,
+  template_id: 'synthetic-cleanup', sdk_integrity_hash: hash,
+  metadata: { 'agoragentic.risk_fork.profile': 'agoragentic.risk-fork.e2b-live-qualification.v1',
+    'agoragentic.risk_fork.run_hash': hash }, known_sandbox_ids: ['synthetic-id'], kill_attempted_ids: [] });
+
+test('cleanup restriction rejects malformed scopes and unbounded lifetime before provider-key access', async () => {
+  const pinned = { ...options(), workerSourceHash: privateProcess.getE2BRuntimeSdkWorkerSourceHash() };
+  for (const changes of [
+    { cleanupScope: null }, { cleanupScope: {} },
+    { cleanupScope: { ...cleanupScope(), extra: true } },
+    { cleanupScope: { ...cleanupScope(), metadata: {} } },
+    { cleanupScope: { ...cleanupScope(), run_ref_hash: `sha256:${'b'.repeat(64)}` } },
+    { cleanupScope: { ...cleanupScope(), known_sandbox_ids: ['duplicate', 'duplicate'] } },
+    { cleanupScope: { ...cleanupScope(), known_sandbox_ids: Array(1) } },
+    { cleanupScope: { ...cleanupScope(), known_sandbox_ids: Array.from({ length: 1_001 }, (_, i) => String(i)) } },
+    { cleanupScope: { ...cleanupScope(), kill_attempted_ids: ['unknown'] } },
+    { cleanupScope: cleanupScope(), workerSourceHash: undefined },
+    { cleanupScope: cleanupScope(), lifetimeMs: 60_001 },
+  ]) {
+    let reads = 0;
+    const request = { ...pinned, ...changes };
+    Object.defineProperty(request, 'providerApiKey', { enumerable: true, get() { reads += 1; throw new Error('key read'); } });
+    assert.throws(() => createE2BRuntimeSdkProcessBoundary(request), (error) => !/key read/.test(error.message));
+    assert.equal(reads, 0);
+  }
+  const scope = cleanupScope();
+  Object.defineProperty(scope, 'template_id', { enumerable: true, get() { throw new Error('accessor invoked'); } });
+  assert.throws(() => createE2BRuntimeSdkProcessBoundary({ ...pinned, cleanupScope: scope }), /descriptor/);
+  assert.throws(() => createE2BRuntimeSdkProcessBoundary({ ...options(), cleanupScope: cleanupScope() }), /explicit worker/);
+  const boundary = createE2BRuntimeSdkProcessBoundary({ ...pinned, cleanupScope: cleanupScope() });
+  assert.equal(boundary.metrics().process_starts, 0);
+  assert.equal((await boundary.close()).provider_cleanup_verified, false);
+});
+
 test('an expected worker source pin is checked before provider-key access or process startup', async () => {
   assert.equal(typeof privateProcess.getE2BRuntimeSdkWorkerSourceHash, 'function');
   const expected = privateProcess.getE2BRuntimeSdkWorkerSourceHash();
