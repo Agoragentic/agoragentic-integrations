@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import {
   lstat,
   mkdtemp,
@@ -36,6 +37,7 @@ import {
   e2bBirthRequestPaths,
 } from '../../e2b-template/lib/runtime-contract.mjs';
 import { canonicalize, sha256Ref } from '../../src/canonical.mjs';
+import { getE2BRuntimeSdkWorkerSourceHash } from '../../src/e2b-sdk-process.mjs';
 import {
   E2B_EXTERNAL_BIRTH_CONTROLS,
   E2B_EXTERNAL_QUALIFICATION_EVIDENCE_REFS,
@@ -73,6 +75,11 @@ function validEnv(evidenceDirectory = path.resolve(os.tmpdir(), 'risk-fork-e2b-e
     RISK_FORK_E2B_IDLE_TTL_MS: '5000',
     RISK_FORK_E2B_MAX_EXECUTION_MS: '5000',
     RISK_FORK_E2B_SDK_INTEGRITY_HASH: `sha256:${'1'.repeat(64)}`,
+    RISK_FORK_E2B_WORKER_SOURCE_HASH: getE2BRuntimeSdkWorkerSourceHash(),
+    RISK_FORK_E2B_SDK_RUNTIME_ARTIFACT_HASH: `sha256:${'8'.repeat(64)}`,
+    RISK_FORK_E2B_NODE_ARTIFACT_HASH: `sha256:${'9'.repeat(64)}`,
+    RISK_FORK_E2B_SDK_RUNTIME_ARTIFACT_PATH: path.resolve(os.tmpdir(), 'missing-synthetic-runtime.mjs'),
+    RISK_FORK_E2B_SDK_PACKAGE_DIRECTORY: path.resolve(os.tmpdir(), 'missing-synthetic-sdk'),
     RISK_FORK_E2B_TEMPLATE_EVIDENCE_HASH: `sha256:${'2'.repeat(64)}`,
     RISK_FORK_E2B_TEMPLATE_BUILD_ID_HASH: `sha256:${'3'.repeat(64)}`,
     RISK_FORK_E2B_TEMPLATE_PROVENANCE_HASH: `sha256:${'4'.repeat(64)}`,
@@ -120,6 +127,17 @@ function liveAttemptIntent(env, claimedAt = '2030-01-01T00:00:00.000Z') {
     template_evidence_hash: gate.templateEvidenceHash,
     template_provenance_hash: gate.templateProvenanceHash,
     sdk_integrity_hash: gate.sdkIntegrityHash,
+    worker_source_hash: gate.workerSourceHash,
+    sdk_runtime_artifact_hash: gate.runtimeArtifactHash,
+    node_artifact_hash: gate.nodeArtifactHash,
+    worker_profile_hash: sha256Ref({
+      runtime_artifact_path_hash: sha256Ref(gate.runtimeArtifactPath),
+      package_directory_hash: sha256Ref(gate.packageDirectory),
+      primary_worker_limit: 1,
+      cleanup_worker_limit: 1,
+      primary_lifetime_ms: Math.min(gate.hardTtlMs, 600_000),
+      cleanup_budget_ms: 60_000,
+    }),
     bootstrap_artifact_hash: gate.bootstrapArtifactHash,
     runner_artifact_hash: gate.runnerArtifactHash,
     boot_guard_artifact_hash: gate.bootGuardArtifactHash,
@@ -300,6 +318,43 @@ test('gates require explicit opaque owner refs, exact hashes, synthetic scope, a
   );
 });
 
+test('live admission never reads provider credentials and requires exact worker profile pins', () => {
+  const env = validEnv();
+  let reads = 0;
+  Object.defineProperty(env, 'E2B_API_KEY', { get() { reads++; throw new Error('credential accessed'); } });
+  assert.doesNotThrow(() => assertE2BLiveQualificationGate(env));
+  assert.equal(reads, 0);
+  for (const name of ['RISK_FORK_E2B_WORKER_SOURCE_HASH', 'RISK_FORK_E2B_NODE_ARTIFACT_HASH',
+    'RISK_FORK_E2B_SDK_RUNTIME_ARTIFACT_HASH', 'RISK_FORK_E2B_SDK_RUNTIME_ARTIFACT_PATH',
+    'RISK_FORK_E2B_SDK_PACKAGE_DIRECTORY']) {
+    const missing = validEnv(); delete missing[name];
+    assert.throws(() => assertE2BLiveQualificationGate(missing));
+  }
+});
+
+test('live claim failure and replay cannot release credentials', {
+  skip: process.platform === 'win32' ? 'POSIX exclusive evidence claims' : false,
+}, async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-claim-key-order-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const env = validEnv(directory);
+  let reads = 0;
+  Object.defineProperty(env, 'E2B_API_KEY', { get() { reads++; throw new Error('synthetic credential unavailable'); } });
+  await assert.rejects(runE2BLiveQualification({ env }), /synthetic credential unavailable/);
+  assert.equal(reads, 1);
+  const names = await readdir(directory);
+  assert.equal(names.length, 2);
+  const intents = await Promise.all(names.map((name) => readFile(path.join(directory, name), 'utf8')));
+  assert.equal(intents[0], intents[1]);
+  assert.equal(JSON.parse(intents[0]).schema, 'agoragentic.risk-fork.e2b-live-qualification-attempt-intent.v2');
+  await assert.rejects(runE2BLiveQualification({ env }), { code: 'E2B_LIVE_QUALIFICATION_APPROVAL_ALREADY_USED' });
+  assert.equal(reads, 1);
+  const legacy = liveAttemptIntent(validEnv(directory));
+  legacy.schema = 'agoragentic.risk-fork.e2b-live-qualification-attempt-intent.v1';
+  legacy.attempt_intent_hash = sha256Ref({ ...legacy, attempt_intent_hash: null });
+  await assert.rejects(persistE2BLiveQualificationAttempt(directory, legacy), /one-shot boundary/);
+});
+
 test('template build attempt intent is durable, sanitized, one-shot, and precedes provider I/O', {
   skip: process.platform === 'win32'
     ? 'Windows evidence writes fail closed until exact DACL validation exists'
@@ -464,9 +519,10 @@ test('live qualification claims approval and run exactly once before provider I/
     new URL('../../scripts/e2b-live-qualification.mjs', import.meta.url),
     'utf8',
   );
-  const durableClaim = source.indexOf('await persistE2BLiveQualificationAttempt(');
-  const sdkLoad = source.indexOf('await loadLiveQualificationSdk(');
-  const providerCall = source.indexOf('await runDefaultE2BSingleSandboxCanary(');
+  const runSource = source.slice(source.indexOf('export async function runE2BLiveQualification('));
+  const durableClaim = runSource.indexOf('await persistE2BLiveQualificationAttempt(');
+  const sdkLoad = runSource.indexOf('await loadLiveQualificationSdk(');
+  const providerCall = runSource.indexOf('await runDefaultE2BSingleSandboxCanary(');
   assert.notEqual(durableClaim, -1);
   assert.notEqual(sdkLoad, -1);
   assert.notEqual(providerCall, -1);
@@ -481,8 +537,14 @@ test('default provider paths bind the exact inspected SDK tree before SDK or pro
     '../../scripts/e2b-live-qualification.mjs',
   ]) {
     const source = await readFile(new URL(relative, import.meta.url), 'utf8');
-    assert.match(source, /createE2BRuntimeSdkIntegrityVerifier/);
-    assert.match(source, /loadVerifiedE2BRuntimeSdk/);
+    if (relative.includes('build-template')) {
+      assert.match(source, /createE2BRuntimeSdkIntegrityVerifier/);
+      assert.match(source, /loadVerifiedE2BRuntimeSdk/);
+    } else {
+      assert.match(source, /createE2BRuntimeSdkProcessBoundary/);
+      assert.match(source, /await boundary\.load\(/);
+      assert.doesNotMatch(source, /loadVerifiedE2BRuntimeSdk|createE2BRuntimeSdkIntegrityVerifier/);
+    }
     assert.doesNotMatch(source, /async function defaultSdkLoader/);
     assert.doesNotMatch(source, /import\(['"]e2b['"]\)/);
     const runStart = source.indexOf(relative.includes('build-template')
@@ -640,6 +702,103 @@ test('USD cap is a software admission/evidence gate and is not sent as a provide
 
 let instrumentedLiveQualificationPromise;
 
+async function diagnosticWorkerOwner(mutation = null) {
+  const scriptUrl = new URL('../../scripts/e2b-live-qualification.mjs', import.meta.url);
+  let source = await readFile(scriptUrl, 'utf8');
+  if (mutation) {
+    assert.equal(source.split(mutation.before).length, 2, 'mutation anchor must occur exactly once');
+    source = source.replace(mutation.before, mutation.after);
+  }
+  // Deliberately diagnostic: substitute only the process factory to exercise
+  // refusal states that the real no-network route must never fabricate.
+  const factory = `
+export const diagnostic = { calls: [], primaryExited: true, cleanupThrows: false };
+function createE2BRuntimeSdkProcessBoundary(options) {
+  const ordinal = diagnostic.calls.length;
+  diagnostic.calls.push(options);
+  if (ordinal > 0 && diagnostic.cleanupThrows) throw new Error('synthetic cleanup startup failure');
+  let closed = false;
+  return { async close() {
+    if (ordinal === 0 && diagnostic.waitForClose) await diagnostic.waitForClose;
+    closed = true;
+    return { sdk_process_terminated: ordinal > 0 || diagnostic.primaryExited };
+  }, metrics() { return { process_starts: 1, process_exits_observed: closed && diagnostic.primaryExited ? 1 : 0 }; },
+    async load(expected) { return { ...expected, module: { SandboxNotFoundError: class extends Error {},
+      Sandbox: { getInfo() {}, kill() {}, listExact() {} } } }; } };
+}`;
+  const instrumented = source.replace(
+    "import { createE2BRuntimeSdkProcessBoundary } from '../src/e2b-sdk-process.mjs';", factory,
+  ).replace('function createLiveQualificationWorkers(', 'export function createLiveQualificationWorkers(')
+    .replace(/from '(\.{1,2}\/[^']+)'/g, (_match, relative) => `from '${new URL(relative, scriptUrl).href}'`);
+  assert.ok(instrumented.includes(factory));
+  return import(`data:text/javascript;base64,${Buffer.from(instrumented).toString('base64')}#${randomUUID()}`);
+}
+
+test('worker owner reserves its only recovery before awaiting primary retirement', async () => {
+  const { diagnostic, createLiveQualificationWorkers } = await diagnosticWorkerOwner();
+  let release;
+  diagnostic.waitForClose = new Promise((resolve) => { release = resolve; });
+  const env = validEnv(); const intent = liveAttemptIntent(env);
+  const workers = createLiveQualificationWorkers(assertE2BLiveQualificationGate(env), intent, env);
+  const request = { knownSandboxIds: new Set(['sandbox-a']), killAttemptedIds: new Set() };
+  const pending = workers.openCleanup(request);
+  await assert.rejects(workers.openCleanup(request), /already consumed/);
+  assert.equal(diagnostic.calls.length, 1);
+  release(); await pending;
+  assert.equal(diagnostic.calls.length, 2);
+  const scope = diagnostic.calls[1].cleanupScope;
+  assert.equal(scope.attempt_intent_hash, intent.attempt_intent_hash);
+  assert.equal(scope.run_ref_hash, intent.run_ref_hash);
+  assert.deepEqual(scope.known_sandbox_ids, ['sandbox-a']);
+  await assert.rejects(workers.openCleanup(request), /already consumed/);
+  await workers.close();
+});
+
+test('unknown primary exit or cleanup startup failure cannot authorize a retry', async () => {
+  for (const failure of ['primaryExited', 'cleanupThrows']) {
+    const { diagnostic, createLiveQualificationWorkers } = await diagnosticWorkerOwner();
+    diagnostic[failure] = failure !== 'primaryExited';
+    const env = validEnv();
+    const workers = createLiveQualificationWorkers(assertE2BLiveQualificationGate(env), liveAttemptIntent(env), env);
+    const request = { knownSandboxIds: new Set(), killAttemptedIds: new Set() };
+    await assert.rejects(workers.openCleanup(request), failure === 'primaryExited' ? /exit is not observed/ : /startup failure/);
+    await assert.rejects(workers.openCleanup(request), /already consumed/);
+    assert.equal(diagnostic.calls.length, failure === 'primaryExited' ? 1 : 2);
+    if (failure === 'primaryExited') await assert.rejects(workers.close(), /unobserved/);
+    else await workers.close();
+  }
+});
+
+test('diagnostic behavioral assertions kill removed single-recovery and observed-exit guards', async () => {
+  const mutations = [{
+    before: "if (recoveryStarted) throw new Error('E2B cleanup worker authority already consumed');", after: '', kind: 'single',
+  }, {
+    before: 'recoveryStarted = true; // Reserve before awaiting retirement; never retry.', after: '', kind: 'single',
+  }, {
+    before: 'retired.sdk_process_terminated !== true\n        || metrics.process_starts !== metrics.process_exits_observed',
+    after: 'false', kind: 'exit',
+  }];
+  for (const mutation of mutations) {
+    const { diagnostic, createLiveQualificationWorkers } = await diagnosticWorkerOwner(mutation);
+    const env = validEnv();
+    const workers = createLiveQualificationWorkers(assertE2BLiveQualificationGate(env), liveAttemptIntent(env), env);
+    const request = { knownSandboxIds: new Set(), killAttemptedIds: new Set() };
+    try {
+      if (mutation.kind === 'exit') {
+        diagnostic.primaryExited = false;
+        await assert.rejects(async () => {
+          await assert.rejects(workers.openCleanup(request), /exit is not observed/);
+        }, { code: 'ERR_ASSERTION' });
+        assert.equal(diagnostic.calls.length, 2, 'mutant incorrectly entered recovery');
+      } else {
+        const outcomes = await Promise.allSettled([workers.openCleanup(request), workers.openCleanup(request)]);
+        assert.throws(() => assert.equal(outcomes.filter((item) => item.status === 'fulfilled').length, 1), { code: 'ERR_ASSERTION' });
+        assert.equal(diagnostic.calls.length, 3, 'mutant incorrectly admitted two recoveries');
+      }
+    } finally { diagnostic.primaryExited = true; await workers.close(); }
+  }
+});
+
 async function loadInstrumentedLiveQualification() {
   if (!instrumentedLiveQualificationPromise) {
     instrumentedLiveQualificationPromise = (async () => {
@@ -667,6 +826,9 @@ async function runDefaultE2BSingleSandboxCanary(options) {
   const instrumented = await loadInstrumentedLiveQualification();
   return instrumented.runDefaultE2BSingleSandboxCanary({
     SandboxNotFoundError,
+    // Component diagnostic only. Real worker retirement/pins are exercised by
+    // the separate no-network CLI route, not by these injected Sandbox classes.
+    openCleanup: async () => ({ Sandbox: options.Sandbox, SandboxNotFoundError }),
     ...options,
   });
 }
@@ -725,7 +887,7 @@ test('default live harness attempts exactly one sandbox and never treats boot-lo
         },
       };
     }
-    static async kill() { killed = true; }
+    static async kill() { killed = true; return true; }
   }
   const canary = await runDefaultE2BSingleSandboxCanary({
     Sandbox,
@@ -876,6 +1038,7 @@ test('live diagnostics distinguish initial provider absence, transport failure, 
         async kill() { killed = true; return true; },
       };
       class Sandbox {
+        static async kill() { killed = true; return true; }
         static async create(_templateId, options) {
           metadata = options.metadata;
           return child;
@@ -974,6 +1137,7 @@ test('live cleanup requires three freshness-spaced not-found and exact-bound emp
         async kill() { killed = true; return true; },
       };
       class Sandbox {
+        static async kill() { killed = true; return true; }
         static async create(_templateId, options) {
           metadata = options.metadata;
           return child;
@@ -1280,6 +1444,7 @@ test('controller deadline reaches cleanup when a birth-handshake write never set
   };
   class Sandbox {
     static async create(_templateId, options) { metadata = options.metadata; return child; }
+    static async kill() { killed = true; return true; }
     static async getInfo() {
       if (killed) throw new SandboxNotFoundError('not found');
       return qualificationSandboxInfo(
@@ -1328,6 +1493,7 @@ test('provider kill acknowledgement must be explicit before destruction can veri
   };
   class Sandbox {
     static async create(_templateId, options) { metadata = options.metadata; return child; }
+    static async kill() { killed = true; return false; }
     static async getInfo() {
       if (!killed) return qualificationSandboxInfo(env, child.sandboxId, metadata);
       throw new SandboxNotFoundError('not found');
@@ -1413,6 +1579,7 @@ test('default live harness rejects template-build boot evidence during the birth
     async kill() { killed = true; return true; },
   };
   class Sandbox {
+    static async kill() { killed = true; return true; }
     static async create(_templateId, options) {
       metadata = options.metadata;
       return child;
