@@ -918,7 +918,10 @@ test('offline standalone acquisition rejects wrong, dirty, untracked, staged and
     const relocated = path.join(fixture.temporary, 'relocated-source');
     await rename(sourceCore, relocated);
     await symlink(relocated, sourceCore, process.platform === 'win32' ? 'junction' : 'dir');
-    try { await rejects(source.args, /linked or non-regular path/); }
+    // POSIX Git reports the replaced directory symlink itself as untracked;
+    // Windows junctions reach the subsequent physical-path guard instead.
+    try { await rejects(source.args, process.platform === 'win32'
+      ? /linked or non-regular path/ : /staged or untracked files/); }
     finally { await unlink(sourceCore); await rename(relocated, sourceCore); }
     const changedPath = path.join(source.root, 'risk-fork', 'src', 'canonical.mjs');
     const original = await readFile(changedPath);
