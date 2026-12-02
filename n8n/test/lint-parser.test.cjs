@@ -88,7 +88,7 @@ test('parser file reads reject non-files and symlinks', async t => {
 
 test('the locked upstream parser is used by every installed lint consumer', async () => {
 	const { verifyInstalled } = await verifier();
-	assert.deepEqual(verifyInstalled(), { parser: '8.73.0', consumers: 4, minimatch: '11.0.8' });
+	assert.deepEqual(verifyInstalled(), { parser: '8.74.0', consumers: 4, minimatch: '11.0.8' });
 	const pkg = readJson('package.json');
 	assert.match(pkg.scripts.check, /^npm run check:lint-parser && npm run check:fixture &&/);
 	assert.equal(pkg.files.includes('fixtures'), false);
