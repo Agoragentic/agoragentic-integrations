@@ -15,6 +15,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
+import { acquireStandaloneCheckout } from './standalone-checkout.mjs';
 import {
   extractCompleteReadmeLicense,
   getCompleteReadmeLicenseFallback,
@@ -77,8 +78,8 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   ],
   scripts: {
     build: 'node scripts/build.mjs',
-    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs',
-    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs',
+    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/dependency-closure.test.mjs',
+    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/dependency-closure.test.mjs',
     verify: 'node scripts/verify-integrity.mjs',
     'verify:source': 'node scripts/verify-integrity.mjs --source',
     'pack:dry': 'npm pack --dry-run --json',
@@ -93,7 +94,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     ajv: '8.20.0',
     'ajv-formats': '3.0.1',
     esbuild: '0.28.1',
-    pg: '8.16.3',
+    pg: '8.23.1',
   },
   overrides: {
     '@hono/node-server': '2.1.8',
@@ -261,12 +262,35 @@ function parseExactFlags(args, allowedFlags, label) {
   return seen;
 }
 
+const buildArgs = process.argv.slice(2);
+const standaloneOptions = {};
+for (const flag of ['--standalone-checkout', '--standalone-commit']) {
+  const index = buildArgs.indexOf(flag);
+  if (index !== -1) {
+    const value = buildArgs[index + 1];
+    if (!value || value.startsWith('--')) throw new Error('Standalone acquisition requires both exact options');
+    standaloneOptions[flag] = value;
+    buildArgs.splice(index, 2);
+  }
+}
 const buildFlags = parseExactFlags(
-  process.argv.slice(2),
+  buildArgs,
   new Set([REFRESH_REVIEWED_SOURCES_FLAG]),
   'hosted MCP build',
 );
 const refreshReviewedSources = buildFlags.has(REFRESH_REVIEWED_SOURCES_FLAG);
+if (Object.keys(standaloneOptions).length !== 0
+  && (Object.keys(standaloneOptions).length !== 2 || refreshReviewedSources)) {
+  throw new Error('Standalone acquisition requires both exact options and forbids reviewed-source refresh');
+}
+const standalone = Object.keys(standaloneOptions).length === 0 ? null : await acquireStandaloneCheckout({
+  checkout: standaloneOptions['--standalone-checkout'],
+  commit: standaloneOptions['--standalone-commit'],
+  canonicalBytes: canonicalReviewedSourceBytes,
+  canonicalPath: isCanonicalRepositoryPath,
+});
+const fromStandalone = (sourcePath) => standalone !== null
+  && sourcePath.startsWith('risk-fork/') && sourcePath !== 'risk-fork/package.json';
 const REVIEWED_SOURCE_EXACT_FILES = Object.freeze([
   'mcp/LICENSE',
   'mcp/mcp-server.js',
@@ -776,7 +800,9 @@ async function listRegularFiles(relativeRoot) {
 async function discoverReviewedSourcePaths() {
   const paths = [...REVIEWED_SOURCE_EXACT_FILES];
   for (const relativeRoot of REVIEWED_SOURCE_RECURSIVE_ROOTS) {
-    paths.push(...await listRegularFiles(relativeRoot));
+    paths.push(...(fromStandalone(relativeRoot)
+      ? [...standalone.blobs.keys()].filter((sourcePath) => sourcePath.startsWith(`${relativeRoot}/`))
+      : await listRegularFiles(relativeRoot)));
   }
   const sorted = [...paths].sort(compareOrdinal);
   assertOrdinalUnique(sorted, 'Reviewed source path inventory', { paths: true });
@@ -784,7 +810,9 @@ async function discoverReviewedSourcePaths() {
     if (!isReviewedSourcePath(relativePath)) {
       throw new Error(`Discovered source is outside the reviewed inventory: ${relativePath}`);
     }
-    await assertSafeReviewedSourcePath(relativePath, 'file');
+    if (fromStandalone(relativePath)) {
+      if (!standalone.blobs.has(relativePath)) throw new Error(`Standalone reviewed source is missing: ${relativePath}`);
+    } else await assertSafeReviewedSourcePath(relativePath, 'file');
   }
   return sorted;
 }
@@ -829,14 +857,18 @@ function reviewedSourceAttestation(records) {
 async function currentReviewedSourceRecords() {
   const records = [];
   for (const sourcePath of await discoverReviewedSourcePaths()) {
-    const resolvedSource = await assertSafeReviewedSourcePath(sourcePath, 'file');
-    const bytes = canonicalReviewedSourceBytes(
-      await readFile(resolvedSource),
-      sourcePath,
-    );
+    const bytes = await readReviewedSource(sourcePath);
     records.push({ path: sourcePath, bytes: bytes.byteLength, sha256: sha256(bytes) });
   }
   return validateReviewedSourceRecords(records);
+}
+
+async function readReviewedSource(sourcePath) {
+  const bytes = fromStandalone(sourcePath)
+    ? standalone.blobs.get(sourcePath)
+    : await readFile(await assertSafeReviewedSourcePath(sourcePath, 'file'));
+  if (!bytes) throw new Error(`Standalone reviewed source is missing: ${sourcePath}`);
+  return canonicalReviewedSourceBytes(bytes, sourcePath);
 }
 
 async function loadReviewedSourceRecords() {
@@ -886,11 +918,7 @@ async function materializeReviewedSources(records, snapshotRoot) {
   await rm(snapshot, { recursive: true, force: true });
   for (const record of records) {
     const sourcePath = record.path;
-    const resolvedSource = await assertSafeReviewedSourcePath(sourcePath, 'file');
-    const bytes = canonicalReviewedSourceBytes(
-      await readFile(resolvedSource),
-      sourcePath,
-    );
+    const bytes = await readReviewedSource(sourcePath);
     if (bytes.byteLength !== record.bytes || sha256(bytes) !== record.sha256) {
       throw new Error(`Reviewed source integrity mismatch: ${sourcePath}`);
     }
@@ -1239,6 +1267,8 @@ const noticesPath = assertPackageTarget(
   path.join(packageRoot, THIRD_PARTY_NOTICES_PATH),
   'notices path',
 );
+// Fail before touching generated artifacts if acquisition drifted during build.
+if (standalone) await standalone.assertClean();
 for (const directory of ['e2b-context', 'migrations', 'ops', 'schema']) {
   await rm(assertPackageTarget(path.join(packageRoot, directory), `${directory} asset root`), {
     recursive: true,
@@ -1319,6 +1349,20 @@ const manifest = {
 assertGeneratedManifestContract(manifest, sourceAttestation);
 const manifestPath = assertPackageTarget(path.join(packageRoot, 'integrity-manifest.json'), 'manifest path');
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+if (standalone) {
+  process.stdout.write(`${JSON.stringify({
+    schema: 'agoragentic.risk-fork-hosted-mcp.offline-acquisition.v1',
+    standalone: standalone.provenance,
+    acquired_sources: reviewedSources.filter((record) => fromStandalone(record.path)),
+    retained_integration_sources: reviewedSources.filter((record) => !fromStandalone(record.path)),
+    hosted_package_sha256: sha256(await readFile(packageJsonPath)),
+    hosted_lock_sha256: sha256(await readFile(path.join(packageRoot, 'package-lock.json'))),
+    artifact_sha256: manifest.artifact.sha256,
+    manifest_sha256: sha256(Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`)),
+    authority_granted: false,
+    standalone_dependency_graph_adopted: false,
+  })}\n`);
+}
 } finally {
   try {
     await rm(snapshotRoot, { recursive: true, force: true });

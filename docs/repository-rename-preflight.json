@@ -1548,7 +1548,7 @@
       "path": "risk-fork-hosted-mcp/scripts/build.mjs",
       "occurrences": 1,
       "line_numbers": [
-        106
+        107
       ],
       "categories": [
         "installer_or_clone"

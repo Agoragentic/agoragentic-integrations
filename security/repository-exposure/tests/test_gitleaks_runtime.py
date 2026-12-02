@@ -1,4 +1,4 @@
-import json, os, random, string, subprocess, tempfile, unittest
+import json, random, string, subprocess, tempfile, unittest
 from pathlib import Path
 from gitleaks_runtime import ensure_gitleaks, scan_git, scan_directory, scan_string, verify_gitleaks
 ROOT=Path(__file__).parents[1]

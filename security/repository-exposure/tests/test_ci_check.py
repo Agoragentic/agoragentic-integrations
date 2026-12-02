@@ -1,4 +1,5 @@
 import inspect,json,random,string,subprocess,tempfile,unittest
+from unittest.mock import patch
 from pathlib import Path
 from ci_check import check_change
 from gitleaks_runtime import ensure_gitleaks
@@ -41,6 +42,20 @@ class ChangeTests(unittest.TestCase):
             namespace=dict(ci_check.__dict__)
             exec(compile(mutated,'<allowlist-guard-mutation>','exec'),namespace)
             self.assertTrue(namespace['check_change'](root,'fixture/repo',safe,head,self.binary)['passed'])
+    def test_incomplete_custom_coverage_refuses_to_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            revision = "a" * 40
+            with patch("ci_check.git") as command, patch("ci_check.scan_git") as history:
+                command.return_value.stdout = (revision + "\n").encode()
+                history.return_value = ([], {"status": "completed"})
+                for category in ("binaryFiles", "lfsPointers", "symlinks", "submodules"):
+                    with self.subTest(category=category):
+                        with patch("ci_check.scan_git_head", return_value=([], {category: 1})):
+                            report = check_change(root, "fixture/repo", None, revision, self.binary)
+                        self.assertTrue(report["partial"])
+                        self.assertFalse(report["passed"])
+
     def test_credential_added_then_deleted_in_one_range_is_blocked(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

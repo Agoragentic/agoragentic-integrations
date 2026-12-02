@@ -38,6 +38,38 @@ at verification time. Python and TypeScript package versions are independently s
 
 ## Reproduce
 
+### December 2 WebSocket dependency repair
+
+The private development package overrides only `agoragentic-harness-core@0.4.2`'s
+`ws` resolution to exact `8.23.0` for
+[GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+The installed-dependency test resolves from Harness itself, so a patched root
+package cannot hide an older nested copy. The existing canonical proof/receipt
+composition, strict type, SDK wire and actual CLI fixture checks remain required.
+The WebSocket repair used no audit exception or Harness downgrade. It retained
+Claude SDK `0.3.330`, bundled CLI `2.1.330`, Harness `0.4.2` and AHP `0.8.0`.
+
+This root override repairs this checkout's development graph only. The owning
+Harness source needs its direct pin repaired and a separately reviewed release;
+it does not retroactively change published Harness `0.4.2`, fix downstream
+installations or establish deployment, provider use, MCP protection or payment
+authority. Historical qualification above is not evidence for this changed
+closure; use the current exact-head checks. See the upstream
+[8.23.0 release](https://github.com/websockets/ws/releases/tag/8.23.0).
+
+### Claude Agent SDK 0.3.332 and CLI 2.1.332
+
+The current TypeScript conformance pin is Claude Agent SDK 0.3.332. The CLI
+fixture checks the installed SDK version against the package pin, requires its
+manifest to declare CLI 2.1.332, and verifies the selected native executable
+against that manifest before starting the child process. The existing loopback
+fixture still requires one inert write in the control and zero writes with the
+adapter's deny hook. Use the exact-head CLI, wire, type and audit results for
+this closure. The earlier WebSocket and September qualification records cover
+their original dependency versions.
+
+### Commands
+
 From a complete checkout of this integration repository, choose two separate
 development directories outside the repository. The first command explicitly
 downloads source/dependencies and creates the virtual environment; it then runs

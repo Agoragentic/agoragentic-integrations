@@ -15,12 +15,15 @@ import { query } from '@anthropic-ai/claude-agent-sdk';
 import { ClaudeAgentSdkGatingAdapter } from '../agoragentic_claude_agent.ts';
 
 const sdkRoot = path.dirname(fileURLToPath(import.meta.resolve('@anthropic-ai/claude-agent-sdk')));
+const installedSdk = JSON.parse(await readFile(path.join(sdkRoot, 'package.json'), 'utf8'));
+const conformancePackage = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+assert.equal(installedSdk.version, conformancePackage.devDependencies['@anthropic-ai/claude-agent-sdk']);
 const manifest = JSON.parse(await readFile(path.join(sdkRoot, 'manifest.json'), 'utf8'));
 const platform = `${process.platform}-${process.arch}`;
 const binary = path.join(sdkRoot, '..', `claude-agent-sdk-${platform}`, manifest.platforms[platform].binary);
 const bytes = await readFile(binary);
 assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.platforms[platform].checksum);
-assert.equal(manifest.version, '2.1.330');
+assert.equal(manifest.version, '2.1.332');
 
 function sse(response, block, stopReason) {
   response.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -126,7 +129,7 @@ async function exercise(deny) {
       assert.notEqual(results[0].is_error, true);
       assert.deepEqual(postHooks, ['Write']);
     }
-    return { cli: manifest.version, sdk: '0.3.330', boundary: 'real CLI with synthetic Messages fixture',
+    return { cli: manifest.version, sdk: installedSdk.version, boundary: 'real CLI with synthetic Messages fixture',
       hook_calls: hooks.length, successful_post_tool_events: postHooks.length,
       fixture_effect_count: deny ? 0 : 1, provider_called: false };
   } finally {

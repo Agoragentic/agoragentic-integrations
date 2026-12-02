@@ -12,7 +12,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -54,12 +53,21 @@ class GhClient:
         if paginate:
             args.extend(["--paginate", "--slurp"])
         try:
-            kwargs: dict[str, Any] = {"capture_output": True, "text": True, "check": False, "timeout": self.timeout_seconds}
+            kwargs: dict[str, Any] = {
+                "capture_output": True,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "strict",
+                "check": False,
+                "timeout": self.timeout_seconds,
+            }
             if os.name == "nt":
                 kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             proc = subprocess.run(args, **kwargs)
         except subprocess.TimeoutExpired:
             return ApiResult(False, status=None, reason="request timed out", endpoint=endpoint)
+        except UnicodeError:
+            return ApiResult(False, reason="invalid UTF-8 response", endpoint=endpoint)
         except OSError as exc:
             return ApiResult(False, status=None, reason=f"gh unavailable: {type(exc).__name__}", endpoint=endpoint)
         if proc.returncode != 0:
@@ -277,7 +285,14 @@ class ExposureScanner:
                 findings.append({"rule": "variable_inspection_failed", "severity": "unknown", "scope": scope, "name": name, "endpoint": endpoint, "inspection": "unknown", "detail": "variable value unavailable for inspection", "value_present": False, "length_bucket": "unknown"})
                 continue
             # The value is intentionally consumed only here and never copied to output.
-            findings.extend(self.scan_text(name, item["value"], scope, endpoint, repo))
+            variable_findings = self.scan_text(name, item["value"], scope, endpoint, repo)
+            findings.extend(variable_findings)
+            if any(finding.get("rule") == "variable_inspection_failed" for finding in variable_findings):
+                self.unknowns.append({
+                    "endpoint": endpoint,
+                    "status": 200,
+                    "reason": "variable detector incomplete",
+                })
         return {"metadata": names, "detector": {"version": "builtin-1", "findings": findings}}
 
     def scan(self) -> dict[str, Any]:

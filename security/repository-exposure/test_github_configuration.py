@@ -1,9 +1,9 @@
 import json
 import random
 import string
-import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from github_configuration import ApiResult, ExposureScanner, detector, detect_variable
 
@@ -41,6 +41,40 @@ def base_responses():
 
 
 class ExposureTests(unittest.TestCase):
+    def test_gh_client_decodes_utf8_subprocess_output(self):
+        from github_configuration import GhClient
+
+        completed = type("Completed", (), {"returncode": 0, "stdout": '{"login":"café"}', "stderr": ""})()
+        with patch("github_configuration.subprocess.run", return_value=completed) as run:
+            result = GhClient().get("user")
+        self.assertTrue(result.ok)
+        self.assertEqual(result.data["login"], "café")
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+        self.assertEqual(run.call_args.kwargs["errors"], "strict")
+
+    def test_gh_client_marks_invalid_utf8_unknown(self):
+        from github_configuration import GhClient
+
+        with patch("github_configuration.subprocess.run", side_effect=UnicodeError):
+            result = GhClient().get("user")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.reason, "invalid UTF-8 response")
+
+    def test_variable_detector_failure_counts_as_unknown(self):
+        responses = base_responses()
+
+        def incomplete(*_args):
+            return [{
+                "rule": "variable_inspection_failed",
+                "severity": "unknown",
+                "inspection": "unknown",
+            }]
+
+        scanner = ExposureScanner(FakeClient(responses), scan_text_hook=incomplete)
+        report = scanner.scan()
+        self.assertTrue(any(x["reason"] == "variable detector incomplete" for x in report["unknowns"]))
+        self.assertGreaterEqual(report["summary"]["unknown_count"], 1)
+
     def test_inventory_includes_archived_forks_and_marks_private_owner_gap(self):
         scanner = ExposureScanner(FakeClient(base_responses()))
         report = scanner.scan()

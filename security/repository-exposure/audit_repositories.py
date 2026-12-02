@@ -17,6 +17,14 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 REPO_NAME = re.compile(r"(?:Agoragentic|rhein1)/[A-Za-z0-9_.-]+\Z", re.I)
+FULL_SHA = re.compile(r"[0-9a-f]{40}\Z")
+
+def default_branch(row):
+    branch = row.get("defaultBranchRef")
+    name = branch.get("name") if isinstance(branch, dict) else None
+    if not isinstance(name, str) or not name or "\0" in name:
+        raise ValueError("Default branch name is unavailable")
+    return name
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -69,9 +77,28 @@ def mirror_repo(row, output):
         if proc.returncode:
             result.update(status="unavailable", reason="git-mirror-failed", exitCode=proc.returncode)
         else:
-            refs = command(base + ["-C", str(target), "for-each-ref", "--format=%(objectname) %(refname)"])
-            head = command(base + ["-C", str(target), "rev-parse", "--verify", "HEAD"])
-            result.update(status="ready" if refs.stdout.strip() else "empty", head=head.stdout.strip() if head.returncode == 0 else None, refCount=len(refs.stdout.splitlines()), refs=refs.stdout.splitlines())
+            local_git = base + ["-C", str(target)]
+            refs = command(local_git + ["for-each-ref", "--format=%(objectname) %(refname)"])
+            if refs.returncode:
+                raise ValueError("Fetched refs unavailable")
+            ref_rows = refs.stdout.splitlines()
+            result.update(refCount=len(ref_rows), refs=ref_rows, head=None)
+            if not ref_rows:
+                result.update(status="empty")
+            else:
+                branch = default_branch(row)
+                ref = f"refs/heads/{branch}"
+                if command(local_git + ["check-ref-format", ref]).returncode:
+                    raise ValueError("Invalid default branch ref")
+                head = command(local_git + ["rev-parse", "--verify", ref + "^{commit}"])
+                if head.returncode or not FULL_SHA.fullmatch(head.stdout.strip()):
+                    raise ValueError("Fetched default branch is unavailable")
+                if command(local_git + ["symbolic-ref", "HEAD", ref]).returncode:
+                    raise ValueError("Mirror HEAD could not be refreshed")
+                verified = command(local_git + ["rev-parse", "--verify", "HEAD^{commit}"])
+                if verified.returncode or verified.stdout.strip() != head.stdout.strip():
+                    raise ValueError("Mirror HEAD changed")
+                result.update(status="ready", defaultBranch=branch, head=head.stdout.strip())
     except (subprocess.TimeoutExpired, ValueError, OSError) as exc:
         result.update(status="unavailable", reason=type(exc).__name__)
     result["finishedAt"] = now()

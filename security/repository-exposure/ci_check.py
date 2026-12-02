@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from repo_exposure_checker import scan_git_head, allowlisted, deduplicate
+from repo_exposure_checker import scan_git_head, allowlisted, deduplicate, has_partial_coverage
 from gitleaks_runtime import ensure_gitleaks, scan_git
 
 ROOT=Path(__file__).resolve().parent
@@ -24,7 +24,7 @@ def check_change(root,repo,base,head,binary):
     if git(root,'rev-parse','--verify',head).stdout.decode().strip()!=head: raise RuntimeError('Head revision not available')
     if base:
         git(root,'rev-parse','--verify',base)
-        changed={p.decode('utf-8','replace') for p in git(root,'diff','--name-only','-z','--diff-filter=AMR',base,head).stdout.split(b'\0') if p}
+        changed={p.decode('utf-8','replace') for p in git(root,'diff','--name-only','-z','--no-ext-diff','--no-textconv','--diff-filter=ACMRT',base,head).stdout.split(b'\0') if p}
         before,base_coverage=scan_git_head(root,repo,base,changed)
     else:
         changed=None
@@ -46,7 +46,7 @@ def check_change(root,repo,base,head,binary):
             if not isinstance(allow,list) or any(not isinstance(r,dict) for r in allow): raise ValueError('Invalid allowlist')
     all_rows=deduplicate(introduced+secrets)
     rows=[r for r in all_rows if not allowlisted(r,allow)]
-    partial=any(c.get(k,0) for c in (coverage,base_coverage) for k in ('errors','oversizeFiles','symlinks','submodules'))
+    partial=has_partial_coverage(coverage) or has_partial_coverage(base_coverage)
     blockers=[r for r in rows if r['severity']=='high' or r['rule'].startswith('public-wallet')]
     return {'schema':'agoragentic.exposure-change.v1','repo':repo,'base':base,'head':head,'partial':partial,'coverage':{'customRules':coverage,'history':history},'counts':{'findings':len(rows),'blocking':len(blockers),'allowlisted':len(all_rows)-len(rows)},'findings':rows,'passed':not partial and not blockers}
 
