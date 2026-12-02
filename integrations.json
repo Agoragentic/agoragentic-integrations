@@ -89,7 +89,7 @@
       "distribution_status": "source_only",
       "source": "hyperframes",
       "min_node": "22",
-      "compatibility_scope": "Pinned local HyperFrames 0.7.102 receipt/evidence rendering; no cloud, hosted, provider, publication, listing, x402, or spend authority"
+      "compatibility_scope": "Pinned local HyperFrames 0.9.107 receipt/evidence rendering; no cloud, hosted, provider, publication, listing, x402, or spend authority"
     },
     "premortem_golden_loop": {
       "name": "agoragentic-premortem-golden-loop",
