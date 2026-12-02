@@ -11,7 +11,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
-    "e2b": "2.64.0"
+    "e2b": "2.66.0"
   },
   "overrides": {
     "e2b@2.64.0": {
