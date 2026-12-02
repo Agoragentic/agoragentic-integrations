@@ -47049,11 +47049,16 @@ var require_pg_types = __commonJS({
 var require_defaults = __commonJS({
   "risk-fork-hosted-mcp/node_modules/pg/lib/defaults.js"(exports, module) {
     "use strict";
+    var user;
+    try {
+      user = process.platform === "win32" ? process.env.USERNAME : process.env.USER;
+    } catch {
+    }
     module.exports = {
       // database host. defaults to localhost
       host: "localhost",
       // database user's name
-      user: process.platform === "win32" ? process.env.USERNAME : process.env.USER,
+      user,
       // name of database to connect
       database: void 0,
       // database user's password
@@ -47078,6 +47083,8 @@ var require_defaults = __commonJS({
       idleTimeoutMillis: 3e4,
       client_encoding: "",
       ssl: false,
+      // SSL negotiation style: 'postgres' (traditional SSLRequest) or 'direct'
+      sslnegotiation: void 0,
       application_name: void 0,
       fallback_application_name: void 0,
       options: void 0,
@@ -47112,8 +47119,14 @@ var require_utils = __commonJS({
   "risk-fork-hosted-mcp/node_modules/pg/lib/utils.js"(exports, module) {
     "use strict";
     var defaults2 = require_defaults();
-    var util = __require("util");
-    var { isDate } = util.types || util;
+    var nodeUtils = __require("util");
+    var { isDate } = __require("util/types");
+    var invalidDateDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Sending an invalid date to Postgres is deprecated and will throw an error in the next major version of pg. Ensure any Date object passed as a query parameter is valid.",
+      "PG_INVALID_DATE"
+    );
     function escapeElement(elementRepresentation) {
       const escaped = elementRepresentation.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
       return '"' + escaped + '"';
@@ -47122,28 +47135,23 @@ var require_utils = __commonJS({
       let result = "{";
       for (let i = 0; i < val.length; i++) {
         if (i > 0) {
-          result = result + ",";
+          result += ",";
         }
-        if (val[i] === null || typeof val[i] === "undefined") {
-          result = result + "NULL";
-        } else if (Array.isArray(val[i])) {
-          result = result + arrayString(val[i]);
-        } else if (ArrayBuffer.isView(val[i])) {
-          let item = val[i];
+        let item = val[i];
+        if (item == null) {
+          result += "NULL";
+        } else if (Array.isArray(item)) {
+          result += arrayString(item);
+        } else if (ArrayBuffer.isView(item)) {
           if (!(item instanceof Buffer)) {
-            const buf = Buffer.from(item.buffer, item.byteOffset, item.byteLength);
-            if (buf.length === item.byteLength) {
-              item = buf;
-            } else {
-              item = buf.slice(item.byteOffset, item.byteOffset + item.byteLength);
-            }
+            item = Buffer.from(item.buffer, item.byteOffset, item.byteLength);
           }
           result += "\\\\x" + item.toString("hex");
         } else {
-          result += escapeElement(prepareValue(val[i]));
+          result += escapeElement(prepareValue(item));
         }
       }
-      result = result + "}";
+      result += "}";
       return result;
     }
     var prepareValue = function(val, seen) {
@@ -47155,13 +47163,12 @@ var require_utils = __commonJS({
           return val;
         }
         if (ArrayBuffer.isView(val)) {
-          const buf = Buffer.from(val.buffer, val.byteOffset, val.byteLength);
-          if (buf.length === val.byteLength) {
-            return buf;
-          }
-          return buf.slice(val.byteOffset, val.byteOffset + val.byteLength);
+          return Buffer.from(val.buffer, val.byteOffset, val.byteLength);
         }
         if (isDate(val)) {
+          if (isNaN(val.getTime())) {
+            invalidDateDeprecationNotice();
+          }
           if (defaults2.parseInputDatesAsUTC) {
             return dateToStringUTC(val);
           } else {
@@ -47212,7 +47219,7 @@ var require_utils = __commonJS({
       return ret;
     }
     function normalizeQueryConfig(config, values, callback) {
-      config = typeof config === "string" ? { text: config } : config;
+      config = typeof config === "string" ? { text: config } : cloneQueryConfig(config);
       if (values) {
         if (typeof values === "function") {
           config.callback = values;
@@ -47224,6 +47231,12 @@ var require_utils = __commonJS({
         config.callback = callback;
       }
       return config;
+    }
+    function cloneQueryConfig(config) {
+      if (config == null) {
+        return config;
+      }
+      return Object.defineProperties(Object.create(Object.getPrototypeOf(config)), Object.getOwnPropertyDescriptors(config));
     }
     var escapeIdentifier2 = function(str) {
       return '"' + str.replace(/"/g, '""') + '"';
@@ -47265,47 +47278,9 @@ var require_utils = __commonJS({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils-legacy.js
-var require_utils_legacy = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils-legacy.js"(exports, module) {
-    "use strict";
-    var nodeCrypto = __require("crypto");
-    function md5(string) {
-      return nodeCrypto.createHash("md5").update(string, "utf-8").digest("hex");
-    }
-    function postgresMd5PasswordHash(user, password, salt) {
-      const inner = md5(password + user);
-      const outer = md5(Buffer.concat([Buffer.from(inner), salt]));
-      return "md5" + outer;
-    }
-    function sha256(text) {
-      return nodeCrypto.createHash("sha256").update(text).digest();
-    }
-    function hashByName(hashName, text) {
-      hashName = hashName.replace(/(\D)-/, "$1");
-      return nodeCrypto.createHash(hashName).update(text).digest();
-    }
-    function hmacSha256(key, msg) {
-      return nodeCrypto.createHmac("sha256", key).update(msg).digest();
-    }
-    async function deriveKey(password, salt, iterations) {
-      return nodeCrypto.pbkdf2Sync(password, salt, iterations, 32, "sha256");
-    }
-    module.exports = {
-      postgresMd5PasswordHash,
-      randomBytes: nodeCrypto.randomBytes,
-      deriveKey,
-      sha256,
-      hashByName,
-      hmacSha256,
-      md5
-    };
-  }
-});
-
-// risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils-webcrypto.js
-var require_utils_webcrypto = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils-webcrypto.js"(exports, module) {
+// risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils.js
+var require_utils2 = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils.js"(exports, module) {
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
@@ -47350,19 +47325,6 @@ var require_utils_webcrypto = __commonJS({
       const key = await subtleCrypto.importKey("raw", textEncoder.encode(password), "PBKDF2", false, ["deriveBits"]);
       const params = { name: "PBKDF2", hash: "SHA-256", salt, iterations };
       return await subtleCrypto.deriveBits(params, key, 32 * 8, ["deriveBits"]);
-    }
-  }
-});
-
-// risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils.js
-var require_utils2 = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils.js"(exports, module) {
-    "use strict";
-    var useLegacyCrypto = parseInt(process.versions && process.versions.node && process.versions.node.split(".")[0]) < 15;
-    if (useLegacyCrypto) {
-      module.exports = require_utils_legacy();
-    } else {
-      module.exports = require_utils_webcrypto();
     }
   }
 });
@@ -47465,7 +47427,7 @@ var require_cert_signatures = __commonJS({
           }
           throw x509Error("unknown hash OID " + hashOID, data);
         }
-        // Ed25519 -- see https: return//github.com/openssl/openssl/issues/15477
+        // Ed25519 -- see https://github.com/openssl/openssl/issues/15477
         case "1.3.101.110":
         case "1.3.101.112":
           return "SHA-512";
@@ -47486,7 +47448,13 @@ var require_sasl = __commonJS({
     "use strict";
     var crypto2 = require_utils2();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
-    function startSession(mechanisms, stream) {
+    function saslprep(password) {
+      const nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g;
+      const mappedToNothing = /[\u00AD\u034F\u1806\u180B\u180C\u180D\u200C\u200D\u2060\uFE00-\uFE0F\uFEFF]/g;
+      return password.replace(nonAsciiSpace, " ").replace(mappedToNothing, "").normalize("NFKC");
+    }
+    var DEFAULT_MAX_SCRAM_ITERATIONS = 1e5;
+    function startSession(mechanisms, stream, scramMaxIterations = DEFAULT_MAX_SCRAM_ITERATIONS) {
       const candidates = ["SCRAM-SHA-256"];
       if (stream) candidates.unshift("SCRAM-SHA-256-PLUS");
       const mechanism = candidates.find((candidate) => mechanisms.includes(candidate));
@@ -47502,7 +47470,8 @@ var require_sasl = __commonJS({
         mechanism,
         clientNonce,
         response: gs2Header + ",,n=*,r=" + clientNonce,
-        message: "SASLInitialResponse"
+        message: "SASLInitialResponse",
+        scramMaxIterations
       };
     }
     async function continueSession(session, password, serverData, stream) {
@@ -47524,6 +47493,12 @@ var require_sasl = __commonJS({
       } else if (sv.nonce.length === session.clientNonce.length) {
         throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: server nonce is too short");
       }
+      const scramMaxIterations = typeof session.scramMaxIterations === "number" ? session.scramMaxIterations : DEFAULT_MAX_SCRAM_ITERATIONS;
+      if (scramMaxIterations !== 0 && sv.iteration > scramMaxIterations) {
+        throw new Error(
+          "SASL: SCRAM-SERVER-FIRST-MESSAGE: iteration count " + sv.iteration + " exceeds scramMaxIterations of " + scramMaxIterations
+        );
+      }
       const clientFirstMessageBare = "n=*,r=" + session.clientNonce;
       const serverFirstMessage = "r=" + sv.nonce + ",s=" + sv.salt + ",i=" + sv.iteration;
       let channelBinding = stream ? "eSws" : "biws";
@@ -47538,7 +47513,7 @@ var require_sasl = __commonJS({
       const clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce;
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
-      const saltedPassword = await crypto2.deriveKey(password, saltBytes, sv.iteration);
+      const saltedPassword = await crypto2.deriveKey(saslprep(password), saltBytes, sv.iteration);
       const clientKey = await crypto2.hmacSha256(saltedPassword, "Client Key");
       const storedKey = await crypto2.sha256(clientKey);
       const clientSignature = await crypto2.hmacSha256(storedKey, authMessage);
@@ -47614,7 +47589,11 @@ var require_sasl = __commonJS({
     }
     function parseServerFinalMessage(serverData) {
       const attrPairs = parseAttributePairs(serverData);
+      const error = attrPairs.get("e");
       const serverSignature = attrPairs.get("v");
+      if (error) {
+        throw new Error(`SASL: SCRAM-SERVER-FINAL-MESSAGE: server returned error: "${error}"`);
+      }
       if (!serverSignature) {
         throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: server signature is missing");
       } else if (!isBase64(serverSignature)) {
@@ -47642,7 +47621,8 @@ var require_sasl = __commonJS({
     module.exports = {
       startSession,
       continueSession,
-      finalizeSession
+      finalizeSession,
+      DEFAULT_MAX_SCRAM_ITERATIONS
     };
   }
 });
@@ -47719,7 +47699,7 @@ var require_pg_connection_string = __commonJS({
         config.client_encoding = result.searchParams.get("encoding");
         return config;
       }
-      const hostname = dummyHost ? "" : result.hostname;
+      const hostname = (dummyHost ? "" : result.hostname).replace(/^\[(.+)\]$/, "$1");
       if (!config.host) {
         config.host = decodeURIComponent(hostname);
       } else if (hostname && /^%2f/i.test(hostname)) {
@@ -47878,13 +47858,16 @@ var require_connection_parameters = __commonJS({
     var defaults2 = require_defaults();
     var parse = require_pg_connection_string().parse;
     var val = function(key, config, envVar) {
+      if (config[key]) {
+        return config[key];
+      }
       if (envVar === void 0) {
         envVar = process.env["PG" + key.toUpperCase()];
       } else if (envVar === false) {
       } else {
         envVar = process.env[envVar];
       }
-      return config[key] || envVar || defaults2[key];
+      return envVar || defaults2[key];
     };
     var readSSLConfigFromEnvironment = function() {
       switch (process.env.PGSSLMODE) {
@@ -47944,6 +47927,15 @@ var require_connection_parameters = __commonJS({
             enumerable: false
           });
         }
+        this.sslnegotiation = val("sslnegotiation", config, "PGSSLNEGOTIATION");
+        if (this.sslnegotiation !== void 0 && this.sslnegotiation !== "postgres" && this.sslnegotiation !== "direct") {
+          throw new Error(
+            `Invalid sslnegotiation value: "${this.sslnegotiation}". Valid values are "postgres" and "direct".`
+          );
+        }
+        if (this.sslnegotiation === "direct" && !this.ssl) {
+          throw new Error("sslnegotiation=direct requires SSL to be enabled");
+        }
         this.client_encoding = val("client_encoding", config);
         this.replication = val("replication", config);
         this.isDomainSocket = !(this.host || "").indexOf("/");
@@ -47982,6 +47974,7 @@ var require_connection_parameters = __commonJS({
         add(params, ssl, "sslkey");
         add(params, ssl, "sslcert");
         add(params, ssl, "sslrootcert");
+        add(params, this, "sslnegotiation");
         if (this.database) {
           params.push("dbname=" + quoteParamValue(this.database));
         }
@@ -48082,7 +48075,7 @@ var require_result = __commonJS({
         if (this.fields.length) {
           this._parsers = new Array(fieldDescriptions.length);
         }
-        const row = {};
+        const row = /* @__PURE__ */ Object.create(null);
         for (let i = 0; i < fieldDescriptions.length; i++) {
           const desc = fieldDescriptions[i];
           row[desc.name] = null;
@@ -48223,7 +48216,7 @@ var require_query = __commonJS({
         if (typeof this.text !== "string" && typeof this.name !== "string") {
           return new Error("A query must have either text or a name. Supplying neither is unsupported.");
         }
-        const previous = connection.parsedStatements[this.name];
+        const previous = connection.parsedStatements[this.name] || connection.submittedNamedStatements[this.name];
         if (this.text && previous && this.text !== previous) {
           return new Error(`Prepared statements must be unique - '${this.name}' was used for a different statement`);
         }
@@ -48243,7 +48236,7 @@ var require_query = __commonJS({
         return null;
       }
       hasBeenParsed(connection) {
-        return this.name && connection.parsedStatements[this.name];
+        return this.name && (connection.parsedStatements[this.name] !== void 0 || connection.submittedNamedStatements[this.name] !== void 0);
       }
       handlePortalSuspended(connection) {
         this._getRows(connection, this.rows);
@@ -48267,6 +48260,9 @@ var require_query = __commonJS({
             name: this.name,
             types: this.types
           });
+          if (this.name) {
+            connection.submittedNamedStatements[this.name] = this.text;
+          }
         }
         try {
           connection.bind({
@@ -48277,6 +48273,8 @@ var require_query = __commonJS({
             valueMapper: utils.prepareValue
           });
         } catch (err) {
+          connection.close({ type: "S", name: this.name });
+          connection.sync();
           this.handleError(err, connection);
           return;
         }
@@ -48480,7 +48478,7 @@ var require_buffer_writer = __commonJS({
           const oldBuffer = this.buffer;
           const newSize = oldBuffer.length + (oldBuffer.length >> 1) + size;
           this.buffer = Buffer.allocUnsafe(newSize);
-          oldBuffer.copy(this.buffer);
+          oldBuffer.copy(this.buffer, 0, 0, this.offset);
         }
       }
       addInt32(num) {
@@ -48540,6 +48538,15 @@ var require_buffer_writer = __commonJS({
         otherBuffer.copy(this.buffer, this.offset);
         this.offset += otherBuffer.length;
         return this;
+      }
+      /**
+       * Appends an uninitialized block of {@link size} bytes to the buffer and returns its offset.
+       */
+      reserveUnsafe(size) {
+        const offset = this.offset;
+        this.ensure(size);
+        this.offset += size;
+        return offset;
       }
       join(code) {
         if (code) {
@@ -48633,30 +48640,23 @@ var require_serializer = __commonJS({
         /* code.parse */
       );
     };
-    var paramWriter = new buffer_writer_1.Writer();
-    var writeValues = function(values, valueMapper) {
-      for (let i = 0; i < values.length; i++) {
+    var writeValues = function(values, valueMapper, formatsOffset) {
+      const len = values.length;
+      for (let i = 0; i < len; i++) {
         const mappedVal = valueMapper ? valueMapper(values[i], i) : values[i];
+        let formatByte = 0;
         if (mappedVal == null) {
-          writer.addInt16(
-            0
-            /* ParamType.STRING */
-          );
-          paramWriter.addInt32(-1);
+          writer.addInt32(-1);
         } else if (mappedVal instanceof Buffer) {
-          writer.addInt16(
-            1
-            /* ParamType.BINARY */
-          );
-          paramWriter.addInt32(mappedVal.length);
-          paramWriter.add(mappedVal);
+          formatByte = 1;
+          writer.addInt32(mappedVal.length);
+          writer.add(mappedVal);
         } else {
-          writer.addInt16(
-            0
-            /* ParamType.STRING */
-          );
-          paramWriter.addInt32PrefixedString(mappedVal);
+          writer.addInt32PrefixedString(mappedVal);
         }
+        const buf = writer.buffer;
+        buf[formatsOffset++] = 0;
+        buf[formatsOffset++] = formatByte;
       }
     };
     var bind = (config = {}) => {
@@ -48667,15 +48667,14 @@ var require_serializer = __commonJS({
       const len = values.length;
       writer.addCString(portal).addCString(statement);
       writer.addInt16(len);
+      const formatsOffset = writer.reserveUnsafe(len * 2);
+      writer.addInt16(len);
       try {
-        writeValues(values, config.valueMapper);
+        writeValues(values, config.valueMapper, formatsOffset);
       } catch (err) {
         writer.clear();
-        paramWriter.clear();
         throw err;
       }
-      writer.addInt16(len);
-      writer.add(paramWriter.flush());
       writer.addInt16(1);
       writer.addInt16(
         binary ? 1 : 0
@@ -49258,7 +49257,8 @@ var require_connection = __commonJS({
     "use strict";
     var EventEmitter = __require("events").EventEmitter;
     var { parse, serialize } = require_dist2();
-    var { getStream, getSecureStream } = require_stream();
+    var stream = require_stream();
+    var { getStream } = stream;
     var flushBuffer = serialize.flush();
     var syncBuffer = serialize.sync();
     var endBuffer = serialize.end();
@@ -49272,9 +49272,10 @@ var require_connection = __commonJS({
         }
         this._keepAlive = config.keepAlive;
         this._keepAliveInitialDelayMillis = config.keepAliveInitialDelayMillis;
-        this.lastBuffer = false;
         this.parsedStatements = {};
+        this.submittedNamedStatements = {};
         this.ssl = config.ssl || false;
+        this.sslNegotiation = config.sslNegotiation || "postgres";
         this._ending = false;
         this._emitMessage = false;
         const self = this;
@@ -49308,6 +49309,11 @@ var require_connection = __commonJS({
         if (!this.ssl) {
           return this.attachListeners(this.stream);
         }
+        if (this.sslNegotiation === "direct") {
+          return this.stream.once("connect", function() {
+            self.upgradeToSSL(host, reportStreamError);
+          });
+        }
         this.stream.once("data", function(buffer) {
           const responseCode = buffer.toString("utf8");
           switch (responseCode) {
@@ -49320,31 +49326,43 @@ var require_connection = __commonJS({
               self.stream.end();
               return self.emit("error", new Error("There was an error establishing an SSL connection"));
           }
-          const options = {
-            socket: self.stream
-          };
-          if (self.ssl !== true) {
-            Object.assign(options, self.ssl);
-            if ("key" in self.ssl) {
-              options.key = self.ssl.key;
-            }
-          }
-          const net = __require("net");
-          if (net.isIP && net.isIP(host) === 0) {
-            options.servername = host;
-          }
-          try {
-            self.stream = getSecureStream(options);
-          } catch (err) {
-            return self.emit("error", err);
-          }
-          self.attachListeners(self.stream);
-          self.stream.on("error", reportStreamError);
-          self.emit("sslconnect");
+          self.upgradeToSSL(host, reportStreamError);
         });
       }
-      attachListeners(stream) {
-        parse(stream, (msg) => {
+      upgradeToSSL(host, reportStreamError) {
+        const self = this;
+        const options = {
+          socket: self.stream,
+          // tls.connect checks the server identity against `servername`, falling
+          // back to `host` and then to 'localhost'. `servername` must stay unset
+          // for IP addresses (see below), so `host` is needed to keep certificate
+          // validation working when connecting to an IP address.
+          host
+        };
+        if (self.ssl !== true) {
+          Object.assign(options, self.ssl);
+          if ("key" in self.ssl) {
+            options.key = self.ssl.key;
+          }
+        }
+        if (self.sslNegotiation === "direct") {
+          options.ALPNProtocols = ["postgresql"];
+        }
+        const net = __require("net");
+        if (net.isIP && net.isIP(host) === 0) {
+          options.servername = host;
+        }
+        try {
+          self.stream = stream.getSecureStream(options);
+        } catch (err) {
+          return self.emit("error", err);
+        }
+        self.attachListeners(self.stream);
+        self.stream.on("error", reportStreamError);
+        self.emit("sslconnect");
+      }
+      attachListeners(stream2) {
+        parse(stream2, (msg) => {
           const eventName = msg.name === "error" ? "errorMessage" : msg.name;
           if (this._emitMessage) {
             this.emit("message", msg);
@@ -49397,7 +49415,6 @@ var require_connection = __commonJS({
         }
       }
       sync() {
-        this._ending = true;
         this._send(syncBuffer);
       }
       ref() {
@@ -49732,9 +49749,9 @@ var require_lib = __commonJS({
 // risk-fork-hosted-mcp/node_modules/pg/lib/client.js
 var require_client = __commonJS({
   "risk-fork-hosted-mcp/node_modules/pg/lib/client.js"(exports, module) {
-    "use strict";
     var EventEmitter = __require("events").EventEmitter;
     var utils = require_utils();
+    var nodeUtils = __require("util");
     var sasl = require_sasl();
     var TypeOverrides2 = require_type_overrides();
     var ConnectionParameters = require_connection_parameters();
@@ -49742,6 +49759,41 @@ var require_client = __commonJS({
     var defaults2 = require_defaults();
     var Connection2 = require_connection();
     var crypto2 = require_utils2();
+    var activeQueryDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Client.activeQuery is deprecated and will be removed in pg@9.0"
+    );
+    var queryQueueDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Client.queryQueue is deprecated and will be removed in pg@9.0."
+    );
+    var pgPassDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "pgpass support is deprecated and will be removed in pg@9.0. You can provide an async function as the password property to the Client/Pool constructor that returns a password instead. Within this function you can call the pgpass module in your own code."
+    );
+    var byoPromiseDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Passing a custom Promise implementation to the Client/Pool constructor is deprecated and will be removed in pg@9.0."
+    );
+    var queryQueueLengthDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead."
+    );
+    function coerceNumberOrDefault(value, defaultValue) {
+      if (typeof value === "number") {
+        return Number.isFinite(value) ? value : defaultValue;
+      }
+      if (typeof value === "string" && value.trim() !== "") {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : defaultValue;
+      }
+      return defaultValue;
+    }
     var Client2 = class extends EventEmitter {
       constructor(config) {
         super();
@@ -49758,6 +49810,9 @@ var require_client = __commonJS({
         });
         this.replication = this.connectionParameters.replication;
         const c = config || {};
+        if (c.Promise) {
+          byoPromiseDeprecationNotice();
+        }
         this._Promise = c.Promise || global.Promise;
         this._types = new TypeOverrides2(c.types);
         this._ending = false;
@@ -49766,19 +49821,26 @@ var require_client = __commonJS({
         this._connected = false;
         this._connectionError = false;
         this._queryable = true;
+        this._activeQuery = null;
+        this._txStatus = null;
         this.enableChannelBinding = Boolean(c.enableChannelBinding);
+        this.scramMaxIterations = coerceNumberOrDefault(c.scramMaxIterations, sasl.DEFAULT_MAX_SCRAM_ITERATIONS);
         this.connection = c.connection || new Connection2({
           stream: c.stream,
           ssl: this.connectionParameters.ssl,
+          sslNegotiation: this.connectionParameters.sslnegotiation,
           keepAlive: c.keepAlive || false,
           keepAliveInitialDelayMillis: c.keepAliveInitialDelayMillis || 0,
           encoding: this.connectionParameters.client_encoding || "utf8"
         });
-        this.queryQueue = [];
+        this._queryQueue = [];
+        this._sentQueryQueue = [];
+        this.pipeline = Boolean(c.pipeline);
         this.binary = c.binary || defaults2.binary;
         this.processID = null;
         this.secretKey = null;
         this.ssl = this.connectionParameters.ssl || false;
+        this.sslNegotiation = this.connectionParameters.sslnegotiation || "postgres";
         if (this.ssl && this.ssl.key) {
           Object.defineProperty(this.ssl, "key", {
             enumerable: false
@@ -49786,18 +49848,32 @@ var require_client = __commonJS({
         }
         this._connectionTimeoutMillis = c.connectionTimeoutMillis || 0;
       }
+      get activeQuery() {
+        activeQueryDeprecationNotice();
+        return this._activeQuery;
+      }
+      set activeQuery(val) {
+        activeQueryDeprecationNotice();
+        this._activeQuery = val;
+      }
+      _getActiveQuery() {
+        return this._activeQuery;
+      }
       _errorAllQueries(err) {
         const enqueueError = (query) => {
           process.nextTick(() => {
             query.handleError(err, this.connection);
           });
         };
-        if (this.activeQuery) {
-          enqueueError(this.activeQuery);
-          this.activeQuery = null;
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery) {
+          enqueueError(activeQuery);
+          this._activeQuery = null;
         }
-        this.queryQueue.forEach(enqueueError);
-        this.queryQueue.length = 0;
+        this._sentQueryQueue.forEach(enqueueError);
+        this._sentQueryQueue.length = 0;
+        this._queryQueue.forEach(enqueueError);
+        this._queryQueue.length = 0;
       }
       _connect(callback) {
         const self = this;
@@ -49827,7 +49903,9 @@ var require_client = __commonJS({
         }
         con.on("connect", function() {
           if (self.ssl) {
-            con.requestSsl();
+            if (self.sslNegotiation !== "direct") {
+              con.requestSsl();
+            }
           } else {
             con.startup(self.getStartupConf());
           }
@@ -49867,7 +49945,7 @@ var require_client = __commonJS({
             if (error) {
               reject(error);
             } else {
-              resolve();
+              resolve(this);
             }
           });
         });
@@ -49893,12 +49971,10 @@ var require_client = __commonJS({
         con.on("copyData", this._handleCopyData.bind(this));
         con.on("notification", this._handleNotification.bind(this));
       }
-      // TODO(bmc): deprecate pgpass "built in" integration since this.password can be a function
-      // it can be supplied by the user if required - this is a breaking change!
-      _checkPgPass(cb) {
+      _getPassword(cb) {
         const con = this.connection;
         if (typeof this.password === "function") {
-          this._Promise.resolve().then(() => this.password()).then((pass) => {
+          this._Promise.resolve().then(() => this.password(this.connectionParameters)).then((pass) => {
             if (pass !== void 0) {
               if (typeof pass !== "string") {
                 con.emit("error", new TypeError("Password must be a string"));
@@ -49919,6 +49995,7 @@ var require_client = __commonJS({
             const pgPass = require_lib();
             pgPass(this.connectionParameters, (pass) => {
               if (void 0 !== pass) {
+                pgPassDeprecationNotice();
                 this.connectionParameters.password = this.password = pass;
               }
               cb();
@@ -49929,12 +50006,12 @@ var require_client = __commonJS({
         }
       }
       _handleAuthCleartextPassword(msg) {
-        this._checkPgPass(() => {
+        this._getPassword(() => {
           this.connection.password(this.password);
         });
       }
       _handleAuthMD5Password(msg) {
-        this._checkPgPass(async () => {
+        this._getPassword(async () => {
           try {
             const hashedPassword = await crypto2.postgresMd5PasswordHash(this.user, this.password, msg.salt);
             this.connection.password(hashedPassword);
@@ -49944,9 +50021,13 @@ var require_client = __commonJS({
         });
       }
       _handleAuthSASL(msg) {
-        this._checkPgPass(() => {
+        this._getPassword(() => {
           try {
-            this.saslSession = sasl.startSession(msg.mechanisms, this.enableChannelBinding && this.connection.stream);
+            this.saslSession = sasl.startSession(
+              msg.mechanisms,
+              this.enableChannelBinding && this.connection.stream,
+              this.scramMaxIterations
+            );
             this.connection.sendSASLInitialResponseMessage(this.saslSession.mechanism, this.saslSession.response);
           } catch (err) {
             this.connection.emit("error", err);
@@ -49989,8 +50070,9 @@ var require_client = __commonJS({
           }
           this.emit("connect");
         }
-        const { activeQuery } = this;
-        this.activeQuery = null;
+        const activeQuery = this._getActiveQuery();
+        this._activeQuery = null;
+        this._txStatus = msg?.status ?? null;
         this.readyForQuery = true;
         if (activeQuery) {
           activeQuery.handleReadyForQuery(this.connection);
@@ -50026,49 +50108,91 @@ var require_client = __commonJS({
         if (this._connecting) {
           return this._handleErrorWhileConnecting(msg);
         }
-        const activeQuery = this.activeQuery;
+        const activeQuery = this._getActiveQuery();
         if (!activeQuery) {
           this._handleErrorEvent(msg);
           return;
         }
-        this.activeQuery = null;
+        this._activeQuery = null;
+        if (activeQuery.name) {
+          delete this.connection.submittedNamedStatements[activeQuery.name];
+        }
         activeQuery.handleError(msg, this.connection);
       }
       _handleRowDescription(msg) {
-        this.activeQuery.handleRowDescription(msg);
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          const error = new Error("Received unexpected rowDescription message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleRowDescription(msg);
       }
       _handleDataRow(msg) {
-        this.activeQuery.handleDataRow(msg);
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          const error = new Error("Received unexpected dataRow message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleDataRow(msg);
       }
       _handlePortalSuspended(msg) {
-        this.activeQuery.handlePortalSuspended(this.connection);
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          const error = new Error("Received unexpected portalSuspended message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handlePortalSuspended(this.connection);
       }
       _handleEmptyQuery(msg) {
-        this.activeQuery.handleEmptyQuery(this.connection);
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          const error = new Error("Received unexpected emptyQuery message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleEmptyQuery(this.connection);
       }
       _handleCommandComplete(msg) {
-        if (this.activeQuery == null) {
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
           const error = new Error("Received unexpected commandComplete message from backend.");
           this._handleErrorEvent(error);
           return;
         }
-        this.activeQuery.handleCommandComplete(msg, this.connection);
+        activeQuery.handleCommandComplete(msg, this.connection);
       }
       _handleParseComplete() {
-        if (this.activeQuery == null) {
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
           const error = new Error("Received unexpected parseComplete message from backend.");
           this._handleErrorEvent(error);
           return;
         }
-        if (this.activeQuery.name) {
-          this.connection.parsedStatements[this.activeQuery.name] = this.activeQuery.text;
+        if (activeQuery.name) {
+          this.connection.parsedStatements[activeQuery.name] = activeQuery.text;
+          delete this.connection.submittedNamedStatements[activeQuery.name];
         }
       }
       _handleCopyInResponse(msg) {
-        this.activeQuery.handleCopyInResponse(this.connection);
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          const error = new Error("Received unexpected copyInResponse message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleCopyInResponse(this.connection);
       }
       _handleCopyData(msg) {
-        this.activeQuery.handleCopyData(msg, this.connection);
+        const activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          const error = new Error("Received unexpected copyData message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleCopyData(msg, this.connection);
       }
       _handleNotification(msg) {
         this.emit("notification", msg);
@@ -50114,8 +50238,11 @@ var require_client = __commonJS({
           con.on("connect", function() {
             con.cancel(client.processID, client.secretKey);
           });
-        } else if (client.queryQueue.indexOf(query) !== -1) {
-          client.queryQueue.splice(client.queryQueue.indexOf(query), 1);
+        } else if (client._queryQueue.indexOf(query) !== -1) {
+          client._queryQueue.splice(client._queryQueue.indexOf(query), 1);
+        } else if (client._sentQueryQueue.indexOf(query) !== -1) {
+          query.callback = () => {
+          };
         }
       }
       setTypeParser(oid, format, parseFn) {
@@ -50134,41 +50261,70 @@ var require_client = __commonJS({
         return utils.escapeLiteral(str);
       }
       _pulseQueryQueue() {
+        if (this.pipeline) {
+          this._pulsePipelinedQueryQueue();
+          return;
+        }
         if (this.readyForQuery === true) {
-          this.activeQuery = this.queryQueue.shift();
-          if (this.activeQuery) {
+          this._activeQuery = this._queryQueue.shift();
+          const activeQuery = this._getActiveQuery();
+          if (activeQuery) {
             this.readyForQuery = false;
             this.hasExecuted = true;
-            const queryError = this.activeQuery.submit(this.connection);
+            const queryError = activeQuery.submit(this.connection);
             if (queryError) {
               process.nextTick(() => {
-                this.activeQuery.handleError(queryError, this.connection);
+                activeQuery.handleError(queryError, this.connection);
                 this.readyForQuery = true;
                 this._pulseQueryQueue();
               });
             }
           } else if (this.hasExecuted) {
-            this.activeQuery = null;
+            this._activeQuery = null;
             this.emit("drain");
           }
+        }
+      }
+      _pulsePipelinedQueryQueue() {
+        if (!this._connected || !this._queryable) {
+          return;
+        }
+        while (this._queryQueue.length > 0) {
+          const query = this._queryQueue.shift();
+          this.hasExecuted = true;
+          const queryError = query.submit(this.connection);
+          if (queryError) {
+            process.nextTick(() => {
+              query.handleError(queryError, this.connection);
+            });
+            continue;
+          }
+          this._sentQueryQueue.push(query);
+        }
+        if (this.readyForQuery && !this._activeQuery && this._sentQueryQueue.length > 0) {
+          this._activeQuery = this._sentQueryQueue.shift();
+          this.readyForQuery = false;
+        }
+        if (!this._activeQuery && this._sentQueryQueue.length === 0 && this._queryQueue.length === 0 && this.hasExecuted) {
+          this.emit("drain");
         }
       }
       query(config, values, callback) {
         let query;
         let result;
-        let readTimeout;
-        let readTimeoutTimer;
-        let queryCallback;
-        if (config === null || config === void 0) {
+        if (config == null) {
           throw new TypeError("Client was passed a null or undefined query");
-        } else if (typeof config.submit === "function") {
-          readTimeout = config.query_timeout || this.connectionParameters.query_timeout;
+        }
+        if (typeof config.submit === "function") {
           result = query = config;
-          if (typeof values === "function") {
-            query.callback = query.callback || values;
+          if (!query.callback) {
+            if (typeof values === "function") {
+              query.callback = values;
+            } else if (callback) {
+              query.callback = callback;
+            }
           }
         } else {
-          readTimeout = config.query_timeout || this.connectionParameters.query_timeout;
           query = new Query2(config, values, callback);
           if (!query.callback) {
             result = new this._Promise((resolve, reject) => {
@@ -50177,11 +50333,15 @@ var require_client = __commonJS({
               Error.captureStackTrace(err);
               throw err;
             });
+          } else if (typeof query.callback !== "function") {
+            throw new TypeError("callback is not a function");
           }
         }
+        const readTimeout = config.query_timeout || this.connectionParameters.query_timeout;
         if (readTimeout) {
-          queryCallback = query.callback;
-          readTimeoutTimer = setTimeout(() => {
+          const queryCallback = query.callback || (() => {
+          });
+          const readTimeoutTimer = setTimeout(() => {
             const error = new Error("Query read timeout");
             process.nextTick(() => {
               query.handleError(error, this.connection);
@@ -50189,9 +50349,12 @@ var require_client = __commonJS({
             queryCallback(error);
             query.callback = () => {
             };
-            const index = this.queryQueue.indexOf(query);
+            const index = this._queryQueue.indexOf(query);
             if (index > -1) {
-              this.queryQueue.splice(index, 1);
+              this._queryQueue.splice(index, 1);
+            } else if (this.pipeline) {
+              this.connection.stream.destroy();
+              return;
             }
             this._pulseQueryQueue();
           }, readTimeout);
@@ -50206,6 +50369,15 @@ var require_client = __commonJS({
         if (query._result && !query._result._types) {
           query._result._types = this._types;
         }
+        if (this.pipeline) {
+          const portalQuery = typeof config.submit === "function" && !(query instanceof Query2) ? "Custom query classes such as pg-cursor and pg-query-stream are" : query.rows ? "The `rows` option is" : null;
+          if (portalQuery) {
+            process.nextTick(() => {
+              query.handleError(new Error(`${portalQuery} not supported in pipeline mode`), this.connection);
+            });
+            return result;
+          }
+        }
         if (!this._queryable) {
           process.nextTick(() => {
             query.handleError(new Error("Client has encountered a connection error and is not queryable"), this.connection);
@@ -50218,7 +50390,10 @@ var require_client = __commonJS({
           });
           return result;
         }
-        this.queryQueue.push(query);
+        if (this._queryQueue.length > 0 && !this.pipeline) {
+          queryQueueLengthDeprecationNotice();
+        }
+        this._queryQueue.push(query);
         this._pulseQueryQueue();
         return result;
       }
@@ -50228,16 +50403,24 @@ var require_client = __commonJS({
       unref() {
         this.connection.unref();
       }
+      getTransactionStatus() {
+        return this._txStatus;
+      }
       end(cb) {
         this._ending = true;
         if (!this.connection._connecting || this._ended) {
           if (cb) {
             cb();
+            return;
           } else {
             return this._Promise.resolve();
           }
         }
-        if (this.activeQuery || !this._queryable) {
+        if (!this._queryable) {
+          this.connection.stream.destroy();
+        } else if (this.pipeline && (this._getActiveQuery() || this._sentQueryQueue.length > 0 || this._queryQueue.length > 0)) {
+          this.once("drain", () => this.connection.end());
+        } else if (this._getActiveQuery()) {
           this.connection.stream.destroy();
         } else {
           this.connection.end();
@@ -50249,6 +50432,10 @@ var require_client = __commonJS({
             this.connection.once("end", resolve);
           });
         }
+      }
+      get queryQueue() {
+        queryQueueDeprecationNotice();
+        return this._queryQueue;
       }
     };
     Client2.Query = Query2;
@@ -50719,6 +50906,8 @@ var require_query2 = __commonJS({
       sqlState: "code",
       statementPosition: "position",
       messagePrimary: "message",
+      messageDetail: "detail",
+      messageHint: "hint",
       context: "where",
       schemaName: "schema",
       tableName: "table",
@@ -50730,7 +50919,7 @@ var require_query2 = __commonJS({
       sourceFunction: "routine"
     };
     NativeQuery.prototype.handleError = function(err) {
-      const fields = this.native.pq.resultErrorFields();
+      const fields = this.native && this.native.pq.resultErrorFields();
       if (fields) {
         for (const key in fields) {
           const normalizedFieldName = errorFieldMap[key] || key;
@@ -50802,7 +50991,7 @@ var require_query2 = __commonJS({
           console.error("This can cause conflicts and silent errors executing queries");
         }
         const values = (this.values || []).map(utils.prepareValue);
-        if (client.namedQueries[this.name]) {
+        if (client.namedQueries[this.name] !== void 0) {
           if (this.text && client.namedQueries[this.name] !== this.text) {
             const err = new Error(`Prepared statements must be unique - '${this.name}' was used for a different statement`);
             return after(err);
@@ -50833,7 +51022,7 @@ var require_query2 = __commonJS({
 // risk-fork-hosted-mcp/node_modules/pg/lib/native/client.js
 var require_client2 = __commonJS({
   "risk-fork-hosted-mcp/node_modules/pg/lib/native/client.js"(exports, module) {
-    "use strict";
+    var nodeUtils = __require("util");
     var Native;
     try {
       Native = require_pg_native_disabled();
@@ -50845,6 +51034,11 @@ var require_client2 = __commonJS({
     var util = __require("util");
     var ConnectionParameters = require_connection_parameters();
     var NativeQuery = require_query2();
+    var queryQueueLengthDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead."
+    );
     var Client2 = module.exports = function(config) {
       EventEmitter.call(this);
       config = config || {};
@@ -50858,6 +51052,8 @@ var require_client2 = __commonJS({
       this._connecting = false;
       this._connected = false;
       this._queryable = true;
+      this.pipeline = Boolean(config.pipeline);
+      this._pipelineInFlight = false;
       const cp = this.connectionParameters = new ConnectionParameters(config);
       if (config.nativeConnectionString) cp.nativeConnectionString = config.nativeConnectionString;
       this.user = cp.user;
@@ -50917,7 +51113,7 @@ var require_client2 = __commonJS({
           });
           self.emit("connect");
           self._pulseQueryQueue(true);
-          cb();
+          cb(null, this);
         });
       });
     };
@@ -50931,7 +51127,7 @@ var require_client2 = __commonJS({
           if (error) {
             reject(error);
           } else {
-            resolve();
+            resolve(this);
           }
         });
       });
@@ -50966,7 +51162,8 @@ var require_client2 = __commonJS({
         }
       }
       if (readTimeout) {
-        queryCallback = query.callback;
+        queryCallback = query.callback || (() => {
+        });
         readTimeoutTimer = setTimeout(() => {
           const error = new Error("Query read timeout");
           process.nextTick(() => {
@@ -51000,6 +51197,9 @@ var require_client2 = __commonJS({
         });
         return result;
       }
+      if (this._queryQueue.length > 0 && !this.pipeline) {
+        queryQueueLengthDeprecationNotice();
+      }
       this._queryQueue.push(query);
       this._pulseQueryQueue();
       return result;
@@ -51007,8 +51207,11 @@ var require_client2 = __commonJS({
     Client2.prototype.end = function(cb) {
       const self = this;
       this._ending = true;
-      if (!this._connected) {
-        this.once("connect", this.end.bind(this, cb));
+      if (this._connecting && !this._connected) {
+        this.once("connect", () => {
+          this.end(() => {
+          });
+        });
       }
       let result;
       if (!cb) {
@@ -51016,13 +51219,21 @@ var require_client2 = __commonJS({
           cb = (err) => err ? reject(err) : resolve();
         });
       }
-      this.native.end(function() {
-        self._errorAllQueries(new Error("Connection terminated"));
-        process.nextTick(() => {
-          self.emit("end");
-          if (cb) cb();
+      const doEnd = function() {
+        self.native.end(function() {
+          self._connected = false;
+          self._errorAllQueries(new Error("Connection terminated"));
+          process.nextTick(() => {
+            self.emit("end");
+            if (cb) cb();
+          });
         });
-      });
+      };
+      if (this.pipeline && (this._pipelineInFlight || this._queryQueue.length > 0)) {
+        this.once("drain", doEnd);
+      } else {
+        doEnd();
+      }
       return result;
     };
     Client2.prototype._hasActiveQuery = function() {
@@ -51031,6 +51242,9 @@ var require_client2 = __commonJS({
     Client2.prototype._pulseQueryQueue = function(initialConnection) {
       if (!this._connected) {
         return;
+      }
+      if (this.pipeline && !initialConnection) {
+        return this._pulsePipelinedQueryQueue();
       }
       if (this._hasActiveQuery()) {
         return;
@@ -51047,6 +51261,73 @@ var require_client2 = __commonJS({
       const self = this;
       query.once("_done", function() {
         self._pulseQueryQueue();
+      });
+    };
+    Client2.prototype._pulsePipelinedQueryQueue = function() {
+      if (!this._connected || this._pipelineInFlight) {
+        return;
+      }
+      if (this._queryQueue.length === 0) {
+        if (this.hasExecuted) {
+          this.emit("drain");
+        }
+        return;
+      }
+      this._pipelineInFlight = true;
+      const self = this;
+      const queries = [];
+      const nativeQueries = [];
+      const utils = require_utils();
+      while (this._queryQueue.length > 0) {
+        const query = this._queryQueue.shift();
+        this.hasExecuted = true;
+        nativeQueries.push(query);
+        const values = query.values ? query.values.map(utils.prepareValue) : null;
+        const pipelineEntry = { text: query.text, name: query.name, arrayMode: query._arrayMode };
+        if (values) {
+          pipelineEntry.values = values;
+        }
+        if (query.name && this.namedQueries[query.name]) {
+          pipelineEntry._alreadyPrepared = true;
+        }
+        queries.push(pipelineEntry);
+      }
+      this.native.pipeline(queries, function(err, results) {
+        self._pipelineInFlight = false;
+        if (err) {
+          self._connected = false;
+          self._queryable = false;
+          for (let i = 0; i < nativeQueries.length; i++) {
+            const q = nativeQueries[i];
+            q.native = self.native;
+            q.handleError(err);
+          }
+          self._errorAllQueries(err);
+          self.emit("error", err);
+          self.emit("end");
+          return;
+        }
+        for (let i = 0; i < nativeQueries.length; i++) {
+          const q = nativeQueries[i];
+          const r = results[i];
+          q.native = self.native;
+          if (r.err) {
+            q.handleError(r.err);
+          } else {
+            if (q.name) {
+              self.namedQueries[q.name] = q.text;
+            }
+            q.state = "end";
+            q.emit("end", r.result);
+            if (q.callback) {
+              q.callback(null, r.result);
+            }
+          }
+          setImmediate(function() {
+            q.emit("_done");
+          });
+        }
+        self._pulsePipelinedQueryQueue();
       });
     };
     Client2.prototype.cancel = function(query) {
@@ -51066,6 +51347,12 @@ var require_client2 = __commonJS({
     };
     Client2.prototype.getTypeParser = function(oid, format) {
       return this._types.getTypeParser(oid, format);
+    };
+    Client2.prototype.isConnected = function() {
+      return this._connected;
+    };
+    Client2.prototype.getTransactionStatus = function() {
+      return this.native.getTransactionStatus();
     };
   }
 });
@@ -51098,9 +51385,9 @@ var require_lib2 = __commonJS({
         }
       };
     };
-    var PG = function(clientConstructor) {
+    var PG = function(clientConstructor2) {
       this.defaults = defaults2;
-      this.Client = clientConstructor;
+      this.Client = clientConstructor2;
       this.Query = this.Client.Query;
       this.Pool = poolFactory(this.Client);
       this._pools = [];
@@ -51113,29 +51400,34 @@ var require_lib2 = __commonJS({
       this.Result = Result2;
       this.utils = utils;
     };
-    if (typeof process.env.NODE_PG_FORCE_NATIVE !== "undefined") {
-      module.exports = new PG(require_native());
-    } else {
-      module.exports = new PG(Client2);
-      Object.defineProperty(module.exports, "native", {
-        configurable: true,
-        enumerable: false,
-        get() {
-          let native = null;
-          try {
-            native = new PG(require_native());
-          } catch (err) {
-            if (err.code !== "MODULE_NOT_FOUND") {
-              throw err;
-            }
-          }
-          Object.defineProperty(module.exports, "native", {
-            value: native
-          });
-          return native;
-        }
-      });
+    var clientConstructor = Client2;
+    var forceNative = false;
+    try {
+      forceNative = !!process.env.NODE_PG_FORCE_NATIVE;
+    } catch {
     }
+    if (forceNative) {
+      clientConstructor = require_native();
+    }
+    module.exports = new PG(clientConstructor);
+    Object.defineProperty(module.exports, "native", {
+      configurable: true,
+      enumerable: false,
+      get() {
+        let native = null;
+        try {
+          native = new PG(require_native());
+        } catch (err) {
+          if (err.code !== "MODULE_NOT_FOUND") {
+            throw err;
+          }
+        }
+        Object.defineProperty(module.exports, "native", {
+          value: native
+        });
+        return native;
+      }
+    });
   }
 });
 
@@ -76939,6 +77231,63 @@ function failure(code = "E2B_SDK_PROCESS_OUTCOME_UNKNOWN") {
   error.provider_outcome = "unknown";
   return error;
 }
+function snapshotCleanupScope(value) {
+  const object = (input, keys) => {
+    if (!input || ![null, Object.prototype].includes(Object.getPrototypeOf(input))) throw new TypeError("cleanup scope object");
+    const own = Reflect.ownKeys(input);
+    if (own.length !== keys.length || own.some((key) => !keys.includes(key))) throw new TypeError("cleanup scope keys");
+    for (const key of own) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor.enumerable || !Object.hasOwn(descriptor, "value")) throw new TypeError("cleanup scope descriptor");
+    }
+  };
+  const hash = (input) => {
+    if (typeof input !== "string" || !/^sha256:[a-f0-9]{64}$/.test(input)) throw new TypeError("cleanup scope hash");
+    return input;
+  };
+  const id = (input) => {
+    if (typeof input !== "string" || !input.length || input.length > 500 || /[\0\r\n]/.test(input)) throw new TypeError("cleanup scope ID");
+    return input;
+  };
+  const ids = (input) => {
+    if (!Array.isArray(input) || input.length > 1e3 || Reflect.ownKeys(input).length !== input.length + 1) throw new TypeError("cleanup scope IDs");
+    const output = [];
+    for (let index = 0; index < input.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, String(index));
+      if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value")) throw new TypeError("cleanup scope ID descriptor");
+      output.push(id(descriptor.value));
+    }
+    if (new Set(output).size !== output.length) throw new TypeError("duplicate cleanup ID");
+    return Object.freeze(output);
+  };
+  object(value, [
+    "attempt_intent_hash",
+    "run_ref_hash",
+    "template_id",
+    "metadata",
+    "sdk_integrity_hash",
+    "known_sandbox_ids",
+    "kill_attempted_ids"
+  ]);
+  object(value.metadata, ["agoragentic.risk_fork.profile", "agoragentic.risk_fork.run_hash"]);
+  const run = hash(value.run_ref_hash);
+  if (value.metadata["agoragentic.risk_fork.profile"] !== "agoragentic.risk-fork.e2b-live-qualification.v1" || value.metadata["agoragentic.risk_fork.run_hash"] !== run) throw new TypeError("cleanup metadata binding");
+  const known = ids(value.known_sandbox_ids);
+  const attempted = ids(value.kill_attempted_ids);
+  if (attempted.some((entry) => !known.includes(entry))) throw new TypeError("cleanup attempted ID is unknown");
+  return Object.freeze({
+    attempt_intent_hash: hash(value.attempt_intent_hash),
+    run_ref_hash: run,
+    template_id: id(value.template_id),
+    metadata: Object.freeze({
+      "agoragentic.risk_fork.profile": value.metadata["agoragentic.risk_fork.profile"],
+      "agoragentic.risk_fork.run_hash": run
+    }),
+    sdk_integrity_hash: hash(value.sdk_integrity_hash),
+    known_sandbox_ids: known,
+    kill_attempted_ids: attempted
+  });
+}
 async function checkReadonlyCustody(config, runtimeFiles = []) {
   const fs = await import("node:fs/promises");
   const { constants: constants4 } = await import("node:fs");
@@ -76993,7 +77342,7 @@ async function checkReadonlyCustody(config, runtimeFiles = []) {
 async function assertE2BRuntimeSdkReadonlyCustody(profile, runtimeFiles) {
   return checkReadonlyCustody(profile, runtimeFiles);
 }
-async function sdkProcessMain(checkCustody, assertRuntime) {
+async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
   assertRuntime();
   const crypto2 = await import("node:crypto");
   const { pathToFileURL: pathToFileURL2 } = await import("node:url");
@@ -77009,6 +77358,11 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
   let binding;
   let sdk;
   let Sandbox;
+  let cleanupScope;
+  let cleanupExpires = 0;
+  let cleanupRequests = 0;
+  const cleanupKnown = /* @__PURE__ */ new Set();
+  const cleanupAttempted = /* @__PURE__ */ new Set();
   let inflight = 0;
   let creating = 0;
   let openingReads = 0;
@@ -77039,6 +77393,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error("integer bound");
     return value;
   };
+  const requestOptions = (args) => ({ requestTimeoutMs: integer(args.requestTimeoutMs, 6e5, 1) });
   const plain = (value, depth = 0, count = { value: 0 }) => {
     if (++count.value > 8192 || depth > 20) throw new Error("data bound");
     if (value instanceof Date) return value.toISOString();
@@ -77081,6 +77436,19 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     string(result.templateId ?? result.templateID);
     return result;
   };
+  const cleanupTransport = (args) => {
+    const remaining = Math.floor(cleanupExpires - performance.now());
+    if (remaining <= 0) throw new Error("cleanup budget expired");
+    return { requestTimeoutMs: Math.min(requestOptions(args).requestTimeoutMs, remaining) };
+  };
+  const cleanupInfo = (value, expectedId) => {
+    const result = info(value);
+    const id = result.sandboxId ?? result.sandboxID;
+    if (expectedId != null && id !== expectedId || result.sandboxID != null && result.sandboxID !== id || (result.templateId ?? result.templateID) !== cleanupScope.template_id || result.templateID != null && result.templateID !== cleanupScope.template_id) throw new Error("cleanup identity mismatch");
+    closed(result.metadata, Object.keys(cleanupScope.metadata));
+    if (Object.keys(result.metadata).length !== 2 || Object.entries(cleanupScope.metadata).some(([key, value2]) => result.metadata[key] !== value2)) throw new Error("cleanup metadata mismatch");
+    return result;
+  };
   const child = (handle) => {
     const value = children.get(string(handle));
     if (!value) throw new Error("unknown child handle");
@@ -77119,6 +77487,10 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     }
   };
   const dispatch = async (operation, args, enter) => {
+    if (cleanupScope) {
+      if (!["load", "get_info", "kill", "list_exact"].includes(operation)) throw new Error("cleanup operation forbidden");
+      if (++cleanupRequests > 128 || performance.now() >= cleanupExpires) throw new Error("cleanup budget exhausted");
+    }
     if (operation === "load") {
       closed(args, ["expected"]);
       if (sdk) {
@@ -77132,17 +77504,43 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       return { binding };
     }
     if (!sdk) throw new Error("SDK not loaded");
+    if (cleanupScope && operation === "list_exact") {
+      closed(args, ["requestTimeoutMs"]);
+      enter();
+      const paginator = Sandbox.list({ query: { state: ["running", "paused"], metadata: { ...cleanupScope.metadata } }, ...cleanupTransport(args) });
+      if (typeof paginator?.nextItems !== "function" || typeof paginator.hasNext !== "boolean") throw new Error("cleanup list contract");
+      const found = /* @__PURE__ */ new Map();
+      let pages = 0;
+      let entries = 0;
+      while (paginator.hasNext) {
+        if (++pages > 10) throw new Error("cleanup listing incomplete");
+        const items = await paginator.nextItems(cleanupTransport(args));
+        if (!Array.isArray(items) || (entries += items.length) > 1e3 || typeof paginator.hasNext !== "boolean") throw new Error("cleanup listing incomplete");
+        for (const item of items) {
+          const checked = cleanupInfo(item);
+          const id = checked.sandboxId ?? checked.sandboxID;
+          if (found.has(id)) throw new Error("cleanup duplicate observation");
+          found.set(id, checked);
+        }
+        if (paginator.hasNext && (pages === 10 || entries === 1e3)) throw new Error("cleanup listing incomplete");
+      }
+      cleanupTransport(args);
+      if ((/* @__PURE__ */ new Set([...cleanupKnown, ...found.keys()])).size > 1e3) throw new Error("cleanup identity capacity");
+      for (const id of found.keys()) cleanupKnown.add(id);
+      return { items: [...found.values()] };
+    }
     if (operation === "create") {
-      closed(args, ["template", "options"]);
+      closed(args, ["template", "options", "requestTimeoutMs"]);
       string(args.template);
       closed(args.options, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
       if (children.size + creating >= 32) throw new Error("child capacity");
       plain(args.options);
+      const transport = requestOptions(args);
       creating += 1;
       let value;
       try {
         enter();
-        value = await Sandbox.create(args.template, args.options);
+        value = await Sandbox.create(args.template, { ...args.options, ...transport });
       } finally {
         creating -= 1;
       }
@@ -77152,43 +77550,58 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       return { handle, sandboxId };
     }
     if (operation === "get_info" || operation === "kill") {
-      closed(args, ["sandboxId"]);
+      closed(args, ["sandboxId", "requestTimeoutMs"]);
       string(args.sandboxId);
+      if (cleanupScope) {
+        if (!cleanupKnown.has(args.sandboxId)) throw new Error("cleanup unknown sandbox");
+        if (operation === "kill") {
+          if (cleanupAttempted.has(args.sandboxId)) throw new Error("cleanup kill already attempted");
+          cleanupAttempted.add(args.sandboxId);
+        }
+        enter();
+        const observed = cleanupInfo(await Sandbox.getInfo(args.sandboxId, cleanupTransport(args)), args.sandboxId);
+        if (operation === "get_info") return observed;
+        const acknowledged2 = await Sandbox.kill(args.sandboxId, cleanupTransport(args)) === true;
+        return { acknowledged: acknowledged2 };
+      }
+      const transport = requestOptions(args);
       enter();
-      if (operation === "get_info") return info(await Sandbox.getInfo(args.sandboxId));
+      if (operation === "get_info") return info(await Sandbox.getInfo(args.sandboxId, transport));
       for (const value of children.values()) if (value.sandboxId === args.sandboxId) retiring.add(value);
-      const acknowledged = await Sandbox.kill(args.sandboxId) === true;
+      const acknowledged = await Sandbox.kill(args.sandboxId, transport) === true;
       if (acknowledged) for (const value of children.values()) {
         if (value.sandboxId === args.sandboxId) retireChild(value);
       }
       return { acknowledged };
     }
     if (operation === "list_open") {
-      closed(args, ["options"]);
+      closed(args, ["options", "requestTimeoutMs"]);
       closed(args.options, ["query"]);
       closed(args.options.query, ["state", "metadata"]);
       plain(args.options);
       if (lists.size >= 32) throw new Error("list capacity");
-      const paginator = Sandbox.list(args.options);
+      const paginator = Sandbox.list({ ...args.options, ...requestOptions(args) });
       if (typeof paginator?.nextItems !== "function" || typeof paginator.hasNext !== "boolean") throw new Error("list contract");
       const handle = crypto2.randomUUID();
       if (paginator.hasNext) lists.set(handle, { paginator, pages: 0, busy: false });
       return { handle, hasNext: paginator.hasNext };
     }
     if (operation === "list_close") {
-      closed(args, ["handle"]);
+      closed(args, ["handle", "requestTimeoutMs"]);
+      requestOptions(args);
       string(args.handle);
       lists.delete(args.handle);
       return { completed: true };
     }
     if (operation === "list_next") {
-      closed(args, ["handle"]);
+      closed(args, ["handle", "requestTimeoutMs"]);
+      const transport = requestOptions(args);
       const entry = lists.get(string(args.handle));
       if (!entry || entry.busy || ++entry.pages > 100) throw new Error("list state");
       entry.busy = true;
       try {
         enter();
-        const items = await entry.paginator.nextItems();
+        const items = await entry.paginator.nextItems(transport);
         if (!Array.isArray(items) || items.length > 1e3 || typeof entry.paginator.hasNext !== "boolean") throw new Error("list bound");
         const hasNext = entry.paginator.hasNext;
         const result = { items: items.map(info), hasNext };
@@ -77242,7 +77655,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       });
     }
     if (operation === "file_remove" || operation === "child_kill" || operation === "set_timeout" || operation === "command_run") {
-      const keys = { file_remove: ["handle", "path"], child_kill: ["handle"], set_timeout: ["handle", "timeoutMs"], command_run: ["handle", "command", "timeoutMs"] };
+      const keys = { file_remove: ["handle", "path"], child_kill: ["handle", "requestTimeoutMs"], set_timeout: ["handle", "timeoutMs", "requestTimeoutMs"], command_run: ["handle", "command", "timeoutMs"] };
       closed(args, keys[operation]);
       const value = child(args.handle);
       if (operation === "file_remove") {
@@ -77253,17 +77666,21 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
         });
       }
       if (operation === "child_kill") {
+        const transport = requestOptions(args);
         retiring.add(value);
         enter();
-        const acknowledged = await value.kill() === true;
+        const acknowledged = await value.kill(transport) === true;
         if (acknowledged) retireChild(value);
         return { acknowledged };
       }
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
-      if (operation === "set_timeout") return mutate(value, enter, async () => {
-        await value.setTimeout(args.timeoutMs);
-        return { completed: true };
-      });
+      if (operation === "set_timeout") {
+        const transport = requestOptions(args);
+        return mutate(value, enter, async () => {
+          await value.setTimeout(args.timeoutMs, transport);
+          return { completed: true };
+        });
+      }
       const command = string(args.command, 8192);
       return mutate(value, enter, async () => {
         const result = await value.commands.run(command, { timeoutMs: args.timeoutMs });
@@ -77353,7 +77770,19 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       initialized = true;
       closed(message, ["config", "nonce"]);
       const config = message.config;
-      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "lifetimeMs"]);
+      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "workerSourceHash", "lifetimeMs", "cleanupScope"]);
+      let cleanupScopeHash = null;
+      if (Object.hasOwn(config, "cleanupScope")) {
+        cleanupScope = cleanupSnapshot(config.cleanupScope);
+        cleanupScopeHash = `sha256:${crypto2.createHash("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}`;
+        cleanupExpires = performance.now() + integer(config.lifetimeMs, 6e4, 1e3);
+        for (const id of cleanupScope.known_sandbox_ids) cleanupKnown.add(id);
+        for (const id of cleanupScope.kill_attempted_ids) cleanupAttempted.add(id);
+      }
+      const evalIndex = process.execArgv.indexOf("--eval");
+      if (evalIndex !== 2 || process.execArgv.length !== 4 || process.execArgv[0] !== "--max-old-space-size=256" || process.execArgv[1] !== "--input-type=module") throw new Error("worker argv");
+      const workerSourceHash = `sha256:${crypto2.createHash("sha256").update(process.execArgv[evalIndex + 1], "utf8").digest("hex")}`;
+      if (workerSourceHash !== config.workerSourceHash) throw new Error("worker source pin");
       const custody = await checkCustody(config);
       const runtime = await import(pathToFileURL2(config.runtimeArtifactPath).href);
       verifier = runtime.createE2BRuntimeSdkIntegrityVerifier({
@@ -77365,8 +77794,9 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
         }
       });
       binding = await verifier.inspect();
+      if (cleanupScope && binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw new Error("cleanup SDK pin");
       setTimeout(() => process.exit(1), integer(config.lifetimeMs, MAX_PROVIDER_TIMEOUT_MS2, 1e3));
-      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody } });
+      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash, cleanupScopeHash } });
       return;
     }
     closed(message, ["id", "operation", "args"]);
@@ -77405,10 +77835,21 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
 function isE2BRuntimeSdkProcessBoundary(value) {
   return BOUNDARIES.has(value);
 }
+function sdkWorkerSource() {
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}).catch(() => process.exit(1));`;
+}
 function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, "SDK process options");
-  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "providerApiKey", "deadlineMs", "lifetimeMs"], "SDK process options");
+  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "workerSourceHash", "providerApiKey", "deadlineMs", "lifetimeMs", "cleanupScope"], "SDK process options");
+  const cleanupScope = Object.hasOwn(options, "cleanupScope") ? snapshotCleanupScope(options.cleanupScope) : null;
+  if (cleanupScope && !Object.hasOwn(options, "workerSourceHash")) throw new TypeError("cleanup requires explicit worker source pin");
+  const cleanupScopeHash = cleanupScope ? `sha256:${createHash4("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}` : null;
+  const source = sdkWorkerSource();
+  const workerSourceHash = `sha256:${createHash4("sha256").update(source, "utf8").digest("hex")}`;
+  if (Object.hasOwn(options, "workerSourceHash") && requireSha256Ref(options.workerSourceHash, "workerSourceHash") !== workerSourceHash) {
+    throw failure("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
+  }
   const absolute = (value, field) => {
     const result = requireString(value, field);
     if (!path3.isAbsolute(result) || result !== path3.resolve(result)) throw new TypeError(`${field} must be canonical absolute`);
@@ -77420,7 +77861,9 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     packageDirectory: absolute(options.packageDirectory, "packageDirectory"),
     nodePath: process.execPath,
     nodeArtifactHash: requireSha256Ref(options.nodeArtifactHash, "nodeArtifactHash"),
-    lifetimeMs: boundedInteger(options.lifetimeMs ?? 3e5, "lifetimeMs", { min: 1e3, max: MAX_PROVIDER_TIMEOUT_MS })
+    workerSourceHash,
+    lifetimeMs: boundedInteger(options.lifetimeMs ?? (cleanupScope ? 6e4 : 3e5), "lifetimeMs", { min: 1e3, max: cleanupScope ? 6e4 : MAX_PROVIDER_TIMEOUT_MS }),
+    ...cleanupScope ? { cleanupScope } : {}
   });
   const deadlineMs = boundedInteger(options.deadlineMs ?? 3e4, "deadlineMs", { min: 100, max: 6e5 });
   const env = /* @__PURE__ */ Object.create(null);
@@ -77466,6 +77909,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     retired = true;
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
+      entry.detach?.();
       if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
       entry.reject(failure());
     }
@@ -77481,7 +77925,8 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       }
     }
   };
-  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null) => {
+  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null) => {
+    if (signal?.aborted) return Promise.reject(failure());
     if (retired || !child || exited || pending.size >= 4) return Promise.reject(failure());
     const id = sequence + 1;
     const bytes2 = Buffer.from(`${canonicalize({ id, operation, args })}
@@ -77495,12 +77940,40 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         terminate();
         reject(failure());
       }, timeoutMs);
-      pending.set(id, { resolve, reject, timer, operation, preEntryScope });
+      const abort = () => {
+        terminate();
+      };
+      const detach = () => signal?.removeEventListener("abort", abort);
+      pending.set(id, { resolve, reject, timer, operation, preEntryScope, detach });
+      signal?.addEventListener("abort", abort, { once: true });
+      if (signal?.aborted) {
+        abort();
+        return;
+      }
       child.stdin.write(bytes2, (error) => {
         if (error) terminate();
       });
     });
   };
+  const splitRequestOptions = (value, providerKeys = []) => {
+    assertPlainObject(value, "SDK request options");
+    assertAllowedKeys(value, [...providerKeys, "signal", "requestTimeoutMs"], "SDK request options");
+    for (const key of Reflect.ownKeys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (typeof key !== "string" || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+        throw new TypeError("SDK request options require plain enumerable data");
+      }
+    }
+    const { signal, requestTimeoutMs, ...payload } = value;
+    if (signal != null && !(signal instanceof AbortSignal)) throw new TypeError("SDK request signal must be an AbortSignal");
+    const timeoutMs = Math.min(deadlineMs, boundedInteger(
+      requestTimeoutMs ?? deadlineMs,
+      "SDK request timeout",
+      { min: 1, max: 6e5 }
+    ));
+    return { signal, timeoutMs, payload };
+  };
+  const call = (operation, args, transport, scope = null, remainingMs = transport.timeoutMs) => request(operation, { ...args, requestTimeoutMs: transport.timeoutMs }, remainingMs, scope, transport.signal);
   const start = async () => {
     if (retired) throw failure();
     if (startup) return startup;
@@ -77512,7 +77985,6 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       }
       if (retired || retainedProcesses >= MAX_PROCESSES) throw failure();
       retainedProcesses += 1;
-      const source = `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
       try {
         child = spawn(config.nodePath, ["--max-old-space-size=256", "--input-type=module", "--eval", source], {
           cwd: path3.dirname(config.runtimeArtifactPath),
@@ -77559,6 +78031,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             if (!entry || Object.hasOwn(value, "result") === Object.hasOwn(value, "error")) throw failure();
             pending.delete(value.id);
             clearTimeout(entry.timer);
+            entry.detach?.();
             if (value.error) {
               if (value.error === "sandbox_not_found" && entry.operation === "get_info") {
                 entry.reject(new SandboxNotFoundError());
@@ -77605,12 +78078,13 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
 `);
       const observed = await ready;
       assertPlainObject(observed, "SDK startup");
-      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody"], "SDK startup");
-      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
+      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody", "workerSourceHash", "cleanupScopeHash"], "SDK startup");
+      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.workerSourceHash !== workerSourceHash || observed.cleanupScopeHash !== cleanupScopeHash || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
       assertPlainObject(observed.binding, "SDK binding");
       assertAllowedKeys(observed.binding, ["package", "version", "integrity_hash"], "SDK binding");
       if (observed.binding.package !== "e2b" || observed.binding.version !== "2.64.0") throw failure();
       requireSha256Ref(observed.binding.integrity_hash, "SDK integrity hash");
+      if (cleanupScope && observed.binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw failure();
       pin = Object.freeze({ ...observed.binding });
       return pin;
     })().catch((error) => {
@@ -77676,7 +78150,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const idle = boundedInteger(readOptions.streamIdleTimeoutMs ?? total, "read idle deadline", { min: 1, max: total });
         if (readOptions.signal != null && !(readOptions.signal instanceof AbortSignal)) throw new TypeError("SDK read signal must be an AbortSignal");
         if (readOptions.signal?.aborted) throw failure();
-        const opened = expect(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total), ["handle"]);
+        const opened = expect(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ["handle"]);
         const reader = handle(opened.handle);
         let ended = false;
         let received = 0;
@@ -77742,12 +78216,12 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const timeoutMs = boundedInteger(commandOptions.timeoutMs, "command timeout", { min: 1, max: 6e5 });
         return expect(await request("command_run", { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ["exitCode", "stdout", "stderr"]);
       } }),
-      async setTimeout(timeoutMs) {
+      async setTimeout(timeoutMs, options2 = {}) {
         boundedInteger(timeoutMs, "SDK timeout", { min: 1, max: MAX_PROVIDER_TIMEOUT_MS });
-        await request("set_timeout", { handle: owned, timeoutMs });
+        await call("set_timeout", { handle: owned, timeoutMs }, splitRequestOptions(options2));
       },
-      async kill() {
-        const result = expect(await request("child_kill", { handle: owned }), ["acknowledged"]);
+      async kill(options2 = {}) {
+        const result = expect(await call("child_kill", { handle: owned }, splitRequestOptions(options2)), ["acknowledged"]);
         return result.acknowledged === true;
       }
     });
@@ -77772,54 +78246,92 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       loaded = (async () => {
         const observed = expect(await request("load", { expected: current }), ["binding"]);
         if (canonicalize(observed.binding) !== canonicalize(current)) throw failure();
+        if (cleanupScope) {
+          const Sandbox = Object.freeze({
+            async getInfo(sandboxId, options2 = {}) {
+              requireString(sandboxId, "sandboxId", { maxLength: 500 });
+              return call("get_info", { sandboxId }, splitRequestOptions(options2));
+            },
+            async kill(sandboxId, options2 = {}) {
+              requireString(sandboxId, "sandboxId", { maxLength: 500 });
+              const result = expect(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
+              return result.acknowledged === true;
+            },
+            async listExact(options2 = {}) {
+              const result = expect(await call("list_exact", {}, splitRequestOptions(options2)), ["items"]);
+              if (!Array.isArray(result.items) || result.items.length > 1e3) {
+                terminate();
+                throw failure();
+              }
+              return result.items;
+            }
+          });
+          return Object.freeze({ module: Object.freeze({ Sandbox, SandboxNotFoundError, FileNotFoundError }), ...current });
+        }
         class SandboxFacade {
           constructor() {
             throw new TypeError("SDK process sandbox instances are host-owned");
           }
           static async create(template, createOptions) {
             requireString(template, "SDK template", { maxLength: 500 });
-            assertPlainObject(createOptions, "SDK create options");
-            return sandboxFacade(await request("create", { template, options: createOptions }, deadlineMs, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
+            const transport = splitRequestOptions(createOptions, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
+            return sandboxFacade(await call("create", { template, options: transport.payload }, transport, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
           }
-          static async getInfo(sandboxId) {
+          static async getInfo(sandboxId, options2 = {}) {
             requireString(sandboxId, "sandboxId", { maxLength: 500 });
-            return request("get_info", { sandboxId });
+            return call("get_info", { sandboxId }, splitRequestOptions(options2));
           }
-          static async kill(sandboxId) {
+          static async kill(sandboxId, options2 = {}) {
             requireString(sandboxId, "sandboxId", { maxLength: 500 });
-            const result = expect(await request("kill", { sandboxId }), ["acknowledged"]);
+            const result = expect(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
             return result.acknowledged === true;
           }
           static list(listOptions) {
-            assertPlainObject(listOptions, "SDK list options");
-            const snapshot = JSON.parse(canonicalize(listOptions));
+            const defaults2 = splitRequestOptions(listOptions, ["query"]);
+            const snapshot = JSON.parse(canonicalize(defaults2.payload));
             let hasNext = true;
             let cursor;
             let active = false;
             let closed = false;
             return Object.freeze({ get hasNext() {
               return hasNext;
-            }, async close() {
+            }, async close(options2 = {}) {
+              const transport = splitRequestOptions(options2);
               closed = true;
               hasNext = false;
-              if (cursor) await request("list_close", { handle: cursor });
-            }, async nextItems() {
+              if (cursor) await call("list_close", { handle: cursor }, transport);
+            }, async nextItems(options2 = {}) {
+              const perPage = splitRequestOptions(options2);
+              const signals = [defaults2.signal, perPage.signal].filter(Boolean);
+              const transport = {
+                timeoutMs: Math.min(defaults2.timeoutMs, perPage.timeoutMs),
+                signal: signals.length === 2 ? AbortSignal.any(signals) : signals[0]
+              };
               if (active || !hasNext) throw failure();
               active = true;
+              const expires = performance.now() + transport.timeoutMs;
+              const remaining = () => {
+                const value = Math.ceil(expires - performance.now());
+                if (value <= 0) {
+                  terminate();
+                  throw failure();
+                }
+                return value;
+              };
               try {
                 if (!cursor) {
-                  const opened = expect(await request("list_open", { options: snapshot }), ["handle", "hasNext"]);
+                  const opened = expect(await call("list_open", { options: snapshot }, transport, null, remaining()), ["handle", "hasNext"]);
                   cursor = handle(opened.handle);
                   if (typeof opened.hasNext !== "boolean") throw failure();
                   hasNext = opened.hasNext;
                 }
                 if (closed) {
                   hasNext = false;
-                  await request("list_close", { handle: cursor });
+                  await call("list_close", { handle: cursor }, transport, null, remaining());
                   return [];
                 }
                 if (hasNext === false) return [];
-                const next = expect(await request("list_next", { handle: cursor }), ["items", "hasNext"]);
+                const next = expect(await call("list_next", { handle: cursor }, transport, null, remaining()), ["items", "hasNext"]);
                 if (!Array.isArray(next.items) || typeof next.hasNext !== "boolean") throw failure();
                 hasNext = !closed && next.hasNext;
                 return next.items;
@@ -86113,7 +86625,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1bba333f741e6dc528c523f1f1b316e04eb52abd8126c88a2a78b75a2b6493a3" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:a923f368dcae94be7c2f02c6d4ac1e1831b921b8cbabeff31e997375cbf0b8cc" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

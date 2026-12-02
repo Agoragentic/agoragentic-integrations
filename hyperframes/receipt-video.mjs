@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { constants as fsConstants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -10,8 +11,8 @@ const execFileAsync = promisify(execFile);
 const moduleRoot = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
-export const HYPERFRAMES_VERSION = '0.7.102';
-export const HYPERFRAMES_SOURCE_REVISION = '9ec9e3a711531b3d45c30a1e2c3006df97dbe5cb';
+export const HYPERFRAMES_VERSION = '0.9.107';
+export const HYPERFRAMES_SOURCE_REVISION = '9ea9a2c7046dab40017b612d20deb7e047b921bc';
 export const MAX_SOURCE_BYTES = 256 * 1024;
 export const TEMPLATE_IDS = Object.freeze([
   'what-agoragentic-does',
@@ -265,12 +266,19 @@ async function runLocalRenderer({ compositionRoot, videoPath }) {
     throw new ReceiptVideoError('renderer_version_mismatch', `Expected HyperFrames ${HYPERFRAMES_VERSION}.`);
   }
   const cliPath = path.resolve(path.dirname(packagePath), packageJson.bin.hyperframes);
-  const env = localRenderEnvironment({ browserPath });
+  // The CLI records render history in its project and home directories.
+  // Keep Chromium's Unix socket path short even when the output path is long.
+  const rendererRoot = await fs.mkdtemp(path.join(tmpdir(), 'hf-'));
+  const home = path.join(rendererRoot, 'home');
+  const project = path.join(rendererRoot, 'project');
   try {
+    await fs.mkdir(home);
+    await fs.mkdir(project);
+    await fs.copyFile(path.join(compositionRoot, 'index.html'), path.join(project, 'index.html'));
     await execFileAsync(process.execPath, [
       cliPath,
       'render',
-      compositionRoot,
+      project,
       '--composition', 'index.html',
       '--output', videoPath,
       '--fps', '10',
@@ -279,20 +287,31 @@ async function runLocalRenderer({ compositionRoot, videoPath }) {
       '--no-browser-gpu',
       '--strict',
     ], {
-      cwd: compositionRoot,
-      env,
+      cwd: project,
+      env: localRenderEnvironment({ browserPath, home }),
       maxBuffer: 2 * 1024 * 1024,
       timeout: 120_000,
       windowsHide: true,
     });
   } catch {
     throw new ReceiptVideoError('local_render_failed', 'The pinned local HyperFrames render failed; no output bundle was retained.');
+  } finally {
+    await fs.rm(rendererRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 
-function localRenderEnvironment({ browserPath }) {
+function localRenderEnvironment({ browserPath, home }) {
   return {
     ...localChildEnvironment(),
+    HOME: home,
+    USERPROFILE: home,
+    APPDATA: home,
+    LOCALAPPDATA: home,
+    TMPDIR: home,
+    TEMP: home,
+    TMP: home,
+    HYPERFRAMES_HISTORY_ROOT: path.join(home, 'history'),
+    HYPERFRAMES_NO_PREVIEW_DISCOVERY: '1',
     CI: '1',
     DO_NOT_TRACK: '1',
     HYPERFRAMES_NO_TELEMETRY: '1',

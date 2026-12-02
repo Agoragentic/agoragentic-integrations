@@ -802,6 +802,7 @@ test('build and source verification do not require a Git object database', () =>
 test('build and verifier CLIs reject unknown and duplicate flags before work begins', () => {
   const rejectedCommands = [
     ['scripts/build.mjs', '--unknown'],
+    ['scripts/build.mjs', '--standalone-commit', '0'.repeat(40), '--standalone-commit', '0'.repeat(40)],
     ['scripts/build.mjs', '--refresh-reviewed-sources', '--refresh-reviewed-sources'],
     ['scripts/verify-integrity.mjs', '--unknown'],
     ['scripts/verify-integrity.mjs', '--source', '--source'],
@@ -816,6 +817,199 @@ test('build and verifier CLIs reject unknown and duplicate flags before work beg
       args.join(' '),
     );
   }
+});
+
+async function createStandaloneFixture(fixture) {
+  const root = path.join(fixture.temporary, 'standalone');
+  await mkdir(root);
+  const manifest = JSON.parse(await readFile(path.join(packageRoot, 'integrity-manifest.json'), 'utf8'));
+  const records = manifest.reviewed_sources.filter((record) => record.path.startsWith('risk-fork/'));
+  for (const record of records) {
+    const target = path.join(root, ...record.path.split('/'));
+    await mkdir(path.dirname(target), { recursive: true });
+    await cp(path.join(repositoryRoot, ...record.path.split('/')), target);
+  }
+  const pkgPath = path.join(root, 'risk-fork', 'package.json');
+  const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
+  pkg.repository = { type: 'git', url: 'git+https://github.com/Agoragentic/risk-fork.git', directory: 'risk-fork' };
+  pkg.dependencies.pg = '8.23.1';
+  await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+  const git = (...args) => run('git', [
+    '-c', 'user.name=Offline fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'commit.gpgsign=false', '-c', `core.hooksPath=${os.devNull}`, '-c', 'core.autocrlf=false', ...args,
+  ], { cwd: root });
+  git('init', '-q', '--template=');
+  git('add', '--', ...records.map((record) => record.path));
+  git('commit', '-q', '-m', 'offline source fixture');
+  const commit = git('rev-parse', 'HEAD').trim();
+  const args = ['scripts/build.mjs', '--standalone-checkout', root, '--standalone-commit', commit];
+  return { root, git, commit, args, records };
+}
+
+test('offline standalone acquisition builds the actual exact bundle without local core sources', async () => {
+  const fixture = await createHostedFixture('risk-fork-standalone-acquisition-');
+  try {
+    const source = await createStandaloneFixture(fixture);
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
+    const localCore = path.join(fixture.repositoryRoot, 'risk-fork', 'src');
+    const savedCore = path.join(fixture.repositoryRoot, 'saved-core');
+    await rename(localCore, savedCore);
+    let receipt;
+    try {
+      receipt = JSON.parse(run(process.execPath, source.args, {
+        cwd: fixture.packageRoot,
+        env: { GIT_DIR: path.join(fixture.temporary, 'absent.git'), GIT_WORK_TREE: fixture.packageRoot },
+      }));
+      assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+      assert.deepEqual(JSON.parse(run(process.execPath, source.args, { cwd: fixture.packageRoot })), receipt);
+    } finally { await rename(savedCore, localCore); }
+    assert.equal(receipt.standalone.commit, source.commit);
+    assert.equal(receipt.standalone.tree, source.git('rev-parse', 'HEAD^{tree}').trim());
+    assert.equal(receipt.standalone.remote_provenance_verified, false);
+    assert.equal(receipt.standalone.excluded_package_metadata.pg, '8.23.1');
+    assert.equal(receipt.standalone.excluded_package_metadata.used_for_dependency_resolution, false);
+    assert.equal(receipt.standalone_dependency_graph_adopted, false);
+    assert.equal(receipt.authority_granted, false);
+    assert.deepEqual(receipt.acquired_sources, source.records.filter((record) => record.path !== 'risk-fork/package.json'));
+    assert.ok(receipt.retained_integration_sources.some((record) => record.path === 'risk-fork/package.json'));
+    const manifestBytes = await readFile(path.join(fixture.packageRoot, 'integrity-manifest.json'));
+    assert.equal(receipt.manifest_sha256, sha256(manifestBytes));
+    assert.equal(receipt.artifact_sha256, JSON.parse(manifestBytes).artifact.sha256);
+    assert.equal(receipt.hosted_lock_sha256, sha256(await readFile(path.join(fixture.packageRoot, 'package-lock.json'))));
+    assert.equal(receipt.hosted_package_sha256, sha256(await readFile(path.join(fixture.packageRoot, 'package.json'))));
+    run(process.execPath, ['scripts/verify-integrity.mjs', '--source'], { cwd: fixture.packageRoot });
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('offline standalone acquisition rejects wrong, dirty, untracked, staged and divergent inputs', async () => {
+  const fixture = await createHostedFixture('risk-fork-standalone-rejections-');
+  try {
+    const source = await createStandaloneFixture(fixture);
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
+    async function rejects(args, expected) {
+      const result = runResult(process.execPath, args, { cwd: fixture.packageRoot });
+      assert.notEqual(result.status, 0);
+      assert.match(`${result.stdout}\n${result.stderr}`, expected);
+      assert.equal(result.stdout.includes('offline-acquisition.v1'), false);
+      assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+    }
+    await rejects(source.args.slice(0, -1).concat('0'.repeat(40)), /HEAD does not match/);
+    await rejects(source.args.slice(0, -1).concat(source.commit.slice(0, 12)), /full lowercase commit SHA/);
+    await rejects(source.args.concat('--refresh-reviewed-sources'), /forbids reviewed-source refresh/);
+    await rejects(['scripts/build.mjs', '--standalone-checkout', source.root], /requires both exact options/);
+    await rejects(['scripts/build.mjs', '--standalone-checkout', path.join(source.root, 'risk-fork'), '--standalone-commit', source.commit], /Git worktree root/);
+    const extra = path.join(source.root, 'untracked.txt');
+    await writeFile(extra, 'offline fixture\n');
+    await rejects(source.args, /untracked files/);
+    await mkdir(path.join(source.root, '.git', 'info'), { recursive: true });
+    await writeFile(path.join(source.root, '.git', 'info', 'exclude'), 'untracked.txt\n');
+    await rejects(source.args, /untracked files/); // Ignored output is not clean source either.
+    await unlink(extra);
+    const alias = path.join(fixture.temporary, 'linked-standalone');
+    await symlink(source.root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+    try {
+      await rejects(['scripts/build.mjs', '--standalone-checkout', alias, '--standalone-commit', source.commit], /real canonical directory/);
+    } finally { await unlink(alias); }
+    const sourceCore = path.join(source.root, 'risk-fork', 'src');
+    const relocated = path.join(fixture.temporary, 'relocated-source');
+    await rename(sourceCore, relocated);
+    await symlink(relocated, sourceCore, process.platform === 'win32' ? 'junction' : 'dir');
+    // POSIX Git reports the replaced directory symlink itself as untracked;
+    // Windows junctions reach the subsequent physical-path guard instead.
+    try { await rejects(source.args, process.platform === 'win32'
+      ? /linked or non-regular path/ : /staged or untracked files/); }
+    finally { await unlink(sourceCore); await rename(relocated, sourceCore); }
+    const changedPath = path.join(source.root, 'risk-fork', 'src', 'canonical.mjs');
+    const original = await readFile(changedPath);
+    await writeFile(changedPath, Buffer.concat([original, Buffer.from('\n// dirty fixture\n')]));
+    await rejects(source.args, /dirty tracked bytes/);
+    source.git('update-index', '--assume-unchanged', 'risk-fork/src/canonical.mjs');
+    await rejects(source.args, /dirty tracked bytes/);
+    source.git('update-index', '--no-assume-unchanged', 'risk-fork/src/canonical.mjs');
+    source.git('add', '--', 'risk-fork/src/canonical.mjs');
+    await rejects(source.args, /staged or untracked/);
+    source.git('commit', '-q', '-m', 'divergent source fixture');
+    const divergentArgs = source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim());
+    await rejects(divergentArgs, /Reviewed source bytes changed/);
+    await writeFile(changedPath, original);
+    source.git('add', '--', 'risk-fork/src/canonical.mjs');
+    source.git('commit', '-q', '-m', 'restore fixture source');
+    const newPath = path.join(source.root, 'risk-fork', 'src', 'unreviewed.mjs');
+    await writeFile(newPath, 'export const unreviewed = true;\n');
+    source.git('add', '--', 'risk-fork/src/unreviewed.mjs');
+    source.git('commit', '-q', '-m', 'extra source fixture');
+    await rejects(source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim()), /Reviewed source bytes changed/);
+    await unlink(newPath);
+    await unlink(changedPath);
+    source.git('add', '--', 'risk-fork/src/unreviewed.mjs', 'risk-fork/src/canonical.mjs');
+    source.git('commit', '-q', '-m', 'missing source fixture');
+    await rejects(source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim()), /Reviewed source bytes changed/);
+    source.git('update-index', '--add', '--cacheinfo', '160000', source.commit, 'risk-fork/src/submodule');
+    source.git('commit', '-q', '-m', 'submodule source fixture');
+    await rejects(source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim()), /non-regular or noncanonical entry/);
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('offline standalone acquisition detects checkout drift and critical guard mutations', async () => {
+  const fixture = await createHostedFixture('risk-fork-standalone-guards-');
+  try {
+    const source = await createStandaloneFixture(fixture);
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
+    const helperPath = path.join(fixture.packageRoot, 'scripts', 'standalone-checkout.mjs');
+    const builderPath = path.join(fixture.packageRoot, 'scripts', 'build.mjs');
+    const helper = (await readFile(helperPath, 'utf8')).replace(/\r\n/g, '\n');
+    const builder = (await readFile(builderPath, 'utf8')).replace(/\r\n/g, '\n');
+    async function outcome(args, accepted) {
+      const result = runResult(process.execPath, args, { cwd: fixture.packageRoot });
+      assert.equal(result.status === 0, accepted, `${result.stdout}\n${result.stderr}`);
+      assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+    }
+    function mutate(text, anchor, replacement, expectedCount = 1) {
+      assert.equal(text.split(anchor).length - 1, expectedCount, 'mutation must hit exact reviewed guards');
+      return text.replaceAll(anchor, replacement);
+    }
+    const extra = path.join(source.root, 'untracked.txt');
+    await writeFile(extra, 'offline guard fixture\n');
+    await outcome(source.args, false);
+    await writeFile(helperPath, mutate(helper, "|| git(['ls-files', '--others', '-z']).length !== 0", '|| false'));
+    await outcome(source.args, true); // Removing the guard admits the forbidden checkout.
+    await writeFile(helperPath, helper);
+    await unlink(extra);
+
+    const metadataPath = path.join(source.root, 'risk-fork', 'package.json');
+    const metadata = await readFile(metadataPath);
+    await writeFile(metadataPath, Buffer.concat([metadata, Buffer.from('\n')]));
+    await outcome(source.args, false);
+    await writeFile(helperPath, mutate(helper, 'if (!equivalent) throw', 'if (false && !equivalent) throw'));
+    await outcome(source.args, true);
+    await writeFile(helperPath, helper);
+    await writeFile(metadataPath, metadata);
+
+    source.git('commit', '-q', '--allow-empty', '-m', 'same bytes, different commit');
+    await outcome(source.args, false);
+    await writeFile(helperPath, mutate(helper, "text(['rev-parse', '--verify', 'HEAD']) !== commit", 'false', 2));
+    await outcome(source.args, true);
+    await writeFile(helperPath, helper);
+    const currentArgs = source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim());
+
+    // Test-only overlay changes metadata after the immutable source snapshot,
+    // immediately before the real final cleanliness check. No production hook.
+    const guard = 'if (standalone) await standalone.assertClean();';
+    const injected = `await writeFile(${JSON.stringify(metadataPath)}, ${JSON.stringify(`${metadata.toString('utf8')}\n`)});\n`;
+    await writeFile(builderPath, mutate(builder, guard, injected + guard));
+    await outcome(currentArgs, false);
+    await writeFile(metadataPath, metadata);
+    await writeFile(builderPath, mutate(builder, guard, injected));
+    await outcome(currentArgs, true);
+    await writeFile(metadataPath, metadata);
+    await writeFile(builderPath, builder);
+    await outcome(currentArgs, true);
+  } finally { await cleanupTemporary(fixture.temporary); }
 });
 
 test('source verification independently rejects extra unused and omitted bundled dependency inputs', async () => {
