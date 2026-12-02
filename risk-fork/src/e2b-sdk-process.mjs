@@ -148,6 +148,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error('integer bound');
     return value;
   };
+  const requestOptions = (args) => ({ requestTimeoutMs: integer(args.requestTimeoutMs, 600_000, 1) });
   const plain = (value, depth = 0, count = { value: 0 }) => {
     if (++count.value > 8_192 || depth > 20) throw new Error('data bound');
     if (value instanceof Date) return value.toISOString();
@@ -224,14 +225,15 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     }
     if (!sdk) throw new Error('SDK not loaded');
     if (operation === 'create') {
-      closed(args, ['template', 'options']);
+      closed(args, ['template', 'options', 'requestTimeoutMs']);
       string(args.template);
       closed(args.options, ['timeoutMs', 'secure', 'allowInternetAccess', 'network', 'lifecycle', 'metadata', 'envs', 'iam', 'volumeMounts']);
       if (children.size + creating >= 32) throw new Error('child capacity');
       plain(args.options);
+      const transport = requestOptions(args);
       creating += 1;
       let value;
-      try { enter(); value = await Sandbox.create(args.template, args.options); }
+      try { enter(); value = await Sandbox.create(args.template, { ...args.options, ...transport }); }
       finally { creating -= 1; }
       const sandboxId = string(value?.sandboxId);
       const handle = crypto.randomUUID();
@@ -239,41 +241,43 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       return { handle, sandboxId };
     }
     if (operation === 'get_info' || operation === 'kill') {
-      closed(args, ['sandboxId']);
+      closed(args, ['sandboxId', 'requestTimeoutMs']);
       string(args.sandboxId);
+      const transport = requestOptions(args);
       enter();
-      if (operation === 'get_info') return info(await Sandbox.getInfo(args.sandboxId));
+      if (operation === 'get_info') return info(await Sandbox.getInfo(args.sandboxId, transport));
       for (const value of children.values()) if (value.sandboxId === args.sandboxId) retiring.add(value);
-      const acknowledged = (await Sandbox.kill(args.sandboxId)) === true;
+      const acknowledged = (await Sandbox.kill(args.sandboxId, transport)) === true;
       if (acknowledged) for (const value of children.values()) {
         if (value.sandboxId === args.sandboxId) retireChild(value);
       }
       return { acknowledged };
     }
     if (operation === 'list_open') {
-      closed(args, ['options']);
+      closed(args, ['options', 'requestTimeoutMs']);
       closed(args.options, ['query']);
       closed(args.options.query, ['state', 'metadata']);
       plain(args.options);
       if (lists.size >= 32) throw new Error('list capacity');
-      const paginator = Sandbox.list(args.options);
+      const paginator = Sandbox.list({ ...args.options, ...requestOptions(args) });
       if (typeof paginator?.nextItems !== 'function' || typeof paginator.hasNext !== 'boolean') throw new Error('list contract');
       const handle = crypto.randomUUID();
       if (paginator.hasNext) lists.set(handle, { paginator, pages: 0, busy: false });
       return { handle, hasNext: paginator.hasNext };
     }
     if (operation === 'list_close') {
-      closed(args, ['handle']); string(args.handle); lists.delete(args.handle);
+      closed(args, ['handle', 'requestTimeoutMs']); requestOptions(args); string(args.handle); lists.delete(args.handle);
       return { completed: true };
     }
     if (operation === 'list_next') {
-      closed(args, ['handle']);
+      closed(args, ['handle', 'requestTimeoutMs']);
+      const transport = requestOptions(args);
       const entry = lists.get(string(args.handle));
       if (!entry || entry.busy || ++entry.pages > 100) throw new Error('list state');
       entry.busy = true;
       try {
         enter();
-        const items = await entry.paginator.nextItems();
+        const items = await entry.paginator.nextItems(transport);
         if (!Array.isArray(items) || items.length > 1_000 || typeof entry.paginator.hasNext !== 'boolean') throw new Error('list bound');
         const hasNext = entry.paginator.hasNext;
         const result = { items: items.map(info), hasNext };
@@ -318,7 +322,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       });
     }
     if (operation === 'file_remove' || operation === 'child_kill' || operation === 'set_timeout' || operation === 'command_run') {
-      const keys = { file_remove: ['handle', 'path'], child_kill: ['handle'], set_timeout: ['handle', 'timeoutMs'], command_run: ['handle', 'command', 'timeoutMs'] };
+      const keys = { file_remove: ['handle', 'path'], child_kill: ['handle', 'requestTimeoutMs'], set_timeout: ['handle', 'timeoutMs', 'requestTimeoutMs'], command_run: ['handle', 'command', 'timeoutMs'] };
       closed(args, keys[operation]);
       const value = child(args.handle);
       if (operation === 'file_remove') {
@@ -328,13 +332,17 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       // Emergency kill must not wait behind a hung command. Its acknowledgement
       // retires only this local capability, never attests remote absence.
       if (operation === 'child_kill') {
+        const transport = requestOptions(args);
         retiring.add(value);
-        enter(); const acknowledged = (await value.kill()) === true;
+        enter(); const acknowledged = (await value.kill(transport)) === true;
         if (acknowledged) retireChild(value);
         return { acknowledged };
       }
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS, 1);
-      if (operation === 'set_timeout') return mutate(value, enter, async () => { await value.setTimeout(args.timeoutMs); return { completed: true }; });
+      if (operation === 'set_timeout') {
+        const transport = requestOptions(args);
+        return mutate(value, enter, async () => { await value.setTimeout(args.timeoutMs, transport); return { completed: true }; });
+      }
       const command = string(args.command, 8_192);
       return mutate(value, enter, async () => {
         const result = await value.commands.run(command, { timeoutMs: args.timeoutMs });
@@ -517,6 +525,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
     retired = true;
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
+      entry.detach?.();
       if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
       entry.reject(failure());
     }
@@ -528,7 +537,8 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       try { child.kill('SIGKILL'); } catch { /* Not proof of process exit. */ }
     }
   };
-  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null) => {
+  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null) => {
+    if (signal?.aborted) return Promise.reject(failure());
     if (retired || !child || exited || pending.size >= 4) return Promise.reject(failure());
     const id = sequence + 1;
     const bytes = Buffer.from(`${canonicalize({ id, operation, args })}\n`);
@@ -537,10 +547,31 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
     metrics.requests_started += 1;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { metrics.request_deadlines_exceeded += 1; terminate(); reject(failure()); }, timeoutMs);
-      pending.set(id, { resolve, reject, timer, operation, preEntryScope });
+      const abort = () => { terminate(); };
+      const detach = () => signal?.removeEventListener('abort', abort);
+      pending.set(id, { resolve, reject, timer, operation, preEntryScope, detach });
+      signal?.addEventListener('abort', abort, { once: true });
+      if (signal?.aborted) { abort(); return; }
       child.stdin.write(bytes, (error) => { if (error) terminate(); });
     });
   };
+  const splitRequestOptions = (value, providerKeys = []) => {
+    assertPlainObject(value, 'SDK request options');
+    assertAllowedKeys(value, [...providerKeys, 'signal', 'requestTimeoutMs'], 'SDK request options');
+    for (const key of Reflect.ownKeys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (typeof key !== 'string' || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) {
+        throw new TypeError('SDK request options require plain enumerable data');
+      }
+    }
+    const { signal, requestTimeoutMs, ...payload } = value;
+    if (signal != null && !(signal instanceof AbortSignal)) throw new TypeError('SDK request signal must be an AbortSignal');
+    const timeoutMs = Math.min(deadlineMs, boundedInteger(requestTimeoutMs ?? deadlineMs,
+      'SDK request timeout', { min: 1, max: 600_000 }));
+    return { signal, timeoutMs, payload };
+  };
+  const call = (operation, args, transport, scope = null, remainingMs = transport.timeoutMs) =>
+    request(operation, { ...args, requestTimeoutMs: transport.timeoutMs }, remainingMs, scope, transport.signal);
   const start = async () => {
     if (retired) throw failure();
     if (startup) return startup;
@@ -577,7 +608,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
             assertAllowedKeys(value, ['id', 'result', 'error'], 'SDK response');
             const entry = pending.get(value.id);
             if (!entry || Object.hasOwn(value, 'result') === Object.hasOwn(value, 'error')) throw failure();
-            pending.delete(value.id); clearTimeout(entry.timer);
+            pending.delete(value.id); clearTimeout(entry.timer); entry.detach?.();
             if (value.error) {
               if (value.error === 'sandbox_not_found' && entry.operation === 'get_info') {
                 entry.reject(new SandboxNotFoundError());
@@ -668,7 +699,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const idle = boundedInteger(readOptions.streamIdleTimeoutMs ?? total, 'read idle deadline', { min: 1, max: total });
         if (readOptions.signal != null && !(readOptions.signal instanceof AbortSignal)) throw new TypeError('SDK read signal must be an AbortSignal');
         if (readOptions.signal?.aborted) throw failure();
-        const opened = expect(await request('read_open', { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total), ['handle']);
+        const opened = expect(await request('read_open', { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ['handle']);
         const reader = handle(opened.handle);
         let ended = false;
         let received = 0;
@@ -701,8 +732,14 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const timeoutMs = boundedInteger(commandOptions.timeoutMs, 'command timeout', { min: 1, max: 600_000 });
         return expect(await request('command_run', { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ['exitCode', 'stdout', 'stderr']);
       } }),
-      async setTimeout(timeoutMs) { boundedInteger(timeoutMs, 'SDK timeout', { min: 1, max: MAX_PROVIDER_TIMEOUT_MS }); await request('set_timeout', { handle: owned, timeoutMs }); },
-      async kill() { const result = expect(await request('child_kill', { handle: owned }), ['acknowledged']); return result.acknowledged === true; },
+      async setTimeout(timeoutMs, options = {}) {
+        boundedInteger(timeoutMs, 'SDK timeout', { min: 1, max: MAX_PROVIDER_TIMEOUT_MS });
+        await call('set_timeout', { handle: owned, timeoutMs }, splitRequestOptions(options));
+      },
+      async kill(options = {}) {
+        const result = expect(await call('child_kill', { handle: owned }, splitRequestOptions(options)), ['acknowledged']);
+        return result.acknowledged === true;
+      },
     });
   };
   const boundary = Object.freeze({
@@ -723,28 +760,50 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         if (canonicalize(observed.binding) !== canonicalize(current)) throw failure();
         class SandboxFacade {
           constructor() { throw new TypeError('SDK process sandbox instances are host-owned'); }
-          static async create(template, createOptions) { requireString(template, 'SDK template', { maxLength: 500 }); assertPlainObject(createOptions, 'SDK create options'); return sandboxFacade(await request('create', { template, options: createOptions }, deadlineMs, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade))); }
-          static async getInfo(sandboxId) { requireString(sandboxId, 'sandboxId', { maxLength: 500 }); return request('get_info', { sandboxId }); }
-          static async kill(sandboxId) { requireString(sandboxId, 'sandboxId', { maxLength: 500 }); const result = expect(await request('kill', { sandboxId }), ['acknowledged']); return result.acknowledged === true; }
+          static async create(template, createOptions) {
+            requireString(template, 'SDK template', { maxLength: 500 });
+            const transport = splitRequestOptions(createOptions, ['timeoutMs', 'secure', 'allowInternetAccess', 'network', 'lifecycle', 'metadata', 'envs', 'iam', 'volumeMounts']);
+            return sandboxFacade(await call('create', { template, options: transport.payload }, transport, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
+          }
+          static async getInfo(sandboxId, options = {}) {
+            requireString(sandboxId, 'sandboxId', { maxLength: 500 });
+            return call('get_info', { sandboxId }, splitRequestOptions(options));
+          }
+          static async kill(sandboxId, options = {}) {
+            requireString(sandboxId, 'sandboxId', { maxLength: 500 });
+            const result = expect(await call('kill', { sandboxId }, splitRequestOptions(options)), ['acknowledged']);
+            return result.acknowledged === true;
+          }
           static list(listOptions) {
-            assertPlainObject(listOptions, 'SDK list options');
-            const snapshot = JSON.parse(canonicalize(listOptions));
+            const defaults = splitRequestOptions(listOptions, ['query']);
+            const snapshot = JSON.parse(canonicalize(defaults.payload));
             let hasNext = true;
             let cursor;
             let active = false;
             let closed = false;
-            return Object.freeze({ get hasNext() { return hasNext; }, async close() {
+            return Object.freeze({ get hasNext() { return hasNext; }, async close(options = {}) {
+              const transport = splitRequestOptions(options);
               closed = true;
               hasNext = false;
-              if (cursor) await request('list_close', { handle: cursor });
-            }, async nextItems() {
+              if (cursor) await call('list_close', { handle: cursor }, transport);
+            }, async nextItems(options = {}) {
+              const perPage = splitRequestOptions(options);
+              const signals = [defaults.signal, perPage.signal].filter(Boolean);
+              const transport = { timeoutMs: Math.min(defaults.timeoutMs, perPage.timeoutMs),
+                signal: signals.length === 2 ? AbortSignal.any(signals) : signals[0] };
               if (active || !hasNext) throw failure();
               active = true;
+              const expires = performance.now() + transport.timeoutMs;
+              const remaining = () => {
+                const value = Math.ceil(expires - performance.now());
+                if (value <= 0) { terminate(); throw failure(); }
+                return value;
+              };
               try {
-                if (!cursor) { const opened = expect(await request('list_open', { options: snapshot }), ['handle', 'hasNext']); cursor = handle(opened.handle); if (typeof opened.hasNext !== 'boolean') throw failure(); hasNext = opened.hasNext; }
-                if (closed) { hasNext = false; await request('list_close', { handle: cursor }); return []; }
+                if (!cursor) { const opened = expect(await call('list_open', { options: snapshot }, transport, null, remaining()), ['handle', 'hasNext']); cursor = handle(opened.handle); if (typeof opened.hasNext !== 'boolean') throw failure(); hasNext = opened.hasNext; }
+                if (closed) { hasNext = false; await call('list_close', { handle: cursor }, transport, null, remaining()); return []; }
                 if (hasNext === false) return [];
-                const next = expect(await request('list_next', { handle: cursor }), ['items', 'hasNext']);
+                const next = expect(await call('list_next', { handle: cursor }, transport, null, remaining()), ['items', 'hasNext']);
                 if (!Array.isArray(next.items) || typeof next.hasNext !== 'boolean') throw failure();
                 hasNext = !closed && next.hasNext;
                 return next.items;

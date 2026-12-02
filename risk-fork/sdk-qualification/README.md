@@ -70,6 +70,27 @@ network disabled and observes its disposable process-tree cleanup. A standalone
 checkout without that exact supplied runtime cannot run this integration route.
 
 This primitive does not migrate the live-qualification CLI. That separate repair
-still needs process-bound request cancellation/deadlines, exact worker/Node/SDK
-intent binding and bounded cleanup-only recovery after an uncertain allocation.
+still needs exact worker/Node/SDK intent binding and bounded cleanup-only recovery
+after an uncertain allocation, then qualification of the assembled CLI route.
 The existing live source controls and production holds remain unchanged.
+
+## Per-call lifecycle cancellation
+
+The private facade accepts only `signal` and `requestTimeoutMs` as transport
+options for create, get-info, static/instance kill, lease changes and pagination.
+Signals remain in the parent; the worker receives only a validated numeric
+request timeout alongside its existing closed provider payload. A call cannot
+increase the boundary's configured deadline. Pagination retains both the list
+and page cancellation signals, takes the tighter timeout and bounds opening plus
+fetching within each page call's parent deadline. As in the pinned SDK, the
+timeout is per request, not the paginator's total lifetime; a caller-owned signal
+must bound a whole multi-page operation. Explicit paginator close accepts its own
+transport options so it need not reuse an already-cancelled listing signal.
+
+An already-aborted call dispatches nothing. Cancellation after dispatch retires
+the entire SDK worker and rejects outstanding requests; an entered effect stays
+unknown and cannot be replayed. Settled calls remove their abort listeners.
+Cancellation while a file stream is still opening also retires the worker;
+after opening, the existing bounded cursor cancellation remains in use. Process
+exit is not proof of remote sandbox absence or whole-tree cleanup. No fresh
+cleanup worker, live CLI migration or operational authorization is added here.

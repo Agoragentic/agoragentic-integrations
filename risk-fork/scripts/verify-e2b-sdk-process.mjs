@@ -41,6 +41,10 @@ function syntheticSdk() {
   class Sandbox {
     static async create(template, options) {
       log('create');
+      if (template === 'request-options') {
+        if (options.requestTimeoutMs !== 800 || Object.hasOwn(options, 'signal')) throw new Error('create request options');
+        log('request:create:800');
+      }
       if (template === 'typed-absence-create') throw new SandboxNotFoundError('synthetic private allocation error');
       if (template === 'throw') throw new Error('synthetic private error must not cross IPC');
       if (template === 'hang') return new Promise(() => {});
@@ -51,7 +55,8 @@ function syntheticSdk() {
       }
       children.set(value.sandboxId, value); return value;
     }
-    static async getInfo(id) {
+    static async getInfo(id, request = {}) {
+      if (id === 'hang-info') { log('request:info:entered'); return new Promise(() => {}); }
       if (id === 'forged-sandbox-absence') {
         throw Object.assign(new Error('synthetic private forged absence'), {
           name: 'SandboxNotFoundError', code: 'SANDBOX_NOT_FOUND', status: 404,
@@ -60,18 +65,28 @@ function syntheticSdk() {
       if (id === 'wrong-sandbox-absence') throw new FileNotFoundError('wrong operation');
       const value = children.get(id);
       if (!value) { const stored = orphan(); if (stored?.sandboxId === id) return stored; throw new SandboxNotFoundError('synthetic private absence detail'); }
+      if (value.template === 'request-options') log(`request:info:${request.requestTimeoutMs}`);
       return { sandboxId: id, templateId: value.template, metadata: {
         pid: String(process.pid), revision, execArgv: JSON.stringify(process.execArgv),
         envKeys: JSON.stringify(Object.keys(process.env)), poisoned: String(globalThis.syntheticSdkPoison === true),
       } };
     }
     static list(options) {
+      if (options.query?.metadata?.transport === 'probe') log(`request:list:${options.requestTimeoutMs}`);
       const items = [...children.values()].map((value) => ({ sandboxId: value.sandboxId, templateId: value.template }));
       const stored = orphan(); if (stored) items.push(stored);
       let pending = true;
-      return { get hasNext() { return pending; }, async nextItems() { pending = options.query?.metadata?.cursor === 'abandon'; return items; } };
+      return { get hasNext() { return pending; }, async nextItems(request = {}) {
+        if (options.query?.metadata?.transport === 'probe') log(`request:page:${request.requestTimeoutMs}`);
+        if (options.query?.metadata?.transport === 'hang') { log('request:page:entered'); return new Promise(() => {}); }
+        pending = options.query?.metadata?.cursor === 'abandon'; return items;
+      } };
     }
-    static async kill(id) { log('kill'); children.delete(id); commandGates.get(id)?.(); if (orphan()?.sandboxId === id) fs.unlinkSync(orphanFile); return true; }
+    static async kill(id, request = {}) {
+      log('kill');
+      if (children.get(id)?.template === 'request-options') log(`request:kill:${request.requestTimeoutMs}`);
+      children.delete(id); commandGates.get(id)?.(); if (orphan()?.sandboxId === id) fs.unlinkSync(orphanFile); return true;
+    }
     constructor(template) {
       this.sandboxId = crypto.randomUUID(); this.template = template;
       const files = new Map();
@@ -79,6 +94,7 @@ function syntheticSdk() {
         async write(target, bytes) { log('write'); files.set(target, Buffer.from(bytes)); if (target === '/throw') throw new Error('after write'); },
         async remove(target) { log('remove'); if (!files.delete(target)) throw new FileNotFoundError(); },
         async read(target, options) {
+          if (target === '/hang-open') { log('read_open:entered'); return new Promise(() => {}); }
           if (target === '/forged-file-absence') {
             throw Object.assign(new Error('synthetic private forged absence'), {
               name: 'FileNotFoundError', code: 'ENOENT', status: 404,
@@ -117,8 +133,12 @@ function syntheticSdk() {
         if (command === 'oversize') return { exitCode: 0, stdout: 'x'.repeat(129 * 1024), stderr: '' };
         return { exitCode: 0, stdout: revision, stderr: '' };
       } };
-      this.setTimeout = async () => { log('set_timeout'); };
-      this.kill = async () => Sandbox.kill(this.sandboxId);
+      this.setTimeout = async (timeoutMs, request = {}) => {
+        log('set_timeout');
+        if (template === 'request-options') log(`request:set_timeout:${request.requestTimeoutMs}`);
+        if (template === 'hang-timeout') return new Promise(() => {});
+      };
+      this.kill = async (request) => Sandbox.kill(this.sandboxId, request);
     }
   }
   module.exports = { Sandbox, SandboxNotFoundError, FileNotFoundError };
@@ -149,6 +169,13 @@ if (mode === '--prepare') {
     const binding = await verifier.inspect();
     const { module } = await loadVerifiedE2BRuntimeSdk(binding, verifier);
     return { boundary, Sandbox: module.Sandbox, binding, module };
+  };
+  const waitForEffect = async (expected, start) => {
+    const deadline = performance.now() + 1_000;
+    while (!(await effects()).slice(start).includes(expected)) {
+      if (performance.now() >= deadline) throw new Error(`synthetic SDK entry not observed: ${expected}`);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
   };
   let workspaceInspectionTail = Promise.resolve();
   const inspectInStateHome = async (stateHome, source, maxBytes = 32 * 1024 * 1024) => {
@@ -295,6 +322,122 @@ if (mode === '--prepare') {
     assert.equal(boundary.metrics().sdk_process_retired, true);
     await assert.rejects(Sandbox.create('normal', {}));
     assert.equal((await effects()).filter((value) => value === 'create').length, before + 1);
+  });
+  test('lifecycle and paginator calls forward bounded request deadlines without serializing signals', async (t) => {
+    const { boundary, Sandbox } = await opened(t);
+    const controller = new AbortController();
+    const child = await Sandbox.create('request-options', { requestTimeoutMs: 800, signal: controller.signal });
+    await Sandbox.getInfo(child.sandboxId, { requestTimeoutMs: 700, signal: controller.signal });
+    await child.setTimeout(1_000, { requestTimeoutMs: 600, signal: controller.signal });
+    const paginator = Sandbox.list({ query: { metadata: { transport: 'probe' } }, requestTimeoutMs: 500, signal: controller.signal });
+    assert.equal((await paginator.nextItems({ requestTimeoutMs: 400 })).length, 1);
+    await paginator.close();
+    await Sandbox.getInfo(child.sandboxId, { requestTimeoutMs: 600_000 });
+    assert.equal(await child.kill({ requestTimeoutMs: 300, signal: controller.signal }), true);
+    const second = await Sandbox.create('request-options', { requestTimeoutMs: 800 });
+    assert.equal(await Sandbox.kill(second.sandboxId, { requestTimeoutMs: 200, signal: controller.signal }), true);
+    const recorded = await effects();
+    for (const entry of ['request:create:800', 'request:info:700', 'request:set_timeout:600',
+      'request:list:400', 'request:page:400', 'request:info:2000', 'request:kill:300', 'request:kill:200']) {
+      assert.ok(recorded.includes(entry), `missing actual SDK observation ${entry}`);
+    }
+    controller.abort();
+    assert.equal(boundary.metrics().sdk_process_retired, false, 'settled calls detach cancellation listeners');
+    await assert.rejects(child.setTimeout(1_000), { code: 'E2B_SDK_PROCESS_NOT_ENTERED' });
+  });
+  test('pre-aborted and malformed transport options never dispatch or retire a healthy worker', async (t) => {
+    const { boundary, Sandbox } = await opened(t);
+    const child = await Sandbox.create('normal', {});
+    const controller = new AbortController(); controller.abort();
+    const request = { signal: controller.signal, requestTimeoutMs: 100 };
+    const before = boundary.metrics().requests_started;
+    const recorded = await effects();
+    for (const operation of [
+      () => Sandbox.create('normal', request), () => Sandbox.getInfo(child.sandboxId, request),
+      () => Sandbox.kill(child.sandboxId, request), () => child.kill(request),
+      () => child.setTimeout(1_000, request),
+      () => Sandbox.list({ query: { metadata: {} }, ...request }).nextItems(),
+    ]) await assert.rejects(async () => operation());
+    for (const requestOptions of [{ requestTimeoutMs: 0 }, { requestTimeoutMs: 600_001 },
+      { signal: {} }, { apiKey: 'synthetic-not-a-key' }]) {
+      await assert.rejects(Sandbox.getInfo(child.sandboxId, requestOptions), TypeError);
+      await assert.rejects(child.kill(requestOptions), TypeError);
+    }
+    assert.throws(() => Sandbox.list({ query: {}, apiKey: 'synthetic-not-a-key' }), TypeError);
+    assert.equal(boundary.metrics().requests_started, before);
+    assert.equal(boundary.metrics().sdk_process_retired, false);
+    assert.deepEqual(await effects(), recorded);
+    await child.kill();
+  });
+  test('pagination keeps per-page budgets and allows bounded local close after base cancellation', async (t) => {
+    const { boundary, Sandbox } = await opened(t);
+    const child = await Sandbox.create('normal', {});
+    const controller = new AbortController();
+    const paginator = Sandbox.list({ query: { metadata: { cursor: 'abandon' } },
+      requestTimeoutMs: 250, signal: controller.signal });
+    assert.equal((await paginator.nextItems()).length, 1);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal((await paginator.nextItems()).length, 1, 'SDK request timeout is per page, not paginator age');
+    controller.abort();
+    const before = boundary.metrics().requests_started;
+    await assert.rejects(paginator.nextItems());
+    assert.equal(boundary.metrics().requests_started, before, 'cancelled base cannot dispatch a later page');
+    assert.equal(boundary.metrics().sdk_process_retired, false);
+    await paginator.close({ requestTimeoutMs: 250 });
+    assert.equal(paginator.hasNext, false);
+    assert.equal(boundary.metrics().requests_started, before + 1, 'explicit cleanup releases only the private cursor');
+    await child.kill();
+  });
+  for (const operation of ['create', 'set_timeout', 'info', 'page', 'page-override']) {
+    test(`in-flight ${operation} cancellation retires the worker without replay or cleanup claims`, async (t) => {
+      const { boundary, Sandbox } = await opened(t);
+      const child = operation === 'set_timeout' ? await Sandbox.create('hang-timeout', {}) : null;
+      const controller = new AbortController();
+      const request = { signal: controller.signal, requestTimeoutMs: 2_000 };
+      const start = (await effects()).length;
+      const pending = operation === 'create' ? Sandbox.create('hang', request)
+        : operation === 'set_timeout' ? child.setTimeout(1_000, request)
+          : operation === 'info' ? Sandbox.getInfo('hang-info', request)
+            : Sandbox.list({ query: { metadata: { transport: 'hang' } }, ...request,
+              signal: operation === 'page-override' ? new AbortController().signal : controller.signal,
+            }).nextItems({ requestTimeoutMs: 1_900, ...(operation === 'page-override' ? { signal: controller.signal } : {}) });
+      const rejected = assert.rejects(pending, { code: 'E2B_SDK_PROCESS_OUTCOME_UNKNOWN', provider_outcome: 'unknown' });
+      // Observe an early negative-candidate assertion failure while awaiting
+      // the entry marker; the awaited assertion below still must pass.
+      void rejected.catch(() => {});
+      const effect = { create: 'create', set_timeout: 'set_timeout', info: 'request:info:entered', page: 'request:page:entered', 'page-override': 'request:page:entered' }[operation];
+      await waitForEffect(effect, start);
+      const began = performance.now(); controller.abort(); await rejected;
+      assert.ok(performance.now() - began < 1_000, 'abort must not wait for the two-second request deadline');
+      assert.equal(boundary.metrics().sdk_process_retired, true);
+      assert.equal(boundary.metrics().effectful_outcomes_unknown, ['create', 'set_timeout'].includes(operation) ? 1 : 0);
+      const after = await effects();
+      await assert.rejects(Sandbox.create('normal', {}));
+      assert.deepEqual(await effects(), after, 'retired worker cannot replay allocation');
+      assert.equal((await boundary.close()).provider_cleanup_verified, false);
+    });
+  }
+  test('per-call request timeout is enforced even when the SDK never settles', async (t) => {
+    const { boundary, Sandbox } = await opened(t);
+    const began = performance.now();
+    await assert.rejects(Sandbox.getInfo('hang-info', { requestTimeoutMs: 80 }));
+    assert.ok(performance.now() - began < 1_500, 'per-call bound must precede the two-second default');
+    assert.equal(boundary.metrics().request_deadlines_exceeded, 1);
+    assert.equal(boundary.metrics().sdk_process_retired, true);
+  });
+  test('abort while files.read is still opening retires the worker before its default deadline', async (t) => {
+    const { boundary, Sandbox } = await opened(t);
+    const child = await Sandbox.create('normal', {});
+    const controller = new AbortController();
+    const start = (await effects()).length;
+    const rejected = assert.rejects(child.files.read('/hang-open', { format: 'stream', signal: controller.signal }));
+    void rejected.catch(() => {});
+    await waitForEffect('read_open:entered', start);
+    const began = performance.now(); controller.abort(); await rejected;
+    assert.ok(performance.now() - began < 1_000);
+    assert.equal(boundary.metrics().sdk_process_retired, true);
+    assert.equal(boundary.metrics().effectful_outcomes_unknown, 0);
+    assert.equal((await boundary.close()).provider_cleanup_verified, false);
   });
   test('actual worker capacity rejects the 33rd create before SDK entry and recovers after release', async (t) => {
     const { boundary, Sandbox } = await opened(t, { lifetimeMs: 30_000 });
