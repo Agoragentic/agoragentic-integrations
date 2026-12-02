@@ -38,6 +38,55 @@ function failure(code = 'E2B_SDK_PROCESS_OUTCOME_UNKNOWN') {
   return error;
 }
 
+// Shared with the serialized worker. This is a closed, detached restriction,
+// not proof of a persisted one-use intent or authority to start recovery.
+function snapshotCleanupScope(value) {
+  const object = (input, keys) => {
+    if (!input || ![null, Object.prototype].includes(Object.getPrototypeOf(input))) throw new TypeError('cleanup scope object');
+    const own = Reflect.ownKeys(input);
+    if (own.length !== keys.length || own.some((key) => !keys.includes(key))) throw new TypeError('cleanup scope keys');
+    for (const key of own) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('cleanup scope descriptor');
+    }
+  };
+  const hash = (input) => {
+    if (typeof input !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(input)) throw new TypeError('cleanup scope hash');
+    return input;
+  };
+  const id = (input) => {
+    if (typeof input !== 'string' || !input.length || input.length > 500 || /[\0\r\n]/.test(input)) throw new TypeError('cleanup scope ID');
+    return input;
+  };
+  const ids = (input) => {
+    if (!Array.isArray(input) || input.length > 1_000
+      || Reflect.ownKeys(input).length !== input.length + 1) throw new TypeError('cleanup scope IDs');
+    const output = [];
+    for (let index = 0; index < input.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, String(index));
+      if (!descriptor?.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('cleanup scope ID descriptor');
+      output.push(id(descriptor.value));
+    }
+    if (new Set(output).size !== output.length) throw new TypeError('duplicate cleanup ID');
+    return Object.freeze(output);
+  };
+  object(value, ['attempt_intent_hash', 'run_ref_hash', 'template_id', 'metadata',
+    'sdk_integrity_hash', 'known_sandbox_ids', 'kill_attempted_ids']);
+  object(value.metadata, ['agoragentic.risk_fork.profile', 'agoragentic.risk_fork.run_hash']);
+  const run = hash(value.run_ref_hash);
+  if (value.metadata['agoragentic.risk_fork.profile'] !== 'agoragentic.risk-fork.e2b-live-qualification.v1'
+    || value.metadata['agoragentic.risk_fork.run_hash'] !== run) throw new TypeError('cleanup metadata binding');
+  const known = ids(value.known_sandbox_ids);
+  const attempted = ids(value.kill_attempted_ids);
+  if (attempted.some((entry) => !known.includes(entry))) throw new TypeError('cleanup attempted ID is unknown');
+  return Object.freeze({ attempt_intent_hash: hash(value.attempt_intent_hash),
+    run_ref_hash: run, template_id: id(value.template_id), metadata: Object.freeze({
+      'agoragentic.risk_fork.profile': value.metadata['agoragentic.risk_fork.profile'],
+      'agoragentic.risk_fork.run_hash': run,
+    }), sdk_integrity_hash: hash(value.sdk_integrity_hash),
+    known_sandbox_ids: known, kill_attempted_ids: attempted });
+}
+
 // Serialized into a fresh Node process as well as run by its clean parent.
 // Keep this function self-contained: no ambient imports, closures or test seams.
 async function checkReadonlyCustody(config, runtimeFiles = []) {
@@ -103,7 +152,7 @@ export async function assertE2BRuntimeSdkReadonlyCustody(profile, runtimeFiles) 
 
 // Only trusted SDK objects live in this process. The protocol never accepts
 // property paths, arbitrary callbacks, eval text or an alternate SDK loader.
-async function sdkProcessMain(checkCustody, assertRuntime) {
+async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
   assertRuntime();
   const crypto = await import('node:crypto');
   const { pathToFileURL } = await import('node:url');
@@ -119,6 +168,11 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
   let binding;
   let sdk;
   let Sandbox;
+  let cleanupScope;
+  let cleanupExpires = 0;
+  let cleanupRequests = 0;
+  const cleanupKnown = new Set();
+  const cleanupAttempted = new Set();
   let inflight = 0;
   let creating = 0;
   let openingReads = 0;
@@ -179,6 +233,23 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     string(result.templateId ?? result.templateID);
     return result;
   };
+  const cleanupTransport = (args) => {
+    const remaining = Math.floor(cleanupExpires - performance.now());
+    if (remaining <= 0) throw new Error('cleanup budget expired');
+    return { requestTimeoutMs: Math.min(requestOptions(args).requestTimeoutMs, remaining) };
+  };
+  const cleanupInfo = (value, expectedId) => {
+    const result = info(value);
+    const id = result.sandboxId ?? result.sandboxID;
+    if (expectedId != null && id !== expectedId
+      || result.sandboxID != null && result.sandboxID !== id
+      || (result.templateId ?? result.templateID) !== cleanupScope.template_id
+      || result.templateID != null && result.templateID !== cleanupScope.template_id) throw new Error('cleanup identity mismatch');
+    closed(result.metadata, Object.keys(cleanupScope.metadata));
+    if (Object.keys(result.metadata).length !== 2
+      || Object.entries(cleanupScope.metadata).some(([key, value]) => result.metadata[key] !== value)) throw new Error('cleanup metadata mismatch');
+    return result;
+  };
   const child = (handle) => {
     const value = children.get(string(handle));
     if (!value) throw new Error('unknown child handle');
@@ -211,6 +282,10 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     }
   };
   const dispatch = async (operation, args, enter) => {
+    if (cleanupScope) {
+      if (!['load', 'get_info', 'kill', 'list_exact'].includes(operation)) throw new Error('cleanup operation forbidden');
+      if (++cleanupRequests > 128 || performance.now() >= cleanupExpires) throw new Error('cleanup budget exhausted');
+    }
     if (operation === 'load') {
       closed(args, ['expected']);
       if (sdk) {
@@ -224,6 +299,32 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       return { binding };
     }
     if (!sdk) throw new Error('SDK not loaded');
+    if (cleanupScope && operation === 'list_exact') {
+      closed(args, ['requestTimeoutMs']);
+      enter();
+      const paginator = Sandbox.list({ query: { state: ['running', 'paused'], metadata: { ...cleanupScope.metadata } }, ...cleanupTransport(args) });
+      if (typeof paginator?.nextItems !== 'function' || typeof paginator.hasNext !== 'boolean') throw new Error('cleanup list contract');
+      const found = new Map();
+      let pages = 0;
+      let entries = 0;
+      while (paginator.hasNext) {
+        if (++pages > 10) throw new Error('cleanup listing incomplete');
+        const items = await paginator.nextItems(cleanupTransport(args));
+        if (!Array.isArray(items) || (entries += items.length) > 1_000
+          || typeof paginator.hasNext !== 'boolean') throw new Error('cleanup listing incomplete');
+        for (const item of items) {
+          const checked = cleanupInfo(item);
+          const id = checked.sandboxId ?? checked.sandboxID;
+          if (found.has(id)) throw new Error('cleanup duplicate observation');
+          found.set(id, checked);
+        }
+        if (paginator.hasNext && (pages === 10 || entries === 1_000)) throw new Error('cleanup listing incomplete');
+      }
+      cleanupTransport(args);
+      if (new Set([...cleanupKnown, ...found.keys()]).size > 1_000) throw new Error('cleanup identity capacity');
+      for (const id of found.keys()) cleanupKnown.add(id);
+      return { items: [...found.values()] };
+    }
     if (operation === 'create') {
       closed(args, ['template', 'options', 'requestTimeoutMs']);
       string(args.template);
@@ -243,6 +344,21 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     if (operation === 'get_info' || operation === 'kill') {
       closed(args, ['sandboxId', 'requestTimeoutMs']);
       string(args.sandboxId);
+      if (cleanupScope) {
+        if (!cleanupKnown.has(args.sandboxId)) throw new Error('cleanup unknown sandbox');
+        if (operation === 'kill') {
+          if (cleanupAttempted.has(args.sandboxId)) throw new Error('cleanup kill already attempted');
+          // Reserve synchronously: requests may overlap during getInfo below.
+          cleanupAttempted.add(args.sandboxId);
+        }
+        enter();
+        const observed = cleanupInfo(await Sandbox.getInfo(args.sandboxId, cleanupTransport(args)), args.sandboxId);
+        if (operation === 'get_info') return observed;
+        // Recheck the monotonic budget after fresh identity validation and
+        // immediately before the only allowed provider mutation. No TTL change.
+        const acknowledged = (await Sandbox.kill(args.sandboxId, cleanupTransport(args))) === true;
+        return { acknowledged };
+      }
       const transport = requestOptions(args);
       enter();
       if (operation === 'get_info') return info(await Sandbox.getInfo(args.sandboxId, transport));
@@ -423,7 +539,15 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       initialized = true;
       closed(message, ['config', 'nonce']);
       const config = message.config;
-      closed(config, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodePath', 'nodeArtifactHash', 'workerSourceHash', 'lifetimeMs']);
+      closed(config, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodePath', 'nodeArtifactHash', 'workerSourceHash', 'lifetimeMs', 'cleanupScope']);
+      let cleanupScopeHash = null;
+      if (Object.hasOwn(config, 'cleanupScope')) {
+        cleanupScope = cleanupSnapshot(config.cleanupScope);
+        cleanupScopeHash = `sha256:${crypto.createHash('sha256').update(JSON.stringify(cleanupScope)).digest('hex')}`;
+        cleanupExpires = performance.now() + integer(config.lifetimeMs, 60_000, 1_000);
+        for (const id of cleanupScope.known_sandbox_ids) cleanupKnown.add(id);
+        for (const id of cleanupScope.kill_attempted_ids) cleanupAttempted.add(id);
+      }
       // Observe the actual eval payload, not a separately supplied copy. This
       // is a consistency check inside a trusted process, not host attestation.
       const evalIndex = process.execArgv.indexOf('--eval');
@@ -438,8 +562,9 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
         readOnlyRuntime: { runtimeArtifactPath: config.runtimeArtifactPath,
           runtimeArtifactHash: config.runtimeArtifactHash, nodeArtifactHash: config.nodeArtifactHash } });
       binding = await verifier.inspect();
+      if (cleanupScope && binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw new Error('cleanup SDK pin');
       setTimeout(() => process.exit(1), integer(config.lifetimeMs, MAX_PROVIDER_TIMEOUT_MS, 1_000));
-      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash } });
+      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash, cleanupScopeHash } });
       return;
     }
     closed(message, ['id', 'operation', 'args']);
@@ -474,7 +599,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
 export function isE2BRuntimeSdkProcessBoundary(value) { return BOUNDARIES.has(value); }
 
 function sdkWorkerSource() {
-  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}).catch(() => process.exit(1));`;
 }
 
 // Private preparation only. A computed hash is not an approval or authority;
@@ -488,7 +613,10 @@ export function getE2BRuntimeSdkWorkerSourceHash() {
 export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, 'SDK process options');
-  assertAllowedKeys(options, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodeArtifactHash', 'workerSourceHash', 'providerApiKey', 'deadlineMs', 'lifetimeMs'], 'SDK process options');
+  assertAllowedKeys(options, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodeArtifactHash', 'workerSourceHash', 'providerApiKey', 'deadlineMs', 'lifetimeMs', 'cleanupScope'], 'SDK process options');
+  const cleanupScope = Object.hasOwn(options, 'cleanupScope') ? snapshotCleanupScope(options.cleanupScope) : null;
+  if (cleanupScope && !Object.hasOwn(options, 'workerSourceHash')) throw new TypeError('cleanup requires explicit worker source pin');
+  const cleanupScopeHash = cleanupScope ? `sha256:${createHash('sha256').update(JSON.stringify(cleanupScope)).digest('hex')}` : null;
   // Retain these exact bytes for spawn. Check an explicit expected pin before
   // reading any provider-key property; do not regenerate source after approval.
   const source = sdkWorkerSource();
@@ -509,7 +637,8 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
     nodePath: process.execPath,
     nodeArtifactHash: requireSha256Ref(options.nodeArtifactHash, 'nodeArtifactHash'),
     workerSourceHash,
-    lifetimeMs: boundedInteger(options.lifetimeMs ?? 300_000, 'lifetimeMs', { min: 1_000, max: MAX_PROVIDER_TIMEOUT_MS }),
+    lifetimeMs: boundedInteger(options.lifetimeMs ?? (cleanupScope ? 60_000 : 300_000), 'lifetimeMs', { min: 1_000, max: cleanupScope ? 60_000 : MAX_PROVIDER_TIMEOUT_MS }),
+    ...(cleanupScope ? { cleanupScope } : {}),
   });
   const deadlineMs = boundedInteger(options.deadlineMs ?? 30_000, 'deadlineMs', { min: 100, max: 600_000 });
   const env = Object.create(null);
@@ -670,14 +799,16 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       child.stdin.write(`${canonicalize({ config, nonce })}\n`);
       const observed = await ready;
       assertPlainObject(observed, 'SDK startup');
-      assertAllowedKeys(observed, ['binding', 'pid', 'nonce', 'custody', 'workerSourceHash'], 'SDK startup');
+      assertAllowedKeys(observed, ['binding', 'pid', 'nonce', 'custody', 'workerSourceHash', 'cleanupScopeHash'], 'SDK startup');
       if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true
         || observed.workerSourceHash !== workerSourceHash
+        || observed.cleanupScopeHash !== cleanupScopeHash
         || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
       assertPlainObject(observed.binding, 'SDK binding');
       assertAllowedKeys(observed.binding, ['package', 'version', 'integrity_hash'], 'SDK binding');
       if (observed.binding.package !== 'e2b' || observed.binding.version !== '2.64.0') throw failure();
       requireSha256Ref(observed.binding.integrity_hash, 'SDK integrity hash');
+      if (cleanupScope && observed.binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw failure();
       pin = Object.freeze({ ...observed.binding });
       return pin;
     })().catch((error) => { terminate(); throw error; });
@@ -786,6 +917,25 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       loaded = (async () => {
         const observed = expect(await request('load', { expected: current }), ['binding']);
         if (canonicalize(observed.binding) !== canonicalize(current)) throw failure();
+        if (cleanupScope) {
+          const Sandbox = Object.freeze({
+            async getInfo(sandboxId, options = {}) {
+              requireString(sandboxId, 'sandboxId', { maxLength: 500 });
+              return call('get_info', { sandboxId }, splitRequestOptions(options));
+            },
+            async kill(sandboxId, options = {}) {
+              requireString(sandboxId, 'sandboxId', { maxLength: 500 });
+              const result = expect(await call('kill', { sandboxId }, splitRequestOptions(options)), ['acknowledged']);
+              return result.acknowledged === true;
+            },
+            async listExact(options = {}) {
+              const result = expect(await call('list_exact', {}, splitRequestOptions(options)), ['items']);
+              if (!Array.isArray(result.items) || result.items.length > 1_000) { terminate(); throw failure(); }
+              return result.items;
+            },
+          });
+          return Object.freeze({ module: Object.freeze({ Sandbox, SandboxNotFoundError, FileNotFoundError }), ...current });
+        }
         class SandboxFacade {
           constructor() { throw new TypeError('SDK process sandbox instances are host-owned'); }
           static async create(template, createOptions) {
