@@ -15,6 +15,7 @@ import {
 } from '../../src/e2b-sdk-process.mjs';
 import * as publicRoot from '../../src/index.mjs';
 import * as publicQualification from '../../src/e2b-qualification.mjs';
+import * as privateProcess from '../../src/e2b-sdk-process.mjs';
 import { E2BRiskForkAdapter } from '../../src/adapters/e2b.mjs';
 
 const hash = `sha256:${'a'.repeat(64)}`;
@@ -26,6 +27,7 @@ test('public entrypoints do not export a raw provider process capability', () =>
     assert.equal(Object.hasOwn(entry, 'isE2BRuntimeSdkProcessSandboxClass'), false);
     assert.equal(Object.hasOwn(entry, 'SandboxNotFoundError'), false);
     assert.equal(Object.hasOwn(entry, 'FileNotFoundError'), false);
+    assert.equal(Object.hasOwn(entry, 'getE2BRuntimeSdkWorkerSourceHash'), false);
   }
 });
 test('adapter cannot configure provider process options without authentic signed qualification', () => {
@@ -36,6 +38,28 @@ test('adapter cannot configure provider process options without authentic signed
 const options = () => ({ runtimeArtifactPath: path.join(os.tmpdir(), 'not-an-sdk-runtime.mjs'),
   runtimeArtifactHash: hash, nodeArtifactHash: hash,
   packageDirectory: path.join(os.tmpdir(), 'not-an-sdk-package') });
+
+test('an expected worker source pin is checked before provider-key access or process startup', async () => {
+  assert.equal(typeof privateProcess.getE2BRuntimeSdkWorkerSourceHash, 'function');
+  const expected = privateProcess.getE2BRuntimeSdkWorkerSourceHash();
+  assert.match(expected, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(privateProcess.getE2BRuntimeSdkWorkerSourceHash(), expected);
+  for (const wrong of [null, '', 'sha256:invalid', hash]) {
+    let keyReads = 0;
+    const request = { ...options(), workerSourceHash: wrong };
+    Object.defineProperty(request, 'providerApiKey', { enumerable: true, get() {
+      keyReads += 1; throw new Error('provider key must remain unread');
+    } });
+    assert.throws(() => createE2BRuntimeSdkProcessBoundary(request), (error) => {
+      assert.doesNotMatch(error.message, /provider key must remain unread/);
+      return true;
+    });
+    assert.equal(keyReads, 0);
+  }
+  const boundary = createE2BRuntimeSdkProcessBoundary({ ...options(), workerSourceHash: expected });
+  assert.equal(boundary.metrics().process_starts, 0);
+  await boundary.close();
+});
 
 test('SDK process capability and verifier brands reject copied and ordinary loader objects', async () => {
   const boundary = createE2BRuntimeSdkProcessBoundary(options());
