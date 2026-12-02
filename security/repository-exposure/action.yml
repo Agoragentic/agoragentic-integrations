@@ -1,0 +1,22 @@
+name: Agoragentic repository exposure check
+description: Review new credentials and wallet addresses without executing repository code
+inputs:
+  base:
+    description: Immutable base revision; blank performs a full-history check
+    required: false
+  head:
+    description: Immutable head revision
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check credentials and wallet changes
+      shell: bash
+      env:
+        EXPOSURE_BASE_SHA: ${{ inputs.base }}
+        EXPOSURE_HEAD_SHA: ${{ inputs.head }}
+      run: >-
+        python3 "$GITHUB_ACTION_PATH/ci_check.py"
+        --root "$GITHUB_WORKSPACE"
+        --repo "$GITHUB_REPOSITORY"
+        --output "$RUNNER_TEMP/agoragentic-exposure.json"
