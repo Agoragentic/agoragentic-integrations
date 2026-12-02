@@ -480,6 +480,25 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   if (options.providerApiKey != null) env['E2B_API_KEY'] = requireString(options.providerApiKey, 'providerApiKey', {
     maxLength: 8_192, pattern: /^[\x21-\x7e]+$/,
   });
+  // Preserve the SDK's instanceof contract without importing it into the
+  // parent. Each boundary has its own classes; only authenticated worker
+  // tags for the matching operation mint these errors. Names/codes alone
+  // never establish absence, and a typed observation is not cleanup proof.
+  class SandboxNotFoundError extends Error {
+    constructor() {
+      super('E2B SDK process boundary reported sandbox absence; cleanup is not established');
+      Object.assign(this, failure(), { name: 'SandboxNotFoundError', code: 'SANDBOX_NOT_FOUND' });
+    }
+  }
+  class FileNotFoundError extends Error {
+    constructor() {
+      super('E2B SDK process boundary reported file absence; cleanup is not established');
+      Object.assign(this, failure(), { name: 'FileNotFoundError', code: 'ENOENT' });
+    }
+  }
+  for (const ErrorClass of [SandboxNotFoundError, FileNotFoundError]) {
+    Object.freeze(ErrorClass.prototype); Object.freeze(ErrorClass);
+  }
   let child;
   let startup;
   let loaded;
@@ -561,9 +580,9 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
             pending.delete(value.id); clearTimeout(entry.timer);
             if (value.error) {
               if (value.error === 'sandbox_not_found' && entry.operation === 'get_info') {
-                const error = failure(); error.name = 'SandboxNotFoundError'; error.code = 'SANDBOX_NOT_FOUND'; entry.reject(error);
+                entry.reject(new SandboxNotFoundError());
               } else if (value.error === 'file_not_found' && ['read_open', 'file_remove'].includes(entry.operation)) {
-                const error = failure(); error.name = 'FileNotFoundError'; error.code = 'ENOENT'; entry.reject(error);
+                entry.reject(new FileNotFoundError());
               } else if (value.error === 'not_entered') {
                 metrics.requests_rejected_before_sdk += 1;
                 const error = failure('E2B_SDK_PROCESS_NOT_ENTERED');
@@ -735,7 +754,9 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         }
         PROCESS_SANDBOX_CLASS_SCOPES.set(SandboxFacade, Object.freeze({}));
         Object.freeze(SandboxFacade.prototype); Object.freeze(SandboxFacade);
-        return Object.freeze({ module: Object.freeze({ Sandbox: SandboxFacade }), ...current });
+        return Object.freeze({ module: Object.freeze({
+          Sandbox: SandboxFacade, SandboxNotFoundError, FileNotFoundError,
+        }), ...current });
       })().catch((error) => { terminate(); throw error; });
       return loaded;
     },
