@@ -1,0 +1,25 @@
+name: Repository exposure check
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+permissions:
+  contents: read
+concurrency:
+  group: exposure-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  exposure:
+    name: Repository exposure check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: Agoragentic/agoragentic-integrations/security/repository-exposure@59523de98474d816ba4f149bff4fc410fec6d8d3
+        with:
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event.pull_request.head.sha || github.sha }}
