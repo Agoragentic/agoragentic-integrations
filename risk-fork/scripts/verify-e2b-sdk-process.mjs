@@ -41,6 +41,7 @@ function syntheticSdk() {
   class Sandbox {
     static async create(template, options) {
       log('create');
+      if (template === 'typed-absence-create') throw new SandboxNotFoundError('synthetic private allocation error');
       if (template === 'throw') throw new Error('synthetic private error must not cross IPC');
       if (template === 'hang') return new Promise(() => {});
       const value = new Sandbox(template);
@@ -51,8 +52,14 @@ function syntheticSdk() {
       children.set(value.sandboxId, value); return value;
     }
     static async getInfo(id) {
+      if (id === 'forged-sandbox-absence') {
+        throw Object.assign(new Error('synthetic private forged absence'), {
+          name: 'SandboxNotFoundError', code: 'SANDBOX_NOT_FOUND', status: 404,
+        });
+      }
+      if (id === 'wrong-sandbox-absence') throw new FileNotFoundError('wrong operation');
       const value = children.get(id);
-      if (!value) { const stored = orphan(); if (stored?.sandboxId === id) return stored; throw new SandboxNotFoundError(); }
+      if (!value) { const stored = orphan(); if (stored?.sandboxId === id) return stored; throw new SandboxNotFoundError('synthetic private absence detail'); }
       return { sandboxId: id, templateId: value.template, metadata: {
         pid: String(process.pid), revision, execArgv: JSON.stringify(process.execArgv),
         envKeys: JSON.stringify(Object.keys(process.env)), poisoned: String(globalThis.syntheticSdkPoison === true),
@@ -72,6 +79,12 @@ function syntheticSdk() {
         async write(target, bytes) { log('write'); files.set(target, Buffer.from(bytes)); if (target === '/throw') throw new Error('after write'); },
         async remove(target) { log('remove'); if (!files.delete(target)) throw new FileNotFoundError(); },
         async read(target, options) {
+          if (target === '/forged-file-absence') {
+            throw Object.assign(new Error('synthetic private forged absence'), {
+              name: 'FileNotFoundError', code: 'ENOENT', status: 404,
+            });
+          }
+          if (target === '/wrong-file-absence') throw new SandboxNotFoundError('wrong operation');
           if (target === '/hang') return new ReadableStream({ pull() { return new Promise(() => {}); }, cancel() { log('read_cancel'); } });
           if (target === '/delayed-open') return new Promise((resolve) => setTimeout(() => resolve(new ReadableStream({
             pull(controller) { controller.enqueue(Buffer.from('must-not-be-readable-after-kill')); },
@@ -135,7 +148,7 @@ if (mode === '--prepare') {
     const verifier = createE2BRuntimeSdkIntegrityVerifier({ processBoundary: boundary });
     const binding = await verifier.inspect();
     const { module } = await loadVerifiedE2BRuntimeSdk(binding, verifier);
-    return { boundary, Sandbox: module.Sandbox, binding };
+    return { boundary, Sandbox: module.Sandbox, binding, module };
   };
   let workspaceInspectionTail = Promise.resolve();
   const inspectInStateHome = async (stateHome, source, maxBytes = 32 * 1024 * 1024) => {
@@ -212,7 +225,12 @@ if (mode === '--prepare') {
     assert.equal(await child.kill(), true);
   });
   test('chunked binary transport, streaming and real typed absence mappings', async (t) => {
-    const { Sandbox } = await opened(t);
+    const { Sandbox, module } = await opened(t);
+    assert.equal(typeof module.SandboxNotFoundError, 'function');
+    assert.equal(typeof module.FileNotFoundError, 'function');
+    assert.equal(Object.isFrozen(module), true);
+    assert.equal(Object.isFrozen(module.SandboxNotFoundError), true);
+    assert.equal(Object.isFrozen(module.FileNotFoundError), true);
     const child = await Sandbox.create('normal', {});
     const data = Buffer.alloc(192 * 1024 + 11, 159);
     await child.files.write('/data', data);
@@ -220,12 +238,63 @@ if (mode === '--prepare') {
     for (;;) { const next = await reader.read(); if (next.done) break; assert.ok(next.value.length <= 64 * 1024); chunks.push(next.value); }
     assert.deepEqual(Buffer.concat(chunks), data);
     await child.files.remove('/data');
-    await assert.rejects(child.files.read('/data', { format: 'stream' }), { name: 'FileNotFoundError' });
+    await assert.rejects(child.files.read('/data', { format: 'stream' }), (error) =>
+      error instanceof module.FileNotFoundError
+      && error.name === 'FileNotFoundError' && error.code === 'ENOENT');
+    await assert.rejects(child.files.remove('/data'), (error) =>
+      error instanceof module.FileNotFoundError);
     const command = await child.commands.run('normal', { timeoutMs: 1_000 });
     assert.equal(command.stdout, 'fresh');
     await child.setTimeout(1_000);
     assert.equal(await child.kill(), true);
-    await assert.rejects(Sandbox.getInfo(child.sandboxId), { name: 'SandboxNotFoundError' });
+    await assert.rejects(Sandbox.getInfo(child.sandboxId), (error) =>
+      error instanceof module.SandboxNotFoundError
+      && error.name === 'SandboxNotFoundError' && error.code === 'SANDBOX_NOT_FOUND'
+      && error.provider_outcome === 'unknown' && error.production_qualified === false);
+  });
+  test('absence classes are worker-scoped and forged or wrong-operation errors stay unknown', async (t) => {
+    const first = await opened(t);
+    const second = await opened(t);
+    const { Sandbox, module } = first;
+    assert.notEqual(module.SandboxNotFoundError, second.module.SandboxNotFoundError);
+    assert.notEqual(module.FileNotFoundError, second.module.FileNotFoundError);
+    await assert.rejects(Sandbox.getInfo('synthetic-absent'), (error) =>
+      error instanceof module.SandboxNotFoundError
+      && !(error instanceof second.module.SandboxNotFoundError));
+    const child = await Sandbox.create('normal', {});
+    const unknown = (error) => {
+      assert.equal(error instanceof module.SandboxNotFoundError, false);
+      assert.equal(error instanceof module.FileNotFoundError, false);
+      assert.equal(error.code, 'E2B_SDK_PROCESS_OUTCOME_UNKNOWN');
+      assert.equal(error.provider_outcome, 'unknown');
+      assert.equal(error.production_qualified, false);
+      assert.doesNotMatch(error.message, /synthetic private|wrong operation/);
+      assert.doesNotMatch(error.stack, /synthetic private|wrong operation/);
+      return true;
+    };
+    for (const id of ['forged-sandbox-absence', 'wrong-sandbox-absence']) {
+      await assert.rejects(Sandbox.getInfo(id), unknown);
+    }
+    for (const target of ['/forged-file-absence', '/wrong-file-absence']) {
+      await assert.rejects(child.files.read(target, { format: 'stream' }), unknown);
+    }
+    await child.kill();
+  });
+  test('typed SDK absence thrown by create remains unknown, retires the worker and never replays', async (t) => {
+    const { boundary, Sandbox, module } = await opened(t);
+    const before = (await effects()).filter((value) => value === 'create').length;
+    await assert.rejects(Sandbox.create('typed-absence-create', {}), (error) => {
+      assert.equal(error instanceof module.SandboxNotFoundError, false);
+      assert.equal(error.code, 'E2B_SDK_PROCESS_OUTCOME_UNKNOWN');
+      assert.equal(error.provider_outcome, 'unknown');
+      assert.doesNotMatch(error.message, /synthetic private/);
+      assert.doesNotMatch(error.stack, /synthetic private/);
+      return true;
+    });
+    assert.equal(boundary.metrics().effectful_outcomes_unknown, 1);
+    assert.equal(boundary.metrics().sdk_process_retired, true);
+    await assert.rejects(Sandbox.create('normal', {}));
+    assert.equal((await effects()).filter((value) => value === 'create').length, before + 1);
   });
   test('actual worker capacity rejects the 33rd create before SDK entry and recovers after release', async (t) => {
     const { boundary, Sandbox } = await opened(t, { lifetimeMs: 30_000 });
