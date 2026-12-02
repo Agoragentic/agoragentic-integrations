@@ -177,9 +177,13 @@ This is a **mixed-source compatibility build**, not adoption of the standalone
 package graph. All reviewed `risk-fork/` inputs except `risk-fork/package.json`
 come from the explicit standalone commit. MCP, Transaction Assurance, the
 compatibility package metadata and hosted build/dependency closure remain from
-this integrations checkout. In particular, hosted `pg@8.16.3` remains unchanged;
-the standalone package's `pg@8.23.1` is recorded but not resolved or bundled.
-The ordinary no-argument build and v2 artifact/manifest bytes remain unchanged.
+this integrations checkout. The reviewed hosted and compatibility core graphs
+now use `pg@8.23.1`, matching standalone's version and locked PostgreSQL closure;
+the standalone package metadata is still excluded from dependency resolution.
+Dependency alignment regenerates the v2 artifact/manifest through the owning
+builder. It does not switch the default source or adopt the standalone lockfile.
+The ordinary no-argument build remains available, and an opt-in acquisition must
+reproduce the current reviewed artifact/manifest exactly.
 
 A successful opt-in build emits one JSON acquisition receipt on stdout, binding
 the selected commit/tree, exact acquired and retained inventories, excluded

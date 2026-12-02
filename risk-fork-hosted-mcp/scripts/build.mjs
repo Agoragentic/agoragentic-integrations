@@ -78,8 +78,8 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   ],
   scripts: {
     build: 'node scripts/build.mjs',
-    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs',
-    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs',
+    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/dependency-closure.test.mjs',
+    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/dependency-closure.test.mjs',
     verify: 'node scripts/verify-integrity.mjs',
     'verify:source': 'node scripts/verify-integrity.mjs --source',
     'pack:dry': 'npm pack --dry-run --json',
@@ -94,7 +94,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     ajv: '8.20.0',
     'ajv-formats': '3.0.1',
     esbuild: '0.28.1',
-    pg: '8.16.3',
+    pg: '8.23.1',
   },
   overrides: {
     '@hono/node-server': '2.1.8',

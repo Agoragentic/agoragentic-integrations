@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 73,
-    "sha256": "sha256:0758e13b750617e8732bd6da3d62c31ef2a07f3f115677c01abd56802df84948"
+    "sha256": "sha256:a923f368dcae94be7c2f02c6d4ac1e1831b921b8cbabeff31e997375cbf0b8cc"
   },
   "reviewed_sources": [
     {
@@ -90,7 +90,7 @@
     {
       "path": "risk-fork/package.json",
       "bytes": 6120,
-      "sha256": "sha256:4c0521823a8b61035a22883a74c1d0b2b9b30cd41be7ef1ce2ba2f26350bedc7"
+      "sha256": "sha256:3b7b4be103565f1832139c06027f24edaf77a848bd20133006de67bee2b838e4"
     },
     {
       "path": "risk-fork/schema/e2b-qualification-evidence.v2.json",
@@ -422,7 +422,8 @@
       "stream",
       "string_decoder",
       "tls",
-      "util"
+      "util",
+      "util/types"
     ]
   },
   "runtime_dependencies": [],
@@ -1322,7 +1323,7 @@
       "path": "risk-fork-hosted-mcp/node_modules/pg-cloudflare/package.json",
       "source": "workspace_dependency",
       "bytes": 944,
-      "sha256": "sha256:26a5017fe5fa14bb2eaa90fb87a2c54becc2666516ef79ee591694bcb9533531"
+      "sha256": "sha256:93b30ce3bed1ce3b836aa344c8afdaab74a42c03720e8d5baa801b6ae84ca3e7"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-connection-string/LICENSE",
@@ -1333,14 +1334,14 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-connection-string/index.js",
       "source": "workspace_dependency",
-      "bytes": 7467,
-      "sha256": "sha256:6523b5d5ad961775b9befa691edccf8080a79da52b91142834f9e6f6d75eb5e3"
+      "bytes": 7497,
+      "sha256": "sha256:d8c0ca43dc70daf05a9ff5469c92fd0a3cbcd11cacf68156ebb19ee32d127cfd"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-connection-string/package.json",
       "source": "workspace_dependency",
-      "bytes": 1375,
-      "sha256": "sha256:5e07e70c64af1e8695a91f9371b713106eeed3b52a1d6b7f7238a33f01dd3f20"
+      "bytes": 1349,
+      "sha256": "sha256:53d453c5a426e69a11ff479e0d8a293505faa1833e6eb3ff7ceefdaac569e3ea"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-int8/LICENSE",
@@ -1393,8 +1394,8 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-protocol/dist/buffer-writer.js",
       "source": "workspace_dependency",
-      "bytes": 3814,
-      "sha256": "sha256:618b3b9be3ad19e873d19494b34be41ea1ee91ddee66e4b065b5d416981c7859"
+      "bytes": 4094,
+      "sha256": "sha256:78428fc0607cd87c28009159e87ca3704faf7bda000ea44d2ec46a97805cec9d"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-protocol/dist/index.js",
@@ -1417,14 +1418,14 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-protocol/dist/serializer.js",
       "source": "workspace_dependency",
-      "bytes": 7059,
-      "sha256": "sha256:342f298021498cbf35ccc8c06fd7ec36d215a3616549f6c87f286844b24f5578"
+      "bytes": 7102,
+      "sha256": "sha256:0c81a499cd210334e14bc65ee514b2ecf842588e27533f5e9a461f914d0b9623"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-protocol/package.json",
       "source": "workspace_dependency",
       "bytes": 1073,
-      "sha256": "sha256:4ee6a91e60a002e828e64dfab04c232bba566db233a905a1a15e475a0336c73d"
+      "sha256": "sha256:a4a4e23027b26c72be7729d045d0100ad9329959db0449c535fa7b2ba2e717c6"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg-types/README.md",
@@ -1483,68 +1484,56 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/client.js",
       "source": "workspace_dependency",
-      "bytes": 18759,
-      "sha256": "sha256:7e6ba79fe6bc1db15ec66ce67cd0f96b6b27c300ccec45911dc15f5121f709f4"
+      "bytes": 25715,
+      "sha256": "sha256:ad6aa93c26b0bf26db1f2ebe74216212790a04c41af5585c63760f9fa8322a32"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/connection-parameters.js",
       "source": "workspace_dependency",
-      "bytes": 5248,
-      "sha256": "sha256:db77bac013bfb5faae661d3056f3fbc49f5bae60334f60b149de0c271a9d9725"
+      "bytes": 5957,
+      "sha256": "sha256:6b6548f99acba3502663a17a180582ba8e1f1725aa9d94b5f47cac19dcb6211b"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/connection.js",
       "source": "workspace_dependency",
-      "bytes": 5175,
-      "sha256": "sha256:2069c662af9de8a708105f304a0e674a9766478da8250b416f5f3ee9ae0f4d99"
+      "bytes": 6399,
+      "sha256": "sha256:f93e914bf408657f2301393489da561a5a464e9c30f4f51b681b18a21a5f1c84"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/cert-signatures.js",
       "source": "workspace_dependency",
-      "bytes": 4096,
-      "sha256": "sha256:206ec95c51012b73fe15d549b24db2acab969271e971940a0b79cfdcf830755b"
+      "bytes": 4089,
+      "sha256": "sha256:c4b666a8d8b0dedc0724fbeeb55333d15ced942d1b10f9cd854d77d7861b3d08"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/sasl.js",
       "source": "workspace_dependency",
-      "bytes": 7423,
-      "sha256": "sha256:37206f4af85a0bf9973089c06ce54456938c3c74c9d4e65507053b8afd468889"
+      "bytes": 9900,
+      "sha256": "sha256:99f1a2607fe2a29f1c4dd1aaf43dec0fc2b5de8755de72b39d3aa8c575bd6a71"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils-legacy.js",
-      "source": "workspace_dependency",
-      "bytes": 1215,
-      "sha256": "sha256:f453cc172ad7e9dbb6e09b3cb48d267113e5128d834e6ae2519d7e2d9fde0fa6"
-    },
-    {
-      "path": "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils-webcrypto.js",
+      "path": "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils.js",
       "source": "workspace_dependency",
       "bytes": 2649,
       "sha256": "sha256:a849cfe22d7590d79ddee76c8d7a058e2b67360a0d76683275d34133e5637117"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/pg/lib/crypto/utils.js",
-      "source": "workspace_dependency",
-      "bytes": 341,
-      "sha256": "sha256:a7d537da58f9ebc65dee84789ed5fa4175c6961c5be4a4dbb62b67d99c9c1213"
-    },
-    {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/defaults.js",
       "source": "workspace_dependency",
-      "bytes": 2426,
-      "sha256": "sha256:8bb1781954cb7695e1e1bf7200aa29327ad0e135c877d1a82878858b123ced31"
+      "bytes": 2612,
+      "sha256": "sha256:d91c22d082ec974f9f878a71e8d9d56a7e5fa9a711cc63f32522b43f5e9169d4"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/index.js",
       "source": "workspace_dependency",
-      "bytes": 1728,
-      "sha256": "sha256:a012ecbe7fdefed8d2b36c3658e33dc4c291d0bb60df18d382300061211052b7"
+      "bytes": 1810,
+      "sha256": "sha256:3fad6e6d3d976edbabe0cbc9e1d39f4340bcb719bbbb186a0d3a24f3dbd4a94c"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/native/client.js",
       "source": "workspace_dependency",
-      "bytes": 8066,
-      "sha256": "sha256:c900e47be3da1cb8b35a7e0cf1e51a7065f85cbbe505103c833d770cf574f5d5"
+      "bytes": 11601,
+      "sha256": "sha256:53d4a4756bb7a33b08154c08047c48421216297bf9033a31445bbb24dc233ebe"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/native/index.js",
@@ -1555,20 +1544,20 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/native/query.js",
       "source": "workspace_dependency",
-      "bytes": 4757,
-      "sha256": "sha256:e17221776993847901de73de28690aebc1e5ed1151b115bc8d84cc10cddf4ae4"
+      "bytes": 4836,
+      "sha256": "sha256:6a9a594fe12682d25b5dbc03c6e36d44ef303ca338cd4d59db3ce9c0919a3f8e"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/query.js",
       "source": "workspace_dependency",
-      "bytes": 7314,
-      "sha256": "sha256:dea8044d70531cd16e514ecddbe44cdd65b4315a02287958d5ecfd0ebcd70ded"
+      "bytes": 7710,
+      "sha256": "sha256:ecf885185f0ad8b82c680a184d65bc08462fd2adee047218268c35dade9f8913"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/result.js",
       "source": "workspace_dependency",
-      "bytes": 2812,
-      "sha256": "sha256:2e9dfbbb89c84cfdb1977a1503f2ddd265ed2f943f8dc3957dc0db193ee81488"
+      "bytes": 2829,
+      "sha256": "sha256:6d7193da53f8557600a065e4356626026e8c5baf12c477dc19e439d8f204225c"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/stream.js",
@@ -1585,14 +1574,14 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/lib/utils.js",
       "source": "workspace_dependency",
-      "bytes": 5642,
-      "sha256": "sha256:a109ef3b3a7572e8523b937ae0c100be72d4f36d1d3d4c7032e1ef0abaf92e38"
+      "bytes": 5797,
+      "sha256": "sha256:0348fa1818f4490823187cafc3d31738de7fe3bd30dd0cd12711c272367b2d80"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pg/package.json",
       "source": "workspace_dependency",
-      "bytes": 1667,
-      "sha256": "sha256:f7b678a8055c234669e8dd272dd624771e29d9f0e3a3353f15c3005ab1a5fd29"
+      "bytes": 1668,
+      "sha256": "sha256:b1e53333a3d0c2c47c49a5cb919d221135dc03145df740925b899bc2baacc435"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/pgpass/README.md",
@@ -2582,7 +2571,7 @@
   "third_party_notices": {
     "path": "THIRD_PARTY_NOTICES.txt",
     "bytes": 56899,
-    "sha256": "sha256:f0b0d520ded1db550111e27db2e305e37e3e8fab2138c249d0bbfda1b50a50b4",
+    "sha256": "sha256:5fef4a19c141c99556087f6619669ca3957c2a113e616e247ec2f7d7ae3a3ada",
     "sources": [
       {
         "package": "@modelcontextprotocol/core",
@@ -2663,7 +2652,7 @@
       },
       {
         "package": "pg",
-        "version": "8.16.3",
+        "version": "8.23.1",
         "declared_license": "MIT",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/pg/LICENSE",
@@ -2674,7 +2663,7 @@
       },
       {
         "package": "pg-cloudflare",
-        "version": "1.4.0",
+        "version": "1.4.1",
         "declared_license": "MIT",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/pg-cloudflare/LICENSE",
@@ -2685,7 +2674,7 @@
       },
       {
         "package": "pg-connection-string",
-        "version": "2.14.0",
+        "version": "2.14.1",
         "declared_license": "MIT",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/pg-connection-string/LICENSE",
@@ -2718,7 +2707,7 @@
       },
       {
         "package": "pg-protocol",
-        "version": "1.16.0",
+        "version": "1.16.1",
         "declared_license": "MIT",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/pg-protocol/LICENSE",
@@ -2830,8 +2819,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 3621961,
-    "sha256": "sha256:468d81dad9bae9a4f810a8acbe5a9c578040cc1b9b02d33de9ebb64ac82dbb4e"
+    "bytes": 3633695,
+    "sha256": "sha256:c3945c9bb6f2b8680852dfc25794b0a27a45879cb0890f3fd0e00801dc8f6ff8"
   },
   "packaged_assets": [
     {
@@ -2855,7 +2844,7 @@
     {
       "path": "THIRD_PARTY_NOTICES.txt",
       "bytes": 56899,
-      "sha256": "sha256:f0b0d520ded1db550111e27db2e305e37e3e8fab2138c249d0bbfda1b50a50b4"
+      "sha256": "sha256:5fef4a19c141c99556087f6619669ca3957c2a113e616e247ec2f7d7ae3a3ada"
     },
     {
       "path": "e2b-context/risk-fork/e2b-template/bin/boot-guard.mjs",

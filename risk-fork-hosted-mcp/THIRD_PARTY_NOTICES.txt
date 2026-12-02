@@ -619,7 +619,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-pg@8.16.3
+pg@8.23.1
 Declared license: MIT
 Notice source: risk-fork-hosted-mcp/node_modules/pg/LICENSE
 Notice source method: standalone_license_file
@@ -650,7 +650,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-pg-cloudflare@1.4.0
+pg-cloudflare@1.4.1
 Declared license: MIT
 Notice source: risk-fork-hosted-mcp/node_modules/pg-cloudflare/LICENSE
 Notice source method: standalone_license_file
@@ -681,7 +681,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-pg-connection-string@2.14.0
+pg-connection-string@2.14.1
 Declared license: MIT
 Notice source: risk-fork-hosted-mcp/node_modules/pg-connection-string/LICENSE
 Notice source method: standalone_license_file
@@ -766,7 +766,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-pg-protocol@1.16.0
+pg-protocol@1.16.1
 Declared license: MIT
 Notice source: risk-fork-hosted-mcp/node_modules/pg-protocol/LICENSE
 Notice source method: standalone_license_file
