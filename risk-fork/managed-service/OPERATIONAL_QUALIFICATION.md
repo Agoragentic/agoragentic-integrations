@@ -144,8 +144,11 @@ Qualified
 and authentic historical-cleanup adapter paths require this original branded
 process verifier at the last SDK-use fence; they cannot fall back to the legacy
 same-process loader. The adapter's live source switch remains false. Template
-build and live-qualification CLIs still use their existing same-process path;
-this tranche does not qualify or activate those paths.
+build still uses its existing same-process SDK path. The live-qualification
+CLI now uses a host-owned fresh SDK process and permits at most one restricted
+cleanup worker only after observing primary-worker exit. These source paths
+do not establish live provider qualification or grant activation; separate host
+custody, observer evidence, authorization and cost controls remain required.
 
 The host must provision a clean Linux controller, an authentic pinned Node
 binary and runtime bundle, and a complete canonical read-only SDK closure.
