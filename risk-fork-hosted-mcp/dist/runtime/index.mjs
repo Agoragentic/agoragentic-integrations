@@ -76939,6 +76939,63 @@ function failure(code = "E2B_SDK_PROCESS_OUTCOME_UNKNOWN") {
   error.provider_outcome = "unknown";
   return error;
 }
+function snapshotCleanupScope(value) {
+  const object = (input, keys) => {
+    if (!input || ![null, Object.prototype].includes(Object.getPrototypeOf(input))) throw new TypeError("cleanup scope object");
+    const own = Reflect.ownKeys(input);
+    if (own.length !== keys.length || own.some((key) => !keys.includes(key))) throw new TypeError("cleanup scope keys");
+    for (const key of own) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor.enumerable || !Object.hasOwn(descriptor, "value")) throw new TypeError("cleanup scope descriptor");
+    }
+  };
+  const hash = (input) => {
+    if (typeof input !== "string" || !/^sha256:[a-f0-9]{64}$/.test(input)) throw new TypeError("cleanup scope hash");
+    return input;
+  };
+  const id = (input) => {
+    if (typeof input !== "string" || !input.length || input.length > 500 || /[\0\r\n]/.test(input)) throw new TypeError("cleanup scope ID");
+    return input;
+  };
+  const ids = (input) => {
+    if (!Array.isArray(input) || input.length > 1e3 || Reflect.ownKeys(input).length !== input.length + 1) throw new TypeError("cleanup scope IDs");
+    const output = [];
+    for (let index = 0; index < input.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, String(index));
+      if (!descriptor?.enumerable || !Object.hasOwn(descriptor, "value")) throw new TypeError("cleanup scope ID descriptor");
+      output.push(id(descriptor.value));
+    }
+    if (new Set(output).size !== output.length) throw new TypeError("duplicate cleanup ID");
+    return Object.freeze(output);
+  };
+  object(value, [
+    "attempt_intent_hash",
+    "run_ref_hash",
+    "template_id",
+    "metadata",
+    "sdk_integrity_hash",
+    "known_sandbox_ids",
+    "kill_attempted_ids"
+  ]);
+  object(value.metadata, ["agoragentic.risk_fork.profile", "agoragentic.risk_fork.run_hash"]);
+  const run = hash(value.run_ref_hash);
+  if (value.metadata["agoragentic.risk_fork.profile"] !== "agoragentic.risk-fork.e2b-live-qualification.v1" || value.metadata["agoragentic.risk_fork.run_hash"] !== run) throw new TypeError("cleanup metadata binding");
+  const known = ids(value.known_sandbox_ids);
+  const attempted = ids(value.kill_attempted_ids);
+  if (attempted.some((entry) => !known.includes(entry))) throw new TypeError("cleanup attempted ID is unknown");
+  return Object.freeze({
+    attempt_intent_hash: hash(value.attempt_intent_hash),
+    run_ref_hash: run,
+    template_id: id(value.template_id),
+    metadata: Object.freeze({
+      "agoragentic.risk_fork.profile": value.metadata["agoragentic.risk_fork.profile"],
+      "agoragentic.risk_fork.run_hash": run
+    }),
+    sdk_integrity_hash: hash(value.sdk_integrity_hash),
+    known_sandbox_ids: known,
+    kill_attempted_ids: attempted
+  });
+}
 async function checkReadonlyCustody(config, runtimeFiles = []) {
   const fs = await import("node:fs/promises");
   const { constants: constants4 } = await import("node:fs");
@@ -76993,7 +77050,7 @@ async function checkReadonlyCustody(config, runtimeFiles = []) {
 async function assertE2BRuntimeSdkReadonlyCustody(profile, runtimeFiles) {
   return checkReadonlyCustody(profile, runtimeFiles);
 }
-async function sdkProcessMain(checkCustody, assertRuntime) {
+async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
   assertRuntime();
   const crypto2 = await import("node:crypto");
   const { pathToFileURL: pathToFileURL2 } = await import("node:url");
@@ -77009,6 +77066,11 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
   let binding;
   let sdk;
   let Sandbox;
+  let cleanupScope;
+  let cleanupExpires = 0;
+  let cleanupRequests = 0;
+  const cleanupKnown = /* @__PURE__ */ new Set();
+  const cleanupAttempted = /* @__PURE__ */ new Set();
   let inflight = 0;
   let creating = 0;
   let openingReads = 0;
@@ -77039,6 +77101,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error("integer bound");
     return value;
   };
+  const requestOptions = (args) => ({ requestTimeoutMs: integer(args.requestTimeoutMs, 6e5, 1) });
   const plain = (value, depth = 0, count = { value: 0 }) => {
     if (++count.value > 8192 || depth > 20) throw new Error("data bound");
     if (value instanceof Date) return value.toISOString();
@@ -77081,6 +77144,19 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     string(result.templateId ?? result.templateID);
     return result;
   };
+  const cleanupTransport = (args) => {
+    const remaining = Math.floor(cleanupExpires - performance.now());
+    if (remaining <= 0) throw new Error("cleanup budget expired");
+    return { requestTimeoutMs: Math.min(requestOptions(args).requestTimeoutMs, remaining) };
+  };
+  const cleanupInfo = (value, expectedId) => {
+    const result = info(value);
+    const id = result.sandboxId ?? result.sandboxID;
+    if (expectedId != null && id !== expectedId || result.sandboxID != null && result.sandboxID !== id || (result.templateId ?? result.templateID) !== cleanupScope.template_id || result.templateID != null && result.templateID !== cleanupScope.template_id) throw new Error("cleanup identity mismatch");
+    closed(result.metadata, Object.keys(cleanupScope.metadata));
+    if (Object.keys(result.metadata).length !== 2 || Object.entries(cleanupScope.metadata).some(([key, value2]) => result.metadata[key] !== value2)) throw new Error("cleanup metadata mismatch");
+    return result;
+  };
   const child = (handle) => {
     const value = children.get(string(handle));
     if (!value) throw new Error("unknown child handle");
@@ -77119,6 +77195,10 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
     }
   };
   const dispatch = async (operation, args, enter) => {
+    if (cleanupScope) {
+      if (!["load", "get_info", "kill", "list_exact"].includes(operation)) throw new Error("cleanup operation forbidden");
+      if (++cleanupRequests > 128 || performance.now() >= cleanupExpires) throw new Error("cleanup budget exhausted");
+    }
     if (operation === "load") {
       closed(args, ["expected"]);
       if (sdk) {
@@ -77132,17 +77212,43 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       return { binding };
     }
     if (!sdk) throw new Error("SDK not loaded");
+    if (cleanupScope && operation === "list_exact") {
+      closed(args, ["requestTimeoutMs"]);
+      enter();
+      const paginator = Sandbox.list({ query: { state: ["running", "paused"], metadata: { ...cleanupScope.metadata } }, ...cleanupTransport(args) });
+      if (typeof paginator?.nextItems !== "function" || typeof paginator.hasNext !== "boolean") throw new Error("cleanup list contract");
+      const found = /* @__PURE__ */ new Map();
+      let pages = 0;
+      let entries = 0;
+      while (paginator.hasNext) {
+        if (++pages > 10) throw new Error("cleanup listing incomplete");
+        const items = await paginator.nextItems(cleanupTransport(args));
+        if (!Array.isArray(items) || (entries += items.length) > 1e3 || typeof paginator.hasNext !== "boolean") throw new Error("cleanup listing incomplete");
+        for (const item of items) {
+          const checked = cleanupInfo(item);
+          const id = checked.sandboxId ?? checked.sandboxID;
+          if (found.has(id)) throw new Error("cleanup duplicate observation");
+          found.set(id, checked);
+        }
+        if (paginator.hasNext && (pages === 10 || entries === 1e3)) throw new Error("cleanup listing incomplete");
+      }
+      cleanupTransport(args);
+      if ((/* @__PURE__ */ new Set([...cleanupKnown, ...found.keys()])).size > 1e3) throw new Error("cleanup identity capacity");
+      for (const id of found.keys()) cleanupKnown.add(id);
+      return { items: [...found.values()] };
+    }
     if (operation === "create") {
-      closed(args, ["template", "options"]);
+      closed(args, ["template", "options", "requestTimeoutMs"]);
       string(args.template);
       closed(args.options, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
       if (children.size + creating >= 32) throw new Error("child capacity");
       plain(args.options);
+      const transport = requestOptions(args);
       creating += 1;
       let value;
       try {
         enter();
-        value = await Sandbox.create(args.template, args.options);
+        value = await Sandbox.create(args.template, { ...args.options, ...transport });
       } finally {
         creating -= 1;
       }
@@ -77152,43 +77258,58 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       return { handle, sandboxId };
     }
     if (operation === "get_info" || operation === "kill") {
-      closed(args, ["sandboxId"]);
+      closed(args, ["sandboxId", "requestTimeoutMs"]);
       string(args.sandboxId);
+      if (cleanupScope) {
+        if (!cleanupKnown.has(args.sandboxId)) throw new Error("cleanup unknown sandbox");
+        if (operation === "kill") {
+          if (cleanupAttempted.has(args.sandboxId)) throw new Error("cleanup kill already attempted");
+          cleanupAttempted.add(args.sandboxId);
+        }
+        enter();
+        const observed = cleanupInfo(await Sandbox.getInfo(args.sandboxId, cleanupTransport(args)), args.sandboxId);
+        if (operation === "get_info") return observed;
+        const acknowledged2 = await Sandbox.kill(args.sandboxId, cleanupTransport(args)) === true;
+        return { acknowledged: acknowledged2 };
+      }
+      const transport = requestOptions(args);
       enter();
-      if (operation === "get_info") return info(await Sandbox.getInfo(args.sandboxId));
+      if (operation === "get_info") return info(await Sandbox.getInfo(args.sandboxId, transport));
       for (const value of children.values()) if (value.sandboxId === args.sandboxId) retiring.add(value);
-      const acknowledged = await Sandbox.kill(args.sandboxId) === true;
+      const acknowledged = await Sandbox.kill(args.sandboxId, transport) === true;
       if (acknowledged) for (const value of children.values()) {
         if (value.sandboxId === args.sandboxId) retireChild(value);
       }
       return { acknowledged };
     }
     if (operation === "list_open") {
-      closed(args, ["options"]);
+      closed(args, ["options", "requestTimeoutMs"]);
       closed(args.options, ["query"]);
       closed(args.options.query, ["state", "metadata"]);
       plain(args.options);
       if (lists.size >= 32) throw new Error("list capacity");
-      const paginator = Sandbox.list(args.options);
+      const paginator = Sandbox.list({ ...args.options, ...requestOptions(args) });
       if (typeof paginator?.nextItems !== "function" || typeof paginator.hasNext !== "boolean") throw new Error("list contract");
       const handle = crypto2.randomUUID();
       if (paginator.hasNext) lists.set(handle, { paginator, pages: 0, busy: false });
       return { handle, hasNext: paginator.hasNext };
     }
     if (operation === "list_close") {
-      closed(args, ["handle"]);
+      closed(args, ["handle", "requestTimeoutMs"]);
+      requestOptions(args);
       string(args.handle);
       lists.delete(args.handle);
       return { completed: true };
     }
     if (operation === "list_next") {
-      closed(args, ["handle"]);
+      closed(args, ["handle", "requestTimeoutMs"]);
+      const transport = requestOptions(args);
       const entry = lists.get(string(args.handle));
       if (!entry || entry.busy || ++entry.pages > 100) throw new Error("list state");
       entry.busy = true;
       try {
         enter();
-        const items = await entry.paginator.nextItems();
+        const items = await entry.paginator.nextItems(transport);
         if (!Array.isArray(items) || items.length > 1e3 || typeof entry.paginator.hasNext !== "boolean") throw new Error("list bound");
         const hasNext = entry.paginator.hasNext;
         const result = { items: items.map(info), hasNext };
@@ -77242,7 +77363,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       });
     }
     if (operation === "file_remove" || operation === "child_kill" || operation === "set_timeout" || operation === "command_run") {
-      const keys = { file_remove: ["handle", "path"], child_kill: ["handle"], set_timeout: ["handle", "timeoutMs"], command_run: ["handle", "command", "timeoutMs"] };
+      const keys = { file_remove: ["handle", "path"], child_kill: ["handle", "requestTimeoutMs"], set_timeout: ["handle", "timeoutMs", "requestTimeoutMs"], command_run: ["handle", "command", "timeoutMs"] };
       closed(args, keys[operation]);
       const value = child(args.handle);
       if (operation === "file_remove") {
@@ -77253,17 +77374,21 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
         });
       }
       if (operation === "child_kill") {
+        const transport = requestOptions(args);
         retiring.add(value);
         enter();
-        const acknowledged = await value.kill() === true;
+        const acknowledged = await value.kill(transport) === true;
         if (acknowledged) retireChild(value);
         return { acknowledged };
       }
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
-      if (operation === "set_timeout") return mutate(value, enter, async () => {
-        await value.setTimeout(args.timeoutMs);
-        return { completed: true };
-      });
+      if (operation === "set_timeout") {
+        const transport = requestOptions(args);
+        return mutate(value, enter, async () => {
+          await value.setTimeout(args.timeoutMs, transport);
+          return { completed: true };
+        });
+      }
       const command = string(args.command, 8192);
       return mutate(value, enter, async () => {
         const result = await value.commands.run(command, { timeoutMs: args.timeoutMs });
@@ -77353,7 +77478,19 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       initialized = true;
       closed(message, ["config", "nonce"]);
       const config = message.config;
-      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "lifetimeMs"]);
+      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "workerSourceHash", "lifetimeMs", "cleanupScope"]);
+      let cleanupScopeHash = null;
+      if (Object.hasOwn(config, "cleanupScope")) {
+        cleanupScope = cleanupSnapshot(config.cleanupScope);
+        cleanupScopeHash = `sha256:${crypto2.createHash("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}`;
+        cleanupExpires = performance.now() + integer(config.lifetimeMs, 6e4, 1e3);
+        for (const id of cleanupScope.known_sandbox_ids) cleanupKnown.add(id);
+        for (const id of cleanupScope.kill_attempted_ids) cleanupAttempted.add(id);
+      }
+      const evalIndex = process.execArgv.indexOf("--eval");
+      if (evalIndex !== 2 || process.execArgv.length !== 4 || process.execArgv[0] !== "--max-old-space-size=256" || process.execArgv[1] !== "--input-type=module") throw new Error("worker argv");
+      const workerSourceHash = `sha256:${crypto2.createHash("sha256").update(process.execArgv[evalIndex + 1], "utf8").digest("hex")}`;
+      if (workerSourceHash !== config.workerSourceHash) throw new Error("worker source pin");
       const custody = await checkCustody(config);
       const runtime = await import(pathToFileURL2(config.runtimeArtifactPath).href);
       verifier = runtime.createE2BRuntimeSdkIntegrityVerifier({
@@ -77365,8 +77502,9 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
         }
       });
       binding = await verifier.inspect();
+      if (cleanupScope && binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw new Error("cleanup SDK pin");
       setTimeout(() => process.exit(1), integer(config.lifetimeMs, MAX_PROVIDER_TIMEOUT_MS2, 1e3));
-      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody } });
+      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash, cleanupScopeHash } });
       return;
     }
     closed(message, ["id", "operation", "args"]);
@@ -77405,10 +77543,21 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
 function isE2BRuntimeSdkProcessBoundary(value) {
   return BOUNDARIES.has(value);
 }
+function sdkWorkerSource() {
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}).catch(() => process.exit(1));`;
+}
 function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, "SDK process options");
-  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "providerApiKey", "deadlineMs", "lifetimeMs"], "SDK process options");
+  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "workerSourceHash", "providerApiKey", "deadlineMs", "lifetimeMs", "cleanupScope"], "SDK process options");
+  const cleanupScope = Object.hasOwn(options, "cleanupScope") ? snapshotCleanupScope(options.cleanupScope) : null;
+  if (cleanupScope && !Object.hasOwn(options, "workerSourceHash")) throw new TypeError("cleanup requires explicit worker source pin");
+  const cleanupScopeHash = cleanupScope ? `sha256:${createHash4("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}` : null;
+  const source = sdkWorkerSource();
+  const workerSourceHash = `sha256:${createHash4("sha256").update(source, "utf8").digest("hex")}`;
+  if (Object.hasOwn(options, "workerSourceHash") && requireSha256Ref(options.workerSourceHash, "workerSourceHash") !== workerSourceHash) {
+    throw failure("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
+  }
   const absolute = (value, field) => {
     const result = requireString(value, field);
     if (!path3.isAbsolute(result) || result !== path3.resolve(result)) throw new TypeError(`${field} must be canonical absolute`);
@@ -77420,7 +77569,9 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     packageDirectory: absolute(options.packageDirectory, "packageDirectory"),
     nodePath: process.execPath,
     nodeArtifactHash: requireSha256Ref(options.nodeArtifactHash, "nodeArtifactHash"),
-    lifetimeMs: boundedInteger(options.lifetimeMs ?? 3e5, "lifetimeMs", { min: 1e3, max: MAX_PROVIDER_TIMEOUT_MS })
+    workerSourceHash,
+    lifetimeMs: boundedInteger(options.lifetimeMs ?? (cleanupScope ? 6e4 : 3e5), "lifetimeMs", { min: 1e3, max: cleanupScope ? 6e4 : MAX_PROVIDER_TIMEOUT_MS }),
+    ...cleanupScope ? { cleanupScope } : {}
   });
   const deadlineMs = boundedInteger(options.deadlineMs ?? 3e4, "deadlineMs", { min: 100, max: 6e5 });
   const env = /* @__PURE__ */ Object.create(null);
@@ -77466,6 +77617,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     retired = true;
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
+      entry.detach?.();
       if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
       entry.reject(failure());
     }
@@ -77481,7 +77633,8 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       }
     }
   };
-  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null) => {
+  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null) => {
+    if (signal?.aborted) return Promise.reject(failure());
     if (retired || !child || exited || pending.size >= 4) return Promise.reject(failure());
     const id = sequence + 1;
     const bytes2 = Buffer.from(`${canonicalize({ id, operation, args })}
@@ -77495,12 +77648,40 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         terminate();
         reject(failure());
       }, timeoutMs);
-      pending.set(id, { resolve, reject, timer, operation, preEntryScope });
+      const abort = () => {
+        terminate();
+      };
+      const detach = () => signal?.removeEventListener("abort", abort);
+      pending.set(id, { resolve, reject, timer, operation, preEntryScope, detach });
+      signal?.addEventListener("abort", abort, { once: true });
+      if (signal?.aborted) {
+        abort();
+        return;
+      }
       child.stdin.write(bytes2, (error) => {
         if (error) terminate();
       });
     });
   };
+  const splitRequestOptions = (value, providerKeys = []) => {
+    assertPlainObject(value, "SDK request options");
+    assertAllowedKeys(value, [...providerKeys, "signal", "requestTimeoutMs"], "SDK request options");
+    for (const key of Reflect.ownKeys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (typeof key !== "string" || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+        throw new TypeError("SDK request options require plain enumerable data");
+      }
+    }
+    const { signal, requestTimeoutMs, ...payload } = value;
+    if (signal != null && !(signal instanceof AbortSignal)) throw new TypeError("SDK request signal must be an AbortSignal");
+    const timeoutMs = Math.min(deadlineMs, boundedInteger(
+      requestTimeoutMs ?? deadlineMs,
+      "SDK request timeout",
+      { min: 1, max: 6e5 }
+    ));
+    return { signal, timeoutMs, payload };
+  };
+  const call = (operation, args, transport, scope = null, remainingMs = transport.timeoutMs) => request(operation, { ...args, requestTimeoutMs: transport.timeoutMs }, remainingMs, scope, transport.signal);
   const start = async () => {
     if (retired) throw failure();
     if (startup) return startup;
@@ -77512,7 +77693,6 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       }
       if (retired || retainedProcesses >= MAX_PROCESSES) throw failure();
       retainedProcesses += 1;
-      const source = `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
       try {
         child = spawn(config.nodePath, ["--max-old-space-size=256", "--input-type=module", "--eval", source], {
           cwd: path3.dirname(config.runtimeArtifactPath),
@@ -77559,6 +77739,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             if (!entry || Object.hasOwn(value, "result") === Object.hasOwn(value, "error")) throw failure();
             pending.delete(value.id);
             clearTimeout(entry.timer);
+            entry.detach?.();
             if (value.error) {
               if (value.error === "sandbox_not_found" && entry.operation === "get_info") {
                 entry.reject(new SandboxNotFoundError());
@@ -77605,12 +77786,13 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
 `);
       const observed = await ready;
       assertPlainObject(observed, "SDK startup");
-      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody"], "SDK startup");
-      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
+      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody", "workerSourceHash", "cleanupScopeHash"], "SDK startup");
+      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.workerSourceHash !== workerSourceHash || observed.cleanupScopeHash !== cleanupScopeHash || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
       assertPlainObject(observed.binding, "SDK binding");
       assertAllowedKeys(observed.binding, ["package", "version", "integrity_hash"], "SDK binding");
       if (observed.binding.package !== "e2b" || observed.binding.version !== "2.64.0") throw failure();
       requireSha256Ref(observed.binding.integrity_hash, "SDK integrity hash");
+      if (cleanupScope && observed.binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw failure();
       pin = Object.freeze({ ...observed.binding });
       return pin;
     })().catch((error) => {
@@ -77676,7 +77858,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const idle = boundedInteger(readOptions.streamIdleTimeoutMs ?? total, "read idle deadline", { min: 1, max: total });
         if (readOptions.signal != null && !(readOptions.signal instanceof AbortSignal)) throw new TypeError("SDK read signal must be an AbortSignal");
         if (readOptions.signal?.aborted) throw failure();
-        const opened = expect(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total), ["handle"]);
+        const opened = expect(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ["handle"]);
         const reader = handle(opened.handle);
         let ended = false;
         let received = 0;
@@ -77742,12 +77924,12 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const timeoutMs = boundedInteger(commandOptions.timeoutMs, "command timeout", { min: 1, max: 6e5 });
         return expect(await request("command_run", { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ["exitCode", "stdout", "stderr"]);
       } }),
-      async setTimeout(timeoutMs) {
+      async setTimeout(timeoutMs, options2 = {}) {
         boundedInteger(timeoutMs, "SDK timeout", { min: 1, max: MAX_PROVIDER_TIMEOUT_MS });
-        await request("set_timeout", { handle: owned, timeoutMs });
+        await call("set_timeout", { handle: owned, timeoutMs }, splitRequestOptions(options2));
       },
-      async kill() {
-        const result = expect(await request("child_kill", { handle: owned }), ["acknowledged"]);
+      async kill(options2 = {}) {
+        const result = expect(await call("child_kill", { handle: owned }, splitRequestOptions(options2)), ["acknowledged"]);
         return result.acknowledged === true;
       }
     });
@@ -77772,54 +77954,92 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       loaded = (async () => {
         const observed = expect(await request("load", { expected: current }), ["binding"]);
         if (canonicalize(observed.binding) !== canonicalize(current)) throw failure();
+        if (cleanupScope) {
+          const Sandbox = Object.freeze({
+            async getInfo(sandboxId, options2 = {}) {
+              requireString(sandboxId, "sandboxId", { maxLength: 500 });
+              return call("get_info", { sandboxId }, splitRequestOptions(options2));
+            },
+            async kill(sandboxId, options2 = {}) {
+              requireString(sandboxId, "sandboxId", { maxLength: 500 });
+              const result = expect(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
+              return result.acknowledged === true;
+            },
+            async listExact(options2 = {}) {
+              const result = expect(await call("list_exact", {}, splitRequestOptions(options2)), ["items"]);
+              if (!Array.isArray(result.items) || result.items.length > 1e3) {
+                terminate();
+                throw failure();
+              }
+              return result.items;
+            }
+          });
+          return Object.freeze({ module: Object.freeze({ Sandbox, SandboxNotFoundError, FileNotFoundError }), ...current });
+        }
         class SandboxFacade {
           constructor() {
             throw new TypeError("SDK process sandbox instances are host-owned");
           }
           static async create(template, createOptions) {
             requireString(template, "SDK template", { maxLength: 500 });
-            assertPlainObject(createOptions, "SDK create options");
-            return sandboxFacade(await request("create", { template, options: createOptions }, deadlineMs, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
+            const transport = splitRequestOptions(createOptions, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
+            return sandboxFacade(await call("create", { template, options: transport.payload }, transport, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
           }
-          static async getInfo(sandboxId) {
+          static async getInfo(sandboxId, options2 = {}) {
             requireString(sandboxId, "sandboxId", { maxLength: 500 });
-            return request("get_info", { sandboxId });
+            return call("get_info", { sandboxId }, splitRequestOptions(options2));
           }
-          static async kill(sandboxId) {
+          static async kill(sandboxId, options2 = {}) {
             requireString(sandboxId, "sandboxId", { maxLength: 500 });
-            const result = expect(await request("kill", { sandboxId }), ["acknowledged"]);
+            const result = expect(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
             return result.acknowledged === true;
           }
           static list(listOptions) {
-            assertPlainObject(listOptions, "SDK list options");
-            const snapshot = JSON.parse(canonicalize(listOptions));
+            const defaults2 = splitRequestOptions(listOptions, ["query"]);
+            const snapshot = JSON.parse(canonicalize(defaults2.payload));
             let hasNext = true;
             let cursor;
             let active = false;
             let closed = false;
             return Object.freeze({ get hasNext() {
               return hasNext;
-            }, async close() {
+            }, async close(options2 = {}) {
+              const transport = splitRequestOptions(options2);
               closed = true;
               hasNext = false;
-              if (cursor) await request("list_close", { handle: cursor });
-            }, async nextItems() {
+              if (cursor) await call("list_close", { handle: cursor }, transport);
+            }, async nextItems(options2 = {}) {
+              const perPage = splitRequestOptions(options2);
+              const signals = [defaults2.signal, perPage.signal].filter(Boolean);
+              const transport = {
+                timeoutMs: Math.min(defaults2.timeoutMs, perPage.timeoutMs),
+                signal: signals.length === 2 ? AbortSignal.any(signals) : signals[0]
+              };
               if (active || !hasNext) throw failure();
               active = true;
+              const expires = performance.now() + transport.timeoutMs;
+              const remaining = () => {
+                const value = Math.ceil(expires - performance.now());
+                if (value <= 0) {
+                  terminate();
+                  throw failure();
+                }
+                return value;
+              };
               try {
                 if (!cursor) {
-                  const opened = expect(await request("list_open", { options: snapshot }), ["handle", "hasNext"]);
+                  const opened = expect(await call("list_open", { options: snapshot }, transport, null, remaining()), ["handle", "hasNext"]);
                   cursor = handle(opened.handle);
                   if (typeof opened.hasNext !== "boolean") throw failure();
                   hasNext = opened.hasNext;
                 }
                 if (closed) {
                   hasNext = false;
-                  await request("list_close", { handle: cursor });
+                  await call("list_close", { handle: cursor }, transport, null, remaining());
                   return [];
                 }
                 if (hasNext === false) return [];
-                const next = expect(await request("list_next", { handle: cursor }), ["items", "hasNext"]);
+                const next = expect(await call("list_next", { handle: cursor }, transport, null, remaining()), ["items", "hasNext"]);
                 if (!Array.isArray(next.items) || typeof next.hasNext !== "boolean") throw failure();
                 hasNext = !closed && next.hasNext;
                 return next.items;
@@ -86113,7 +86333,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1bba333f741e6dc528c523f1f1b316e04eb52abd8126c88a2a78b75a2b6493a3" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:0758e13b750617e8732bd6da3d62c31ef2a07f3f115677c01abd56802df84948" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
