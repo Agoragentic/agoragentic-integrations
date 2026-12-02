@@ -702,9 +702,11 @@ test('USD cap is a software admission/evidence gate and is not sent as a provide
 
 let instrumentedLiveQualificationPromise;
 
-async function diagnosticWorkerOwner(mutation = null) {
+async function diagnosticWorkerOwner(mutation = null, sourceText = null) {
   const scriptUrl = new URL('../../scripts/e2b-live-qualification.mjs', import.meta.url);
-  let source = await readFile(scriptUrl, 'utf8');
+  // Normalize only this diagnostic overlay, never the actual worker artifacts or
+  // their byte-exact hashes. Git may check the script out with CRLF on Windows.
+  let source = (sourceText ?? await readFile(scriptUrl, 'utf8')).replace(/\r\n/g, '\n');
   if (mutation) {
     assert.equal(source.split(mutation.before).length, 2, 'mutation anchor must occur exactly once');
     source = source.replace(mutation.before, mutation.after);
@@ -769,7 +771,9 @@ test('unknown primary exit or cleanup startup failure cannot authorize a retry',
   }
 });
 
-test('diagnostic behavioral assertions kill removed single-recovery and observed-exit guards', async () => {
+test('diagnostic behavioral assertions kill recovery/exit guard mutants for LF and CRLF source', async () => {
+  const source = (await readFile(new URL('../../scripts/e2b-live-qualification.mjs', import.meta.url), 'utf8'))
+    .replace(/\r\n/g, '\n');
   const mutations = [{
     before: "if (recoveryStarted) throw new Error('E2B cleanup worker authority already consumed');", after: '', kind: 'single',
   }, {
@@ -778,24 +782,26 @@ test('diagnostic behavioral assertions kill removed single-recovery and observed
     before: 'retired.sdk_process_terminated !== true\n        || metrics.process_starts !== metrics.process_exits_observed',
     after: 'false', kind: 'exit',
   }];
-  for (const mutation of mutations) {
-    const { diagnostic, createLiveQualificationWorkers } = await diagnosticWorkerOwner(mutation);
-    const env = validEnv();
-    const workers = createLiveQualificationWorkers(assertE2BLiveQualificationGate(env), liveAttemptIntent(env), env);
-    const request = { knownSandboxIds: new Set(), killAttemptedIds: new Set() };
-    try {
-      if (mutation.kind === 'exit') {
-        diagnostic.primaryExited = false;
-        await assert.rejects(async () => {
-          await assert.rejects(workers.openCleanup(request), /exit is not observed/);
-        }, { code: 'ERR_ASSERTION' });
-        assert.equal(diagnostic.calls.length, 2, 'mutant incorrectly entered recovery');
-      } else {
-        const outcomes = await Promise.allSettled([workers.openCleanup(request), workers.openCleanup(request)]);
-        assert.throws(() => assert.equal(outcomes.filter((item) => item.status === 'fulfilled').length, 1), { code: 'ERR_ASSERTION' });
-        assert.equal(diagnostic.calls.length, 3, 'mutant incorrectly admitted two recoveries');
-      }
-    } finally { diagnostic.primaryExited = true; await workers.close(); }
+  for (const sourceText of [source, source.replace(/\n/g, '\r\n')]) {
+    for (const mutation of mutations) {
+      const { diagnostic, createLiveQualificationWorkers } = await diagnosticWorkerOwner(mutation, sourceText);
+      const env = validEnv();
+      const workers = createLiveQualificationWorkers(assertE2BLiveQualificationGate(env), liveAttemptIntent(env), env);
+      const request = { knownSandboxIds: new Set(), killAttemptedIds: new Set() };
+      try {
+        if (mutation.kind === 'exit') {
+          diagnostic.primaryExited = false;
+          await assert.rejects(async () => {
+            await assert.rejects(workers.openCleanup(request), /exit is not observed/);
+          }, { code: 'ERR_ASSERTION' });
+          assert.equal(diagnostic.calls.length, 2, 'mutant incorrectly entered recovery');
+        } else {
+          const outcomes = await Promise.allSettled([workers.openCleanup(request), workers.openCleanup(request)]);
+          assert.throws(() => assert.equal(outcomes.filter((item) => item.status === 'fulfilled').length, 1), { code: 'ERR_ASSERTION' });
+          assert.equal(diagnostic.calls.length, 3, 'mutant incorrectly admitted two recoveries');
+        }
+      } finally { diagnostic.primaryExited = true; await workers.close(); }
+    }
   }
 });
 
