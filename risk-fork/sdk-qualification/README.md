@@ -94,3 +94,21 @@ Cancellation while a file stream is still opening also retires the worker;
 after opening, the existing bounded cursor cancellation remains in use. Process
 exit is not proof of remote sandbox absence or whole-tree cleanup. No fresh
 cleanup worker, live CLI migration or operational authorization is added here.
+
+## Exact private worker-source pin
+
+Private host preparation can obtain the SHA-256 of the exact serialized eval
+payload and supply it as `workerSourceHash`. The factory captures those bytes
+once and checks an explicitly supplied pin before reading the provider-key
+property. The child checks its actual Node eval argument before runtime or SDK
+import, and the parent checks the authenticated startup echo. The SDK's existing
+three-field inspection result and public package exports remain unchanged.
+
+This is consistency checking within a trusted parent/worker route, not independent
+host attestation: malicious replacement code could remove its own check. A
+computed hash is not approval. Omission remains compatible with existing private
+callers; a future live route must require an independently approved pin together
+with the exact Node, runtime and SDK bindings in its one-use intent before any
+credential release. Raw-source and generated-bundle serialization can differ, so
+derive and review the pin for the actual selected route. This prerequisite does
+not migrate the current live CLI, authorize provider access or qualify production.

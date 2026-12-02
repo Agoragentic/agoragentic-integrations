@@ -77362,7 +77362,11 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       initialized = true;
       closed(message, ["config", "nonce"]);
       const config = message.config;
-      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "lifetimeMs"]);
+      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "workerSourceHash", "lifetimeMs"]);
+      const evalIndex = process.execArgv.indexOf("--eval");
+      if (evalIndex !== 2 || process.execArgv.length !== 4 || process.execArgv[0] !== "--max-old-space-size=256" || process.execArgv[1] !== "--input-type=module") throw new Error("worker argv");
+      const workerSourceHash = `sha256:${crypto2.createHash("sha256").update(process.execArgv[evalIndex + 1], "utf8").digest("hex")}`;
+      if (workerSourceHash !== config.workerSourceHash) throw new Error("worker source pin");
       const custody = await checkCustody(config);
       const runtime = await import(pathToFileURL2(config.runtimeArtifactPath).href);
       verifier = runtime.createE2BRuntimeSdkIntegrityVerifier({
@@ -77375,7 +77379,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       });
       binding = await verifier.inspect();
       setTimeout(() => process.exit(1), integer(config.lifetimeMs, MAX_PROVIDER_TIMEOUT_MS2, 1e3));
-      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody } });
+      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash } });
       return;
     }
     closed(message, ["id", "operation", "args"]);
@@ -77414,10 +77418,18 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
 function isE2BRuntimeSdkProcessBoundary(value) {
   return BOUNDARIES.has(value);
 }
+function sdkWorkerSource() {
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
+}
 function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, "SDK process options");
-  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "providerApiKey", "deadlineMs", "lifetimeMs"], "SDK process options");
+  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "workerSourceHash", "providerApiKey", "deadlineMs", "lifetimeMs"], "SDK process options");
+  const source = sdkWorkerSource();
+  const workerSourceHash = `sha256:${createHash4("sha256").update(source, "utf8").digest("hex")}`;
+  if (Object.hasOwn(options, "workerSourceHash") && requireSha256Ref(options.workerSourceHash, "workerSourceHash") !== workerSourceHash) {
+    throw failure("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
+  }
   const absolute = (value, field) => {
     const result = requireString(value, field);
     if (!path3.isAbsolute(result) || result !== path3.resolve(result)) throw new TypeError(`${field} must be canonical absolute`);
@@ -77429,6 +77441,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     packageDirectory: absolute(options.packageDirectory, "packageDirectory"),
     nodePath: process.execPath,
     nodeArtifactHash: requireSha256Ref(options.nodeArtifactHash, "nodeArtifactHash"),
+    workerSourceHash,
     lifetimeMs: boundedInteger(options.lifetimeMs ?? 3e5, "lifetimeMs", { min: 1e3, max: MAX_PROVIDER_TIMEOUT_MS })
   });
   const deadlineMs = boundedInteger(options.deadlineMs ?? 3e4, "deadlineMs", { min: 100, max: 6e5 });
@@ -77551,7 +77564,6 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       }
       if (retired || retainedProcesses >= MAX_PROCESSES) throw failure();
       retainedProcesses += 1;
-      const source = `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
       try {
         child = spawn(config.nodePath, ["--max-old-space-size=256", "--input-type=module", "--eval", source], {
           cwd: path3.dirname(config.runtimeArtifactPath),
@@ -77645,8 +77657,8 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
 `);
       const observed = await ready;
       assertPlainObject(observed, "SDK startup");
-      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody"], "SDK startup");
-      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
+      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody", "workerSourceHash"], "SDK startup");
+      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.workerSourceHash !== workerSourceHash || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
       assertPlainObject(observed.binding, "SDK binding");
       assertAllowedKeys(observed.binding, ["package", "version", "integrity_hash"], "SDK binding");
       if (observed.binding.package !== "e2b" || observed.binding.version !== "2.64.0") throw failure();
@@ -86169,7 +86181,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:37f0370128bc47f751a4c12bff54c5270ce0c1fc009c2edd144bd147cc98a637" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:491d7f9606eddb703b25de077872434a7be7a3ee370af619780ebaf8c92d0002" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

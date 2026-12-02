@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { createRequire, syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -15,6 +15,7 @@ import {
   createE2BRuntimeSdkProcessBoundary,
   isE2BRuntimeSdkProcessPreEntryFailure,
   isE2BRuntimeSdkProcessSandboxClass,
+  getE2BRuntimeSdkWorkerSourceHash,
 } from '../src/e2b-sdk-process.mjs';
 import { sha256Ref } from '../src/canonical.mjs';
 import { createForkIdentity, createSavepointCapsule } from '../src/contracts.mjs';
@@ -32,6 +33,7 @@ function syntheticSdk() {
   const crypto = require('node:crypto');
   const revision = require('synthetic-sdk-dependency').revision;
   const log = (value) => fs.appendFileSync('/tmp/risk-fork-sdk-process-effects', `${value}\n`);
+  log('sdk_import');
   const children = new Map();
   const commandGates = new Map();
   const orphanFile = '/tmp/risk-fork-sdk-process-synthetic-orphan.json';
@@ -145,6 +147,9 @@ function syntheticSdk() {
 }
 
 if (mode === '--prepare') {
+  await writeFile(path.join(directory, 'runtime-import-trap.mjs'),
+    "import fs from 'node:fs';\nfs.appendFileSync('/tmp/risk-fork-sdk-process-effects', 'runtime_import\\n');\n"
+    + "export { createE2BRuntimeSdkIntegrityVerifier } from '/source/risk-fork-hosted-mcp/dist/runtime/index.mjs';\n");
   for (const fixture of ['main', 'unreadable', 'writable-dependency']) {
     const modules = path.join(directory, fixture, 'node_modules');
     const sdk = path.join(modules, 'e2b');
@@ -160,6 +165,7 @@ if (mode === '--prepare') {
 } else {
   const sha = async (file) => `sha256:${createHash('sha256').update(await readFile(file)).digest('hex')}`;
   const options = { runtimeArtifactPath: artifact, runtimeArtifactHash: await sha(artifact),
+    workerSourceHash: getE2BRuntimeSdkWorkerSourceHash(),
     nodeArtifactHash: await sha(process.execPath), packageDirectory: path.join(directory, 'main/node_modules/e2b'), deadlineMs: 2_000, lifetimeMs: 10_000 };
   const effects = async () => (await readFile('/tmp/risk-fork-sdk-process-effects', 'utf8').catch(() => '')).split('\n').filter(Boolean);
   const opened = async (t, extra = {}) => {
@@ -249,7 +255,73 @@ if (mode === '--prepare') {
     assert.deepEqual(JSON.parse(info.metadata.envKeys), []);
     const flags = JSON.parse(info.metadata.execArgv);
     assert.equal(flags.some((value) => value.startsWith('--import') || value.startsWith('--require') || value.startsWith('--loader')), false);
+    assert.equal(`sha256:${createHash('sha256').update(flags[flags.indexOf('--eval') + 1], 'utf8').digest('hex')}`,
+      options.workerSourceHash, 'pin covers actual Node eval bytes, not a formatted copy');
     assert.equal(await child.kill(), true);
+  });
+  test('worker code is captured once before inspection rather than regenerated at spawn', async () => {
+    const boundary = createE2BRuntimeSdkProcessBoundary(options);
+    const original = Function.prototype.toString;
+    Function.prototype.toString = function () {
+      const text = original.call(this);
+      return this.name === 'sdkProcessMain' ? `${text}\n/* synthetic later serialization drift */` : text;
+    };
+    try { assert.equal((await boundary.inspect()).version, '2.64.0'); }
+    finally { Function.prototype.toString = original; await boundary.close(); }
+  });
+  test('changed actual eval bytes are refused before runtime or SDK import', async () => {
+    // Keyless, network-disabled diagnostic transport fault; no production seam.
+    const childProcess = createRequire(import.meta.url)('node:child_process');
+    const original = childProcess.spawn;
+    const trap = path.join(directory, 'runtime-import-trap.mjs');
+    const boundary = createE2BRuntimeSdkProcessBoundary({ ...options,
+      runtimeArtifactPath: trap, runtimeArtifactHash: await sha(trap) });
+    const before = await effects();
+    childProcess.spawn = (command, args, spawnOptions) => {
+      const changed = [...args]; const index = changed.indexOf('--eval');
+      assert.ok(index >= 0);
+      changed[index + 1] += '\n// synthetic changed transport payload';
+      return original(command, changed, spawnOptions);
+    };
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(boundary.inspect());
+      assert.equal(boundary.metrics().process_starts, 1);
+      assert.deepEqual(await effects(), before, 'refusal must precede both import traps');
+    } finally {
+      childProcess.spawn = original; syncBuiltinESMExports();
+      assert.equal((await boundary.close()).sdk_process_terminated, true);
+    }
+  });
+  test('parent rejects a mismatched worker hash in the private startup frame', async () => {
+    const childProcess = createRequire(import.meta.url)('node:child_process');
+    const original = childProcess.spawn;
+    const boundary = createE2BRuntimeSdkProcessBoundary(options);
+    const before = await effects();
+    childProcess.spawn = (...args) => {
+      const child = original(...args); const on = child.stdout.on;
+      child.stdout.on = function (event, listener) {
+        if (event !== 'data') return on.call(this, event, listener);
+        let buffer = '';
+        return on.call(this, event, (chunk) => {
+          buffer += chunk.toString('utf8');
+          for (let end; (end = buffer.indexOf('\n')) >= 0;) {
+            const frame = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
+            if (frame.id === 0 && frame.result) frame.result.workerSourceHash = `sha256:${'0'.repeat(64)}`;
+            listener(Buffer.from(`${JSON.stringify(frame)}\n`));
+          }
+        });
+      };
+      return child;
+    };
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(boundary.inspect());
+      assert.deepEqual(await effects(), before, 'startup mismatch cannot reach provider SDK load');
+    } finally {
+      childProcess.spawn = original; syncBuiltinESMExports();
+      assert.equal((await boundary.close()).sdk_process_terminated, true);
+    }
   });
   test('chunked binary transport, streaming and real typed absence mappings', async (t) => {
     const { Sandbox, module } = await opened(t);

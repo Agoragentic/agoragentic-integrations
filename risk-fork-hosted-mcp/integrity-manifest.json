@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 73,
-    "sha256": "sha256:37f0370128bc47f751a4c12bff54c5270ce0c1fc009c2edd144bd147cc98a637"
+    "sha256": "sha256:491d7f9606eddb703b25de077872434a7be7a3ee370af619780ebaf8c92d0002"
   },
   "reviewed_sources": [
     {
@@ -209,8 +209,8 @@
     },
     {
       "path": "risk-fork/src/e2b-sdk-process.mjs",
-      "bytes": 45115,
-      "sha256": "sha256:a5321ede51476996876346099ec94d7b667dc889ad8b8d821073c52e17638305"
+      "bytes": 46781,
+      "sha256": "sha256:440fe2642aef6545abf9c8960491dcb3cfa55e7d580c1a4ba596b12f4bec40d0"
     },
     {
       "path": "risk-fork/src/framework-tool-adapter.mjs",
@@ -2503,8 +2503,8 @@
     {
       "path": "risk-fork/src/e2b-sdk-process.mjs",
       "source": "reviewed_source",
-      "bytes": 45115,
-      "sha256": "sha256:a5321ede51476996876346099ec94d7b667dc889ad8b8d821073c52e17638305"
+      "bytes": 46781,
+      "sha256": "sha256:440fe2642aef6545abf9c8960491dcb3cfa55e7d580c1a4ba596b12f4bec40d0"
     },
     {
       "path": "risk-fork/src/host-boundary.mjs",
@@ -2830,8 +2830,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 3612079,
-    "sha256": "sha256:e50c22303dc3153b43c328e5a7633df17c345e6289f15a4b8272db6ea1a3e7a5"
+    "bytes": 3613067,
+    "sha256": "sha256:94a322760feb0bed67b3546b22f95b74195980a0ab9e6477a7bb6899127eeff9"
   },
   "packaged_assets": [
     {

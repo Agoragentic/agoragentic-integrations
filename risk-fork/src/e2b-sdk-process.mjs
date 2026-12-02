@@ -423,7 +423,15 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
       initialized = true;
       closed(message, ['config', 'nonce']);
       const config = message.config;
-      closed(config, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodePath', 'nodeArtifactHash', 'lifetimeMs']);
+      closed(config, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodePath', 'nodeArtifactHash', 'workerSourceHash', 'lifetimeMs']);
+      // Observe the actual eval payload, not a separately supplied copy. This
+      // is a consistency check inside a trusted process, not host attestation.
+      const evalIndex = process.execArgv.indexOf('--eval');
+      if (evalIndex !== 2 || process.execArgv.length !== 4
+        || process.execArgv[0] !== '--max-old-space-size=256'
+        || process.execArgv[1] !== '--input-type=module') throw new Error('worker argv');
+      const workerSourceHash = `sha256:${crypto.createHash('sha256').update(process.execArgv[evalIndex + 1], 'utf8').digest('hex')}`;
+      if (workerSourceHash !== config.workerSourceHash) throw new Error('worker source pin');
       const custody = await checkCustody(config);
       const runtime = await import(pathToFileURL(config.runtimeArtifactPath).href);
       verifier = runtime.createE2BRuntimeSdkIntegrityVerifier({ packageDirectory: config.packageDirectory,
@@ -431,7 +439,7 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
           runtimeArtifactHash: config.runtimeArtifactHash, nodeArtifactHash: config.nodeArtifactHash } });
       binding = await verifier.inspect();
       setTimeout(() => process.exit(1), integer(config.lifetimeMs, MAX_PROVIDER_TIMEOUT_MS, 1_000));
-      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody } });
+      send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash } });
       return;
     }
     closed(message, ['id', 'operation', 'args']);
@@ -465,11 +473,30 @@ async function sdkProcessMain(checkCustody, assertRuntime) {
 
 export function isE2BRuntimeSdkProcessBoundary(value) { return BOUNDARIES.has(value); }
 
+function sdkWorkerSource() {
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
+}
+
+// Private preparation only. A computed hash is not an approval or authority;
+// the live route must bind an independently approved pin in its one-use intent.
+export function getE2BRuntimeSdkWorkerSourceHash() {
+  assertE2BNodeRuntime();
+  return `sha256:${createHash('sha256').update(sdkWorkerSource(), 'utf8').digest('hex')}`;
+}
+
 /** Host-owned SDK process, NOT a sandbox for untrusted code or activation grant. */
 export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, 'SDK process options');
-  assertAllowedKeys(options, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodeArtifactHash', 'providerApiKey', 'deadlineMs', 'lifetimeMs'], 'SDK process options');
+  assertAllowedKeys(options, ['runtimeArtifactPath', 'runtimeArtifactHash', 'packageDirectory', 'nodeArtifactHash', 'workerSourceHash', 'providerApiKey', 'deadlineMs', 'lifetimeMs'], 'SDK process options');
+  // Retain these exact bytes for spawn. Check an explicit expected pin before
+  // reading any provider-key property; do not regenerate source after approval.
+  const source = sdkWorkerSource();
+  const workerSourceHash = `sha256:${createHash('sha256').update(source, 'utf8').digest('hex')}`;
+  if (Object.hasOwn(options, 'workerSourceHash')
+    && requireSha256Ref(options.workerSourceHash, 'workerSourceHash') !== workerSourceHash) {
+    throw failure('E2B_SDK_PROCESS_PROFILE_UNVERIFIED');
+  }
   const absolute = (value, field) => {
     const result = requireString(value, field);
     if (!path.isAbsolute(result) || result !== path.resolve(result)) throw new TypeError(`${field} must be canonical absolute`);
@@ -481,6 +508,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
     packageDirectory: absolute(options.packageDirectory, 'packageDirectory'),
     nodePath: process.execPath,
     nodeArtifactHash: requireSha256Ref(options.nodeArtifactHash, 'nodeArtifactHash'),
+    workerSourceHash,
     lifetimeMs: boundedInteger(options.lifetimeMs ?? 300_000, 'lifetimeMs', { min: 1_000, max: MAX_PROVIDER_TIMEOUT_MS }),
   });
   const deadlineMs = boundedInteger(options.deadlineMs ?? 30_000, 'deadlineMs', { min: 100, max: 600_000 });
@@ -580,7 +608,6 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       catch { throw failure('E2B_SDK_PROCESS_PROFILE_UNVERIFIED'); }
       if (retired || retainedProcesses >= MAX_PROCESSES) throw failure();
       retainedProcesses += 1;
-      const source = `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}).catch(() => process.exit(1));`;
       try {
         child = spawn(config.nodePath, ['--max-old-space-size=256', '--input-type=module', '--eval', source], {
           cwd: path.dirname(config.runtimeArtifactPath), env, shell: false, detached: true, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
@@ -643,8 +670,9 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       child.stdin.write(`${canonicalize({ config, nonce })}\n`);
       const observed = await ready;
       assertPlainObject(observed, 'SDK startup');
-      assertAllowedKeys(observed, ['binding', 'pid', 'nonce', 'custody'], 'SDK startup');
+      assertAllowedKeys(observed, ['binding', 'pid', 'nonce', 'custody', 'workerSourceHash'], 'SDK startup');
       if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true
+        || observed.workerSourceHash !== workerSourceHash
         || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
       assertPlainObject(observed.binding, 'SDK binding');
       assertAllowedKeys(observed.binding, ['package', 'version', 'integrity_hash'], 'SDK binding');
