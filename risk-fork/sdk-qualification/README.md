@@ -30,3 +30,23 @@ checks gzip/plain archives, nested payloads, ignore rules, exact Content-Length,
 failed upload refusal and temporary-file cleanup. It creates no provider
 template or sandbox. Existing closure tests reject changed dependency bytes;
 old signed closure hashes cannot be reused for this changed install.
+
+## Coordinated SDK updates
+
+Routine Dependabot version-update PRs are disabled only for this exact-profile
+qualification package. The zero version-PR limit does not suppress security
+updates; their availability and alerts are controlled separately by repository
+settings, which this change does not enable or disable. Lockfile audits remain
+required. A security-update PR must still satisfy the same review and
+qualification requirements before merge. Other packages retain their update
+policies. This is not an audit exception or a claim that the SDK stays safe.
+
+Do not update this package and lockfile alone. An SDK upgrade must reconcile the
+core optional peer, runtime verifier/process and build/live CLI pins, closed
+creation contract, evidence schema/profile and historical verification policy,
+SDK wire/closure tests, and the integrations hosted bundle through its owning
+generator. Preserve both public source trees and independently verify exact
+consumer lineage. Existing evidence/signatures must not be rewritten to fit a
+new SDK. Run the minimum supported Node version and platform matrix, audit the
+new closure, and obtain independent review. Live provider qualification,
+publication and activation remain separate gates.
