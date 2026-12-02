@@ -226,11 +226,16 @@ if (mode === '--prepare') {
     metadata: { ...cleanupMetadata }, known_sandbox_ids: ['cleanup-owned'], kill_attempted_ids: [], ...extra,
   } });
   const cleanupFixture = async (t, mode = 'normal', items = [cleanupItem()]) => {
-    await writeFile(cleanupFile, JSON.stringify({ mode, items }));
+    // Shared temporary root: never follow or replace a pre-existing path, and
+    // keep synthetic state private to the disposable test worker's UID.
+    await writeFile(cleanupFile, JSON.stringify({ mode, items }), { flag: 'wx', mode: 0o600 });
     t.after(() => rm(cleanupFile, { force: true }));
   };
   test('cleanup-only worker has closed detached scope and no allocation, execution or lease capability', async (t) => {
     await cleanupFixture(t);
+    const original = await readFile(cleanupFile, 'utf8');
+    await assert.rejects(cleanupFixture(t, 'must-not-overwrite'), { code: 'EEXIST' });
+    assert.equal(await readFile(cleanupFile, 'utf8'), original);
     const request = await cleanupOptions();
     const boundary = createE2BRuntimeSdkProcessBoundary(request);
     t.after(() => boundary.close());
