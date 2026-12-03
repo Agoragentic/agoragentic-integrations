@@ -1580,11 +1580,11 @@ var require_parse = __commonJS({
       if (result instanceof Promise) {
         throw new core.$ZodAsyncError();
       }
-      return result.issues.length ? failure2(_Err, result.issues, ctx) : { success: true, data: result.value };
+      return result.issues.length ? failure3(_Err, result.issues, ctx) : { success: true, data: result.value };
     };
     exports._safeParse = _safeParse;
     exports.safeParse = (0, exports._safeParse)(errors.$ZodRealError);
-    function failure2(Err, issues, ctx) {
+    function failure3(Err, issues, ctx) {
       let error;
       return {
         success: false,
@@ -1608,7 +1608,7 @@ var require_parse = __commonJS({
       let result = schema._zod.run({ value, issues: [] }, ctx);
       if (result instanceof Promise)
         result = await result;
-      return result.issues.length ? failure2(_Err, result.issues, ctx) : { success: true, data: result.value };
+      return result.issues.length ? failure3(_Err, result.issues, ctx) : { success: true, data: result.value };
     };
     exports._safeParseAsync = _safeParseAsync;
     exports.safeParseAsync = (0, exports._safeParseAsync)(errors.$ZodRealError);
@@ -2428,11 +2428,11 @@ var require_doc = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Doc = void 0;
     var Doc = class {
-      constructor(args = [], closed = {}) {
+      constructor(args = [], closed2 = {}) {
         this.content = [];
         this.indent = 0;
         this.args = args;
-        this.closed = closed;
+        this.closed = closed2;
       }
       // the compiler catches a child's throw and keeps writing into this doc, so the indent has to unwind with it
       indented(fn) {
@@ -18511,7 +18511,7 @@ var require_to_json_schema = __commonJS({
           return;
         }
         const seen = entry[1];
-        const { ref, defId } = makeURI(entry);
+        const { ref: ref2, defId } = makeURI(entry);
         seen.def = { ...seen.schema };
         if (defId)
           seen.defId = defId;
@@ -18519,7 +18519,7 @@ var require_to_json_schema = __commonJS({
         for (const key in schema2) {
           delete schema2[key];
         }
-        schema2.$ref = ref;
+        schema2.$ref = ref2;
       };
       if (ctx.cycles === "throw") {
         for (const entry of ctx.seen.entries()) {
@@ -18680,11 +18680,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           return;
         const schema2 = seen.def ?? seen.schema;
         const _cached = { ...schema2 };
-        const ref = seen.ref;
+        const ref2 = seen.ref;
         seen.ref = null;
-        if (ref) {
-          flattenRef(ref);
-          const refSeen = ctx.seen.get(ref);
+        if (ref2) {
+          flattenRef(ref2);
+          const refSeen = ctx.seen.get(ref2);
           const refSchema = refSeen.schema;
           if (refSchema.$ref && (ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0")) {
             schema2.allOf = schema2.allOf ?? [];
@@ -18693,7 +18693,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             assignProps(schema2, refSchema);
           }
           assignProps(schema2, _cached);
-          const isParentRef = zodSchema._zod.parent === ref;
+          const isParentRef = zodSchema._zod.parent === ref2;
           if (isParentRef) {
             for (const key in schema2) {
               if (key === "$ref" || key === "allOf")
@@ -18714,7 +18714,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           }
         }
         const parent = zodSchema._zod.parent;
-        if (parent && parent !== ref) {
+        if (parent && parent !== ref2) {
           flattenRef(parent);
           const parentSeen = ctx.seen.get(parent);
           if (parentSeen?.schema.$ref) {
@@ -22185,11 +22185,11 @@ var require_from_json_schema = __commonJS({
     function decodeJSONPointerSegment(segment) {
       return segment.replace(/~1/g, "/").replace(/~0/g, "~");
     }
-    function resolveRef(ref, ctx) {
-      if (!ref.startsWith("#")) {
+    function resolveRef(ref2, ctx) {
+      if (!ref2.startsWith("#")) {
         throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
       }
-      const path9 = ref.slice(1).split("/").filter(Boolean);
+      const path9 = ref2.slice(1).split("/").filter(Boolean);
       if (path9.length === 0) {
         return ctx.rootSchema;
       }
@@ -22197,11 +22197,11 @@ var require_from_json_schema = __commonJS({
       if (path9[0] === defsKey) {
         const key = path9[1] === void 0 ? void 0 : decodeJSONPointerSegment(path9[1]);
         if (!key || !ctx.defs[key]) {
-          throw new Error(`Reference not found: ${ref}`);
+          throw new Error(`Reference not found: ${ref2}`);
         }
         return ctx.defs[key];
       }
-      throw new Error(`Reference not found: ${ref}`);
+      throw new Error(`Reference not found: ${ref2}`);
     }
     function checkObjectGuards(objectSchema, guards) {
       const guard = z.transform((value) => value).check((payload) => {
@@ -29488,8 +29488,8 @@ var require_src_BvE2tDzk = __commonJS({
     var LOCAL_DEFINITION_REF = /^#\/(\$defs|definitions)\/([^/~%]+)$/;
     function isProvablyObjectShapedRoot(schema, root = schema) {
       if ("properties" in schema || "patternProperties" in schema || "additionalProperties" in schema || "required" in schema) return true;
-      const ref = typeof schema.$ref === "string" && LOCAL_DEFINITION_REF.exec(schema.$ref);
-      if (ref && root[ref[1]]?.[ref[2]]?.type === "object") return true;
+      const ref2 = typeof schema.$ref === "string" && LOCAL_DEFINITION_REF.exec(schema.$ref);
+      if (ref2 && root[ref2[1]]?.[ref2[2]]?.type === "object") return true;
       for (const key of [
         "oneOf",
         "anyOf",
@@ -33585,7 +33585,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       exports2.extendSubschemaMode = extendSubschemaMode;
     }));
     var require_fast_deep_equal2 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2, module2) => {
-      module2.exports = function equal(a, b) {
+      module2.exports = function equal2(a, b) {
         if (a === b) return true;
         if (a && b && typeof a == "object" && typeof b == "object") {
           if (a.constructor !== b.constructor) return false;
@@ -33593,7 +33593,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           if (Array.isArray(a)) {
             length = a.length;
             if (length != b.length) return false;
-            for (i = length; i-- !== 0; ) if (!equal(a[i], b[i])) return false;
+            for (i = length; i-- !== 0; ) if (!equal2(a[i], b[i])) return false;
             return true;
           }
           if (a.constructor === RegExp) return a.source === b.source && a.flags === b.flags;
@@ -33605,7 +33605,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           for (i = length; i-- !== 0; ) if (!Object.prototype.hasOwnProperty.call(b, keys[i])) return false;
           for (i = length; i-- !== 0; ) {
             var key = keys[i];
-            if (!equal(a[key], b[key])) return false;
+            if (!equal2(a[key], b[key])) return false;
           }
           return true;
         }
@@ -33691,7 +33691,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       Object.defineProperty(exports2, "__esModule", { value: true });
       exports2.getSchemaRefs = exports2.resolveUrl = exports2.normalizeId = exports2._getFullPath = exports2.getFullPath = exports2.inlineRef = void 0;
       const util_1 = require_util3();
-      const equal = require_fast_deep_equal2();
+      const equal2 = require_fast_deep_equal2();
       const traverse = require_json_schema_traverse2();
       const SIMPLE_INLINED = /* @__PURE__ */ new Set([
         "type",
@@ -33745,8 +33745,8 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         }
         return count;
       }
-      function getFullPath(resolver, id = "", normalize) {
-        if (normalize !== false) id = normalizeId(id);
+      function getFullPath(resolver, id = "", normalize2) {
+        if (normalize2 !== false) id = normalizeId(id);
         return _getFullPath(resolver, resolver.parse(id));
       }
       exports2.getFullPath = getFullPath;
@@ -33781,19 +33781,19 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           addAnchor.call(this, sch.$anchor);
           addAnchor.call(this, sch.$dynamicAnchor);
           baseIds[jsonPtr] = innerBaseId;
-          function addRef(ref) {
+          function addRef(ref2) {
             const _resolve = this.opts.uriResolver.resolve;
-            ref = normalizeId(innerBaseId ? _resolve(innerBaseId, ref) : ref);
-            if (schemaRefs.has(ref)) throw ambiguos(ref);
-            schemaRefs.add(ref);
-            let schOrRef = this.refs[ref];
+            ref2 = normalizeId(innerBaseId ? _resolve(innerBaseId, ref2) : ref2);
+            if (schemaRefs.has(ref2)) throw ambiguos(ref2);
+            schemaRefs.add(ref2);
+            let schOrRef = this.refs[ref2];
             if (typeof schOrRef == "string") schOrRef = this.refs[schOrRef];
-            if (typeof schOrRef == "object") checkAmbiguosRef(sch, schOrRef.schema, ref);
-            else if (ref !== normalizeId(fullPath)) if (ref[0] === "#") {
-              checkAmbiguosRef(sch, localRefs[ref], ref);
-              localRefs[ref] = sch;
-            } else this.refs[ref] = fullPath;
-            return ref;
+            if (typeof schOrRef == "object") checkAmbiguosRef(sch, schOrRef.schema, ref2);
+            else if (ref2 !== normalizeId(fullPath)) if (ref2[0] === "#") {
+              checkAmbiguosRef(sch, localRefs[ref2], ref2);
+              localRefs[ref2] = sch;
+            } else this.refs[ref2] = fullPath;
+            return ref2;
           }
           function addAnchor(anchor) {
             if (typeof anchor == "string") {
@@ -33803,11 +33803,11 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           }
         });
         return localRefs;
-        function checkAmbiguosRef(sch1, sch2, ref) {
-          if (sch2 !== void 0 && !equal(sch1, sch2)) throw ambiguos(ref);
+        function checkAmbiguosRef(sch1, sch2, ref2) {
+          if (sch2 !== void 0 && !equal2(sch1, sch2)) throw ambiguos(ref2);
         }
-        function ambiguos(ref) {
-          return /* @__PURE__ */ new Error(`reference "${ref}" resolves to more than one schema`);
+        function ambiguos(ref2) {
+          return /* @__PURE__ */ new Error(`reference "${ref2}" resolves to more than one schema`);
         }
       }
       exports2.getSchemaRefs = getSchemaRefs;
@@ -34243,9 +34243,9 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       Object.defineProperty(exports2, "__esModule", { value: true });
       const resolve_1 = require_resolve2();
       var MissingRefError = class extends Error {
-        constructor(resolver, baseId, ref, msg) {
-          super(msg || `can't resolve reference ${ref} from id ${baseId}`);
-          this.missingRef = (0, resolve_1.resolveUrl)(resolver, baseId, ref);
+        constructor(resolver, baseId, ref2, msg) {
+          super(msg || `can't resolve reference ${ref2} from id ${baseId}`);
+          this.missingRef = (0, resolve_1.resolveUrl)(resolver, baseId, ref2);
           this.missingSchema = (0, resolve_1.normalizeId)((0, resolve_1.getFullPath)(resolver, this.missingRef));
         }
       };
@@ -34365,14 +34365,14 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         }
       }
       exports2.compileSchema = compileSchema;
-      function resolveRef(root, baseId, ref) {
+      function resolveRef(root, baseId, ref2) {
         var _a;
-        ref = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, ref);
-        const schOrFunc = root.refs[ref];
+        ref2 = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, ref2);
+        const schOrFunc = root.refs[ref2];
         if (schOrFunc) return schOrFunc;
-        let _sch = resolve.call(this, root, ref);
+        let _sch = resolve.call(this, root, ref2);
         if (_sch === void 0) {
-          const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
+          const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref2];
           const { schemaId } = this.opts;
           if (schema) _sch = new SchemaEnv({
             schema,
@@ -34382,7 +34382,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           });
         }
         if (_sch === void 0) return;
-        return root.refs[ref] = inlineOrCompile.call(this, _sch);
+        return root.refs[ref2] = inlineOrCompile.call(this, _sch);
       }
       exports2.resolveRef = resolveRef;
       function inlineOrCompile(sch) {
@@ -34396,13 +34396,13 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       function sameSchemaEnv(s1, s2) {
         return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
       }
-      function resolve(root, ref) {
+      function resolve(root, ref2) {
         let sch;
-        while (typeof (sch = this.refs[ref]) == "string") ref = sch;
-        return sch || this.schemas[ref] || resolveSchema.call(this, root, ref);
+        while (typeof (sch = this.refs[ref2]) == "string") ref2 = sch;
+        return sch || this.schemas[ref2] || resolveSchema.call(this, root, ref2);
       }
-      function resolveSchema(root, ref) {
-        const p = this.opts.uriResolver.parse(ref);
+      function resolveSchema(root, ref2) {
+        const p = this.opts.uriResolver.parse(ref2);
         const refPath = (0, resolve_1._getFullPath)(this.opts.uriResolver, p);
         let baseId = (0, resolve_1.getFullPath)(this.opts.uriResolver, root.baseId, void 0);
         if (Object.keys(root.schema).length > 0 && refPath === baseId) return getJsonPointer.call(this, p, root);
@@ -34415,7 +34415,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         }
         if (typeof (schOrRef === null || schOrRef === void 0 ? void 0 : schOrRef.schema) !== "object") return;
         if (!schOrRef.validate) compileSchema.call(this, schOrRef);
-        if (id === (0, resolve_1.normalizeId)(ref)) {
+        if (id === (0, resolve_1.normalizeId)(ref2)) {
           const { schema } = schOrRef;
           const { schemaId } = this.opts;
           const schId = schema[schemaId];
@@ -35086,7 +35086,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         if (!VALID_SCHEME.test(decodedScheme)) throw new TypeError(MALFORMED_SCHEME_ERROR);
         return decodedScheme;
       }
-      function normalize(uri, options) {
+      function normalize2(uri, options) {
         if (typeof uri === "string") uri = normalizeString(uri, options);
         else if (typeof uri === "object") uri = parse(serialize(uri, options), options);
         return uri;
@@ -35151,7 +35151,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         target.fragment = relative.fragment;
         return target;
       }
-      function equal(uriA, uriB, options) {
+      function equal2(uriA, uriB, options) {
         const normalizedA = normalizeComparableURI(uriA, options);
         const normalizedB = normalizeComparableURI(uriB, options);
         return normalizedA !== void 0 && normalizedB !== void 0 && normalizedA === normalizedB;
@@ -35372,10 +35372,10 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       }
       const fastUri = {
         SCHEMES,
-        normalize,
+        normalize: normalize2,
         resolve,
         resolveComponent,
-        equal,
+        equal: equal2,
         serialize,
         parse
       };
@@ -35613,21 +35613,21 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
               return _compileAsync.call(this, sch);
             }
           }
-          function checkLoaded({ missingSchema: ref, missingRef }) {
-            if (this.refs[ref]) throw new Error(`AnySchema ${ref} is loaded but ${missingRef} cannot be resolved`);
+          function checkLoaded({ missingSchema: ref2, missingRef }) {
+            if (this.refs[ref2]) throw new Error(`AnySchema ${ref2} is loaded but ${missingRef} cannot be resolved`);
           }
-          async function loadMissingSchema(ref) {
-            const _schema = await _loadSchema.call(this, ref);
-            if (!this.refs[ref]) await loadMetaSchema.call(this, _schema.$schema);
-            if (!this.refs[ref]) this.addSchema(_schema, ref, meta);
+          async function loadMissingSchema(ref2) {
+            const _schema = await _loadSchema.call(this, ref2);
+            if (!this.refs[ref2]) await loadMetaSchema.call(this, _schema.$schema);
+            if (!this.refs[ref2]) this.addSchema(_schema, ref2, meta);
           }
-          async function _loadSchema(ref) {
-            const p = this._loading[ref];
+          async function _loadSchema(ref2) {
+            const p = this._loading[ref2];
             if (p) return p;
             try {
-              return await (this._loading[ref] = loadSchema(ref));
+              return await (this._loading[ref2] = loadSchema(ref2));
             } finally {
-              delete this._loading[ref];
+              delete this._loading[ref2];
             }
           }
         }
@@ -36144,8 +36144,8 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           const { gen, data, schemaCode, it } = cxt;
           const prec = it.opts.multipleOfPrecision;
           const res = gen.let("res");
-          const invalid = prec ? (0, codegen_1._)`Math.abs(Math.round(${res}) - ${res}) > 1e-${prec}` : (0, codegen_1._)`${res} !== parseInt(${res})`;
-          cxt.fail$data((0, codegen_1._)`(${schemaCode} === 0 || (${res} = ${data}/${schemaCode}, ${invalid}))`);
+          const invalid2 = prec ? (0, codegen_1._)`Math.abs(Math.round(${res}) - ${res}) > 1e-${prec}` : (0, codegen_1._)`${res} !== parseInt(${res})`;
+          cxt.fail$data((0, codegen_1._)`(${schemaCode} === 0 || (${res} = ${data}/${schemaCode}, ${invalid2}))`);
         }
       };
       exports2.default = def;
@@ -36340,9 +36340,9 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
     }));
     var require_equal2 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2) => {
       Object.defineProperty(exports2, "__esModule", { value: true });
-      const equal = require_fast_deep_equal2();
-      equal.code = 'require("ajv/dist/runtime/equal").default';
-      exports2.default = equal;
+      const equal2 = require_fast_deep_equal2();
+      equal2.code = 'require("ajv/dist/runtime/equal").default';
+      exports2.default = equal2;
     }));
     var require_uniqueItems2 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2) => {
       Object.defineProperty(exports2, "__esModule", { value: true });
@@ -37431,10 +37431,10 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
             for (let i = 0; i < oneOf.length; i++) {
               let sch = oneOf[i];
               if ((sch === null || sch === void 0 ? void 0 : sch.$ref) && !(0, util_1.schemaHasRulesButRef)(sch, it.self.RULES)) {
-                const ref = sch.$ref;
-                sch = compile_1.resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref);
+                const ref2 = sch.$ref;
+                sch = compile_1.resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref2);
                 if (sch instanceof compile_1.SchemaEnv) sch = sch.schema;
-                if (sch === void 0) throw new ref_error_1.default(it.opts.uriResolver, it.baseId, ref);
+                if (sch === void 0) throw new ref_error_1.default(it.opts.uriResolver, it.baseId, ref2);
               }
               const propSch = (_a = sch === null || sch === void 0 ? void 0 : sch.properties) === null || _a === void 0 ? void 0 : _a[tagName];
               if (typeof propSch != "object") throw new Error(`discriminator: oneOf subschemas (or referenced schemas) must have "properties/${tagName}"`);
@@ -37734,10 +37734,10 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         schemaType: "string",
         code: (cxt) => dynamicRef(cxt, cxt.schema)
       };
-      function dynamicRef(cxt, ref) {
+      function dynamicRef(cxt, ref2) {
         const { gen, keyword, it } = cxt;
-        if (ref[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`);
-        const anchor = ref.slice(1);
+        if (ref2[0] !== "#") throw new Error(`"${keyword}" only supports hash fragment reference`);
+        const anchor = ref2.slice(1);
         if (it.allErrors) _dynamicRef();
         else {
           const valid = gen.let("valid", false);
@@ -40632,10 +40632,10 @@ data: ${JSON.stringify(message)}
         });
         this._completionHandlerInitialized = true;
       }
-      async handlePromptCompletion(request, ref) {
-        const prompt = this._registeredPrompts[ref.name];
-        if (!prompt) throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Prompt ${ref.name} not found`);
-        if (!prompt.enabled) throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Prompt ${ref.name} disabled`);
+      async handlePromptCompletion(request, ref2) {
+        const prompt = this._registeredPrompts[ref2.name];
+        if (!prompt) throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Prompt ${ref2.name} not found`);
+        if (!prompt.enabled) throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Prompt ${ref2.name} disabled`);
         if (!prompt.argsSchema) return EMPTY_COMPLETION_RESULT;
         const field = unwrapOptionalSchema(getSchemaShape(prompt.argsSchema)?.[request.params.argument.name]);
         if (!isCompletable(field)) return EMPTY_COMPLETION_RESULT;
@@ -40643,10 +40643,10 @@ data: ${JSON.stringify(message)}
         if (!completer) return EMPTY_COMPLETION_RESULT;
         return createCompletionResult(await completer(request.params.argument.value, request.params.context));
       }
-      async handleResourceCompletion(request, ref) {
-        const template = Object.values(this._registeredResourceTemplates).find((t) => t.resourceTemplate.uriTemplate.toString() === ref.uri);
+      async handleResourceCompletion(request, ref2) {
+        const template = Object.values(this._registeredResourceTemplates).find((t) => t.resourceTemplate.uriTemplate.toString() === ref2.uri);
         if (!template) {
-          if (this._registeredResources[ref.uri]) return EMPTY_COMPLETION_RESULT;
+          if (this._registeredResources[ref2.uri]) return EMPTY_COMPLETION_RESULT;
           throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Resource template ${request.params.ref.uri} not found`);
         }
         const completer = template.resourceTemplate.completeCallback(request.params.argument.name);
@@ -41360,12 +41360,12 @@ var require_listenRouter_Dcw_aIh6 = __commonJS({
         const subscriptionId = message.id;
         const encoder = new TextEncoder();
         let controller;
-        let closed = false;
+        let closed2 = false;
         let unsubscribe;
         let keepAliveTimer;
         let abortCleanup;
         const writeFrame = (frame) => {
-          if (closed) return;
+          if (closed2) return;
           try {
             controller.enqueue(encoder.encode(frame));
           } catch (error) {
@@ -41383,7 +41383,7 @@ data: ${JSON.stringify({
 `);
         };
         const teardown = (graceful) => {
-          if (closed) return;
+          if (closed2) return;
           if (graceful) writeFrame(`event: message
 data: ${JSON.stringify({
             jsonrpc: "2.0",
@@ -41398,7 +41398,7 @@ data: ${JSON.stringify({
           })}
 
 `);
-          closed = true;
+          closed2 = true;
           try {
             unsubscribe?.();
           } catch (error) {
@@ -41425,7 +41425,7 @@ data: ${JSON.stringify({
               return;
             }
             unsubscribe = bus.subscribe((event) => {
-              if (closed || !listenFilterAccepts(honored, event)) return;
+              if (closed2 || !listenFilterAccepts(honored, event)) return;
               const note = stampSubscriptionId(serverEventToNotification(event), subscriptionId);
               writeNotification(note.method, note.params);
             });
@@ -42526,7 +42526,7 @@ data:
       const maxRequestBodySize = resolveMaxRequestBodySize(options.maxRequestBodySize);
       if (typeof legacy === "function") throw new TypeError("The 'legacy' option only accepts 'stateless' or 'reject', not a handler function. To serve 2025-era traffic with your own handler, route in user land with the exported isLegacyRequest(request) predicate in front of a strict (legacy: 'reject') handler.");
       const inflight = /* @__PURE__ */ new Set();
-      let closed = false;
+      let closed2 = false;
       const reportError = (error) => {
         try {
           onerror?.(error);
@@ -42689,7 +42689,7 @@ data:
         }
       }
       const fetchFace = async (request, requestOptions) => {
-        if (closed) throw new Error("This MCP handler has been closed");
+        if (closed2) throw new Error("This MCP handler has been closed");
         try {
           return await handle(request, requestOptions);
         } catch (error) {
@@ -42702,7 +42702,7 @@ data:
         notify,
         bus,
         close: async () => {
-          closed = true;
+          closed2 = true;
           listenRouter.closeAll();
           const closing = [...inflight].map((server) => server.close().catch(() => {
           }));
@@ -43603,7 +43603,7 @@ var require_mcp_server = __commonJS({
   "risk-fork-hosted-mcp/.build/upstream/mcp/mcp-server.js"(exports, module) {
     "use strict";
     var crypto2 = __require("crypto");
-    var { TextDecoder: TextDecoder4, types: { isProxy: isProxy2 } } = __require("node:util");
+    var { TextDecoder: TextDecoder4, types: { isProxy: isProxy5 } } = __require("node:util");
     var { version: PACKAGE_VERSION } = require_package();
     var DEFAULT_REMOTE_MCP_URL = "https://agoragentic.com/api/mcp";
     var REMOTE_MCP_URL = process.env.AGORAGENTIC_MCP_URL || DEFAULT_REMOTE_MCP_URL;
@@ -43771,11 +43771,11 @@ var require_mcp_server = __commonJS({
         this.code = code;
       }
     };
-    function assertPlainRecord(value, field) {
+    function assertPlainRecord2(value, field) {
       if (!value || typeof value !== "object" || Array.isArray(value)) {
         throw new TypeError(`${field} must be a plain object`);
       }
-      if (isProxy2(value)) throw new TypeError(`${field} must not be a Proxy`);
+      if (isProxy5(value)) throw new TypeError(`${field} must not be a Proxy`);
       const prototype = Object.getPrototypeOf(value);
       if (prototype !== Object.prototype && prototype !== null) {
         throw new TypeError(`${field} must be a plain object`);
@@ -43783,7 +43783,7 @@ var require_mcp_server = __commonJS({
       return value;
     }
     function assertExactKeys(value, keys, field) {
-      assertPlainRecord(value, field);
+      assertPlainRecord2(value, field);
       const allowed = new Set(keys);
       if (Object.getOwnPropertySymbols(value).length > 0) {
         throw new TypeError(`${field} contains a symbol key`);
@@ -43834,7 +43834,7 @@ var require_mcp_server = __commonJS({
         if (!current || typeof current !== "object") {
           throw new TypeError(`${path9} is not a JSON value`);
         }
-        if (isProxy2(current)) throw new TypeError(`${path9} must not be a Proxy`);
+        if (isProxy5(current)) throw new TypeError(`${path9} must not be a Proxy`);
         if (ancestors.has(current)) throw new TypeError(`${path9} contains a cycle`);
         ancestors.add(current);
         try {
@@ -43865,7 +43865,7 @@ var require_mcp_server = __commonJS({
             }
             return output2;
           }
-          assertPlainRecord(current, path9);
+          assertPlainRecord2(current, path9);
           const output = {};
           for (const key of Object.keys(current).sort()) {
             if (containsCredentialMaterial(key)) {
@@ -44150,7 +44150,7 @@ var require_mcp_server = __commonJS({
     function parseBoundedPlainJson(text, field) {
       assertNoDuplicateJsonObjectKeys(text, field);
       const parsed = deepFreezeJson(cloneBoundedJson(JSON.parse(text), field));
-      assertPlainRecord(parsed, field);
+      assertPlainRecord2(parsed, field);
       return parsed;
     }
     function assertNoCredentialMaterial(value, field, { phase = null } = {}) {
@@ -44309,7 +44309,7 @@ var require_mcp_server = __commonJS({
           }
           const classification = credentialKeyClassification(key);
           if (["property-schema-map", "named-schema-map"].includes(state.schemaRole)) {
-            if (classification.sensitive) assertPlainRecord(child, childPath);
+            if (classification.sensitive) assertPlainRecord2(child, childPath);
             walk(child, childPath, childTokens, {
               sensitiveSchemaDefinition: state.sensitiveSchemaDefinition || classification.sensitive,
               schemaRole: "schema"
@@ -44693,7 +44693,7 @@ var require_mcp_server = __commonJS({
     }
     function bindRemoteToolDescriptor(value, field = "remote tool descriptor") {
       const descriptor = deepFreezeJson(cloneBoundedJson(value, field));
-      assertPlainRecord(descriptor, field);
+      assertPlainRecord2(descriptor, field);
       if (typeof descriptor.name !== "string" || descriptor.name.length < 1 || descriptor.name.length > 500 || descriptor.name.includes("\0")) {
         throw new TypeError(`${field}.name is invalid`);
       }
@@ -44738,9 +44738,9 @@ var require_mcp_server = __commonJS({
     }
     function stripOpaqueMcpMetadata(params, field) {
       const cloned = cloneBoundedJson(params, field);
-      assertPlainRecord(cloned, field);
+      assertPlainRecord2(cloned, field);
       if (!Object.hasOwn(cloned, "_meta")) return deepFreezeJson(cloned);
-      assertPlainRecord(cloned._meta, `${field}._meta`);
+      assertPlainRecord2(cloned._meta, `${field}._meta`);
       const { _meta: ignoredOpaqueMetadata, ...withoutMetadata } = cloned;
       return deepFreezeJson(withoutMetadata);
     }
@@ -44759,7 +44759,7 @@ var require_mcp_server = __commonJS({
         allowQuery: schema === MCP_ENFORCEMENT_SCHEMAS2.fallbackRequest
       });
       const safeParams = cloneBoundedJson(params, "MCP enforcement params");
-      assertPlainRecord(safeParams, "MCP enforcement params");
+      assertPlainRecord2(safeParams, "MCP enforcement params");
       assertNoCredentialMaterial(safeParams, "MCP enforcement params");
       const safeExtra = cloneBoundedJson(extra, "MCP enforcement metadata");
       assertExactKeys(safeExtra, ["raw_method", "fallback_http"], "MCP enforcement metadata");
@@ -45037,7 +45037,7 @@ var require_mcp_server = __commonJS({
       return merged;
     }
     function validateRemoteToolListPage(result, field = "clean tools/list result") {
-      assertPlainRecord(result, field);
+      assertPlainRecord2(result, field);
       if (!Array.isArray(result.tools)) {
         throw new TypeError(`${field}.tools must be an array`);
       }
@@ -45188,7 +45188,7 @@ var require_mcp_server = __commonJS({
       let refreshTail = Promise.resolve();
       async function list(params = {}) {
         const safeParams = deepFreezeJson(cloneBoundedJson(params, "remote tool directory list params"));
-        assertPlainRecord(safeParams, "remote tool directory list params");
+        assertPlainRecord2(safeParams, "remote tool directory list params");
         if (safeParams.cursor !== void 0) return session.listTools(safeParams);
         const refresh = refreshTail.then(async () => {
           const result = await session.listTools(safeParams);
@@ -45979,7 +45979,7 @@ var require_mcp_server = __commonJS({
         }
         if (request.params !== void 0 && request.params !== null) {
           try {
-            assertPlainRecord(request.params, "Agent Client Protocol JSON-RPC params");
+            assertPlainRecord2(request.params, "Agent Client Protocol JSON-RPC params");
           } catch {
             await writeResponse(buildAcpError(id, -32602, "Agent Client Protocol params must be an object"));
             continue;
@@ -47284,7 +47284,7 @@ var require_utils2 = __commonJS({
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes4,
+      randomBytes: randomBytes6,
       deriveKey,
       sha256,
       hashByName,
@@ -47294,7 +47294,7 @@ var require_utils2 = __commonJS({
     var webCrypto = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes4(length) {
+    function randomBytes6(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string) {
@@ -48440,11 +48440,11 @@ var require_messages = __commonJS({
     };
     exports.CommandCompleteMessage = CommandCompleteMessage;
     var DataRowMessage = class {
-      constructor(length, fields) {
+      constructor(length, fields2) {
         this.length = length;
-        this.fields = fields;
+        this.fields = fields2;
         this.name = "dataRow";
-        this.fieldCount = fields.length;
+        this.fieldCount = fields2.length;
       }
     };
     exports.DataRowMessage = DataRowMessage;
@@ -49058,12 +49058,12 @@ var require_parser = __commonJS({
     };
     var parseDataRowMessage = (reader) => {
       const fieldCount = reader.int16();
-      const fields = new Array(fieldCount);
+      const fields2 = new Array(fieldCount);
       for (let i = 0; i < fieldCount; i++) {
         const len = reader.int32();
-        fields[i] = len === -1 ? null : reader.string(len);
+        fields2[i] = len === -1 ? null : reader.string(len);
       }
-      return new messages_1.DataRowMessage(LATEINIT_LENGTH, fields);
+      return new messages_1.DataRowMessage(LATEINIT_LENGTH, fields2);
     };
     var parseParameterStatusMessage = (reader) => {
       const name = reader.cstring();
@@ -49123,30 +49123,30 @@ var require_parser = __commonJS({
       return message;
     };
     var parseErrorMessage = (reader, name) => {
-      const fields = {};
+      const fields2 = {};
       let fieldType = reader.string(1);
       while (fieldType !== "\0") {
-        fields[fieldType] = reader.cstring();
+        fields2[fieldType] = reader.cstring();
         fieldType = reader.string(1);
       }
-      const messageValue = fields.M;
+      const messageValue = fields2.M;
       const message = name === "notice" ? new messages_1.NoticeMessage(LATEINIT_LENGTH, messageValue) : new messages_1.DatabaseError(messageValue, LATEINIT_LENGTH, name);
-      message.severity = fields.S;
-      message.code = fields.C;
-      message.detail = fields.D;
-      message.hint = fields.H;
-      message.position = fields.P;
-      message.internalPosition = fields.p;
-      message.internalQuery = fields.q;
-      message.where = fields.W;
-      message.schema = fields.s;
-      message.table = fields.t;
-      message.column = fields.c;
-      message.dataType = fields.d;
-      message.constraint = fields.n;
-      message.file = fields.F;
-      message.line = fields.L;
-      message.routine = fields.R;
+      message.severity = fields2.S;
+      message.code = fields2.C;
+      message.detail = fields2.D;
+      message.hint = fields2.H;
+      message.position = fields2.P;
+      message.internalPosition = fields2.p;
+      message.internalQuery = fields2.q;
+      message.where = fields2.W;
+      message.schema = fields2.s;
+      message.table = fields2.t;
+      message.column = fields2.c;
+      message.dataType = fields2.d;
+      message.constraint = fields2.n;
+      message.file = fields2.F;
+      message.line = fields2.L;
+      message.routine = fields2.R;
       return message;
     };
   }
@@ -50919,11 +50919,11 @@ var require_query2 = __commonJS({
       sourceFunction: "routine"
     };
     NativeQuery.prototype.handleError = function(err) {
-      const fields = this.native && this.native.pq.resultErrorFields();
-      if (fields) {
-        for (const key in fields) {
+      const fields2 = this.native && this.native.pq.resultErrorFields();
+      if (fields2) {
+        for (const key in fields2) {
           const normalizedFieldName = errorFieldMap[key] || key;
-          err[normalizedFieldName] = fields[key];
+          err[normalizedFieldName] = fields2[key];
         }
       }
       if (this.callback) {
@@ -53477,7 +53477,7 @@ var require_subschema = __commonJS({
 var require_fast_deep_equal = __commonJS({
   "risk-fork-hosted-mcp/node_modules/fast-deep-equal/index.js"(exports, module) {
     "use strict";
-    module.exports = function equal(a, b) {
+    module.exports = function equal2(a, b) {
       if (a === b) return true;
       if (a && b && typeof a == "object" && typeof b == "object") {
         if (a.constructor !== b.constructor) return false;
@@ -53486,7 +53486,7 @@ var require_fast_deep_equal = __commonJS({
           length = a.length;
           if (length != b.length) return false;
           for (i = length; i-- !== 0; )
-            if (!equal(a[i], b[i])) return false;
+            if (!equal2(a[i], b[i])) return false;
           return true;
         }
         if (a.constructor === RegExp) return a.source === b.source && a.flags === b.flags;
@@ -53499,7 +53499,7 @@ var require_fast_deep_equal = __commonJS({
           if (!Object.prototype.hasOwnProperty.call(b, keys[i])) return false;
         for (i = length; i-- !== 0; ) {
           var key = keys[i];
-          if (!equal(a[key], b[key])) return false;
+          if (!equal2(a[key], b[key])) return false;
         }
         return true;
       }
@@ -53603,7 +53603,7 @@ var require_resolve = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = void 0;
     var util_1 = require_util2();
-    var equal = require_fast_deep_equal();
+    var equal2 = require_fast_deep_equal();
     var traverse = require_json_schema_traverse();
     var SIMPLE_INLINED = /* @__PURE__ */ new Set([
       "type",
@@ -53668,8 +53668,8 @@ var require_resolve = __commonJS({
       }
       return count;
     }
-    function getFullPath(resolver, id = "", normalize) {
-      if (normalize !== false)
+    function getFullPath(resolver, id = "", normalize2) {
+      if (normalize2 !== false)
         id = normalizeId(id);
       const p = resolver.parse(id);
       return _getFullPath(resolver, p);
@@ -53710,26 +53710,26 @@ var require_resolve = __commonJS({
         addAnchor.call(this, sch.$anchor);
         addAnchor.call(this, sch.$dynamicAnchor);
         baseIds[jsonPtr] = innerBaseId;
-        function addRef(ref) {
+        function addRef(ref2) {
           const _resolve = this.opts.uriResolver.resolve;
-          ref = normalizeId(innerBaseId ? _resolve(innerBaseId, ref) : ref);
-          if (schemaRefs.has(ref))
-            throw ambiguos(ref);
-          schemaRefs.add(ref);
-          let schOrRef = this.refs[ref];
+          ref2 = normalizeId(innerBaseId ? _resolve(innerBaseId, ref2) : ref2);
+          if (schemaRefs.has(ref2))
+            throw ambiguos(ref2);
+          schemaRefs.add(ref2);
+          let schOrRef = this.refs[ref2];
           if (typeof schOrRef == "string")
             schOrRef = this.refs[schOrRef];
           if (typeof schOrRef == "object") {
-            checkAmbiguosRef(sch, schOrRef.schema, ref);
-          } else if (ref !== normalizeId(fullPath)) {
-            if (ref[0] === "#") {
-              checkAmbiguosRef(sch, localRefs[ref], ref);
-              localRefs[ref] = sch;
+            checkAmbiguosRef(sch, schOrRef.schema, ref2);
+          } else if (ref2 !== normalizeId(fullPath)) {
+            if (ref2[0] === "#") {
+              checkAmbiguosRef(sch, localRefs[ref2], ref2);
+              localRefs[ref2] = sch;
             } else {
-              this.refs[ref] = fullPath;
+              this.refs[ref2] = fullPath;
             }
           }
-          return ref;
+          return ref2;
         }
         function addAnchor(anchor) {
           if (typeof anchor == "string") {
@@ -53740,12 +53740,12 @@ var require_resolve = __commonJS({
         }
       });
       return localRefs;
-      function checkAmbiguosRef(sch1, sch2, ref) {
-        if (sch2 !== void 0 && !equal(sch1, sch2))
-          throw ambiguos(ref);
+      function checkAmbiguosRef(sch1, sch2, ref2) {
+        if (sch2 !== void 0 && !equal2(sch1, sch2))
+          throw ambiguos(ref2);
       }
-      function ambiguos(ref) {
-        return new Error(`reference "${ref}" resolves to more than one schema`);
+      function ambiguos(ref2) {
+        return new Error(`reference "${ref2}" resolves to more than one schema`);
       }
     }
     exports.getSchemaRefs = getSchemaRefs;
@@ -54283,9 +54283,9 @@ var require_ref_error = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
     var MissingRefError = class extends Error {
-      constructor(resolver, baseId, ref, msg) {
-        super(msg || `can't resolve reference ${ref} from id ${baseId}`);
-        this.missingRef = (0, resolve_1.resolveUrl)(resolver, baseId, ref);
+      constructor(resolver, baseId, ref2, msg) {
+        super(msg || `can't resolve reference ${ref2} from id ${baseId}`);
+        this.missingRef = (0, resolve_1.resolveUrl)(resolver, baseId, ref2);
         this.missingSchema = (0, resolve_1.normalizeId)((0, resolve_1.getFullPath)(resolver, this.missingRef));
       }
     };
@@ -54411,22 +54411,22 @@ var require_compile2 = __commonJS({
       }
     }
     exports.compileSchema = compileSchema;
-    function resolveRef(root, baseId, ref) {
+    function resolveRef(root, baseId, ref2) {
       var _a;
-      ref = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, ref);
-      const schOrFunc = root.refs[ref];
+      ref2 = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, ref2);
+      const schOrFunc = root.refs[ref2];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve.call(this, root, ref);
+      let _sch = resolve.call(this, root, ref2);
       if (_sch === void 0) {
-        const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
+        const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref2];
         const { schemaId } = this.opts;
         if (schema)
           _sch = new SchemaEnv({ schema, schemaId, root, baseId });
       }
       if (_sch === void 0)
         return;
-      return root.refs[ref] = inlineOrCompile.call(this, _sch);
+      return root.refs[ref2] = inlineOrCompile.call(this, _sch);
     }
     exports.resolveRef = resolveRef;
     function inlineOrCompile(sch) {
@@ -54444,14 +54444,14 @@ var require_compile2 = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve(root, ref) {
+    function resolve(root, ref2) {
       let sch;
-      while (typeof (sch = this.refs[ref]) == "string")
-        ref = sch;
-      return sch || this.schemas[ref] || resolveSchema.call(this, root, ref);
+      while (typeof (sch = this.refs[ref2]) == "string")
+        ref2 = sch;
+      return sch || this.schemas[ref2] || resolveSchema.call(this, root, ref2);
     }
-    function resolveSchema(root, ref) {
-      const p = this.opts.uriResolver.parse(ref);
+    function resolveSchema(root, ref2) {
+      const p = this.opts.uriResolver.parse(ref2);
       const refPath = (0, resolve_1._getFullPath)(this.opts.uriResolver, p);
       let baseId = (0, resolve_1.getFullPath)(this.opts.uriResolver, root.baseId, void 0);
       if (Object.keys(root.schema).length > 0 && refPath === baseId) {
@@ -54469,7 +54469,7 @@ var require_compile2 = __commonJS({
         return;
       if (!schOrRef.validate)
         compileSchema.call(this, schOrRef);
-      if (id === (0, resolve_1.normalizeId)(ref)) {
+      if (id === (0, resolve_1.normalizeId)(ref2)) {
         const { schema } = schOrRef;
         const { schemaId } = this.opts;
         const schId = schema[schemaId];
@@ -55298,7 +55298,7 @@ var require_fast_uri = __commonJS({
       }
       return stringScheme;
     }
-    function normalize(uri, options) {
+    function normalize2(uri, options) {
       if (typeof uri === "string") {
         uri = /** @type {T} */
         normalizeString(uri, options);
@@ -55398,7 +55398,7 @@ var require_fast_uri = __commonJS({
       target.fragment = relative.fragment;
       return target;
     }
-    function equal(uriA, uriB, options) {
+    function equal2(uriA, uriB, options) {
       const normalizedA = normalizeComparableURI(uriA, options);
       const normalizedB = normalizeComparableURI(uriB, options);
       return normalizedA !== void 0 && normalizedB !== void 0 && normalizedA === normalizedB;
@@ -55698,10 +55698,10 @@ var require_fast_uri = __commonJS({
     }
     var fastUri = {
       SCHEMES,
-      normalize,
+      normalize: normalize2,
       resolve,
       resolveComponent,
-      equal,
+      equal: equal2,
       serialize,
       parse
     };
@@ -55922,26 +55922,26 @@ var require_core3 = __commonJS({
             return _compileAsync.call(this, sch);
           }
         }
-        function checkLoaded({ missingSchema: ref, missingRef }) {
-          if (this.refs[ref]) {
-            throw new Error(`AnySchema ${ref} is loaded but ${missingRef} cannot be resolved`);
+        function checkLoaded({ missingSchema: ref2, missingRef }) {
+          if (this.refs[ref2]) {
+            throw new Error(`AnySchema ${ref2} is loaded but ${missingRef} cannot be resolved`);
           }
         }
-        async function loadMissingSchema(ref) {
-          const _schema = await _loadSchema.call(this, ref);
-          if (!this.refs[ref])
+        async function loadMissingSchema(ref2) {
+          const _schema = await _loadSchema.call(this, ref2);
+          if (!this.refs[ref2])
             await loadMetaSchema.call(this, _schema.$schema);
-          if (!this.refs[ref])
-            this.addSchema(_schema, ref, meta);
+          if (!this.refs[ref2])
+            this.addSchema(_schema, ref2, meta);
         }
-        async function _loadSchema(ref) {
-          const p = this._loading[ref];
+        async function _loadSchema(ref2) {
+          const p = this._loading[ref2];
           if (p)
             return p;
           try {
-            return await (this._loading[ref] = loadSchema(ref));
+            return await (this._loading[ref2] = loadSchema(ref2));
           } finally {
-            delete this._loading[ref];
+            delete this._loading[ref2];
           }
         }
       }
@@ -56543,8 +56543,8 @@ var require_multipleOf = __commonJS({
         const { gen, data, schemaCode, it } = cxt;
         const prec = it.opts.multipleOfPrecision;
         const res = gen.let("res");
-        const invalid = prec ? (0, codegen_1._)`Math.abs(Math.round(${res}) - ${res}) > 1e-${prec}` : (0, codegen_1._)`${res} !== parseInt(${res})`;
-        cxt.fail$data((0, codegen_1._)`(${schemaCode} === 0 || (${res} = ${data}/${schemaCode}, ${invalid}))`);
+        const invalid2 = prec ? (0, codegen_1._)`Math.abs(Math.round(${res}) - ${res}) > 1e-${prec}` : (0, codegen_1._)`${res} !== parseInt(${res})`;
+        cxt.fail$data((0, codegen_1._)`(${schemaCode} === 0 || (${res} = ${data}/${schemaCode}, ${invalid2}))`);
       }
     };
     exports.default = def;
@@ -56791,9 +56791,9 @@ var require_equal = __commonJS({
   "risk-fork-hosted-mcp/node_modules/ajv/dist/runtime/equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    var equal = require_fast_deep_equal();
-    equal.code = 'require("ajv/dist/runtime/equal").default';
-    exports.default = equal;
+    var equal2 = require_fast_deep_equal();
+    equal2.code = 'require("ajv/dist/runtime/equal").default';
+    exports.default = equal2;
   }
 });
 
@@ -58100,12 +58100,12 @@ var require_discriminator = __commonJS({
           for (let i = 0; i < oneOf.length; i++) {
             let sch = oneOf[i];
             if ((sch === null || sch === void 0 ? void 0 : sch.$ref) && !(0, util_1.schemaHasRulesButRef)(sch, it.self.RULES)) {
-              const ref = sch.$ref;
-              sch = compile_1.resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref);
+              const ref2 = sch.$ref;
+              sch = compile_1.resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref2);
               if (sch instanceof compile_1.SchemaEnv)
                 sch = sch.schema;
               if (sch === void 0)
-                throw new ref_error_1.default(it.opts.uriResolver, it.baseId, ref);
+                throw new ref_error_1.default(it.opts.uriResolver, it.baseId, ref2);
             }
             const propSch = (_a = sch === null || sch === void 0 ? void 0 : sch.properties) === null || _a === void 0 ? void 0 : _a[tagName];
             if (typeof propSch != "object") {
@@ -58420,11 +58420,11 @@ var require_dynamicRef = __commonJS({
       schemaType: "string",
       code: (cxt) => dynamicRef(cxt, cxt.schema)
     };
-    function dynamicRef(cxt, ref) {
+    function dynamicRef(cxt, ref2) {
       const { gen, keyword, it } = cxt;
-      if (ref[0] !== "#")
+      if (ref2[0] !== "#")
         throw new Error(`"${keyword}" only supports hash fragment reference`);
-      const anchor = ref.slice(1);
+      const anchor = ref2.slice(1);
       if (it.allErrors) {
         _dynamicRef();
       } else {
@@ -59515,11 +59515,638 @@ var require_dist3 = __commonJS({
 // risk-fork-hosted-mcp/src/index.mjs
 var import_mcp_server = __toESM(require_mcp_server(), 1);
 
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/controller.mjs
-import { randomUUID as randomUUID5 } from "node:crypto";
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/constants.mjs
+var MANAGED_SERVICE_SCHEMA = "agoragentic.risk-fork.managed-service.v1";
+var MANAGED_INVOCATION_SCHEMA = "agoragentic.risk-fork.managed-invocation.v1";
+var MANAGED_AUDIT_EVENT_SCHEMA = "agoragentic.risk-fork.managed-audit-event.v1";
+var MANAGED_API_KEY_SCHEMA = "agoragentic.risk-fork.managed-api-key.v1";
+var MANAGED_RESOURCE_JOURNAL_RECEIPT_SCHEMA = "agoragentic.risk-fork.managed-resource-journal-receipt.v1";
+var MANAGED_SERVICE_PRODUCTION_QUALIFIED = false;
+var MANAGED_SERVICE_PROTOCOL_LIMITS = Object.freeze({
+  max_request_bytes: 4194304,
+  max_invocation_cost_micros: 1e9,
+  max_idempotency_key_bytes: 1024,
+  min_lease_ms: 1e3,
+  max_lease_ms: 9e5
+});
+var INVOCATION_STATES = Object.freeze([
+  "admitted",
+  "execution_leased",
+  "running",
+  "cleanup_pending",
+  "recovery_required",
+  "completed",
+  "failed_closed"
+]);
+var ACTIVE_INVOCATION_STATES = Object.freeze([
+  "admitted",
+  "execution_leased",
+  "running",
+  "cleanup_pending"
+]);
+var TERMINAL_INVOCATION_STATES = Object.freeze([
+  "completed",
+  "failed_closed"
+]);
+var MANAGED_SCOPES = Object.freeze([
+  "invocations:write",
+  "invocations:read",
+  "invocations:cancel",
+  "worker:execution:claim",
+  "worker:execution:write",
+  "worker:cleanup:claim",
+  "worker:cleanup:write",
+  "worker:recovery:claim",
+  "worker:recovery:write",
+  "audit:read"
+]);
+var WORKER_PURPOSES = Object.freeze(["execution", "cleanup", "recovery"]);
+function workerClaimScope(purpose) {
+  if (!WORKER_PURPOSES.includes(purpose)) throw new TypeError("worker purpose is invalid");
+  return `worker:${purpose}:claim`;
+}
+function workerWriteScope(purpose) {
+  if (!WORKER_PURPOSES.includes(purpose)) throw new TypeError("worker purpose is invalid");
+  return `worker:${purpose}:write`;
+}
+var DEFAULT_LIMITS = Object.freeze({
+  max_request_bytes: 1048576,
+  max_invocation_cost_micros: 5e6,
+  daily_budget_micros: 25e6,
+  max_concurrent_invocations: 4,
+  min_lease_ms: 5e3,
+  max_lease_ms: 12e4,
+  max_invocation_age_ms: 15 * 6e4,
+  max_idempotency_key_bytes: 256
+});
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/validation.mjs
+import { isProxy } from "node:util/types";
+var MAX_TEXT_BYTES = 8192;
+var MAX_JSON_DEPTH = 64;
+var MAX_JSON_NODES = 1e5;
+var OPAQUE_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$/;
+var INVOCATION_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,199}$/;
+var TENANT_PATTERN = /^[a-z0-9][a-z0-9_-]{2,62}$/;
+var PROVIDER_PATTERN = /^[a-z0-9][a-z0-9._-]{1,99}$/;
+function managedError(message, code, status = 400, details = {}) {
+  const error = new Error(message);
+  error.code = code;
+  error.status = status;
+  error.details = Object.freeze({ ...details });
+  return error;
+}
+function assertPlainRecord(value, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError(`${label} must be a plain object`);
+  }
+  if (isProxy(value)) throw new TypeError(`${label} must not be a Proxy`);
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError(`${label} must be a plain object`);
+  }
+  if (Object.getOwnPropertySymbols(value).length !== 0) {
+    throw new TypeError(`${label} must not contain symbol keys`);
+  }
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  for (const [key, descriptor] of Object.entries(descriptors)) {
+    if (!descriptor.enumerable || descriptor.get || descriptor.set) {
+      throw new TypeError(`${label}.${key} must be enumerable data`);
+    }
+  }
+  return value;
+}
+function assertAllowedKeys(value, keys, label) {
+  const allowed = new Set(keys);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) throw new TypeError(`${label} contains an unsupported field`);
+  }
+}
+function assertDataArray(value, label, { maxLength = 1e5 } = {}) {
+  if (!Array.isArray(value) || isProxy(value)) {
+    throw new TypeError(`${label} must be an array and must not be a Proxy`);
+  }
+  if (Object.getPrototypeOf(value) !== Array.prototype) {
+    throw new TypeError(`${label} must be a plain array`);
+  }
+  if (Object.getOwnPropertySymbols(value).length !== 0) {
+    throw new TypeError(`${label} must not contain symbol keys`);
+  }
+  if (value.length > maxLength) throw new TypeError(`${label} is too large`);
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const dataKeys = Object.keys(descriptors).filter((key) => key !== "length");
+  if (dataKeys.length !== value.length) throw new TypeError(`${label} must be a dense data array`);
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = descriptors[String(index)];
+    if (!descriptor || !descriptor.enumerable || descriptor.get || descriptor.set) {
+      throw new TypeError(`${label}[${index}] must be enumerable data`);
+    }
+  }
+  return value;
+}
+function assertManagedWorkerPrincipals(value, label = "worker principals") {
+  assertPlainRecord(value, label);
+  assertAllowedKeys(value, WORKER_PURPOSES, label);
+  const principals = {};
+  const keyIds = /* @__PURE__ */ new Set();
+  let tenantId;
+  for (const purpose of WORKER_PURPOSES) {
+    if (!Object.hasOwn(value, purpose)) {
+      throw new TypeError(`${label} must contain every purpose as own data`);
+    }
+    const principal = assertPlainRecord(value[purpose], `${label}.${purpose}`);
+    if (["key_id", "tenant_id", "scopes"].some((field) => !Object.hasOwn(principal, field))) {
+      throw new TypeError(`${label}.${purpose} must contain own key_id, tenant_id and scopes`);
+    }
+    const keyId = requireOpaqueRef(principal.key_id, `${label}.${purpose}.key_id`);
+    const currentTenant = requireTenantId(principal.tenant_id, `${label}.${purpose}.tenant_id`);
+    const scopes = assertDataArray(principal.scopes, `${label}.${purpose}.scopes`, { maxLength: MANAGED_SCOPES.length });
+    if (!Object.isFrozen(principal) || !Object.isFrozen(scopes)) {
+      throw new TypeError(`${label} require immutable principal identity and scopes`);
+    }
+    if (new Set(scopes).size !== scopes.length || scopes.some((scope) => !MANAGED_SCOPES.includes(scope)) || !scopes.includes(workerClaimScope(purpose)) || !scopes.includes(workerWriteScope(purpose))) {
+      throw new TypeError(`${label}.${purpose} requires its claim and write scopes`);
+    }
+    if (tenantId !== void 0 && currentTenant !== tenantId) {
+      throw new TypeError(`${label} must belong to the same tenant`);
+    }
+    if (keyIds.has(keyId)) {
+      throw new TypeError(`${label} must have distinct key_id identities`);
+    }
+    tenantId = currentTenant;
+    keyIds.add(keyId);
+    principals[purpose] = principal;
+  }
+  return Object.freeze(principals);
+}
+function requireString(value, label, options = {}) {
+  if (typeof value !== "string") throw new TypeError(`${label} must be a string`);
+  const bytes = Buffer.byteLength(value, "utf8");
+  const minBytes = options.minBytes ?? 1;
+  const maxBytes = options.maxBytes ?? MAX_TEXT_BYTES;
+  if (bytes < minBytes || bytes > maxBytes) {
+    throw new TypeError(`${label} must be between ${minBytes} and ${maxBytes} bytes`);
+  }
+  if (value.trim() !== value || /[\u0000-\u001f\u007f]/.test(value)) {
+    throw new TypeError(`${label} contains forbidden whitespace or control characters`);
+  }
+  return value;
+}
+function requireTenantId(value, label = "tenant_id") {
+  const normalized = requireString(value, label, { maxBytes: 63 });
+  if (!TENANT_PATTERN.test(normalized)) {
+    throw new TypeError(`${label} must be a lowercase tenant identifier`);
+  }
+  return normalized;
+}
+function requireProviderId(value, label = "provider_id") {
+  const normalized = requireString(value, label, { maxBytes: 100 });
+  if (!PROVIDER_PATTERN.test(normalized)) {
+    throw new TypeError(`${label} must be a lowercase provider identifier`);
+  }
+  return normalized;
+}
+function requireOpaqueRef(value, label) {
+  const normalized = requireString(value, label, { maxBytes: 200 });
+  if (!OPAQUE_REF_PATTERN.test(normalized) || normalized.includes("..")) {
+    throw new TypeError(`${label} is not a safe opaque reference`);
+  }
+  return normalized;
+}
+function requireInvocationRef(value, label = "invocation_ref") {
+  const normalized = requireString(value, label, { maxBytes: 200 });
+  if (!INVOCATION_REF_PATTERN.test(normalized) || normalized.includes("..")) {
+    throw new TypeError(`${label} is not a URL-segment-safe invocation reference`);
+  }
+  return normalized;
+}
+function requireInteger(value, label, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    throw new TypeError(`${label} must be an integer between ${min} and ${max}`);
+  }
+  return value;
+}
+function requireIso(value, label) {
+  if (value && typeof value === "object" && isProxy(value)) {
+    throw new TypeError(`${label} must not be a Proxy`);
+  }
+  let normalized;
+  if (value instanceof Date) {
+    if (Object.getPrototypeOf(value) !== Date.prototype) {
+      throw new TypeError(`${label} must be an exact Date or canonical ISO timestamp`);
+    }
+    normalized = Date.prototype.toISOString.call(value);
+  } else {
+    normalized = requireString(value, label);
+  }
+  const millis = Date.parse(normalized);
+  if (!Number.isFinite(millis) || new Date(millis).toISOString() !== normalized) {
+    throw new TypeError(`${label} must be a canonical ISO timestamp`);
+  }
+  return normalized;
+}
+function requireSha256(value, label) {
+  const normalized = requireString(value, label, { maxBytes: 71 });
+  if (!/^sha256:[a-f0-9]{64}$/.test(normalized)) {
+    throw new TypeError(`${label} must be a sha256 reference`);
+  }
+  return normalized;
+}
+function requireEnum(value, allowed, label) {
+  if (!allowed.includes(value)) {
+    throw new TypeError(`${label} must be one of ${allowed.join(", ")}`);
+  }
+  return value;
+}
+function cloneJson(value, label = "value") {
+  const state = { ancestors: /* @__PURE__ */ new WeakSet(), nodes: 0 };
+  function visit(current, path9, depth) {
+    state.nodes += 1;
+    if (state.nodes > MAX_JSON_NODES) throw new TypeError(`${label} is too complex`);
+    if (depth > MAX_JSON_DEPTH) throw new TypeError(`${label} is too deeply nested`);
+    if (current === null || ["string", "boolean"].includes(typeof current)) return current;
+    if (typeof current === "number") {
+      if (!Number.isFinite(current) || Object.is(current, -0)) {
+        throw new TypeError(`${path9} is not an unambiguous JSON number`);
+      }
+      if (Number.isInteger(current) && !Number.isSafeInteger(current)) {
+        throw new TypeError(`${path9} is outside the safe integer range`);
+      }
+      return current;
+    }
+    if (typeof current !== "object" || isProxy(current)) {
+      throw new TypeError(`${path9} is not closed JSON data`);
+    }
+    if (state.ancestors.has(current)) throw new TypeError(`${path9} contains a cycle`);
+    state.ancestors.add(current);
+    try {
+      const descriptors = Object.getOwnPropertyDescriptors(current);
+      if (Object.getOwnPropertySymbols(current).length !== 0) {
+        throw new TypeError(`${path9} contains a symbol key`);
+      }
+      const keys = Object.keys(descriptors);
+      if (Array.isArray(current)) {
+        if (Object.getPrototypeOf(current) !== Array.prototype) {
+          throw new TypeError(`${path9} must be a plain array`);
+        }
+        const dataKeys = keys.filter((key) => key !== "length");
+        if (dataKeys.length !== current.length) throw new TypeError(`${path9} is a sparse array`);
+        const copy2 = [];
+        for (let index = 0; index < current.length; index += 1) {
+          const descriptor = descriptors[String(index)];
+          if (!descriptor || !descriptor.enumerable || descriptor.get || descriptor.set) {
+            throw new TypeError(`${path9}[${index}] is not enumerable data`);
+          }
+          Object.defineProperty(copy2, String(index), {
+            configurable: true,
+            enumerable: true,
+            value: visit(descriptor.value, `${path9}[${index}]`, depth + 1),
+            writable: true
+          });
+        }
+        return copy2;
+      }
+      const prototype = Object.getPrototypeOf(current);
+      if (prototype !== Object.prototype && prototype !== null) {
+        throw new TypeError(`${path9} is not a plain JSON object`);
+      }
+      const copy = {};
+      for (const key of keys) {
+        const descriptor = descriptors[key];
+        if (!descriptor.enumerable || descriptor.get || descriptor.set) {
+          throw new TypeError(`${path9}.${key} is not enumerable data`);
+        }
+        Object.defineProperty(copy, key, {
+          configurable: true,
+          enumerable: true,
+          value: visit(descriptor.value, `${path9}.${key}`, depth + 1),
+          writable: true
+        });
+      }
+      return copy;
+    } finally {
+      state.ancestors.delete(current);
+    }
+  }
+  return visit(value, label, 0);
+}
+function utcDay(value) {
+  return requireIso(value, "clock result").slice(0, 10);
+}
+function assertExecutionWithinBudgetDay(budgetDayValue, nowValue, expiresAtValue) {
+  const budgetDay = requireString(budgetDayValue, "budget_day_utc", {
+    minBytes: 10,
+    maxBytes: 10
+  });
+  const midnight = `${budgetDay}T00:00:00.000Z`;
+  const midnightMillis = Date.parse(midnight);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(budgetDay) || !Number.isFinite(midnightMillis) || new Date(midnightMillis).toISOString() !== midnight) {
+    throw new TypeError("budget_day_utc must be a valid UTC date");
+  }
+  const now = requireIso(nowValue, "lease.now");
+  const expiresAt = requireIso(expiresAtValue, "lease.expires_at");
+  if (utcDay(now) !== budgetDay) {
+    throw managedError(
+      "Invocation admission belongs to an expired UTC budget day",
+      "INVOCATION_BUDGET_DAY_EXPIRED",
+      409
+    );
+  }
+  const nextMidnight = midnightMillis + 864e5;
+  if (Date.parse(expiresAt) > nextMidnight) {
+    throw managedError(
+      "Execution lease cannot cross its UTC budget-day boundary",
+      "LEASE_CROSSES_BUDGET_DAY",
+      409
+    );
+  }
+  return Object.freeze({ budget_day_utc: budgetDay, now, expires_at: expiresAt });
+}
+function deepFreeze(value, seen = /* @__PURE__ */ new WeakSet()) {
+  if (!value || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(value))) {
+    if (Object.hasOwn(descriptor, "value")) deepFreeze(descriptor.value, seen);
+  }
+  return Object.freeze(value);
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/config.mjs
+var LIMIT_RANGES = Object.freeze({
+  max_request_bytes: [1024, MANAGED_SERVICE_PROTOCOL_LIMITS.max_request_bytes],
+  max_invocation_cost_micros: [0, MANAGED_SERVICE_PROTOCOL_LIMITS.max_invocation_cost_micros],
+  daily_budget_micros: [0, 1e10],
+  max_concurrent_invocations: [1, 1e3],
+  min_lease_ms: [1e3, 6e4],
+  max_lease_ms: [5e3, 9e5],
+  max_invocation_age_ms: [1e4, 864e5],
+  max_idempotency_key_bytes: [16, MANAGED_SERVICE_PROTOCOL_LIMITS.max_idempotency_key_bytes]
+});
+var issuedConfigs = /* @__PURE__ */ new WeakSet();
+function normalizeLimits(value = {}) {
+  assertPlainRecord(value, "managed service limits");
+  assertAllowedKeys(value, Object.keys(LIMIT_RANGES), "managed service limits");
+  const limits = {};
+  for (const [name, [min, max]] of Object.entries(LIMIT_RANGES)) {
+    limits[name] = requireInteger(
+      value[name] ?? DEFAULT_LIMITS[name],
+      `managed service limits.${name}`,
+      { min, max }
+    );
+  }
+  if (limits.min_lease_ms > limits.max_lease_ms) {
+    throw new TypeError("managed service min_lease_ms must not exceed max_lease_ms");
+  }
+  if (limits.max_invocation_cost_micros > limits.daily_budget_micros) {
+    throw new TypeError("managed service invocation cost cap must not exceed daily budget");
+  }
+  return limits;
+}
+function createManagedServiceConfig(input = {}) {
+  assertPlainRecord(input, "managed service config");
+  assertAllowedKeys(input, ["enabled", "environment", "limits"], "managed service config");
+  const enabled = input.enabled === true;
+  if (input.enabled != null && typeof input.enabled !== "boolean") {
+    throw new TypeError("managed service config.enabled must be a boolean");
+  }
+  const environment = requireEnum(
+    input.environment ?? "local_test",
+    ["local_test", "production"],
+    "managed service config.environment"
+  );
+  if (enabled && environment === "production") {
+    throw managedError(
+      "This source tranche is not qualified for production activation",
+      "MANAGED_SERVICE_PRODUCTION_NOT_QUALIFIED",
+      503
+    );
+  }
+  const config = deepFreeze({
+    schema: MANAGED_SERVICE_SCHEMA,
+    enabled,
+    environment,
+    default_off: true,
+    production_qualified: MANAGED_SERVICE_PRODUCTION_QUALIFIED,
+    live_traffic_protected: false,
+    limits: normalizeLimits(input.limits ?? {})
+  });
+  issuedConfigs.add(config);
+  return config;
+}
+function assertManagedServiceConfig(config) {
+  if (!config || typeof config !== "object" || !issuedConfigs.has(config)) {
+    throw new TypeError("managed service config must be created by createManagedServiceConfig");
+  }
+  return config;
+}
+function assertManagedServiceEnabled(config) {
+  assertManagedServiceConfig(config);
+  if (!config?.enabled) {
+    throw managedError(
+      "Managed Risk Fork is disabled",
+      "MANAGED_SERVICE_DISABLED",
+      503
+    );
+  }
+  if (config.environment !== "local_test") {
+    throw managedError(
+      "Managed Risk Fork production activation is not qualified",
+      "MANAGED_SERVICE_PRODUCTION_NOT_QUALIFIED",
+      503
+    );
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/auth.mjs
+import { createHash } from "node:crypto";
+var TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,512}$/;
+var managedPrincipalVerifiers = /* @__PURE__ */ new WeakMap();
+function assertManagedPrincipalWindow(window, nowValue) {
+  if (window == null) return;
+  assertPlainRecord(window, "principal window");
+  assertAllowedKeys(window, ["not_before", "expires_at"], "principal window");
+  const notBefore = requireIso(window.not_before, "principal window.not_before");
+  const expiresAt = requireIso(window.expires_at, "principal window.expires_at");
+  const now = requireIso(nowValue, "principal window time");
+  if (Date.parse(now) < Date.parse(notBefore) || Date.parse(now) >= Date.parse(expiresAt)) {
+    throw managedError("Authenticated principal has expired or is not yet active", "AUTHENTICATION_FAILED", 401);
+  }
+}
+function hashManagedApiKey(token) {
+  const normalized = requireString(token, "API key", { minBytes: 32, maxBytes: 512 });
+  if (!TOKEN_PATTERN.test(normalized)) throw new TypeError("API key format is invalid");
+  return `sha256:${createHash("sha256").update("agoragentic-risk-fork-managed-api-key-v1\0", "utf8").update(normalized, "utf8").digest("hex")}`;
+}
+function parseBearerAuthorization(value) {
+  const header = requireString(value, "Authorization header", {
+    minBytes: 39,
+    maxBytes: 520
+  });
+  const match = /^Bearer ([A-Za-z0-9._~-]{32,512})$/.exec(header);
+  if (!match) {
+    throw managedError("Bearer authentication is required", "AUTHENTICATION_REQUIRED", 401);
+  }
+  return match[1];
+}
+function normalizeScopes(scopes) {
+  assertDataArray(scopes, "API key scopes", { maxLength: MANAGED_SCOPES.length });
+  if (scopes.length === 0) {
+    throw new TypeError("API key scopes must be a non-empty bounded array");
+  }
+  const unique = [...new Set(scopes)];
+  if (unique.length !== scopes.length || unique.some((scope) => !MANAGED_SCOPES.includes(scope))) {
+    throw new TypeError("API key scopes contain an unknown or duplicate scope");
+  }
+  return unique.sort();
+}
+function normalizeApiKeyRecord(value) {
+  assertPlainRecord(value, "API key record");
+  assertAllowedKeys(value, [
+    "schema",
+    "key_id",
+    "tenant_id",
+    "key_hash",
+    "scopes",
+    "not_before",
+    "expires_at",
+    "revoked_at"
+  ], "API key record");
+  if (value.schema !== MANAGED_API_KEY_SCHEMA) {
+    throw new TypeError("API key record schema is invalid");
+  }
+  const keyHash = requireString(value.key_hash, "API key record.key_hash", { maxBytes: 71 });
+  if (!/^sha256:[a-f0-9]{64}$/.test(keyHash)) {
+    throw new TypeError("API key record.key_hash must be a sha256 reference");
+  }
+  return deepFreeze({
+    schema: MANAGED_API_KEY_SCHEMA,
+    key_id: requireOpaqueRef(value.key_id, "API key record.key_id"),
+    tenant_id: requireTenantId(value.tenant_id, "API key record.tenant_id"),
+    key_hash: keyHash,
+    scopes: normalizeScopes(value.scopes),
+    not_before: requireIso(value.not_before, "API key record.not_before"),
+    expires_at: requireIso(value.expires_at, "API key record.expires_at"),
+    revoked_at: value.revoked_at == null ? null : requireIso(value.revoked_at, "API key record.revoked_at")
+  });
+}
+function createManagedAuthenticator({ store, clock = () => /* @__PURE__ */ new Date() } = {}) {
+  if (!store || typeof store.resolveCredential !== "function") {
+    throw new TypeError("Managed authenticator requires a credential store");
+  }
+  if (typeof clock !== "function") throw new TypeError("clock must be a function");
+  const issuedPrincipals = /* @__PURE__ */ new WeakMap();
+  async function requireCurrentRecord(value, requiredScope) {
+    if (!value || typeof value !== "object" || !issuedPrincipals.has(value)) {
+      throw managedError("Authenticated principal is required", "AUTHENTICATION_REQUIRED", 401);
+    }
+    if (!MANAGED_SCOPES.includes(requiredScope)) throw new TypeError("requiredScope is unknown");
+    const keyHash = issuedPrincipals.get(value);
+    const recordValue = await store.resolveCredential(keyHash);
+    if (!recordValue) {
+      throw managedError("Authentication failed", "AUTHENTICATION_FAILED", 401);
+    }
+    const record = normalizeApiKeyRecord(recordValue);
+    if (record.key_hash !== keyHash) {
+      throw managedError("Authentication failed", "AUTHENTICATION_FAILED", 401);
+    }
+    const now = Date.parse(requireIso(clock(), "clock result"));
+    if (record.revoked_at !== null || now < Date.parse(record.not_before) || now >= Date.parse(record.expires_at) || record.key_id !== value.key_id || record.tenant_id !== value.tenant_id) {
+      throw managedError("Authentication failed", "AUTHENTICATION_FAILED", 401);
+    }
+    if (!record.scopes.includes(requiredScope)) {
+      throw managedError("API key scope is insufficient", "AUTHORIZATION_DENIED", 403);
+    }
+    return value;
+  }
+  managedPrincipalVerifiers.set(requireCurrentRecord, { store, issuedPrincipals });
+  return Object.freeze({
+    async authenticate(authorization, requiredScope) {
+      if (!MANAGED_SCOPES.includes(requiredScope)) {
+        throw new TypeError("requiredScope is unknown");
+      }
+      const token = parseBearerAuthorization(authorization);
+      const keyHash = hashManagedApiKey(token);
+      const recordValue = await store.resolveCredential(keyHash);
+      if (!recordValue) {
+        throw managedError("Authentication failed", "AUTHENTICATION_FAILED", 401);
+      }
+      const record = normalizeApiKeyRecord(recordValue);
+      if (record.key_hash !== keyHash) {
+        throw managedError("Authentication failed", "AUTHENTICATION_FAILED", 401);
+      }
+      const now = Date.parse(requireIso(clock(), "clock result"));
+      if (record.revoked_at !== null || now < Date.parse(record.not_before) || now >= Date.parse(record.expires_at)) {
+        throw managedError("Authentication failed", "AUTHENTICATION_FAILED", 401);
+      }
+      if (!record.scopes.includes(requiredScope)) {
+        throw managedError("API key scope is insufficient", "AUTHORIZATION_DENIED", 403);
+      }
+      const principal = deepFreeze({
+        key_id: record.key_id,
+        tenant_id: record.tenant_id,
+        scopes: [...record.scopes]
+      });
+      issuedPrincipals.set(principal, keyHash);
+      return principal;
+    },
+    requirePrincipal: requireCurrentRecord
+  });
+}
+function assertManagedPrincipalVerifier(value, expectedStore) {
+  if (typeof value !== "function" || managedPrincipalVerifiers.get(value)?.store !== expectedStore) {
+    throw new TypeError(
+      "requirePrincipal must come from createManagedAuthenticator or createTrustedOAuthAuthenticator for the same store"
+    );
+  }
+  return value;
+}
+function getManagedAdmissionBinding(principal, verifier, expectedStore) {
+  assertManagedPrincipalVerifier(verifier, expectedStore);
+  const keyHash = managedPrincipalVerifiers.get(verifier).issuedPrincipals.get(principal);
+  if (!keyHash) {
+    throw managedError("Authenticated principal is required", "AUTHENTICATION_REQUIRED", 401);
+  }
+  return deepFreeze({
+    key_hash: keyHash,
+    principal_window: principal.expires_at === void 0 ? null : {
+      not_before: principal.not_before,
+      expires_at: principal.expires_at
+    }
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/verifier-capacity.mjs
+function createVerifierCapacity({ timeoutMs, concurrency }) {
+  requireInteger(timeoutMs, "verifier timeoutMs", { min: 50, max: 3e4 });
+  requireInteger(concurrency, "verifier concurrency", { min: 1, max: 64 });
+  let active = 0;
+  return async (callback) => {
+    if (active >= concurrency) return false;
+    active += 1;
+    const started = performance.now();
+    let timer;
+    const expired = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    const settled = Promise.resolve().then(() => {
+      if (performance.now() - started >= timeoutMs) return false;
+      return callback();
+    }).then(
+      (value) => value === true && performance.now() - started < timeoutMs,
+      () => false
+    ).finally(() => {
+      active -= 1;
+      clearTimeout(timer);
+    });
+    return Promise.race([settled, expired]);
+  };
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/provider-registry.mjs
+import { isProxy as isProxy2 } from "node:util/types";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/canonical.mjs
-import { createHash } from "node:crypto";
+import { createHash as createHash2 } from "node:crypto";
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -59580,7 +60207,7 @@ function rawCanonicalize(value) {
 }
 function rawSha256Ref(value) {
   const input = typeof value === "string" ? value : rawCanonicalize(value);
-  return `sha256:${createHash("sha256").update(input, "utf8").digest("hex")}`;
+  return `sha256:${createHash2("sha256").update(input, "utf8").digest("hex")}`;
 }
 var MAX_DEPTH = 64;
 var MAX_NODES = 1e5;
@@ -59662,7 +60289,7 @@ function sha256Ref(value) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/util.mjs
-import { createHash as createHash2, timingSafeEqual } from "node:crypto";
+import { createHash as createHash3, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 var MAX_INTERRUPTED_DESCRIPTOR_READS = 16;
 function descriptorReadSize(value, field) {
@@ -59717,7 +60344,7 @@ async function hashOpenedFileExact(handle, options = {}) {
   const changedMessage = options.changedMessage ?? "File changed while it was hashed";
   const limitMessage = options.limitMessage ?? "File exceeds its bounded byte allowance";
   if (expectedSize > maxBytes) throw new Error(limitMessage);
-  const hash = createHash2(options.algorithm ?? "sha256");
+  const hash = createHash3(options.algorithm ?? "sha256");
   const chunk = Buffer.allocUnsafe(64 * 1024);
   const size = Number(expectedSize);
   let offset = 0;
@@ -59787,7 +60414,7 @@ function assertPlainObject(value, field) {
   if (!isPlainObject2(value)) throw new TypeError(`${field} must be a JSON object`);
   return value;
 }
-function assertAllowedKeys(value, allowed, field) {
+function assertAllowedKeys2(value, allowed, field) {
   assertPlainObject(value, field);
   const keys = detachArray2(Object.keys(value));
   const unexpected = createDetachedArray2();
@@ -59810,7 +60437,7 @@ function assertAllowedKeys(value, allowed, field) {
     );
   }
 }
-function requireString(value, field, { maxLength = 4096, pattern = null } = {}) {
+function requireString2(value, field, { maxLength = 4096, pattern = null } = {}) {
   if (typeof value !== "string" || value.trim() === "") {
     throw new TypeError(`${field} must be a non-empty string`);
   }
@@ -59820,16 +60447,16 @@ function requireString(value, field, { maxLength = 4096, pattern = null } = {}) 
   return normalized;
 }
 function optionalString(value, field, options = {}) {
-  return value === void 0 || value === null || value === "" ? null : requireString(value, field, options);
+  return value === void 0 || value === null || value === "" ? null : requireString2(value, field, options);
 }
 function requireIsoDate(value, field) {
-  const normalized = value instanceof Date ? value.toISOString() : requireString(value, field);
+  const normalized = value instanceof Date ? value.toISOString() : requireString2(value, field);
   const parsed = Date.parse(normalized);
   if (!Number.isFinite(parsed)) throw new TypeError(`${field} must be an ISO 8601 date-time`);
   return new Date(parsed).toISOString();
 }
 function requireSha256Ref(value, field) {
-  return requireString(value, field, { pattern: /^sha256:[a-f0-9]{64}$/ });
+  return requireString2(value, field, { pattern: /^sha256:[a-f0-9]{64}$/ });
 }
 var SECURITY_CONFUSABLES_DATA = String.raw`
 C6:AE D7:x E6:ae FE:p 131:i 132:lJ 152:OE 153:oe 17F:f 184:b 18D:g 192:f
@@ -59893,7 +60520,7 @@ FF29:l FFE8:l 10282:B 10286:E 10287:F 1028A:l 10290:X 10292:O 10295:P 10296:S 10
 1F700:QE 1F707:AR 1F74C:C 1F75C:sss 1F768:T 1F76B:MB 1F76C:VB 1FBF0:O 1FBF1:l
 `;
 var SECURITY_CONFUSABLES_DATA_SHA256 = "a512adc933f02f6364c20759e800b93476612e8b4c64a07ba6444a54570e398e";
-if (createHash2("sha256").update(SECURITY_CONFUSABLES_DATA).digest("hex") !== SECURITY_CONFUSABLES_DATA_SHA256) {
+if (createHash3("sha256").update(SECURITY_CONFUSABLES_DATA).digest("hex") !== SECURITY_CONFUSABLES_DATA_SHA256) {
   throw new Error("Unicode 17 security confusable table integrity check failed");
 }
 var SECURITY_PUNCTUATION_CONFUSABLES_DATA = String.raw`
@@ -59919,14 +60546,14 @@ FD3E:28 FD3F:29 FE30:3A FE58:2D FF02:27.27 FF3B:28 FF3D:29 FF40:27 1029B:2B 1031
 1F101:4F.2C 1F102:6C.2C 1F118:28.6C.29 1F12A:28.53.29
 `;
 var SECURITY_PUNCTUATION_CONFUSABLES_DATA_SHA256 = "f0a458e722cd5ad4915a3a449cc675feec33df794bf50ef4ecf660ae0e809389";
-if (createHash2("sha256").update(SECURITY_PUNCTUATION_CONFUSABLES_DATA).digest("hex") !== SECURITY_PUNCTUATION_CONFUSABLES_DATA_SHA256) {
+if (createHash3("sha256").update(SECURITY_PUNCTUATION_CONFUSABLES_DATA).digest("hex") !== SECURITY_PUNCTUATION_CONFUSABLES_DATA_SHA256) {
   throw new Error("Unicode 17 security punctuation confusable table integrity check failed");
 }
 var SECURITY_SPACE_CONFUSABLES_DATA = String.raw`
 1680:20 2028:20 2029:20
 `;
 var SECURITY_SPACE_CONFUSABLES_DATA_SHA256 = "4b1c4424bd54d12072db867d45307af9457ac3ee48d4eb3395d17e4639eb865c";
-if (createHash2("sha256").update(SECURITY_SPACE_CONFUSABLES_DATA).digest("hex") !== SECURITY_SPACE_CONFUSABLES_DATA_SHA256) {
+if (createHash3("sha256").update(SECURITY_SPACE_CONFUSABLES_DATA).digest("hex") !== SECURITY_SPACE_CONFUSABLES_DATA_SHA256) {
   throw new Error("Unicode 17 security space confusable table integrity check failed");
 }
 var SECURITY_CONFUSABLES = /* @__PURE__ */ new Map();
@@ -60700,7 +61327,7 @@ FFEE:25CB 105C9:105D2.307 105E4:105DA.307 10781:2D0 10782:2D1 10783:E6 10784:299
 2FA1C:9F3B 2FA1D:2A600
 `;
 var SECURITY_UNICODE_17_NFKD_DATA_SHA256 = "9ebdf75e31b8ffc83ea22240de0ae1b6a3d301d19e02b4891598d7400afdb18f";
-if (createHash2("sha256").update(SECURITY_UNICODE_17_NFKD_DATA).digest("hex") !== SECURITY_UNICODE_17_NFKD_DATA_SHA256) {
+if (createHash3("sha256").update(SECURITY_UNICODE_17_NFKD_DATA).digest("hex") !== SECURITY_UNICODE_17_NFKD_DATA_SHA256) {
   throw new Error("Unicode 17 security NFKD table integrity check failed");
 }
 var SECURITY_UNICODE_17_NFKD = /* @__PURE__ */ new Map();
@@ -60754,7 +61381,7 @@ AAB2-AAB4 AAB7-AAB8 AABE-AABF AAC1 AAEB-AAEF AAF5-AAF6 ABE3-ABEA ABEC-ABED FB1E 
 1E8D0-1E8D6 1E944-1E94A E0100-E01EF
 `;
 var SECURITY_UNICODE_17_MARK_RANGES_DATA_SHA256 = "4513f90a6f561b0f735729125c62e02d0307ed7394239f69866c117cd2f1d634";
-if (createHash2("sha256").update(SECURITY_UNICODE_17_MARK_RANGES_DATA).digest("hex") !== SECURITY_UNICODE_17_MARK_RANGES_DATA_SHA256) {
+if (createHash3("sha256").update(SECURITY_UNICODE_17_MARK_RANGES_DATA).digest("hex") !== SECURITY_UNICODE_17_MARK_RANGES_DATA_SHA256) {
   throw new Error("Unicode 17 security Mark table integrity check failed");
 }
 var SECURITY_UNICODE_17_MARK_RANGES = Object.freeze(
@@ -61113,15 +61740,15 @@ function containsSerializedCredentialMaterial(value) {
   return false;
 }
 function assertNoSecretShapedText(value, field) {
-  const normalized = requireString(value, field);
+  const normalized = requireString2(value, field);
   if (containsSecretShapedText(normalized)) {
     throw new TypeError(`${field} appears to contain secret material`);
   }
   return normalized;
 }
-function requireOpaqueRef(value, field, { maxLength = 1024 } = {}) {
+function requireOpaqueRef2(value, field, { maxLength = 1024 } = {}) {
   const normalized = assertNoSecretShapedText(
-    requireString(value, field, { maxLength }),
+    requireString2(value, field, { maxLength }),
     field
   );
   if (/^[a-zA-Z]:[\\/]/.test(normalized) || /^[/\\]/.test(normalized) || /^~[\\/]/.test(normalized) || /^file:/i.test(normalized) || /[\u0000-\u001f\u007f]/.test(normalized) || /\s/.test(normalized)) {
@@ -61142,7 +61769,7 @@ function requireExternalEndpoint(value, field) {
   }
   return parsed.toString();
 }
-function requireEnum(value, allowed, field) {
+function requireEnum2(value, allowed, field) {
   if (!allowed.includes(value)) throw new TypeError(`${field} must be one of: ${allowed.join(", ")}`);
   return value;
 }
@@ -61160,18 +61787,18 @@ function uniqueStrings(value, field, { maxItems = 100, maxLength = 4096 } = {}) 
   if (value === void 0 || value === null) return [];
   if (!Array.isArray(value)) throw new TypeError(`${field} must be an array`);
   if (value.length > maxItems) throw new TypeError(`${field} exceeds ${maxItems} items`);
-  return [...new Set(value.map((item, index) => requireString(
+  return [...new Set(value.map((item, index) => requireString2(
     item,
     `${field}[${index}]`,
     { maxLength }
   )))].sort();
 }
-function deepFreeze(value) {
+function deepFreeze2(value) {
   if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) deepFreeze(child);
+  for (const child of Object.values(value)) deepFreeze2(child);
   return Object.freeze(value);
 }
-function cloneJson(value) {
+function cloneJson2(value) {
   return value === void 0 ? void 0 : JSON.parse(JSON.stringify(value));
 }
 function safeEqual(left, right) {
@@ -61181,7 +61808,7 @@ function safeEqual(left, right) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 function normalizeRelativePath(value, field = "path") {
-  const normalized = requireString(value, field, { maxLength: 1024 }).replaceAll("\\", "/").normalize("NFC");
+  const normalized = requireString2(value, field, { maxLength: 1024 }).replaceAll("\\", "/").normalize("NFC");
   if (normalized.includes("\0") || normalized.startsWith("/") || /^[a-zA-Z]:\//.test(normalized) || normalized.includes(":") || normalized.split("/").includes("..")) {
     throw new TypeError(`${field} must be a safe relative path`);
   }
@@ -61212,6 +61839,1164 @@ function boundedInteger(value, field, { min = 0, max = Number.MAX_SAFE_INTEGER }
     throw new TypeError(`${field} must be an integer between ${min} and ${max}`);
   }
   return value;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/provider.mjs
+var CLEANUP_VERIFICATION_REQUEST_SCHEMA = "agoragentic.risk-fork.cleanup-verification-request.v1";
+var CLEANUP_VERIFICATION_EVIDENCE_SCHEMA = "agoragentic.risk-fork.cleanup-verification-evidence.v1";
+var RESOURCE_METHODS = Object.freeze({
+  fork: Object.freeze({ destroy: "destroyFork", verify: "verifyDestroyed" }),
+  savepoint: Object.freeze({ destroy: "destroySavepoint", verify: "verifySavepointDestroyed" })
+});
+var CLEANUP_EVIDENCE_KEYS = Object.freeze([
+  "schema",
+  "status",
+  "outcome",
+  "provider_id",
+  "resource_kind",
+  "resource_ref",
+  "destroy_method",
+  "verify_method",
+  "cleanup_request_hash",
+  "requested_at",
+  "observed_at",
+  "evidence_ref",
+  "observation_hash",
+  "evidence_hash"
+]);
+function verifyCleanupVerificationRequest(value, expected = {}) {
+  assertPlainObject(value, "cleanup verification request");
+  assertAllowedKeys2(value, [
+    "schema",
+    "provider_id",
+    "resource_kind",
+    "resource_ref",
+    "destroy_method",
+    "verify_method",
+    "requested_at",
+    "request_nonce",
+    "request_hash"
+  ], "cleanup verification request");
+  if (value.schema !== CLEANUP_VERIFICATION_REQUEST_SCHEMA) {
+    throw new Error("Cleanup verification request schema is invalid");
+  }
+  const resourceKind = requireEnum2(
+    value.resource_kind,
+    Object.keys(RESOURCE_METHODS),
+    "cleanup verification request.resource_kind"
+  );
+  const normalized = {
+    schema: CLEANUP_VERIFICATION_REQUEST_SCHEMA,
+    provider_id: requireOpaqueRef2(value.provider_id, "cleanup verification request.provider_id"),
+    resource_kind: resourceKind,
+    resource_ref: requireOpaqueRef2(value.resource_ref, "cleanup verification request.resource_ref"),
+    destroy_method: requireEnum2(
+      value.destroy_method,
+      [RESOURCE_METHODS[resourceKind].destroy],
+      "cleanup verification request.destroy_method"
+    ),
+    verify_method: requireEnum2(
+      value.verify_method,
+      [RESOURCE_METHODS[resourceKind].verify],
+      "cleanup verification request.verify_method"
+    ),
+    requested_at: requireIsoDate(
+      value.requested_at,
+      "cleanup verification request.requested_at"
+    ),
+    request_nonce: requireOpaqueRef2(
+      value.request_nonce,
+      "cleanup verification request.request_nonce"
+    ),
+    request_hash: requireSha256Ref(
+      value.request_hash,
+      "cleanup verification request.request_hash"
+    )
+  };
+  const expectedHash = sha256Ref({ ...normalized, request_hash: null });
+  if (!safeEqual(normalized.request_hash, expectedHash)) {
+    throw new Error("Cleanup verification request hash mismatch");
+  }
+  for (const [field, expectedValue] of Object.entries(expected)) {
+    if (expectedValue !== void 0 && normalized[field] !== expectedValue) {
+      throw new Error(`Cleanup verification request binding mismatch: ${field}`);
+    }
+  }
+  return deepFreeze2(normalized);
+}
+function createCleanupVerificationRequest(input = {}) {
+  const resourceKind = requireEnum2(
+    input.resource_kind,
+    Object.keys(RESOURCE_METHODS),
+    "cleanup verification request.resource_kind"
+  );
+  const request = {
+    schema: CLEANUP_VERIFICATION_REQUEST_SCHEMA,
+    provider_id: requireOpaqueRef2(input.provider_id, "cleanup verification request.provider_id"),
+    resource_kind: resourceKind,
+    resource_ref: requireOpaqueRef2(input.resource_ref, "cleanup verification request.resource_ref"),
+    destroy_method: RESOURCE_METHODS[resourceKind].destroy,
+    verify_method: RESOURCE_METHODS[resourceKind].verify,
+    requested_at: requireIsoDate(input.requested_at, "cleanup verification request.requested_at"),
+    request_nonce: requireOpaqueRef2(input.request_nonce, "cleanup verification request.request_nonce"),
+    request_hash: null
+  };
+  request.request_hash = sha256Ref(request);
+  return verifyCleanupVerificationRequest(request);
+}
+function createCleanupVerificationEvidence(requestValue, input = {}) {
+  const request = verifyCleanupVerificationRequest(requestValue);
+  const status = requireEnum2(
+    input.status,
+    ["verified", "failed", "unknown"],
+    "cleanup verification evidence.status"
+  );
+  const expectedOutcome = status === "verified" ? "success" : status === "failed" ? "failure" : "unknown";
+  const outcome = requireEnum2(
+    input.outcome ?? expectedOutcome,
+    [expectedOutcome],
+    "cleanup verification evidence.outcome"
+  );
+  const evidenceRef = input.evidence_ref == null ? null : requireOpaqueRef2(input.evidence_ref, "cleanup verification evidence.evidence_ref");
+  if (status === "verified" && evidenceRef === null) {
+    throw new Error("Verified cleanup evidence requires evidence_ref");
+  }
+  const evidence = {
+    schema: CLEANUP_VERIFICATION_EVIDENCE_SCHEMA,
+    status,
+    outcome,
+    provider_id: request.provider_id,
+    resource_kind: request.resource_kind,
+    resource_ref: request.resource_ref,
+    destroy_method: request.destroy_method,
+    verify_method: request.verify_method,
+    cleanup_request_hash: request.request_hash,
+    requested_at: request.requested_at,
+    observed_at: requireIsoDate(
+      input.observed_at ?? request.requested_at,
+      "cleanup verification evidence.observed_at"
+    ),
+    evidence_ref: evidenceRef,
+    observation_hash: requireSha256Ref(
+      input.observation_hash,
+      "cleanup verification evidence.observation_hash"
+    ),
+    evidence_hash: null
+  };
+  evidence.evidence_hash = sha256Ref(evidence);
+  return deepFreeze2(evidence);
+}
+function verifyCleanupVerificationEvidence(value, requestValue, options = {}) {
+  const request = verifyCleanupVerificationRequest(requestValue);
+  assertPlainObject(value, "cleanup verification evidence");
+  assertAllowedKeys2(value, CLEANUP_EVIDENCE_KEYS, "cleanup verification evidence");
+  if (value.schema !== CLEANUP_VERIFICATION_EVIDENCE_SCHEMA) {
+    throw new Error("Cleanup verification evidence schema is invalid");
+  }
+  const status = requireEnum2(
+    value.status,
+    ["verified", "failed", "unknown"],
+    "cleanup verification evidence.status"
+  );
+  const expectedOutcome = status === "verified" ? "success" : status === "failed" ? "failure" : "unknown";
+  const normalized = {
+    schema: CLEANUP_VERIFICATION_EVIDENCE_SCHEMA,
+    status,
+    outcome: requireEnum2(
+      value.outcome,
+      [expectedOutcome],
+      "cleanup verification evidence.outcome"
+    ),
+    provider_id: requireOpaqueRef2(value.provider_id, "cleanup verification evidence.provider_id"),
+    resource_kind: requireEnum2(
+      value.resource_kind,
+      [request.resource_kind],
+      "cleanup verification evidence.resource_kind"
+    ),
+    resource_ref: requireOpaqueRef2(value.resource_ref, "cleanup verification evidence.resource_ref"),
+    destroy_method: requireEnum2(
+      value.destroy_method,
+      [request.destroy_method],
+      "cleanup verification evidence.destroy_method"
+    ),
+    verify_method: requireEnum2(
+      value.verify_method,
+      [request.verify_method],
+      "cleanup verification evidence.verify_method"
+    ),
+    cleanup_request_hash: requireSha256Ref(
+      value.cleanup_request_hash,
+      "cleanup verification evidence.cleanup_request_hash"
+    ),
+    requested_at: requireIsoDate(value.requested_at, "cleanup verification evidence.requested_at"),
+    observed_at: requireIsoDate(value.observed_at, "cleanup verification evidence.observed_at"),
+    evidence_ref: value.evidence_ref == null ? null : requireOpaqueRef2(value.evidence_ref, "cleanup verification evidence.evidence_ref"),
+    observation_hash: requireSha256Ref(
+      value.observation_hash,
+      "cleanup verification evidence.observation_hash"
+    ),
+    evidence_hash: requireSha256Ref(
+      value.evidence_hash,
+      "cleanup verification evidence.evidence_hash"
+    )
+  };
+  for (const field of ["provider_id", "resource_kind", "resource_ref"]) {
+    if (normalized[field] !== request[field]) {
+      throw new Error(`Cleanup verification evidence binding mismatch: ${field}`);
+    }
+  }
+  if (!safeEqual(normalized.cleanup_request_hash, request.request_hash) || normalized.requested_at !== request.requested_at) {
+    throw new Error("Cleanup verification evidence request binding mismatch");
+  }
+  if (status === "verified" && normalized.evidence_ref === null) {
+    throw new Error("Verified cleanup evidence requires evidence_ref");
+  }
+  const expectedHash = sha256Ref({ ...normalized, evidence_hash: null });
+  if (!safeEqual(normalized.evidence_hash, expectedHash)) {
+    throw new Error("Cleanup verification evidence hash mismatch");
+  }
+  const requestedAt = Date.parse(request.requested_at);
+  const observedAt = Date.parse(normalized.observed_at);
+  const now = Date.parse(requireIsoDate(options.now ?? /* @__PURE__ */ new Date(), "cleanup verification now"));
+  const maxAgeMs = boundedInteger(
+    options.max_age_ms ?? 5 * 60 * 1e3,
+    "cleanup verification max_age_ms",
+    { min: 1, max: 24 * 60 * 60 * 1e3 }
+  );
+  if (observedAt < requestedAt || observedAt > now + 1e3 || now - observedAt > maxAgeMs) {
+    throw new Error("Cleanup verification evidence is stale or outside the request window");
+  }
+  return deepFreeze2(normalized);
+}
+var REQUIRED_PROVIDER_METHODS = Object.freeze([
+  "createSavepoint",
+  "createFork",
+  "getForkStatus",
+  "executeInFork",
+  "collectEvidence",
+  "collectDiff",
+  "suspendFork",
+  "destroyFork",
+  "verifyDestroyed",
+  "destroySavepoint",
+  "verifySavepointDestroyed"
+]);
+var RiskForkProvider = class {
+  constructor({ id, capabilities }) {
+    this.id = requireString2(id, "provider id", { maxLength: 200 });
+    this.capabilities = deepFreeze2({
+      supports_memory_snapshot: capabilities?.supports_memory_snapshot === true,
+      supports_filesystem_snapshot: capabilities?.supports_filesystem_snapshot === true,
+      supports_live_fork: capabilities?.supports_live_fork === true,
+      supports_network_policy: capabilities?.supports_network_policy === true,
+      supports_egress_allowlist: capabilities?.supports_egress_allowlist === true,
+      supports_runtime_attestation: capabilities?.supports_runtime_attestation === true,
+      supports_suspend_resume: capabilities?.supports_suspend_resume === true,
+      supports_verified_destruction: capabilities?.supports_verified_destruction === true,
+      supports_hard_ttl: capabilities?.supports_hard_ttl === true,
+      supports_idle_ttl: capabilities?.supports_idle_ttl === true,
+      supports_max_execution_time: capabilities?.supports_max_execution_time === true,
+      supports_automatic_credential_expiry: capabilities?.supports_automatic_credential_expiry === true,
+      child_credentials_mode: requireEnum2(
+        capabilities?.child_credentials_mode ?? "unknown",
+        ["prohibited", "scoped_expiring", "unknown"],
+        "capabilities.child_credentials_mode"
+      ),
+      isolation_class: requireString2(
+        capabilities?.isolation_class ?? "unknown",
+        "capabilities.isolation_class",
+        { maxLength: 100 }
+      ),
+      adapter_implementation: requireString2(
+        capabilities?.adapter_implementation ?? "unknown",
+        "capabilities.adapter_implementation",
+        { maxLength: 100 }
+      ),
+      mock_conformance: requireString2(
+        capabilities?.mock_conformance ?? "unknown",
+        "capabilities.mock_conformance",
+        { maxLength: 100 }
+      ),
+      credentialed_provider_validation: requireString2(
+        capabilities?.credentialed_provider_validation ?? "not_run",
+        "capabilities.credentialed_provider_validation",
+        { maxLength: 100 }
+      ),
+      containment_claim: requireString2(
+        capabilities?.containment_claim ?? "not_verified",
+        "capabilities.containment_claim",
+        { maxLength: 100 }
+      )
+    });
+  }
+  async createSavepoint() {
+    throw new Error(`${this.id}.createSavepoint is not implemented`);
+  }
+  async createFork() {
+    throw new Error(`${this.id}.createFork is not implemented`);
+  }
+  async getForkStatus() {
+    throw new Error(`${this.id}.getForkStatus is not implemented`);
+  }
+  async executeInFork() {
+    throw new Error(`${this.id}.executeInFork is not implemented`);
+  }
+  async collectEvidence() {
+    throw new Error(`${this.id}.collectEvidence is not implemented`);
+  }
+  async collectDiff() {
+    throw new Error(`${this.id}.collectDiff is not implemented`);
+  }
+  async suspendFork() {
+    throw new Error(`${this.id}.suspendFork is not implemented`);
+  }
+  async destroyFork() {
+    throw new Error(`${this.id}.destroyFork is not implemented`);
+  }
+  async verifyDestroyed() {
+    throw new Error(`${this.id}.verifyDestroyed is not implemented`);
+  }
+  async destroySavepoint() {
+    throw new Error(`${this.id}.destroySavepoint is not implemented`);
+  }
+  async verifySavepointDestroyed() {
+    throw new Error(`${this.id}.verifySavepointDestroyed is not implemented`);
+  }
+};
+function assertRiskForkProvider(provider) {
+  if (!provider || typeof provider !== "object") throw new TypeError("provider must be an object");
+  requireString2(provider.id, "provider.id");
+  if (!provider.capabilities || typeof provider.capabilities !== "object") {
+    throw new TypeError("provider.capabilities is required");
+  }
+  for (const method of REQUIRED_PROVIDER_METHODS) {
+    if (typeof provider[method] !== "function") {
+      throw new TypeError(`provider.${method} must be a function`);
+    }
+  }
+  return provider;
+}
+function requireProviderCapability(provider, capability) {
+  assertRiskForkProvider(provider);
+  if (provider.capabilities[capability] !== true) {
+    throw new Error(`Provider ${provider.id} does not support ${capability}`);
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/provider-registry.mjs
+function requireOwnDataProperty(value, key, label) {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+    throw new TypeError(`${label}.${key} must be an own data property`);
+  }
+  return descriptor.value;
+}
+function requireProviderMethod(value, method) {
+  let cursor = value;
+  while (cursor !== null) {
+    if (isProxy2(cursor)) throw new TypeError("provider and its prototype chain must not be Proxy");
+    const descriptor = Object.getOwnPropertyDescriptor(cursor, method);
+    if (descriptor) {
+      if (!Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "function" || isProxy2(descriptor.value)) {
+        throw new TypeError(`provider.${method} must be a non-Proxy data function`);
+      }
+      return descriptor.value;
+    }
+    cursor = Object.getPrototypeOf(cursor);
+  }
+  throw new TypeError(`provider.${method} must be a function`);
+}
+function inspectProvider(value) {
+  if (!value || typeof value !== "object" || isProxy2(value)) {
+    throw new TypeError("provider must be a non-Proxy object");
+  }
+  const providerId = requireProviderId(
+    requireOwnDataProperty(value, "id", "provider"),
+    "provider.id"
+  );
+  const capabilitiesValue = requireOwnDataProperty(value, "capabilities", "provider");
+  assertPlainRecord(capabilitiesValue, "provider.capabilities");
+  const capabilities = deepFreeze(cloneJson(capabilitiesValue, "provider.capabilities"));
+  const methods = Object.fromEntries(
+    REQUIRED_PROVIDER_METHODS.map((method) => [method, requireProviderMethod(value, method)])
+  );
+  return { provider_id: providerId, capabilities, methods };
+}
+function captureProvider(value) {
+  const inspected = inspectProvider(value);
+  const capabilitiesHash = sha256Ref(inspected.capabilities);
+  function assertStable() {
+    let current;
+    try {
+      current = inspectProvider(value);
+    } catch {
+      throw managedError(
+        "Provider implementation no longer matches its registered binding",
+        "PROVIDER_BINDING_DRIFT",
+        503
+      );
+    }
+    const methodsStable = REQUIRED_PROVIDER_METHODS.every(
+      (method) => current.methods[method] === inspected.methods[method]
+    );
+    if (current.provider_id !== inspected.provider_id || sha256Ref(current.capabilities) !== capabilitiesHash || !methodsStable) {
+      throw managedError(
+        "Provider implementation no longer matches its registered binding",
+        "PROVIDER_BINDING_DRIFT",
+        503
+      );
+    }
+  }
+  const facade = {
+    id: inspected.provider_id,
+    capabilities: inspected.capabilities
+  };
+  for (const method of REQUIRED_PROVIDER_METHODS) {
+    const implementation = inspected.methods[method];
+    facade[method] = async (...args) => {
+      assertStable();
+      let result;
+      try {
+        result = await Reflect.apply(implementation, value, args);
+      } catch (error) {
+        try {
+          assertStable();
+        } catch (driftError) {
+          throw driftError;
+        }
+        throw error;
+      }
+      assertStable();
+      return result;
+    };
+  }
+  assertRiskForkProvider(facade);
+  return {
+    provider: deepFreeze(facade),
+    capabilities_hash: capabilitiesHash,
+    assert_stable: assertStable
+  };
+}
+function normalizeRegistration(value) {
+  assertPlainRecord(value, "provider registration");
+  assertAllowedKeys(value, [
+    "provider",
+    "enabled",
+    "adapter_digest",
+    "qualification_class",
+    "qualification_receipt_hash",
+    "tenant_ids",
+    "verify_resource_binding",
+    "verify_cleanup_evidence",
+    "verify_recovery_absence"
+  ], "provider registration");
+  const capturedProvider = captureProvider(value.provider);
+  const provider = capturedProvider.provider;
+  const providerId = requireProviderId(provider.id, "provider.id");
+  if (typeof value.enabled !== "boolean") {
+    throw new TypeError("provider registration.enabled must be a boolean");
+  }
+  if (typeof value.verify_cleanup_evidence !== "function") {
+    throw new TypeError("provider registration.verify_cleanup_evidence must be a function");
+  }
+  if (typeof value.verify_resource_binding !== "function") {
+    throw new TypeError("provider registration.verify_resource_binding must be a function");
+  }
+  if (typeof value.verify_recovery_absence !== "function") {
+    throw new TypeError("provider registration.verify_recovery_absence must be a function");
+  }
+  const qualificationClass = requireEnum(
+    value.qualification_class,
+    ["local_test"],
+    "provider registration.qualification_class"
+  );
+  assertDataArray(value.tenant_ids, "provider registration.tenant_ids", { maxLength: 1e4 });
+  if (value.tenant_ids.length === 0) {
+    throw new TypeError("provider registration.tenant_ids must be non-empty");
+  }
+  const tenantIds = [...new Set(value.tenant_ids.map((tenantId) => requireTenantId(tenantId)))];
+  if (tenantIds.length !== value.tenant_ids.length) {
+    throw new TypeError("provider registration.tenant_ids must be unique");
+  }
+  tenantIds.sort();
+  const adapterDigest = requireSha256(value.adapter_digest, "provider registration.adapter_digest");
+  const qualificationReceiptHash = requireSha256(
+    value.qualification_receipt_hash,
+    "provider registration.qualification_receipt_hash"
+  );
+  const providerBindingHash = sha256Ref({
+    provider_id: providerId,
+    adapter_digest: adapterDigest,
+    capabilities: provider.capabilities,
+    qualification_class: qualificationClass,
+    qualification_receipt_hash: qualificationReceiptHash,
+    tenant_ids: tenantIds
+  });
+  return {
+    provider,
+    assert_provider_stable: capturedProvider.assert_stable,
+    provider_id: providerId,
+    enabled: value.enabled,
+    adapter_digest: adapterDigest,
+    provider_binding_hash: providerBindingHash,
+    qualification_class: qualificationClass,
+    qualification_receipt_hash: qualificationReceiptHash,
+    tenant_ids: tenantIds,
+    verify_resource_binding: value.verify_resource_binding,
+    verify_cleanup_evidence: value.verify_cleanup_evidence,
+    verify_recovery_absence: value.verify_recovery_absence
+  };
+}
+function publicBinding(registration) {
+  return deepFreeze({
+    provider_id: registration.provider_id,
+    provider_binding_hash: registration.provider_binding_hash,
+    provider_adapter_digest: registration.adapter_digest,
+    provider_qualification_receipt_hash: registration.qualification_receipt_hash,
+    qualification_class: registration.qualification_class
+  });
+}
+function createManagedProviderRegistry(registrations = [], options = {}) {
+  assertPlainRecord(options, "provider registry options");
+  assertAllowedKeys(options, ["verification_timeout_ms", "verification_concurrency"], "provider registry options");
+  const limits = {
+    timeoutMs: options.verification_timeout_ms === void 0 ? 1e4 : options.verification_timeout_ms,
+    concurrency: options.verification_concurrency === void 0 ? 8 : options.verification_concurrency
+  };
+  const verifyResource = createVerifierCapacity(limits);
+  const verifyCleanup = createVerifierCapacity(limits);
+  const verifyRecovery = createVerifierCapacity(limits);
+  assertDataArray(registrations, "provider registrations", { maxLength: 1e3 });
+  const entries = /* @__PURE__ */ new Map();
+  for (const value of registrations) {
+    const registration = normalizeRegistration(value);
+    const registrationKey = `${registration.provider_id}\0${registration.provider_binding_hash}`;
+    if (entries.has(registrationKey)) {
+      throw new TypeError(`provider binding ${registration.provider_id} is registered more than once`);
+    }
+    entries.set(registrationKey, registration);
+  }
+  const enabledTenantBindings = /* @__PURE__ */ new Set();
+  for (const registration of entries.values()) {
+    if (!registration.enabled) continue;
+    for (const tenantId of registration.tenant_ids) {
+      const key = `${registration.provider_id}\0${tenantId}`;
+      if (enabledTenantBindings.has(key)) {
+        throw new TypeError(
+          `provider ${registration.provider_id} has multiple enabled bindings for one tenant`
+        );
+      }
+      enabledTenantBindings.add(key);
+    }
+  }
+  function requireRegistration(providerIdValue, tenantIdValue, bindingHashValue, allowDisabled) {
+    const providerId = requireProviderId(providerIdValue);
+    const tenantId = requireTenantId(tenantIdValue);
+    let matches;
+    if (bindingHashValue === void 0) {
+      matches = [...entries.values()].filter((entry) => entry.provider_id === providerId && entry.enabled && entry.tenant_ids.includes(tenantId));
+    } else {
+      const bindingHash = requireSha256(bindingHashValue, "provider_binding_hash");
+      const exact = entries.get(`${providerId}\0${bindingHash}`);
+      matches = exact && exact.tenant_ids.includes(tenantId) && (allowDisabled || exact.enabled) ? [exact] : [];
+    }
+    if (matches.length !== 1) {
+      throw managedError(
+        "No exactly bound locally qualified provider is available for this tenant",
+        "PROVIDER_NOT_ELIGIBLE",
+        503
+      );
+    }
+    matches[0].assert_provider_stable();
+    return matches[0];
+  }
+  return Object.freeze({
+    requireEligible(providerIdValue, tenantIdValue) {
+      return requireRegistration(providerIdValue, tenantIdValue, void 0, false).provider;
+    },
+    admissionBinding(providerIdValue, tenantIdValue) {
+      return publicBinding(requireRegistration(providerIdValue, tenantIdValue, void 0, false));
+    },
+    requireBound(providerIdValue, tenantIdValue, bindingHashValue, { allowDisabled = false } = {}) {
+      if (typeof allowDisabled !== "boolean") throw new TypeError("allowDisabled must be a boolean");
+      return requireRegistration(
+        providerIdValue,
+        tenantIdValue,
+        bindingHashValue,
+        allowDisabled
+      ).provider;
+    },
+    hasBound(providerIdValue, tenantIdValue, bindingHashValue, { allowDisabled = true } = {}) {
+      if (typeof allowDisabled !== "boolean") throw new TypeError("allowDisabled must be a boolean");
+      try {
+        requireRegistration(
+          providerIdValue,
+          tenantIdValue,
+          bindingHashValue,
+          allowDisabled
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async verifyResourceBinding({
+      provider_id: providerIdValue,
+      tenant_id: tenantIdValue,
+      provider_binding_hash: bindingHashValue,
+      resources,
+      context,
+      allow_disabled: allowDisabled = false
+    } = {}) {
+      const tenantId = requireTenantId(tenantIdValue);
+      const registration = requireRegistration(
+        providerIdValue,
+        tenantId,
+        bindingHashValue,
+        allowDisabled
+      );
+      let verified = false;
+      try {
+        const payload = deepFreeze({
+          tenant_id: tenantId,
+          resources,
+          context,
+          binding: publicBinding(registration)
+        });
+        verified = await verifyResource(() => {
+          registration.assert_provider_stable();
+          return registration.verify_resource_binding(payload);
+        });
+      } catch {
+        verified = false;
+      }
+      registration.assert_provider_stable();
+      if (verified !== true) {
+        throw managedError(
+          "Provider resource binding attestation failed closed",
+          "RESOURCE_BINDING_ATTESTATION_FAILED",
+          409
+        );
+      }
+      return sha256Ref({
+        tenant_id: tenantId,
+        provider_binding_hash: registration.provider_binding_hash,
+        provider_recovery_key: resources.provider_recovery_key,
+        savepoint_ref: resources.savepoint_ref,
+        fork_ref: resources.fork_ref,
+        absent_resource_kinds: resources.absent_resource_kinds,
+        invocation_ref: context.invocation_ref,
+        recovery_mode: context.recovery_mode,
+        verification_class: "local_test_adapter_verified"
+      });
+    },
+    async verifyCleanupEvidence({
+      provider_id: providerIdValue,
+      tenant_id: tenantIdValue,
+      provider_binding_hash: bindingHashValue,
+      evidence,
+      request,
+      context
+    } = {}) {
+      const tenantId = requireTenantId(tenantIdValue);
+      const registration = requireRegistration(
+        providerIdValue,
+        tenantId,
+        bindingHashValue,
+        true
+      );
+      let verified = false;
+      try {
+        const payload = deepFreeze({
+          tenant_id: tenantId,
+          evidence,
+          request,
+          context,
+          binding: publicBinding(registration)
+        });
+        verified = await verifyCleanup(() => {
+          registration.assert_provider_stable();
+          return registration.verify_cleanup_evidence(payload);
+        });
+      } catch {
+        verified = false;
+      }
+      registration.assert_provider_stable();
+      if (verified !== true) {
+        throw managedError(
+          "Provider cleanup attestation failed closed",
+          "CLEANUP_PROVIDER_ATTESTATION_FAILED",
+          409
+        );
+      }
+      return sha256Ref({
+        tenant_id: tenantId,
+        provider_binding_hash: registration.provider_binding_hash,
+        provider_recovery_key: context.provider_recovery_key,
+        savepoint_ref: context.savepoint_ref,
+        fork_ref: context.fork_ref,
+        cleanup_request_hash: request.request_hash,
+        evidence_hash: evidence.evidence_hash,
+        verification_class: "local_test_adapter_verified"
+      });
+    },
+    async verifyRecoveryAbsence({
+      provider_id: providerIdValue,
+      tenant_id: tenantIdValue,
+      provider_binding_hash: bindingHashValue,
+      evidence,
+      context
+    } = {}) {
+      const tenantId = requireTenantId(tenantIdValue);
+      const registration = requireRegistration(
+        providerIdValue,
+        tenantId,
+        bindingHashValue,
+        true
+      );
+      let verified = false;
+      try {
+        const payload = deepFreeze({
+          tenant_id: tenantId,
+          evidence,
+          context,
+          binding: publicBinding(registration)
+        });
+        verified = await verifyRecovery(() => {
+          registration.assert_provider_stable();
+          return registration.verify_recovery_absence(payload);
+        });
+      } catch {
+        verified = false;
+      }
+      registration.assert_provider_stable();
+      if (verified !== true) {
+        throw managedError(
+          "Provider recovery absence attestation failed closed",
+          "RECOVERY_ABSENCE_ATTESTATION_FAILED",
+          409
+        );
+      }
+      return sha256Ref({
+        tenant_id: tenantId,
+        provider_binding_hash: registration.provider_binding_hash,
+        provider_recovery_key: evidence.provider_recovery_key,
+        recovery_evidence_hash: sha256Ref(evidence),
+        verification_class: "local_test_adapter_verified"
+      });
+    },
+    hasEligibleProvider(tenantIdValue) {
+      const tenantId = requireTenantId(tenantIdValue);
+      return [...entries.values()].some(
+        (entry) => {
+          if (!entry.enabled || !entry.tenant_ids.includes(tenantId)) return false;
+          try {
+            entry.assert_provider_stable();
+            return true;
+          } catch {
+            return false;
+          }
+        }
+      );
+    },
+    summary() {
+      const stableEntries = [...entries.values()].filter((entry) => {
+        try {
+          entry.assert_provider_stable();
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      return deepFreeze({
+        provider_count: stableEntries.filter((entry) => entry.enabled).length,
+        registered_provider_count: entries.size,
+        provider_binding_integrity: stableEntries.length === entries.size,
+        qualification_class: stableEntries.length > 0 ? "local_test" : "none",
+        production_provider_count: 0
+      });
+    }
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/memory-store.mjs
+import { randomUUID } from "node:crypto";
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/audit-read.mjs
+var MAX_MANAGED_AUDIT_READ = 64;
+var MAX_MANAGED_AUDIT_SEQUENCE = 2147483647;
+function normalizeAuditPageRequest(value = {}) {
+  assertPlainRecord(value, "audit page request");
+  assertAllowedKeys(value, ["after_ref", "upper_ref", "limit"], "audit page request");
+  const after = value.after_ref == null ? null : requireInvocationRef(value.after_ref, "after_ref");
+  const upper = value.upper_ref == null ? null : requireInvocationRef(value.upper_ref, "upper_ref");
+  if (after === null && upper !== null) {
+    throw new TypeError("initial audit page must pin its upper_ref from the store");
+  }
+  if (after !== null && (upper === null || after > upper)) {
+    throw new TypeError("audit page continuation requires upper_ref not before after_ref");
+  }
+  return deepFreeze({
+    after_ref: after,
+    upper_ref: upper,
+    limit: requireInteger(
+      Object.hasOwn(value, "limit") ? value.limit : MAX_MANAGED_AUDIT_READ,
+      "audit page limit",
+      { min: 1, max: MAX_MANAGED_AUDIT_READ }
+    )
+  });
+}
+function normalizeAuditWindowRequest(value = {}) {
+  assertPlainRecord(value, "audit window request");
+  assertAllowedKeys(value, ["after_sequence", "prior_event_hash", "limit"], "audit window request");
+  const sequence = requireInteger(
+    Object.hasOwn(value, "after_sequence") ? value.after_sequence : 0,
+    "after_sequence",
+    { max: MAX_MANAGED_AUDIT_SEQUENCE }
+  );
+  const prior = value.prior_event_hash == null ? null : requireSha256(value.prior_event_hash, "prior_event_hash");
+  if (sequence === 0 !== (prior === null)) {
+    throw new TypeError("audit window requires the exact checkpoint hash, or null at sequence zero");
+  }
+  return deepFreeze({
+    after_sequence: sequence,
+    prior_event_hash: prior,
+    limit: requireInteger(
+      Object.hasOwn(value, "limit") ? value.limit : MAX_MANAGED_AUDIT_READ,
+      "audit window limit",
+      { min: 1, max: MAX_MANAGED_AUDIT_READ }
+    )
+  });
+}
+function verifyAuditInvocationPage(value, tenantIdValue, requestValue = {}) {
+  const tenantId = requireTenantId(tenantIdValue);
+  const request = normalizeAuditPageRequest(requestValue);
+  assertPlainRecord(value, "audit invocation page");
+  assertAllowedKeys(
+    value,
+    ["tenant_id", "upper_ref", "invocations", "complete", "next_after_ref"],
+    "audit invocation page"
+  );
+  assertDataArray(value.invocations, "audit invocation page.invocations", { maxLength: request.limit });
+  const page = cloneJson(value, "audit invocation page");
+  if (page.tenant_id !== tenantId || typeof page.complete !== "boolean") {
+    throw new Error("Managed audit invocation page scope or completion is invalid");
+  }
+  const upper = page.upper_ref === null ? null : requireInvocationRef(page.upper_ref, "page.upper_ref");
+  if (request.upper_ref !== null && upper !== request.upper_ref) {
+    throw new Error("Managed audit invocation sweep upper bound changed");
+  }
+  let prior = request.after_ref;
+  for (const row of page.invocations) {
+    assertPlainRecord(row, "audit invocation page row");
+    assertAllowedKeys(row, ["invocation_ref", "audit_event_count", "audit_head_hash"], "audit invocation page row");
+    const ref2 = requireInvocationRef(row.invocation_ref, "page.invocation_ref");
+    requireInteger(row.audit_event_count, "page.audit_event_count", { min: 1 });
+    requireSha256(row.audit_head_hash, "page.audit_head_hash");
+    if (upper === null || ref2 > upper || prior !== null && ref2 <= prior) {
+      throw new Error("Managed audit invocation page ordering or bounds are invalid");
+    }
+    prior = ref2;
+  }
+  if (page.next_after_ref !== prior || upper === null && (prior !== null || page.invocations.length !== 0 || !page.complete) || upper !== null && page.complete && prior !== upper || !page.complete && (page.invocations.length !== request.limit || prior === upper)) {
+    throw new Error("Managed audit invocation page is incomplete or has an invalid continuation");
+  }
+  return deepFreeze(page);
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/audit.mjs
+function createManagedAuditEvent(input = {}) {
+  assertPlainRecord(input, "audit event input");
+  assertAllowedKeys(input, [
+    "event_ref",
+    "tenant_id",
+    "invocation_ref",
+    "sequence",
+    "event_type",
+    "occurred_at",
+    "details",
+    "prior_event_hash"
+  ], "audit event input");
+  const details = cloneJson(input.details ?? {}, "audit event details");
+  const event = {
+    schema: MANAGED_AUDIT_EVENT_SCHEMA,
+    event_ref: requireOpaqueRef(input.event_ref, "audit event.event_ref"),
+    tenant_id: requireTenantId(input.tenant_id, "audit event.tenant_id"),
+    invocation_ref: requireInvocationRef(
+      input.invocation_ref,
+      "audit event.invocation_ref"
+    ),
+    sequence: requireInteger(input.sequence, "audit event.sequence", { min: 1 }),
+    event_type: requireOpaqueRef(input.event_type, "audit event.event_type"),
+    occurred_at: requireIso(input.occurred_at, "audit event.occurred_at"),
+    details_hash: sha256Ref(details),
+    prior_event_hash: input.prior_event_hash == null ? null : requireSha256(input.prior_event_hash, "audit event.prior_event_hash"),
+    evidence_class: "control_plane_self_attested",
+    event_hash: null
+  };
+  event.event_hash = sha256Ref(event);
+  return deepFreeze(event);
+}
+function verifyManagedAuditChain(events) {
+  assertDataArray(events, "audit events");
+  const snapshot = cloneJson(events, "audit events");
+  if (snapshot.length === 0) {
+    throw new Error("Managed audit chain must contain at least one event");
+  }
+  verifyAuditEvents(snapshot);
+  return true;
+}
+function verifyAuditEvents(snapshot, {
+  prior = null,
+  tenantId = null,
+  invocationRef = null,
+  occurredAt = null,
+  sequence = 0
+} = {}) {
+  for (let index = 0; index < snapshot.length; index += 1) {
+    const event = snapshot[index];
+    assertPlainRecord(event, `audit events[${index}]`);
+    assertAllowedKeys(event, [
+      "schema",
+      "event_ref",
+      "tenant_id",
+      "invocation_ref",
+      "sequence",
+      "event_type",
+      "occurred_at",
+      "details_hash",
+      "prior_event_hash",
+      "evidence_class",
+      "event_hash"
+    ], `audit events[${index}]`);
+    if (event.schema !== MANAGED_AUDIT_EVENT_SCHEMA || event.evidence_class !== "control_plane_self_attested") {
+      throw new Error("Managed audit event schema or evidence class is invalid");
+    }
+    requireOpaqueRef(event.event_ref, `audit events[${index}].event_ref`);
+    requireOpaqueRef(event.event_type, `audit events[${index}].event_type`);
+    requireSha256(event.details_hash, `audit events[${index}].details_hash`);
+    requireSha256(event.event_hash, `audit events[${index}].event_hash`);
+    if (event.prior_event_hash !== null) {
+      requireSha256(event.prior_event_hash, `audit events[${index}].prior_event_hash`);
+    }
+    const currentTenant = requireTenantId(event.tenant_id, `audit events[${index}].tenant_id`);
+    const currentInvocation = requireInvocationRef(
+      event.invocation_ref,
+      `audit events[${index}].invocation_ref`
+    );
+    tenantId ??= currentTenant;
+    invocationRef ??= currentInvocation;
+    if (currentTenant !== tenantId || currentInvocation !== invocationRef) {
+      throw new Error("Managed audit chain crosses a tenant or invocation boundary");
+    }
+    const currentOccurredAt = requireIso(event.occurred_at, `audit events[${index}].occurred_at`);
+    if (occurredAt !== null && currentOccurredAt < occurredAt) {
+      throw new Error("Managed audit event time moves backward");
+    }
+    if (event.sequence !== sequence + index + 1 || event.prior_event_hash !== prior) {
+      throw new Error("Managed audit chain sequence or predecessor mismatch");
+    }
+    const expected = sha256Ref({ ...event, event_hash: null });
+    if (event.event_hash !== expected) {
+      throw new Error("Managed audit event hash mismatch");
+    }
+    prior = event.event_hash;
+    occurredAt = currentOccurredAt;
+  }
+  return { prior, occurredAt };
+}
+function verifyManagedAuditWindow(value, options) {
+  assertPlainRecord(options, "audit window verification options");
+  assertAllowedKeys(
+    options,
+    ["tenant_id", "invocation_ref", "after_sequence", "prior_event_hash", "limit"],
+    "audit window verification options"
+  );
+  const tenantId = requireTenantId(options.tenant_id);
+  const invocationRef = requireInvocationRef(options.invocation_ref, "invocation_ref");
+  const request = normalizeAuditWindowRequest({
+    after_sequence: Object.hasOwn(options, "after_sequence") ? options.after_sequence : 0,
+    prior_event_hash: options.prior_event_hash ?? null,
+    ...Object.hasOwn(options, "limit") ? { limit: options.limit } : {}
+  });
+  assertPlainRecord(value, "audit window");
+  assertAllowedKeys(value, [
+    "tenant_id",
+    "invocation_ref",
+    "audit_event_count",
+    "audit_head_hash",
+    "prior_event",
+    "events"
+  ], "audit window");
+  assertDataArray(value.events, "audit window.events", { maxLength: request.limit });
+  const snapshot = cloneJson(value, "audit window");
+  if (snapshot.tenant_id !== tenantId || snapshot.invocation_ref !== invocationRef) {
+    throw new Error("Managed audit window crosses a tenant or invocation boundary");
+  }
+  const count = requireInteger(snapshot.audit_event_count, "audit window.audit_event_count", { min: 1 });
+  const head = requireSha256(snapshot.audit_head_hash, "audit window.audit_head_hash");
+  if (request.after_sequence > count || snapshot.events.length !== Math.min(request.limit, count - request.after_sequence)) {
+    throw new Error("Managed audit window is truncated or its checkpoint is ahead of the source");
+  }
+  let occurredAt = null;
+  if (request.after_sequence === 0) {
+    if (snapshot.prior_event !== null) throw new Error("Managed audit genesis has a predecessor");
+  } else {
+    assertPlainRecord(snapshot.prior_event, "audit window.prior_event");
+    const anchor = snapshot.prior_event;
+    if (anchor.event_hash !== request.prior_event_hash || request.after_sequence === 1 !== (anchor.prior_event_hash === null)) {
+      throw new Error("Managed audit checkpoint hash or predecessor is inconsistent");
+    }
+    ({ occurredAt } = verifyAuditEvents([anchor], {
+      tenantId,
+      invocationRef,
+      sequence: request.after_sequence - 1,
+      prior: anchor.prior_event_hash
+    }));
+  }
+  const verified = verifyAuditEvents(snapshot.events, {
+    tenantId,
+    invocationRef,
+    sequence: request.after_sequence,
+    prior: request.prior_event_hash,
+    occurredAt
+  });
+  const next = request.after_sequence + snapshot.events.length;
+  const complete = next === count;
+  if (complete && verified.prior !== head) throw new Error("Managed audit window source tail is inconsistent");
+  return deepFreeze({
+    ...snapshot,
+    complete,
+    next_after_sequence: next,
+    next_prior_event_hash: verified.prior
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/cleanup-incomplete.mjs
+function normalizeCleanupIncompleteInput(input) {
+  assertPlainRecord(input, "cleanup incomplete observation");
+  assertAllowedKeys(input, [
+    "tenant_id",
+    "claimant_key_id",
+    "invocation_ref",
+    "lease_token_hash",
+    "lease_generation",
+    "now"
+  ], "cleanup incomplete observation");
+  return deepFreeze({
+    tenant_id: requireTenantId(input.tenant_id),
+    claimant_key_id: requireOpaqueRef(input.claimant_key_id, "claimant_key_id"),
+    invocation_ref: requireInvocationRef(input.invocation_ref),
+    lease_token_hash: requireSha256(input.lease_token_hash, "lease_token_hash"),
+    lease_generation: requireInteger(input.lease_generation, "lease_generation", { min: 1, max: 2147483647 }),
+    now: requireIso(input.now, "cleanup incomplete time")
+  });
+}
+function assertCleanupIncompleteLease(record, input, nowValue) {
+  if (record.tenant_id !== input.tenant_id || record.invocation_ref !== input.invocation_ref || record.state !== "cleanup_pending" || record.lease_kind !== "cleanup") {
+    throw managedError("Cleanup lease is required", "CLEANUP_LEASE_REQUIRED", 409);
+  }
+  if (record.lease_owner !== input.claimant_key_id) {
+    throw managedError("Lease belongs to a different credential", "LEASE_OWNER_MISMATCH", 403);
+  }
+  if (record.lease_token_hash !== input.lease_token_hash || record.lease_generation !== input.lease_generation) {
+    throw managedError("Cleanup lease authority changed", "LEASE_AUTHORITY_LOST", 409);
+  }
+  if (record.lease_expires_at == null || Date.parse(requireIso(record.lease_expires_at, "cleanup lease expiry")) <= Date.parse(requireIso(nowValue))) {
+    throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+  }
+}
+function cleanupIncompleteAuditBinding(input) {
+  const attemptHash = sha256Ref({
+    domain: "agoragentic-risk-fork-cleanup-incomplete-v1",
+    tenant_id: input.tenant_id,
+    invocation_ref: input.invocation_ref,
+    claimant_key_id: input.claimant_key_id,
+    lease_token_hash: input.lease_token_hash,
+    lease_generation: input.lease_generation
+  });
+  return deepFreeze({
+    event_ref: `evt_cleanup_incomplete_${attemptHash.slice(7)}`,
+    details: { cleanup_attempt_hash: attemptHash, failure_class: "cleanup_incomplete" }
+  });
+}
+function verifyCleanupIncompleteReplay(value, input, invocation) {
+  const event = cloneJson(value, "cleanup incomplete audit event");
+  const binding = cleanupIncompleteAuditBinding(input);
+  const expected = createManagedAuditEvent({
+    event_ref: binding.event_ref,
+    tenant_id: input.tenant_id,
+    invocation_ref: input.invocation_ref,
+    sequence: event.sequence,
+    event_type: "cleanup_incomplete",
+    occurred_at: event.occurred_at,
+    details: binding.details,
+    prior_event_hash: event.prior_event_hash
+  });
+  if (sha256Ref(event) !== sha256Ref(expected) || event.sequence > requireInteger(invocation.audit_event_count, "audit_event_count", { min: 1 }) || event.sequence === invocation.audit_event_count && event.event_hash !== invocation.audit_head_hash) {
+    throw managedError("Cleanup observation audit is inconsistent", "AUDIT_APPEND_CONFLICT", 503);
+  }
+  return expected;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/backlog-snapshot.mjs
+var MANAGED_BACKLOG_SNAPSHOT_SCHEMA = "agoragentic.risk-fork.managed-backlog-snapshot.v1";
+var MANAGED_BACKLOG_COUNT_FIELDS = Object.freeze([
+  "cleanup_pending_count",
+  "recovery_required_count",
+  "expired_execution_lease_count",
+  "expired_cleanup_lease_count",
+  "expired_recovery_lease_count"
+]);
+var FIELDS = [
+  "schema",
+  "tenant_id",
+  "snapshot_at",
+  ...MANAGED_BACKLOG_COUNT_FIELDS,
+  "evidence_class",
+  "production_qualified",
+  "snapshot_hash"
+];
+function normalizeBacklogRead(value) {
+  assertPlainRecord(value, "backlog read");
+  assertAllowedKeys(value, ["tenant_id", "claimant_key_id"], "backlog read");
+  return Object.freeze({
+    tenant_id: requireTenantId(value.tenant_id),
+    claimant_key_id: requireOpaqueRef(value.claimant_key_id, "claimant_key_id")
+  });
+}
+function normalizeFields(value) {
+  if (FIELDS.some((field) => !Object.hasOwn(value, field)) || value.schema !== MANAGED_BACKLOG_SNAPSHOT_SCHEMA || value.evidence_class !== "control_plane_self_attested" || value.production_qualified !== false) throw new TypeError("Invalid backlog snapshot envelope");
+  const fields2 = {
+    schema: value.schema,
+    tenant_id: requireTenantId(value.tenant_id),
+    snapshot_at: requireIso(value.snapshot_at, "backlog snapshot_at")
+  };
+  for (const field of MANAGED_BACKLOG_COUNT_FIELDS) fields2[field] = requireInteger(value[field], field);
+  fields2.evidence_class = value.evidence_class;
+  fields2.production_qualified = false;
+  return fields2;
+}
+var hashFor = (fields2) => sha256Ref({ domain: "risk-fork-managed-backlog-snapshot-v1", ...fields2 });
+function normalizeManagedBacklogSnapshot(value, tenantIdValue) {
+  assertPlainRecord(value, "backlog snapshot");
+  assertAllowedKeys(value, FIELDS, "backlog snapshot");
+  const fields2 = normalizeFields(value);
+  if (fields2.tenant_id !== requireTenantId(tenantIdValue)) throw new TypeError("Backlog snapshot tenant mismatch");
+  if (requireSha256(value.snapshot_hash, "snapshot_hash") !== hashFor(fields2)) throw new TypeError("Backlog snapshot hash mismatch");
+  return deepFreeze({ ...fields2, snapshot_hash: value.snapshot_hash });
+}
+function createManagedBacklogSnapshot(value) {
+  assertPlainRecord(value, "backlog snapshot fields");
+  assertAllowedKeys(value, ["tenant_id", "snapshot_at", ...MANAGED_BACKLOG_COUNT_FIELDS], "backlog snapshot fields");
+  const fields2 = normalizeFields({
+    ...value,
+    schema: MANAGED_BACKLOG_SNAPSHOT_SCHEMA,
+    evidence_class: "control_plane_self_attested",
+    production_qualified: false,
+    snapshot_hash: null
+  });
+  return normalizeManagedBacklogSnapshot({ ...fields2, snapshot_hash: hashFor(fields2) }, fields2.tenant_id);
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/child-operation.mjs
@@ -61283,11 +63068,1506 @@ function validateChildOperation(value, field = "child operation") {
   }
   const canonical = JSON.parse(serialized);
   scanAuthorityFreeJson(canonical, field);
-  return deepFreeze(canonical);
+  return deepFreeze2(canonical);
 }
 
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/invocation-integrity.mjs
+function managedClientRequestHash({ providerId, operation, estimatedCostMicros }) {
+  return sha256Ref({
+    schema: "agoragentic.risk-fork.managed-client-request.v1",
+    provider_id: providerId,
+    operation,
+    estimated_cost_micros: estimatedCostMicros
+  });
+}
+function managedProviderRecoveryKey({
+  tenantId,
+  idempotencyHash,
+  providerBindingHash
+}) {
+  return sha256Ref({
+    schema: "agoragentic.risk-fork.provider-recovery-key.v1",
+    tenant_id: tenantId,
+    idempotency_hash: idempotencyHash,
+    provider_binding_hash: providerBindingHash
+  });
+}
+function managedResourceJournalRequestHash({
+  tenantId,
+  invocationRef,
+  claimantKeyId,
+  leaseTokenHash,
+  savepointRef = null,
+  forkRef = null,
+  absentResourceKinds = []
+}) {
+  assertDataArray(absentResourceKinds, "absent_resource_kinds", { maxLength: 2 });
+  const normalizedAbsentKinds = absentResourceKinds.map((kind) => requireEnum(kind, ["savepoint", "fork"], "absent resource kind"));
+  if (new Set(normalizedAbsentKinds).size !== normalizedAbsentKinds.length || normalizedAbsentKinds.some((kind, index) => index > 0 && normalizedAbsentKinds[index - 1] > kind)) {
+    throw new TypeError("absent_resource_kinds must be unique and sorted");
+  }
+  return sha256Ref({
+    schema: "agoragentic.risk-fork.managed-resource-journal-request.v1",
+    tenant_id: requireTenantId(tenantId),
+    invocation_ref: requireInvocationRef(invocationRef, "invocation_ref"),
+    claimant_key_id: requireOpaqueRef(claimantKeyId, "claimant_key_id"),
+    lease_token_hash: requireSha256(leaseTokenHash, "lease_token_hash"),
+    savepoint_ref: savepointRef == null ? null : requireOpaqueRef(savepointRef, "savepoint_ref"),
+    fork_ref: forkRef == null ? null : requireOpaqueRef(forkRef, "fork_ref"),
+    absent_resource_kinds: normalizedAbsentKinds
+  });
+}
+function normalizeManagedResourceJournalReceipt(value) {
+  assertPlainRecord(value, "resource journal receipt");
+  assertAllowedKeys(value, [
+    "schema",
+    "tenant_id",
+    "invocation_ref",
+    "request_hash",
+    "claimant_key_id",
+    "lease_token_hash",
+    "lease_kind",
+    "response",
+    "response_hash",
+    "created_at"
+  ], "resource journal receipt");
+  if (value.schema !== MANAGED_RESOURCE_JOURNAL_RECEIPT_SCHEMA) {
+    throw new TypeError("resource journal receipt schema is invalid");
+  }
+  const tenantId = requireTenantId(value.tenant_id);
+  const invocationRef = requireInvocationRef(value.invocation_ref, "invocation_ref");
+  const response = cloneJson(value.response, "resource journal receipt response");
+  assertPlainRecord(response, "resource journal receipt response");
+  if (response.schema !== MANAGED_INVOCATION_SCHEMA || response.tenant_id !== tenantId || response.invocation_ref !== invocationRef || Object.hasOwn(response, "operation") || Object.hasOwn(response, "lease_token_hash") || Object.hasOwn(response, "lease_claim_audit_hash")) {
+    throw managedError(
+      "Resource journal receipt response is inconsistent",
+      "RESOURCE_JOURNAL_RECEIPT_INTEGRITY_FAILED",
+      503
+    );
+  }
+  assertManagedRecoveryKeyIntegrity(response);
+  const responseHash = requireSha256(value.response_hash, "resource journal response_hash");
+  if (sha256Ref(response) !== responseHash) {
+    throw managedError(
+      "Resource journal receipt response hash is invalid",
+      "RESOURCE_JOURNAL_RECEIPT_INTEGRITY_FAILED",
+      503
+    );
+  }
+  return deepFreeze({
+    schema: MANAGED_RESOURCE_JOURNAL_RECEIPT_SCHEMA,
+    tenant_id: tenantId,
+    invocation_ref: invocationRef,
+    request_hash: requireSha256(value.request_hash, "resource journal request_hash"),
+    claimant_key_id: requireOpaqueRef(value.claimant_key_id, "resource journal claimant_key_id"),
+    lease_kind: requireEnum(value.lease_kind, ["execution", "recovery"], "resource journal lease_kind"),
+    lease_token_hash: requireSha256(value.lease_token_hash, "resource journal lease_token_hash"),
+    response,
+    response_hash: responseHash,
+    created_at: requireIso(value.created_at, "resource journal receipt created_at")
+  });
+}
+function createManagedResourceJournalReceipt({
+  tenantId,
+  invocationRef,
+  requestHash,
+  claimantKeyId,
+  leaseTokenHash,
+  leaseKind,
+  response,
+  createdAt
+}) {
+  const normalizedResponse = cloneJson(response, "resource journal receipt response");
+  return normalizeManagedResourceJournalReceipt({
+    schema: MANAGED_RESOURCE_JOURNAL_RECEIPT_SCHEMA,
+    tenant_id: tenantId,
+    invocation_ref: invocationRef,
+    request_hash: requestHash,
+    claimant_key_id: claimantKeyId,
+    lease_token_hash: leaseTokenHash,
+    lease_kind: leaseKind,
+    response: normalizedResponse,
+    response_hash: sha256Ref(normalizedResponse),
+    created_at: createdAt
+  });
+}
+function assertManagedRecoveryKeyIntegrity(invocation) {
+  assertPlainRecord(invocation, "managed invocation");
+  const expected = managedProviderRecoveryKey({
+    tenantId: requireTenantId(invocation.tenant_id, "invocation.tenant_id"),
+    idempotencyHash: requireSha256(invocation.idempotency_hash, "invocation.idempotency_hash"),
+    providerBindingHash: requireSha256(
+      invocation.provider_binding_hash,
+      "invocation.provider_binding_hash"
+    )
+  });
+  if (expected !== requireSha256(
+    invocation.provider_recovery_key,
+    "invocation.provider_recovery_key"
+  )) {
+    throw managedError(
+      "Stored recovery key integrity check failed",
+      "RECOVERY_KEY_INTEGRITY_FAILED",
+      503
+    );
+  }
+  return invocation;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/cancellation.mjs
+function normalizeCancellationFields(row) {
+  const fields2 = {
+    cancel_requested_at: row.cancel_requested_at == null ? null : requireIso(row.cancel_requested_at, "cancel_requested_at"),
+    cancel_requested_by: row.cancel_requested_by == null ? null : requireOpaqueRef(row.cancel_requested_by, "cancel_requested_by"),
+    cancel_request_hash: row.cancel_request_hash == null ? null : requireSha256(row.cancel_request_hash, "cancel_request_hash"),
+    cancel_reason_hash: row.cancel_reason_hash == null ? null : requireSha256(row.cancel_reason_hash, "cancel_reason_hash")
+  };
+  if (Object.values(fields2).some((value) => value === null !== (fields2.cancel_requested_at === null))) {
+    throw managedError("Stored cancellation marker is incomplete", "CANCELLATION_INTEGRITY_FAILED", 503);
+  }
+  if (fields2.cancel_requested_at !== null && (fields2.cancel_requested_by !== row.admitted_key_id || ["admitted", "execution_leased", "running", "completed"].includes(row.state))) {
+    throw managedError("Stored cancellation marker contradicts invocation authority", "CANCELLATION_INTEGRITY_FAILED", 503);
+  }
+  return deepFreeze(fields2);
+}
+function cancellationRequest(invocation, keyId, value) {
+  assertManagedRecoveryKeyIntegrity(invocation);
+  assertPlainRecord(value, "cancellation request");
+  assertAllowedKeys(value, ["invocation_ref", "idempotency_key", "reason_hash"], "cancellation request");
+  const ref2 = requireInvocationRef(value.invocation_ref);
+  if (ref2 !== invocation.invocation_ref || keyId !== invocation.admitted_key_id) {
+    throw managedError("Cancellation requires the original admitted credential", "CANCELLATION_OWNER_MISMATCH", 403);
+  }
+  const reasonHash = requireSha256(value.reason_hash, "cancellation reason_hash");
+  const requestHash = sha256Ref({
+    purpose: "managed_invocation_cancellation",
+    tenant_id: invocation.tenant_id,
+    invocation_ref: ref2,
+    admitted_key_id: keyId,
+    request_hash: invocation.request_hash,
+    operation_hash: invocation.operation_hash,
+    provider_binding_hash: invocation.provider_binding_hash,
+    provider_recovery_key: invocation.provider_recovery_key,
+    idempotency_key: requireString(value.idempotency_key, "cancellation idempotency_key", { minBytes: 16, maxBytes: 256 }),
+    reason_hash: reasonHash
+  });
+  return deepFreeze({
+    tenant_id: invocation.tenant_id,
+    invocation_ref: ref2,
+    claimant_key_id: keyId,
+    cancel_request_hash: requestHash,
+    cancel_reason_hash: reasonHash,
+    expected_request_hash: invocation.request_hash,
+    expected_operation_hash: invocation.operation_hash,
+    expected_provider_binding_hash: invocation.provider_binding_hash,
+    expected_provider_recovery_key: invocation.provider_recovery_key
+  });
+}
+function planCancellation(record, input, now) {
+  const fields2 = normalizeCancellationFields(record);
+  for (const field of ["request_hash", "operation_hash", "provider_binding_hash", "provider_recovery_key"]) {
+    if (requireSha256(input[`expected_${field}`], `expected_${field}`) !== record[field]) {
+      throw managedError("Cancellation invocation binding changed during its wait", "CANCELLATION_BINDING_CHANGED", 409);
+    }
+  }
+  if (record.admitted_key_id !== input.claimant_key_id) {
+    throw managedError("Cancellation requires the original admitted credential", "CANCELLATION_OWNER_MISMATCH", 403);
+  }
+  const requestHash = requireSha256(input.cancel_request_hash, "cancel_request_hash");
+  const reasonHash = requireSha256(input.cancel_reason_hash, "cancel_reason_hash");
+  if (fields2.cancel_request_hash !== null) {
+    if (fields2.cancel_request_hash !== requestHash || fields2.cancel_reason_hash !== reasonHash) {
+      throw managedError("Invocation has a different permanent cancellation request", "CANCELLATION_CONFLICT", 409);
+    }
+    return null;
+  }
+  if (TERMINAL_INVOCATION_STATES.includes(record.state)) {
+    throw managedError("Terminal invocation cannot be retroactively canceled", "INVOCATION_ALREADY_TERMINAL", 409);
+  }
+  if (!["admitted", "execution_leased", "running", "cleanup_pending", "recovery_required"].includes(record.state)) {
+    throw managedError("Cancellation invocation state is invalid", "CANCELLATION_INTEGRITY_FAILED", 503);
+  }
+  const preEffect = record.state === "admitted";
+  const executing = ["execution_leased", "running"].includes(record.state);
+  const state = preEffect ? "failed_closed" : executing ? record.state === "running" && record.cleanup_requests.length === 2 ? "cleanup_pending" : "recovery_required" : record.state;
+  return deepFreeze({
+    cancel_requested_at: requireIso(now, "cancellation time"),
+    cancel_requested_by: input.claimant_key_id,
+    cancel_request_hash: requestHash,
+    cancel_reason_hash: reasonHash,
+    state,
+    execution_outcome: executing ? "ambiguous" : record.execution_outcome,
+    actual_cost_micros: preEffect ? 0 : executing ? record.estimated_cost_micros : record.actual_cost_micros,
+    release_reservation: (preEffect || executing) && record.actual_cost_micros === null,
+    additional_spent_micros: preEffect ? 0 : executing ? record.estimated_cost_micros - (record.actual_cost_micros ?? 0) : 0,
+    revoke_execution: executing,
+    terminal_at: preEffect ? now : record.terminal_at
+  });
+}
+function interruptedAttemptHash(record) {
+  return sha256Ref({
+    purpose: "managed_execution_interruption",
+    tenant_id: requireTenantId(record.tenant_id),
+    invocation_ref: requireInvocationRef(record.invocation_ref),
+    provider_binding_hash: requireSha256(record.provider_binding_hash),
+    provider_recovery_key: requireSha256(record.provider_recovery_key),
+    claimant_key_id: requireOpaqueRef(record.lease_owner, "interrupted lease owner"),
+    lease_token_hash: requireSha256(record.lease_token_hash, "interrupted lease token hash"),
+    lease_generation: requireInteger(record.lease_generation, "interrupted lease generation", { min: 1, max: 2147483647 })
+  });
+}
+function cancellationAuditDetails(record, plan) {
+  return {
+    requester_key_id: plan.cancel_requested_by,
+    cancel_request_hash: plan.cancel_request_hash,
+    reason_hash: plan.cancel_reason_hash,
+    from_state: record.state,
+    to_state: plan.state,
+    provider_binding_hash: record.provider_binding_hash,
+    provider_recovery_key: record.provider_recovery_key,
+    termination_proven: false,
+    interrupted_attempt_hash: plan.revoke_execution ? interruptedAttemptHash(record) : null
+  };
+}
+function verifyCancellationObservation(record, input, now, audit) {
+  assertAllowedKeys(input, [
+    "tenant_id",
+    "claimant_key_id",
+    "invocation_ref",
+    "lease_token_hash",
+    "lease_generation",
+    "now"
+  ], "cancellation observation");
+  const generation = requireInteger(input.lease_generation, "lease_generation", { min: 1, max: 2147483647 });
+  const claimant = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+  const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+  if (record.tenant_id !== requireTenantId(input.tenant_id) || record.invocation_ref !== requireInvocationRef(input.invocation_ref)) {
+    throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+  }
+  if (record.lease_generation !== generation) {
+    throw managedError("Cancellation observation belongs to a retired lease generation", "CANCELLATION_OBSERVATION_STALE", 409);
+  }
+  const fields2 = normalizeCancellationFields(record);
+  const count = requireInteger(audit.count, "cancellation audit count", { min: 0, max: 2147483647 });
+  if (fields2.cancel_request_hash === null) {
+    if (count !== 0 || record.lease_kind !== "execution" || !["execution_leased", "running"].includes(record.state) || record.lease_owner !== claimant || record.lease_token_hash !== tokenHash) {
+      throw managedError("Cancellation observation does not own this execution lease", "CANCELLATION_OBSERVATION_INVALID", 403);
+    }
+    if (record.tenant_status !== "active") throw managedError("Tenant suspended execution authority", "TENANT_NOT_ACTIVE", 403);
+    if (record.lease_expires_at == null || Date.parse(requireIso(record.lease_expires_at)) <= Date.parse(requireIso(now))) {
+      throw managedError("Execution observation lease has expired", "LEASE_EXPIRED", 409);
+    }
+  } else {
+    const fromStates = record.state === "cleanup_pending" ? ["running"] : record.state === "recovery_required" ? ["execution_leased", "running"] : [];
+    const matches = fromStates.filter((state) => audit.details_hash === sha256Ref(cancellationAuditDetails({
+      ...record,
+      state,
+      lease_owner: claimant,
+      lease_token_hash: tokenHash
+    }, { ...fields2, state: record.state, revoke_execution: true })));
+    if (count !== 1 || matches.length !== 1) {
+      throw managedError("Cancellation observation does not bind the interrupted attempt", "CANCELLATION_OBSERVATION_INVALID", 403);
+    }
+  }
+  return deepFreeze({
+    tenant_id: record.tenant_id,
+    invocation_ref: record.invocation_ref,
+    provider_binding_hash: record.provider_binding_hash,
+    provider_recovery_key: record.provider_recovery_key,
+    lease_generation: generation,
+    cancel_requested: fields2.cancel_request_hash !== null,
+    state: record.state
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/memory-store.mjs
+function invocationKey(tenantId, invocationRef) {
+  return `${tenantId}\0${invocationRef}`;
+}
+function idempotencyKey(tenantId, idempotencyHash) {
+  return `${tenantId}\0${idempotencyHash}`;
+}
+function usageKey(tenantId, day) {
+  return `${tenantId}\0${day}`;
+}
+function leaseTokenUseKey(tenantId, tokenHash) {
+  return `${tenantId}\0${tokenHash}`;
+}
+function resourceJournalReceiptKey(tenantId, invocationRef, requestHash) {
+  return `${tenantId}\0${invocationRef}\0${requestHash}`;
+}
+var RESOURCE_JOURNAL_EVENT_TYPES = /* @__PURE__ */ new Set([
+  "provider_resource_journaled",
+  "provider_resources_recorded",
+  "provider_resources_recovered"
+]);
+function normalizeTenant(value) {
+  assertPlainRecord(value, "tenant");
+  assertAllowedKeys(value, [
+    "tenant_id",
+    "status",
+    "daily_budget_micros",
+    "max_invocation_cost_micros",
+    "max_concurrent_invocations"
+  ], "tenant");
+  if (value.status !== "active" && value.status !== "suspended") {
+    throw new TypeError("tenant.status must be active or suspended");
+  }
+  return deepFreeze({
+    tenant_id: requireTenantId(value.tenant_id),
+    status: value.status,
+    daily_budget_micros: requireInteger(
+      value.daily_budget_micros,
+      "tenant.daily_budget_micros",
+      { min: 0, max: 1e10 }
+    ),
+    max_invocation_cost_micros: requireInteger(
+      value.max_invocation_cost_micros,
+      "tenant.max_invocation_cost_micros",
+      { min: 0, max: 1e9 }
+    ),
+    max_concurrent_invocations: requireInteger(
+      value.max_concurrent_invocations,
+      "tenant.max_concurrent_invocations",
+      { min: 1, max: 1e3 }
+    )
+  });
+}
+function publicInvocation(record) {
+  assertManagedRecoveryKeyIntegrity(record);
+  normalizeCancellationFields(record);
+  const copy = cloneJson(record, "invocation");
+  delete copy.operation;
+  delete copy.lease_claim_audit_hash;
+  delete copy.lease_token_hash;
+  return deepFreeze(copy);
+}
+function executionInvocation(record) {
+  assertManagedRecoveryKeyIntegrity(record);
+  const operation = validateChildOperation(cloneJson(record.operation, "stored operation"));
+  if (sha256Ref(operation) !== requireSha256(record.operation_hash, "operation_hash")) {
+    throw managedError("Stored operation integrity check failed", "OPERATION_INTEGRITY_FAILED", 503);
+  }
+  const expectedRequestHash = managedClientRequestHash({
+    providerId: record.provider_id,
+    operation,
+    estimatedCostMicros: record.estimated_cost_micros
+  });
+  if (expectedRequestHash !== requireSha256(record.request_hash, "request_hash")) {
+    throw managedError("Stored request integrity check failed", "REQUEST_INTEGRITY_FAILED", 503);
+  }
+  const copy = cloneJson(record, "invocation");
+  copy.operation = operation;
+  delete copy.lease_claim_audit_hash;
+  delete copy.lease_token_hash;
+  return deepFreeze(copy);
+}
+var MemoryManagedServiceStore = class {
+  #tenants = /* @__PURE__ */ new Map();
+  #credentials = /* @__PURE__ */ new Map();
+  #invocations = /* @__PURE__ */ new Map();
+  #idempotency = /* @__PURE__ */ new Map();
+  #usage = /* @__PURE__ */ new Map();
+  #audit = /* @__PURE__ */ new Map();
+  #leaseTokenUses = /* @__PURE__ */ new Set();
+  #resourceJournalReceipts = /* @__PURE__ */ new Map();
+  #tail = Promise.resolve();
+  #eventRef;
+  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}` } = {}) {
+    assertDataArray(tenants, "tenants", { maxLength: 1e4 });
+    assertDataArray(credentials, "credentials", { maxLength: 1e5 });
+    if (typeof eventRef !== "function") throw new TypeError("eventRef must be a function");
+    this.#eventRef = eventRef;
+    for (const value of tenants) {
+      const tenant = normalizeTenant(value);
+      if (this.#tenants.has(tenant.tenant_id)) throw new TypeError("tenant IDs must be unique");
+      this.#tenants.set(tenant.tenant_id, tenant);
+    }
+    const keyIds = /* @__PURE__ */ new Set();
+    for (const value of credentials) {
+      const credentialInput = cloneJson(value, "credential");
+      const credential = normalizeApiKeyRecord({
+        schema: MANAGED_API_KEY_SCHEMA,
+        ...credentialInput
+      });
+      if (!this.#tenants.has(credential.tenant_id)) {
+        throw new TypeError("credential tenant is not provisioned");
+      }
+      if (this.#credentials.has(credential.key_hash)) {
+        throw new TypeError("credential hashes must be unique");
+      }
+      if (keyIds.has(credential.key_id)) {
+        throw new TypeError("credential key IDs must be globally unique");
+      }
+      this.#credentials.set(credential.key_hash, credential);
+      keyIds.add(credential.key_id);
+    }
+  }
+  async #exclusive(callback) {
+    const prior = this.#tail;
+    let release;
+    this.#tail = new Promise((resolve) => {
+      release = resolve;
+    });
+    await prior;
+    try {
+      return await callback();
+    } finally {
+      release();
+    }
+  }
+  #draftAudit(record, eventType, occurredAt, details = {}, eventRef = void 0) {
+    const key = invocationKey(record.tenant_id, record.invocation_ref);
+    const events = this.#audit.get(key) ?? [];
+    const normalizedOccurredAt = requireIso(occurredAt, "audit event occurred_at");
+    const priorOccurredAt = events.at(-1)?.occurred_at ?? null;
+    if (priorOccurredAt !== null && normalizedOccurredAt < priorOccurredAt) {
+      throw managedError(
+        "Managed audit event time moved backward",
+        "AUDIT_TIME_REGRESSION",
+        503
+      );
+    }
+    const event = createManagedAuditEvent({
+      event_ref: requireOpaqueRef(eventRef ?? this.#eventRef(), "event reference"),
+      tenant_id: record.tenant_id,
+      invocation_ref: record.invocation_ref,
+      sequence: events.length + 1,
+      event_type: eventType,
+      occurred_at: normalizedOccurredAt,
+      details,
+      prior_event_hash: events.at(-1)?.event_hash ?? null
+    });
+    return { key, events: [...events, event], event };
+  }
+  #prepareAuditedRecord(record, eventType, occurredAt, details = {}, eventRef = void 0) {
+    const draft = this.#draftAudit(record, eventType, occurredAt, details, eventRef);
+    const { event } = draft;
+    record.audit_head_hash = event.event_hash;
+    record.audit_event_count = draft.events.length;
+    return {
+      ...draft,
+      record,
+      public_record: publicInvocation(record)
+    };
+  }
+  #commitAuditedRecord(prepared) {
+    this.#audit.set(prepared.key, prepared.events);
+    this.#invocations.set(prepared.key, prepared.record);
+    return prepared.public_record;
+  }
+  async resolveCredential(keyHashValue) {
+    const keyHash = requireSha256(keyHashValue, "credential key hash");
+    return this.#credentials.get(keyHash) ?? null;
+  }
+  async findIdempotentInvocation(input, { clock = () => /* @__PURE__ */ new Date() } = {}) {
+    if (typeof clock !== "function") throw new TypeError("admission clock must be a function");
+    return this.#exclusive(async () => {
+      assertPlainRecord(input, "idempotency lookup");
+      assertAllowedKeys(
+        input,
+        ["tenant_id", "key_id", "key_hash", "principal_window", "idempotency_hash", "request_hash"],
+        "idempotency lookup"
+      );
+      const tenantId = requireTenantId(input.tenant_id);
+      const now = requireIso(clock(), "admission clock result");
+      this.#requireActiveClaimant(tenantId, input.key_id, now, "invocations:write", input.key_hash);
+      assertManagedPrincipalWindow(input.principal_window, now);
+      const idempotencyHash = requireSha256(input.idempotency_hash, "idempotency_hash");
+      const requestHash = requireSha256(input.request_hash, "request_hash");
+      const existingRef = this.#idempotency.get(idempotencyKey(tenantId, idempotencyHash));
+      if (!existingRef) return null;
+      const existing = this.#invocations.get(invocationKey(tenantId, existingRef));
+      if (!existing || existing.request_hash !== requestHash) {
+        throw managedError(
+          "Idempotency key was already used for a different request",
+          "IDEMPOTENCY_CONFLICT",
+          409
+        );
+      }
+      return deepFreeze({ created: false, invocation: publicInvocation(existing) });
+    });
+  }
+  async findResourceJournalReceipt(input) {
+    return this.#exclusive(async () => {
+      assertPlainRecord(input, "resource journal receipt lookup");
+      assertAllowedKeys(input, [
+        "tenant_id",
+        "invocation_ref",
+        "request_hash",
+        "claimant_key_id",
+        "lease_token_hash",
+        "lease_kind",
+        "now"
+      ], "resource journal receipt lookup");
+      const tenantId = requireTenantId(input.tenant_id);
+      const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+      const now = requireIso(input.now, "resource journal receipt lookup time");
+      const receipt = this.#matchingResourceJournalReceipt({
+        tenantId,
+        invocationRef: requireInvocationRef(input.invocation_ref, "invocation_ref"),
+        requestHash: requireSha256(input.request_hash, "resource journal request_hash"),
+        claimantKeyId,
+        leaseTokenHash: requireSha256(input.lease_token_hash, "lease_token_hash")
+      });
+      if (receipt !== null || input.lease_kind != null) {
+        this.#requireActiveClaimant(
+          tenantId,
+          claimantKeyId,
+          now,
+          workerWriteScope(receipt?.lease_kind ?? input.lease_kind)
+        );
+      }
+      return receipt;
+    });
+  }
+  async admitInvocation(input, { clock = () => /* @__PURE__ */ new Date() } = {}) {
+    if (typeof clock !== "function") throw new TypeError("admission clock must be a function");
+    return this.#exclusive(async () => {
+      assertPlainRecord(input, "admission");
+      const tenantId = requireTenantId(input.tenant_id);
+      const now = requireIso(clock(), "admission clock result");
+      this.#requireActiveClaimant(tenantId, input.key_id, now, "invocations:write", input.key_hash);
+      assertManagedPrincipalWindow(input.principal_window, now);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const requestHash = requireSha256(input.request_hash, "request_hash");
+      const idempotencyHash = requireSha256(input.idempotency_hash, "idempotency_hash");
+      const existingRef = this.#idempotency.get(idempotencyKey(tenantId, idempotencyHash));
+      if (existingRef) {
+        const existing = this.#invocations.get(invocationKey(tenantId, existingRef));
+        if (existing.request_hash !== requestHash) {
+          throw managedError(
+            "Idempotency key was already used for a different request",
+            "IDEMPOTENCY_CONFLICT",
+            409
+          );
+        }
+        return deepFreeze({ created: false, invocation: publicInvocation(existing) });
+      }
+      if (this.#invocations.has(invocationKey(tenantId, invocationRef))) {
+        throw managedError(
+          "Generated invocation reference is already in use",
+          "INVOCATION_REFERENCE_CONFLICT",
+          503
+        );
+      }
+      const tenant = this.#tenants.get(tenantId);
+      if (!tenant || tenant.status !== "active") {
+        throw managedError("Tenant is not active", "TENANT_NOT_ACTIVE", 403);
+      }
+      const hasRecoveryBacklog = [...this.#invocations.values()].some(
+        (item) => item.tenant_id === tenantId && item.state === "recovery_required"
+      );
+      if (hasRecoveryBacklog) {
+        throw managedError(
+          "Tenant has unresolved provider recovery work",
+          "TENANT_RECOVERY_REQUIRED",
+          503
+        );
+      }
+      const hasExpiredExecutionLease = [...this.#invocations.values()].some(
+        (item) => item.tenant_id === tenantId && item.lease_kind === "execution" && item.lease_expires_at !== null && Date.parse(item.lease_expires_at) <= Date.parse(now)
+      );
+      if (hasExpiredExecutionLease) {
+        throw managedError(
+          "Tenant has an expired execution requiring reconciliation",
+          "TENANT_RECONCILIATION_REQUIRED",
+          503
+        );
+      }
+      const estimatedCostMicros = requireInteger(
+        input.estimated_cost_micros,
+        "estimated_cost_micros",
+        { min: 0, max: Number.MAX_SAFE_INTEGER }
+      );
+      const invocationCap = Math.min(
+        input.limits.max_invocation_cost_micros,
+        tenant.max_invocation_cost_micros
+      );
+      if (estimatedCostMicros > invocationCap) {
+        throw managedError("Invocation cost cap exceeded", "INVOCATION_BUDGET_EXCEEDED", 429);
+      }
+      const concurrentCap = Math.min(
+        input.limits.max_concurrent_invocations,
+        tenant.max_concurrent_invocations
+      );
+      const activeCount = [...this.#invocations.values()].filter(
+        (item) => item.tenant_id === tenantId && ACTIVE_INVOCATION_STATES.includes(item.state)
+      ).length;
+      if (activeCount >= concurrentCap) {
+        throw managedError("Tenant concurrency quota exceeded", "CONCURRENCY_QUOTA_EXCEEDED", 429);
+      }
+      const day = utcDay(now);
+      const key = usageKey(tenantId, day);
+      const usage = this.#usage.get(key) ?? { reserved_micros: 0, spent_micros: 0 };
+      const dailyCap = Math.min(input.limits.daily_budget_micros, tenant.daily_budget_micros);
+      if (usage.reserved_micros + usage.spent_micros + estimatedCostMicros > dailyCap) {
+        throw managedError("Tenant daily budget exceeded", "DAILY_BUDGET_EXCEEDED", 429);
+      }
+      const record = {
+        schema: MANAGED_INVOCATION_SCHEMA,
+        invocation_ref: invocationRef,
+        tenant_id: tenantId,
+        admitted_key_id: requireOpaqueRef(input.key_id, "admission.key_id"),
+        provider_id: requireProviderId(input.provider_id),
+        provider_binding_hash: requireSha256(input.provider_binding_hash, "provider_binding_hash"),
+        provider_adapter_digest: requireSha256(
+          input.provider_adapter_digest,
+          "provider_adapter_digest"
+        ),
+        provider_qualification_receipt_hash: requireSha256(
+          input.provider_qualification_receipt_hash,
+          "provider_qualification_receipt_hash"
+        ),
+        idempotency_hash: idempotencyHash,
+        request_hash: requestHash,
+        operation_hash: requireSha256(input.operation_hash, "operation_hash"),
+        operation: cloneJson(input.operation, "operation"),
+        estimated_cost_micros: estimatedCostMicros,
+        actual_cost_micros: null,
+        budget_day_utc: day,
+        state: "admitted",
+        lease_kind: null,
+        lease_owner: null,
+        lease_token_hash: null,
+        lease_expires_at: null,
+        lease_generation: 0,
+        savepoint_ref: null,
+        fork_ref: null,
+        cleanup_requests: [],
+        provider_recovery_key: requireSha256(
+          input.provider_recovery_key,
+          "provider_recovery_key"
+        ),
+        execution_outcome: null,
+        cancel_requested_at: null,
+        cancel_requested_by: null,
+        cancel_request_hash: null,
+        cancel_reason_hash: null,
+        execution_evidence_hash: null,
+        result_hash: null,
+        admitted_at: now,
+        updated_at: now,
+        terminal_at: null,
+        audit_head_hash: null,
+        audit_event_count: 0,
+        lease_claim_audit_hash: null
+      };
+      assertManagedRecoveryKeyIntegrity(record);
+      const auditDraft = this.#draftAudit(record, "invocation_admitted", now, {
+        request_hash: requestHash,
+        operation_hash: record.operation_hash,
+        provider_id: record.provider_id,
+        provider_binding_hash: record.provider_binding_hash,
+        provider_adapter_digest: record.provider_adapter_digest,
+        provider_qualification_receipt_hash: record.provider_qualification_receipt_hash,
+        estimated_cost_micros: estimatedCostMicros
+      });
+      record.audit_head_hash = auditDraft.event.event_hash;
+      record.audit_event_count = auditDraft.events.length;
+      const result = deepFreeze({ created: true, invocation: publicInvocation(record) });
+      this.#usage.set(key, {
+        reserved_micros: usage.reserved_micros + estimatedCostMicros,
+        spent_micros: usage.spent_micros
+      });
+      this.#audit.set(auditDraft.key, auditDraft.events);
+      this.#invocations.set(invocationKey(tenantId, invocationRef), record);
+      this.#idempotency.set(idempotencyKey(tenantId, idempotencyHash), invocationRef);
+      return result;
+    });
+  }
+  async getInvocation(tenantIdValue, invocationRefValue, { includeOperation = false } = {}) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    const record = this.#invocations.get(invocationKey(tenantId, invocationRef));
+    if (!record) return null;
+    if (includeOperation) return executionInvocation(record);
+    return publicInvocation(record);
+  }
+  async assertActiveLease(input) {
+    return this.#exclusive(async () => {
+      assertPlainRecord(input, "lease preflight");
+      assertAllowedKeys(input, [
+        "tenant_id",
+        "claimant_key_id",
+        "invocation_ref",
+        "lease_token_hash",
+        "lease_kind",
+        "expected_states",
+        "now"
+      ], "lease preflight");
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const record = this.#invocations.get(invocationKey(tenantId, invocationRef));
+      if (!record) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      if (record.lease_token_hash !== requireSha256(input.lease_token_hash, "lease_token_hash")) {
+        throw managedError("Lease token is invalid", "LEASE_TOKEN_INVALID", 403);
+      }
+      if (!["execution", "cleanup", "recovery"].includes(input.lease_kind) || record.lease_kind !== input.lease_kind) {
+        throw managedError("Lease kind is invalid", "LEASE_PREFLIGHT_FAILED", 409);
+      }
+      assertDataArray(input.expected_states, "expected lease states", { maxLength: 4 });
+      if (input.expected_states.length === 0 || input.expected_states.some((state) => !INVOCATION_STATES.includes(state)) || !input.expected_states.includes(record.state)) {
+        throw managedError("Invocation state changed", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      const now = requireIso(input.now, "lease preflight time");
+      this.#assertLeaseClaimant(record, input.claimant_key_id, now);
+      if (!record.lease_expires_at || Date.parse(record.lease_expires_at) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      if (record.lease_kind === "execution") {
+        const tenant = this.#tenants.get(tenantId);
+        if (!tenant || tenant.status !== "active") {
+          throw managedError("Tenant suspended execution authority", "TENANT_NOT_ACTIVE", 403);
+        }
+      }
+      return publicInvocation(record);
+    });
+  }
+  async claimLease(input) {
+    return this.#exclusive(async () => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const key = invocationKey(tenantId, invocationRef);
+      const record = this.#invocations.get(key);
+      if (!record) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      const purpose = input.purpose;
+      const expectedState = purpose === "execution" ? "admitted" : purpose === "cleanup" ? "cleanup_pending" : "recovery_required";
+      if (!["execution", "cleanup", "recovery"].includes(purpose)) {
+        throw new TypeError("lease purpose must be execution, cleanup, or recovery");
+      }
+      const now = requireIso(input.now, "lease.now");
+      const leaseMs = requireInteger(input.lease_ms, "lease_ms", { min: 1e3, max: 9e5 });
+      const expiresAt = requireIso(input.expires_at, "lease.expires_at");
+      if (Date.parse(expiresAt) !== Date.parse(now) + leaseMs) {
+        throw new TypeError("lease.expires_at must equal lease.now plus lease_ms");
+      }
+      const claimantKeyId = this.#requireActiveClaimant(
+        tenantId,
+        input.claimant_key_id,
+        now,
+        workerClaimScope(purpose)
+      );
+      const workerInstanceRef = requireOpaqueRef(input.worker_id, "worker_id");
+      const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+      if (purpose === "execution") {
+        const tenant = this.#tenants.get(tenantId);
+        if (!tenant || tenant.status !== "active") {
+          throw managedError("Tenant suspended execution authority", "TENANT_NOT_ACTIVE", 403);
+        }
+      }
+      const activeLease = record.lease_kind !== null && record.lease_expires_at !== null && Date.parse(record.lease_expires_at) > Date.parse(now);
+      if (activeLease) {
+        const exactClaim = record.lease_owner === claimantKeyId && record.lease_kind === purpose && record.lease_token_hash === tokenHash;
+        if (exactClaim) {
+          const immediateClaimState = record.state === (purpose === "execution" ? "execution_leased" : expectedState);
+          if (!immediateClaimState || record.audit_head_hash !== record.lease_claim_audit_hash) {
+            throw managedError(
+              "Lease claim has already progressed",
+              "LEASE_CLAIM_ALREADY_PROGRESSED",
+              409
+            );
+          }
+          if (purpose === "execution") {
+            assertExecutionWithinBudgetDay(
+              record.budget_day_utc,
+              now,
+              record.lease_expires_at
+            );
+          }
+          return deepFreeze({
+            claim_replayed: true,
+            invocation: purpose === "execution" ? executionInvocation(record) : publicInvocation(record)
+          });
+        }
+        throw managedError("Invocation already has an active lease", "LEASE_ALREADY_HELD", 409);
+      }
+      if (record.lease_kind !== null) {
+        throw managedError("Prior lease must be reaped before another claim", "LEASE_EXPIRED", 409);
+      }
+      if (this.#leaseTokenUses.has(leaseTokenUseKey(tenantId, tokenHash))) {
+        throw managedError("Lease token was already used", "LEASE_TOKEN_REPLAYED", 409);
+      }
+      if (record.state !== expectedState) {
+        throw managedError("Invocation is not claimable", "INVOCATION_NOT_CLAIMABLE", 409);
+      }
+      const minLeaseMs = requireInteger(input.min_lease_ms, "min_lease_ms", {
+        min: MANAGED_SERVICE_PROTOCOL_LIMITS.min_lease_ms,
+        max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_lease_ms
+      });
+      const maxLeaseMs = requireInteger(input.max_lease_ms, "max_lease_ms", {
+        min: MANAGED_SERVICE_PROTOCOL_LIMITS.min_lease_ms,
+        max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_lease_ms
+      });
+      if (minLeaseMs > maxLeaseMs || leaseMs < minLeaseMs || leaseMs > maxLeaseMs) {
+        throw new TypeError("lease_ms is outside the current managed-service lease policy");
+      }
+      if (purpose === "execution") {
+        const maxInvocationAge = requireInteger(
+          input.max_invocation_age_ms,
+          "max_invocation_age_ms",
+          { min: 1e4, max: 864e5 }
+        );
+        if (Date.parse(record.admitted_at) <= Date.parse(now) - maxInvocationAge) {
+          throw managedError("Invocation admission has expired", "INVOCATION_EXPIRED", 409);
+        }
+        const hasRecoveryBacklog = [...this.#invocations.values()].some(
+          (item) => item.tenant_id === tenantId && item.state === "recovery_required"
+        );
+        if (hasRecoveryBacklog) {
+          throw managedError(
+            "Tenant has unresolved provider recovery work",
+            "TENANT_RECOVERY_REQUIRED",
+            503
+          );
+        }
+        const hasExpiredExecutionLease = [...this.#invocations.values()].some(
+          (item) => item.tenant_id === tenantId && item.lease_kind === "execution" && item.lease_expires_at !== null && Date.parse(item.lease_expires_at) <= Date.parse(now)
+        );
+        if (hasExpiredExecutionLease) {
+          throw managedError(
+            "Tenant has an expired execution requiring reconciliation",
+            "TENANT_RECONCILIATION_REQUIRED",
+            503
+          );
+        }
+        assertExecutionWithinBudgetDay(record.budget_day_utc, now, expiresAt);
+      }
+      const next = cloneJson(record, "lease claim record");
+      next.lease_kind = purpose;
+      next.lease_owner = claimantKeyId;
+      next.lease_token_hash = tokenHash;
+      next.lease_expires_at = expiresAt;
+      next.lease_generation += 1;
+      next.updated_at = now;
+      if (purpose === "execution") next.state = "execution_leased";
+      const prepared = this.#prepareAuditedRecord(next, `${purpose}_lease_claimed`, now, {
+        claimant_key_id: claimantKeyId,
+        worker_instance_ref: workerInstanceRef,
+        expires_at: next.lease_expires_at,
+        lease_generation: next.lease_generation
+      });
+      next.lease_claim_audit_hash = prepared.event.event_hash;
+      const workItem = purpose === "execution" ? executionInvocation(next) : prepared.public_record;
+      this.#leaseTokenUses.add(leaseTokenUseKey(tenantId, tokenHash));
+      this.#commitAuditedRecord(prepared);
+      return deepFreeze({ claim_replayed: false, invocation: workItem });
+    });
+  }
+  async renewLease(input) {
+    return this.#exclusive(async () => {
+      const record = this.#requireLeasedRecord(input);
+      this.#assertExecutionAllowed(record);
+      const now = requireIso(input.now, "lease.now");
+      if (Date.parse(record.lease_expires_at) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      const leaseMs = requireInteger(input.lease_ms, "lease_ms", { min: 1e3, max: 9e5 });
+      const expiresAt = requireIso(input.expires_at, "lease.expires_at");
+      if (Date.parse(expiresAt) !== Date.parse(now) + leaseMs) {
+        throw new TypeError("lease.expires_at must equal lease.now plus lease_ms");
+      }
+      if (record.lease_kind === "execution") {
+        assertExecutionWithinBudgetDay(record.budget_day_utc, now, expiresAt);
+      }
+      const next = cloneJson(record, "lease renewal record");
+      next.lease_expires_at = expiresAt;
+      next.updated_at = now;
+      const prepared = this.#prepareAuditedRecord(next, `${next.lease_kind}_lease_renewed`, now, {
+        expires_at: next.lease_expires_at,
+        lease_generation: next.lease_generation
+      });
+      return this.#commitAuditedRecord(prepared);
+    });
+  }
+  #requireLeasedRecord(input) {
+    const tenantId = requireTenantId(input.tenant_id);
+    const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+    const record = this.#invocations.get(invocationKey(tenantId, invocationRef));
+    if (!record) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+    const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+    if (record.lease_token_hash !== tokenHash) {
+      throw managedError("Lease token is invalid", "LEASE_TOKEN_INVALID", 403);
+    }
+    this.#assertLeaseClaimant(record, input.claimant_key_id, input.now);
+    return record;
+  }
+  #requireActiveClaimant(tenantIdValue, claimantKeyIdValue, nowValue, requiredScope, expectedKeyHash) {
+    if (requiredScope !== "invocations:write" && requiredScope !== "invocations:cancel" && requiredScope !== "audit:read" && !/^worker:(execution|cleanup|recovery):(claim|write)$/.test(requiredScope)) {
+      throw new TypeError("claimant scope must be purpose-specific");
+    }
+    const tenantId = requireTenantId(tenantIdValue);
+    const claimantKeyId = requireOpaqueRef(claimantKeyIdValue, "claimant_key_id");
+    const now = requireIso(nowValue, "claimant credential time");
+    const claimantCredential = requiredScope === "invocations:write" || requiredScope === "invocations:cancel" ? this.#credentials.get(requireSha256(expectedKeyHash, "claimant credential hash")) : [...this.#credentials.values()].find((credential) => credential.key_id === claimantKeyId);
+    if (!claimantCredential || claimantCredential.key_id !== claimantKeyId || claimantCredential.tenant_id !== tenantId || claimantCredential.revoked_at !== null || Date.parse(claimantCredential.not_before) > Date.parse(now) || Date.parse(claimantCredential.expires_at) <= Date.parse(now) || !claimantCredential.scopes.includes(requiredScope)) {
+      throw managedError("Claimant credential is not active", "AUTHENTICATION_FAILED", 401);
+    }
+    return claimantKeyId;
+  }
+  #assertLeaseClaimant(record, claimantKeyIdValue, nowValue) {
+    const claimantKeyId = requireOpaqueRef(claimantKeyIdValue, "claimant_key_id");
+    if (record.lease_owner !== claimantKeyId) {
+      throw managedError("Lease belongs to a different credential", "LEASE_OWNER_MISMATCH", 403);
+    }
+    this.#requireActiveClaimant(
+      record.tenant_id,
+      claimantKeyId,
+      nowValue,
+      workerWriteScope(record.lease_kind)
+    );
+  }
+  #matchingResourceJournalReceipt({
+    tenantId,
+    invocationRef,
+    requestHash,
+    claimantKeyId,
+    leaseTokenHash
+  }) {
+    const stored = this.#resourceJournalReceipts.get(
+      resourceJournalReceiptKey(tenantId, invocationRef, requestHash)
+    );
+    if (!stored) return null;
+    const receipt = normalizeManagedResourceJournalReceipt(stored);
+    if (receipt.tenant_id !== tenantId || receipt.invocation_ref !== invocationRef || receipt.request_hash !== requestHash || receipt.claimant_key_id !== claimantKeyId || receipt.lease_token_hash !== leaseTokenHash) {
+      throw managedError(
+        "Resource journal receipt metadata is inconsistent",
+        "RESOURCE_JOURNAL_RECEIPT_INTEGRITY_FAILED",
+        503
+      );
+    }
+    return receipt;
+  }
+  #assertExecutionAllowed(record) {
+    if (record.lease_kind !== "execution") return;
+    const tenant = this.#tenants.get(record.tenant_id);
+    if (!tenant || tenant.status !== "active") {
+      throw managedError("Tenant suspended execution authority", "TENANT_NOT_ACTIVE", 403);
+    }
+  }
+  async recordCleanupIncomplete(inputValue) {
+    const input = normalizeCleanupIncompleteInput(inputValue);
+    return this.#exclusive(() => {
+      const key = invocationKey(input.tenant_id, input.invocation_ref);
+      const record = this.#invocations.get(key);
+      if (!record) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      this.#requireActiveClaimant(input.tenant_id, input.claimant_key_id, input.now, workerWriteScope("cleanup"));
+      assertCleanupIncompleteLease(record, input, input.now);
+      const binding = cleanupIncompleteAuditBinding(input);
+      const prior = (this.#audit.get(key) ?? []).find((event) => event.event_ref === binding.event_ref);
+      if (prior) return verifyCleanupIncompleteReplay(prior, input, record);
+      const next = cloneJson(record, "cleanup incomplete invocation");
+      const prepared = this.#prepareAuditedRecord(next, "cleanup_incomplete", input.now, binding.details, binding.event_ref);
+      this.#commitAuditedRecord(prepared);
+      return prepared.event;
+    });
+  }
+  async transitionInvocation(input) {
+    return this.#exclusive(async () => {
+      const resourceJournalRequestHash = input.resource_journal_request_hash == null ? null : requireSha256(
+        input.resource_journal_request_hash,
+        "resource_journal_request_hash"
+      );
+      if (resourceJournalRequestHash !== null) {
+        if (!RESOURCE_JOURNAL_EVENT_TYPES.has(input.event_type)) {
+          throw new TypeError("resource journal receipt requires a resource journal event");
+        }
+        const tenantId = requireTenantId(input.tenant_id);
+        const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+        const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+        const leaseTokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+        const receiptNow = requireIso(input.now, "resource journal receipt time");
+        const recordForReceipt = this.#invocations.get(invocationKey(tenantId, invocationRef));
+        const priorReceipt = this.#matchingResourceJournalReceipt({
+          tenantId,
+          invocationRef,
+          requestHash: resourceJournalRequestHash,
+          claimantKeyId,
+          leaseTokenHash
+        });
+        this.#requireActiveClaimant(
+          tenantId,
+          claimantKeyId,
+          receiptNow,
+          workerWriteScope(priorReceipt?.lease_kind ?? recordForReceipt?.lease_kind ?? input.lease_kind)
+        );
+        if (priorReceipt !== null) return priorReceipt.response;
+      }
+      const record = this.#requireLeasedRecord(input);
+      this.#assertExecutionAllowed(record);
+      const now = requireIso(input.now, "transition.now");
+      if (Date.parse(record.lease_expires_at) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      if (!input.expected_states.includes(record.state)) {
+        throw managedError("Invocation state changed", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      if (record.audit_event_count !== requireInteger(
+        input.expected_audit_event_count,
+        "expected_audit_event_count"
+      )) {
+        throw managedError("Invocation version changed", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      const previousState = record.state;
+      const allowedTransitions = {
+        execution_leased: ["execution_leased", "running"],
+        running: ["cleanup_pending"],
+        cleanup_pending: ["completed", "failed_closed"],
+        recovery_required: ["cleanup_pending", "failed_closed"]
+      };
+      if (!INVOCATION_STATES.includes(input.next_state) || !allowedTransitions[previousState]?.includes(input.next_state)) {
+        throw managedError("Invocation transition is invalid", "INVOCATION_TRANSITION_INVALID", 409);
+      }
+      const terminal = TERMINAL_INVOCATION_STATES.includes(input.next_state);
+      if (record.cancel_request_hash != null && input.next_state === "completed") {
+        throw managedError("Canceled invocation cannot import a completed result", "INVOCATION_CANCELED", 409);
+      }
+      if (terminal) {
+        const verificationNotAfter = requireIso(
+          input.verification_not_after,
+          "verification_not_after"
+        );
+        if (Date.parse(now) > Date.parse(verificationNotAfter)) {
+          throw managedError(
+            "Provider verification expired before the terminal transition",
+            "VERIFICATION_DEADLINE_EXCEEDED",
+            409
+          );
+        }
+      } else if (input.verification_not_after != null) {
+        throw new TypeError("verification_not_after is only valid for terminal transitions");
+      }
+      const patch = cloneJson(input.patch ?? {}, "transition patch");
+      assertPlainRecord(patch, "transition patch");
+      const patchKeys = previousState === "execution_leased" ? ["savepoint_ref", "fork_ref", "cleanup_requests"] : previousState === "recovery_required" ? ["savepoint_ref", "fork_ref", "cleanup_requests"] : previousState === "running" ? ["execution_outcome", "execution_evidence_hash", "result_hash"] : [];
+      assertAllowedKeys(patch, patchKeys, "transition patch");
+      const eventDetails = cloneJson(input.event_details ?? {}, "transition event details");
+      const next = cloneJson(record, "transition record");
+      Object.assign(next, patch);
+      next.state = input.next_state;
+      next.updated_at = now;
+      const releasesLease = terminal || (previousState === "running" || previousState === "recovery_required") && next.state === "cleanup_pending";
+      if (terminal) next.terminal_at = now;
+      if (releasesLease) {
+        next.lease_kind = null;
+        next.lease_owner = null;
+        next.lease_token_hash = null;
+        next.lease_expires_at = null;
+      }
+      const prepared = this.#prepareAuditedRecord(next, input.event_type, now, {
+        from_state: previousState,
+        to_state: next.state,
+        ...eventDetails
+      });
+      if (resourceJournalRequestHash !== null) {
+        const receipt = createManagedResourceJournalReceipt({
+          tenantId: record.tenant_id,
+          invocationRef: record.invocation_ref,
+          requestHash: resourceJournalRequestHash,
+          claimantKeyId: input.claimant_key_id,
+          leaseTokenHash: input.lease_token_hash,
+          leaseKind: record.lease_kind,
+          response: prepared.public_record,
+          createdAt: now
+        });
+        this.#resourceJournalReceipts.set(
+          resourceJournalReceiptKey(
+            receipt.tenant_id,
+            receipt.invocation_ref,
+            receipt.request_hash
+          ),
+          receipt
+        );
+        this.#commitAuditedRecord(prepared);
+        return receipt.response;
+      }
+      return this.#commitAuditedRecord(prepared);
+    });
+  }
+  async settleExecutionOutcome(input) {
+    return this.#exclusive(async () => {
+      const record = this.#requireLeasedRecord(input);
+      this.#assertExecutionAllowed(record);
+      const now = requireIso(input.now, "execution outcome time");
+      if (Date.parse(record.lease_expires_at) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      if (record.state !== "running" || record.cleanup_requests.length !== 2) {
+        throw managedError("Provider resources are not recorded", "RESOURCES_NOT_RECORDED", 409);
+      }
+      if (record.actual_cost_micros !== null) {
+        throw managedError("Execution outcome is already settled", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      const actual = requireInteger(input.actual_cost_micros, "actual_cost_micros", {
+        min: 0,
+        max: record.estimated_cost_micros
+      });
+      if (input.execution_outcome !== "succeeded" && input.execution_outcome !== "failed") {
+        throw new TypeError("execution_outcome must be succeeded or failed");
+      }
+      const executionEvidenceHash = requireSha256(
+        input.execution_evidence_hash,
+        "execution_evidence_hash"
+      );
+      const resultHash = requireSha256(input.result_hash, "result_hash");
+      const usage = this.#usage.get(usageKey(record.tenant_id, record.budget_day_utc));
+      if (!usage || usage.reserved_micros < record.estimated_cost_micros) {
+        throw new Error("Budget reservation invariant failed");
+      }
+      const nextUsage = {
+        reserved_micros: usage.reserved_micros - record.estimated_cost_micros,
+        spent_micros: usage.spent_micros + actual
+      };
+      const next = cloneJson(record, "execution outcome record");
+      next.actual_cost_micros = actual;
+      next.state = "cleanup_pending";
+      next.execution_outcome = input.execution_outcome;
+      next.execution_evidence_hash = executionEvidenceHash;
+      next.result_hash = resultHash;
+      next.lease_kind = null;
+      next.lease_owner = null;
+      next.lease_token_hash = null;
+      next.lease_expires_at = null;
+      next.updated_at = now;
+      const eventType = input.execution_outcome === "failed" ? "execution_failure_observed" : "execution_outcome_recorded";
+      const prepared = this.#prepareAuditedRecord(next, eventType, now, {
+        from_state: "running",
+        to_state: "cleanup_pending",
+        outcome: input.execution_outcome,
+        actual_cost_micros: actual
+      });
+      this.#usage.set(usageKey(record.tenant_id, record.budget_day_utc), nextUsage);
+      return this.#commitAuditedRecord(prepared);
+    });
+  }
+  async listExpiredLeases(nowValue, limitValue = 100) {
+    const now = requireIso(nowValue, "expired lease query time");
+    const limit = requireInteger(limitValue, "expired lease query limit", { min: 1, max: 1e3 });
+    return [...this.#invocations.values()].filter((record) => record.lease_expires_at !== null && Date.parse(record.lease_expires_at) <= Date.parse(now) && record.lease_kind !== null).sort((left, right) => left.lease_expires_at.localeCompare(right.lease_expires_at)).slice(0, limit).map(publicInvocation);
+  }
+  async releaseExpiredLease(input) {
+    return this.#exclusive(async () => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const record = this.#invocations.get(invocationKey(tenantId, invocationRef));
+      if (!record) return null;
+      const now = requireIso(input.now, "expired lease release time");
+      if (record.lease_expires_at === null || Date.parse(record.lease_expires_at) > Date.parse(now)) {
+        return publicInvocation(record);
+      }
+      const expiredKind = record.lease_kind;
+      const next = cloneJson(record, "expired lease record");
+      let nextUsage = null;
+      if (expiredKind === "execution") {
+        if (record.actual_cost_micros === null) {
+          const usage = this.#usage.get(usageKey(record.tenant_id, record.budget_day_utc));
+          if (!usage || usage.reserved_micros < record.estimated_cost_micros) {
+            throw new Error("Budget reservation invariant failed");
+          }
+          nextUsage = {
+            reserved_micros: usage.reserved_micros - record.estimated_cost_micros,
+            spent_micros: usage.spent_micros + record.estimated_cost_micros
+          };
+          next.actual_cost_micros = record.estimated_cost_micros;
+        } else if (record.actual_cost_micros < record.estimated_cost_micros) {
+          const usage = this.#usage.get(usageKey(record.tenant_id, record.budget_day_utc));
+          if (!usage) throw new Error("Budget reservation invariant failed");
+          nextUsage = {
+            reserved_micros: usage.reserved_micros,
+            spent_micros: usage.spent_micros + record.estimated_cost_micros - record.actual_cost_micros
+          };
+          next.actual_cost_micros = record.estimated_cost_micros;
+        }
+        const hasRecordedResources = record.state === "running" && record.cleanup_requests.length === 2;
+        next.state = hasRecordedResources ? "cleanup_pending" : "recovery_required";
+        next.execution_outcome = "ambiguous";
+      }
+      next.lease_kind = null;
+      next.lease_owner = null;
+      next.lease_token_hash = null;
+      next.lease_expires_at = null;
+      next.updated_at = now;
+      const prepared = this.#prepareAuditedRecord(next, `${expiredKind}_lease_expired`, now, {
+        resulting_state: next.state,
+        resource_tracking: expiredKind === "execution" && next.state === "recovery_required" ? "unavailable_or_incomplete" : "recorded_or_not_applicable"
+      });
+      if (nextUsage !== null) {
+        this.#usage.set(usageKey(record.tenant_id, record.budget_day_utc), nextUsage);
+      }
+      return this.#commitAuditedRecord(prepared);
+    });
+  }
+  async listStaleAdmissions(nowValue, maxAgeValue, limitValue = 100) {
+    const now = requireIso(nowValue, "stale admission query time");
+    const maxAge = requireInteger(maxAgeValue, "stale admission max age", {
+      min: 1e4,
+      max: 864e5
+    });
+    const limit = requireInteger(limitValue, "stale admission query limit", { min: 1, max: 1e3 });
+    const cutoff = Date.parse(now) - maxAge;
+    return [...this.#invocations.values()].filter((record) => record.state === "admitted" && Date.parse(record.admitted_at) <= cutoff).sort((left, right) => left.admitted_at.localeCompare(right.admitted_at)).slice(0, limit).map(publicInvocation);
+  }
+  async releaseStaleAdmission(input) {
+    return this.#exclusive(async () => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const record = this.#invocations.get(invocationKey(tenantId, invocationRef));
+      if (!record) return null;
+      const now = requireIso(input.now, "stale admission release time");
+      const maxAge = requireInteger(input.max_age_ms, "stale admission max age", {
+        min: 1e4,
+        max: 864e5
+      });
+      if (record.state !== "admitted" || Date.parse(record.admitted_at) > Date.parse(now) - maxAge) {
+        return publicInvocation(record);
+      }
+      const usage = this.#usage.get(usageKey(record.tenant_id, record.budget_day_utc));
+      if (!usage || usage.reserved_micros < record.estimated_cost_micros) {
+        throw new Error("Budget reservation invariant failed");
+      }
+      const nextUsage = {
+        reserved_micros: usage.reserved_micros - record.estimated_cost_micros,
+        spent_micros: usage.spent_micros
+      };
+      const next = cloneJson(record, "stale admission record");
+      next.actual_cost_micros = 0;
+      next.state = "failed_closed";
+      next.terminal_at = now;
+      next.updated_at = now;
+      const prepared = this.#prepareAuditedRecord(next, "stale_admission_expired", now, {
+        admitted_at: next.admitted_at,
+        max_age_ms: maxAge
+      });
+      this.#usage.set(usageKey(record.tenant_id, record.budget_day_utc), nextUsage);
+      return this.#commitAuditedRecord(prepared);
+    });
+  }
+  async readCleanupRecoveryBacklog(inputValue, { clock = () => /* @__PURE__ */ new Date() } = {}) {
+    const input = normalizeBacklogRead(inputValue);
+    if (typeof clock !== "function") throw new TypeError("backlog clock must be a function");
+    return this.#exclusive(() => {
+      const snapshotAt = requireIso(clock(), "backlog clock result");
+      this.#requireActiveClaimant(input.tenant_id, input.claimant_key_id, snapshotAt, "audit:read");
+      const counts = {
+        cleanup_pending_count: 0,
+        recovery_required_count: 0,
+        expired_execution_lease_count: 0,
+        expired_cleanup_lease_count: 0,
+        expired_recovery_lease_count: 0
+      };
+      for (const record of this.#invocations.values()) {
+        if (record.tenant_id !== input.tenant_id) continue;
+        if (record.state === "cleanup_pending") counts.cleanup_pending_count += 1;
+        if (record.state === "recovery_required") counts.recovery_required_count += 1;
+        if (record.lease_expires_at === null || Date.parse(record.lease_expires_at) > Date.parse(snapshotAt)) continue;
+        if (record.lease_kind === "execution") counts.expired_execution_lease_count += 1;
+        if (record.lease_kind === "cleanup") counts.expired_cleanup_lease_count += 1;
+        if (record.lease_kind === "recovery") counts.expired_recovery_lease_count += 1;
+      }
+      return createManagedBacklogSnapshot({ tenant_id: input.tenant_id, snapshot_at: snapshotAt, ...counts });
+    });
+  }
+  async listAuditInvocations(tenantIdValue, requestValue = {}) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const request = normalizeAuditPageRequest(requestValue);
+    return this.#exclusive(async () => {
+      const candidates = [...this.#invocations.values()].filter((row) => row.tenant_id === tenantId).sort((left, right) => left.invocation_ref < right.invocation_ref ? -1 : left.invocation_ref > right.invocation_ref ? 1 : 0);
+      const upper = request.upper_ref ?? candidates.at(-1)?.invocation_ref ?? null;
+      const rows = candidates.filter((row) => (request.after_ref === null || row.invocation_ref > request.after_ref) && upper !== null && row.invocation_ref <= upper).slice(0, request.limit + 1);
+      const invocations = rows.slice(0, request.limit).map((row) => ({
+        invocation_ref: row.invocation_ref,
+        audit_event_count: row.audit_event_count,
+        audit_head_hash: row.audit_head_hash
+      }));
+      return verifyAuditInvocationPage({
+        tenant_id: tenantId,
+        upper_ref: upper,
+        invocations,
+        complete: rows.length <= request.limit,
+        next_after_ref: invocations.at(-1)?.invocation_ref ?? request.after_ref
+      }, tenantId, request);
+    });
+  }
+  async requestCancellation(input) {
+    return this.#exclusive(async () => {
+      assertPlainRecord(input, "stored cancellation request");
+      assertAllowedKeys(input, [
+        "tenant_id",
+        "invocation_ref",
+        "claimant_key_id",
+        "cancel_request_hash",
+        "cancel_reason_hash",
+        "now",
+        "expected_key_hash",
+        "expected_request_hash",
+        "expected_operation_hash",
+        "expected_provider_binding_hash",
+        "expected_provider_recovery_key"
+      ], "stored cancellation request");
+      const tenantId = requireTenantId(input.tenant_id);
+      const ref2 = requireInvocationRef(input.invocation_ref);
+      const now = requireIso(input.now, "cancellation time");
+      this.#requireActiveClaimant(
+        tenantId,
+        input.claimant_key_id,
+        now,
+        "invocations:cancel",
+        input.expected_key_hash
+      );
+      const record = this.#invocations.get(invocationKey(tenantId, ref2));
+      if (!record) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      const plan = planCancellation(record, input, now);
+      if (plan === null) return publicInvocation(record);
+      const {
+        release_reservation: release,
+        additional_spent_micros: spent,
+        revoke_execution: revoke,
+        ...patch
+      } = plan;
+      const key = usageKey(tenantId, record.budget_day_utc);
+      const usage = this.#usage.get(key);
+      const reserved = release ? record.estimated_cost_micros : 0;
+      if (!usage || usage.reserved_micros < reserved) throw new Error("Budget reservation invariant failed");
+      const next = { ...cloneJson(record, "canceled invocation"), ...patch, updated_at: now };
+      if (revoke) Object.assign(next, {
+        lease_kind: null,
+        lease_owner: null,
+        lease_token_hash: null,
+        lease_expires_at: null
+      });
+      const prepared = this.#prepareAuditedRecord(next, "cancellation_requested", now, cancellationAuditDetails(record, plan));
+      this.#usage.set(key, {
+        reserved_micros: usage.reserved_micros - reserved,
+        spent_micros: usage.spent_micros + spent
+      });
+      return this.#commitAuditedRecord(prepared);
+    });
+  }
+  async observeCancellation(input) {
+    return this.#exclusive(async () => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const ref2 = requireInvocationRef(input.invocation_ref);
+      const now = requireIso(input.now, "cancellation observation time");
+      this.#requireActiveClaimant(tenantId, input.claimant_key_id, now, workerWriteScope("execution"));
+      const key = invocationKey(tenantId, ref2);
+      const record = this.#invocations.get(key);
+      if (!record) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      const events = (this.#audit.get(key) ?? []).filter((event) => event.event_type === "cancellation_requested");
+      return verifyCancellationObservation(
+        { ...record, tenant_status: this.#tenants.get(tenantId)?.status },
+        input,
+        now,
+        { count: events.length, details_hash: events[0]?.details_hash ?? null }
+      );
+    });
+  }
+  async getAuditWindow(tenantIdValue, invocationRefValue, requestValue = {}) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    const request = normalizeAuditWindowRequest(requestValue);
+    return this.#exclusive(async () => {
+      const key = invocationKey(tenantId, invocationRef);
+      const invocation = this.#invocations.get(key);
+      if (!invocation) return null;
+      const events = this.#audit.get(key) ?? [];
+      return deepFreeze(cloneJson({
+        tenant_id: tenantId,
+        invocation_ref: invocationRef,
+        audit_event_count: invocation.audit_event_count,
+        audit_head_hash: invocation.audit_head_hash,
+        prior_event: events[request.after_sequence - 1] ?? null,
+        events: events.slice(request.after_sequence, request.after_sequence + request.limit)
+      }, "audit window"));
+    });
+  }
+  async listAuditEvents(tenantIdValue, invocationRefValue) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    return deepFreeze(cloneJson(
+      this.#audit.get(invocationKey(tenantId, invocationRef)) ?? [],
+      "audit events"
+    ));
+  }
+  async getAuditSnapshot(tenantIdValue, invocationRefValue) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    return this.#exclusive(async () => {
+      const key = invocationKey(tenantId, invocationRef);
+      const record = this.#invocations.get(key);
+      if (!record) return null;
+      return deepFreeze({
+        invocation: publicInvocation(record),
+        events: cloneJson(this.#audit.get(key) ?? [], "audit events")
+      });
+    });
+  }
+  async providerBindingObligations(limitValue = 1e4) {
+    const limit = requireInteger(limitValue, "provider binding obligation limit", {
+      min: 1,
+      max: 1e4
+    });
+    const bindings = /* @__PURE__ */ new Map();
+    for (const record of this.#invocations.values()) {
+      if (TERMINAL_INVOCATION_STATES.includes(record.state)) continue;
+      const key = `${record.tenant_id}\0${record.provider_id}\0${record.provider_binding_hash}`;
+      const requiresEnabled = ["admitted", "execution_leased", "running"].includes(record.state);
+      if (!bindings.has(key)) {
+        bindings.set(key, {
+          tenant_id: record.tenant_id,
+          provider_id: record.provider_id,
+          provider_binding_hash: record.provider_binding_hash,
+          requires_enabled: requiresEnabled
+        });
+      } else if (requiresEnabled) {
+        bindings.get(key).requires_enabled = true;
+      }
+    }
+    const values = [...bindings.values()].sort((left, right) => `${left.tenant_id}\0${left.provider_id}\0${left.provider_binding_hash}`.localeCompare(`${right.tenant_id}\0${right.provider_id}\0${right.provider_binding_hash}`));
+    return deepFreeze({
+      complete: values.length <= limit,
+      bindings: values.slice(0, limit)
+    });
+  }
+  async health(nowValue = /* @__PURE__ */ new Date()) {
+    const now = requireIso(nowValue, "health.now");
+    const nowMs = Date.parse(now);
+    let cleanupPendingCount = 0;
+    let recoveryRequiredCount = 0;
+    let expiredExecutionLeaseCount = 0;
+    let expiredCleanupLeaseCount = 0;
+    let expiredRecoveryLeaseCount = 0;
+    for (const record of this.#invocations.values()) {
+      if (record.state === "cleanup_pending") cleanupPendingCount += 1;
+      if (record.state === "recovery_required") recoveryRequiredCount += 1;
+      if (record.lease_expires_at === null || Date.parse(record.lease_expires_at) > nowMs) continue;
+      if (record.lease_kind === "execution") expiredExecutionLeaseCount += 1;
+      if (record.lease_kind === "cleanup") expiredCleanupLeaseCount += 1;
+      if (record.lease_kind === "recovery") expiredRecoveryLeaseCount += 1;
+    }
+    return deepFreeze({
+      ready: recoveryRequiredCount === 0 && expiredExecutionLeaseCount === 0,
+      backend: "memory_local_test",
+      durable: false,
+      tenant_count: this.#tenants.size,
+      snapshot_at: now,
+      cleanup_pending_count: cleanupPendingCount,
+      recovery_required_count: recoveryRequiredCount,
+      expired_execution_lease_count: expiredExecutionLeaseCount,
+      expired_cleanup_lease_count: expiredCleanupLeaseCount,
+      expired_recovery_lease_count: expiredRecoveryLeaseCount
+    });
+  }
+};
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-store.mjs
+import { randomUUID as randomUUID3 } from "node:crypto";
+import { readFile as readFile3 } from "node:fs/promises";
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/postgres-authority-migrator.mjs
+import { readFile } from "node:fs/promises";
+
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/contracts.mjs
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID as randomUUID2 } from "node:crypto";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/constants.mjs
 var RISK_LEVELS = Object.freeze(["LOW", "ELEVATED", "HIGH", "IRREVERSIBLE"]);
@@ -61392,14 +64672,14 @@ function normalizeExternalRefs(value, field, { maxItems = 100 } = {}) {
     throw new TypeError(`${field} must be an array with at most ${maxItems} items`);
   }
   const normalized = value.map((item, index) => {
-    assertAllowedKeys(item, ["ref", "digest", "kind", "truncation_possible"], `${field}[${index}]`);
+    assertAllowedKeys2(item, ["ref", "digest", "kind", "truncation_possible"], `${field}[${index}]`);
     if (item.truncation_possible !== void 0 && typeof item.truncation_possible !== "boolean") {
       throw new TypeError(`${field}[${index}].truncation_possible must be a boolean`);
     }
     return {
-      ref: requireOpaqueRef(item.ref, `${field}[${index}].ref`),
+      ref: requireOpaqueRef2(item.ref, `${field}[${index}].ref`),
       digest: requireSha256Ref(item.digest, `${field}[${index}].digest`),
-      kind: item.kind == null ? null : requireOpaqueRef(item.kind, `${field}[${index}].kind`, { maxLength: 100 }),
+      kind: item.kind == null ? null : requireOpaqueRef2(item.kind, `${field}[${index}].kind`, { maxLength: 100 }),
       truncation_possible: item.truncation_possible === true
     };
   }).sort((left, right) => left.ref.localeCompare(right.ref));
@@ -61411,7 +64691,7 @@ function normalizeExternalRefs(value, field, { maxItems = 100 } = {}) {
   return normalized;
 }
 function normalizeRuntimeSnapshot(value = {}) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "mode",
     "provider_ref",
     "snapshot_ref",
@@ -61420,24 +64700,24 @@ function normalizeRuntimeSnapshot(value = {}) {
     "sanitization_attestation_hash",
     "verification_status"
   ], "runtime_snapshot");
-  const mode = requireEnum(value.mode ?? "none", SNAPSHOT_MODES, "runtime_snapshot.mode");
-  const verificationStatus = requireEnum(
+  const mode = requireEnum2(value.mode ?? "none", SNAPSHOT_MODES, "runtime_snapshot.mode");
+  const verificationStatus = requireEnum2(
     value.verification_status ?? "not_checked",
     VERIFICATION_STATES,
     "runtime_snapshot.verification_status"
   );
   const normalized = {
     mode,
-    provider_ref: value.provider_ref == null ? null : requireOpaqueRef(
+    provider_ref: value.provider_ref == null ? null : requireOpaqueRef2(
       value.provider_ref,
       "runtime_snapshot.provider_ref"
     ),
-    snapshot_ref: value.snapshot_ref == null ? null : requireOpaqueRef(
+    snapshot_ref: value.snapshot_ref == null ? null : requireOpaqueRef2(
       value.snapshot_ref,
       "runtime_snapshot.snapshot_ref"
     ),
     snapshot_hash: normalizeHashRef(value.snapshot_hash, "runtime_snapshot.snapshot_hash", { required: false }),
-    sanitization_attestation_ref: value.sanitization_attestation_ref == null ? null : requireOpaqueRef(
+    sanitization_attestation_ref: value.sanitization_attestation_ref == null ? null : requireOpaqueRef2(
       value.sanitization_attestation_ref,
       "runtime_snapshot.sanitization_attestation_ref"
     ),
@@ -61462,9 +64742,9 @@ function normalizeRuntimeSnapshot(value = {}) {
   return normalized;
 }
 function normalizeExecutionAuthorization(value = {}) {
-  assertAllowedKeys(value, ["ref", "hash"], "execution_authorization");
+  assertAllowedKeys2(value, ["ref", "hash"], "execution_authorization");
   const normalized = {
-    ref: value.ref == null ? null : requireOpaqueRef(value.ref, "execution_authorization.ref"),
+    ref: value.ref == null ? null : requireOpaqueRef2(value.ref, "execution_authorization.ref"),
     hash: value.hash == null ? null : requireSha256Ref(value.hash, "execution_authorization.hash")
   };
   if (normalized.ref === null !== (normalized.hash === null)) {
@@ -61473,7 +64753,7 @@ function normalizeExecutionAuthorization(value = {}) {
   return normalized;
 }
 function normalizeMcpMethod(methodValue, rawMethodValue, field) {
-  const method = requireEnum(methodValue, MCP_PHASES, `${field}.method`);
+  const method = requireEnum2(methodValue, MCP_PHASES, `${field}.method`);
   const rawMethod = rawMethodValue == null ? null : requireMcpMethodName(rawMethodValue, `${field}.raw_method`);
   if (method === "UNKNOWN" && rawMethod === null) {
     throw new TypeError(`${field}.raw_method is required when method is UNKNOWN`);
@@ -61487,7 +64767,7 @@ function defaultGovernanceRef(kind, hash) {
   return `${kind}:${requireSha256Ref(hash, `${kind} hash`).slice(7, 31)}`;
 }
 function normalizeGovernance(value = {}) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "policy_ref",
     "policy_version",
     "policy_hash",
@@ -61511,20 +64791,20 @@ function normalizeGovernance(value = {}) {
     { required: false }
   );
   const normalized = {
-    policy_ref: value.policy_ref == null ? defaultGovernanceRef("policy", policyHash) : requireOpaqueRef(value.policy_ref, "governance.policy_ref"),
-    policy_version: requireOpaqueRef(value.policy_version, "governance.policy_version"),
+    policy_ref: value.policy_ref == null ? defaultGovernanceRef("policy", policyHash) : requireOpaqueRef2(value.policy_ref, "governance.policy_ref"),
+    policy_version: requireOpaqueRef2(value.policy_version, "governance.policy_version"),
     policy_hash: policyHash,
-    mandate_ref: value.mandate_ref == null ? mandateHash == null ? null : defaultGovernanceRef("mandate", mandateHash) : requireOpaqueRef(value.mandate_ref, "governance.mandate_ref"),
-    mandate_version: value.mandate_version == null ? null : requireOpaqueRef(value.mandate_version, "governance.mandate_version"),
+    mandate_ref: value.mandate_ref == null ? mandateHash == null ? null : defaultGovernanceRef("mandate", mandateHash) : requireOpaqueRef2(value.mandate_ref, "governance.mandate_ref"),
+    mandate_version: value.mandate_version == null ? null : requireOpaqueRef2(value.mandate_version, "governance.mandate_version"),
     mandate_hash: mandateHash,
-    budget_policy_ref: value.budget_policy_ref == null ? budgetHash == null ? null : defaultGovernanceRef("budget-policy", budgetHash) : requireOpaqueRef(value.budget_policy_ref, "governance.budget_policy_ref"),
-    budget_version: value.budget_version == null ? null : requireOpaqueRef(value.budget_version, "governance.budget_version"),
+    budget_policy_ref: value.budget_policy_ref == null ? budgetHash == null ? null : defaultGovernanceRef("budget-policy", budgetHash) : requireOpaqueRef2(value.budget_policy_ref, "governance.budget_policy_ref"),
+    budget_version: value.budget_version == null ? null : requireOpaqueRef2(value.budget_version, "governance.budget_version"),
     budget_hash: budgetHash,
     epoch: value.epoch == null ? `governance:${sha256Ref({
       policy_hash: policyHash,
       mandate_hash: mandateHash,
       budget_hash: budgetHash
-    }).slice(7, 31)}` : requireOpaqueRef(value.epoch, "governance.epoch")
+    }).slice(7, 31)}` : requireOpaqueRef2(value.epoch, "governance.epoch")
   };
   for (const [label, refValue, versionValue, hashValue] of [
     ["governance mandate", normalized.mandate_ref, normalized.mandate_version, normalized.mandate_hash],
@@ -61538,7 +64818,7 @@ function normalizeGovernance(value = {}) {
   return normalized;
 }
 function createSavepointCapsule(input = {}) {
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "capsule_id",
     "created_at",
     "expires_at",
@@ -61555,26 +64835,26 @@ function createSavepointCapsule(input = {}) {
     "authorized_result_schema_hash",
     "runtime_snapshot"
   ], "savepoint capsule input");
-  assertAllowedKeys(input.parent, [
+  assertAllowedKeys2(input.parent, [
     "agent_id",
     "session_id",
     "state_hash",
     "lineage_ref",
     "lineage_hash"
   ], "parent");
-  assertAllowedKeys(input.agent_configuration, [
+  assertAllowedKeys2(input.agent_configuration, [
     "model_version_hash",
     "system_instruction_hash",
     "tool_manifest_hash"
   ], "agent_configuration");
-  assertAllowedKeys(input.checkpoint, [
+  assertAllowedKeys2(input.checkpoint, [
     "goal_ref",
     "goal_hash",
     "task_graph_ref",
     "task_graph_hash"
   ], "checkpoint");
-  assertAllowedKeys(input.workspace, ["snapshot_ref", "digest"], "workspace");
-  assertAllowedKeys(input.proposed_interaction, [
+  assertAllowedKeys2(input.workspace, ["snapshot_ref", "digest"], "workspace");
+  assertAllowedKeys2(input.proposed_interaction, [
     "mcp_server_ref",
     "mcp_server_origin",
     "mcp_method",
@@ -61595,14 +64875,14 @@ function createSavepointCapsule(input = {}) {
   }
   const capsule = {
     schema: "agoragentic.risk-fork.savepoint-capsule.v1",
-    capsule_id: input.capsule_id == null ? null : requireOpaqueRef(input.capsule_id, "capsule_id", { maxLength: 200 }),
+    capsule_id: input.capsule_id == null ? null : requireOpaqueRef2(input.capsule_id, "capsule_id", { maxLength: 200 }),
     created_at: createdAt,
     expires_at: expiresAt,
     parent: {
-      agent_id: requireOpaqueRef(input.parent.agent_id, "parent.agent_id"),
-      session_id: requireOpaqueRef(input.parent.session_id, "parent.session_id"),
+      agent_id: requireOpaqueRef2(input.parent.agent_id, "parent.agent_id"),
+      session_id: requireOpaqueRef2(input.parent.session_id, "parent.session_id"),
       state_hash: requireSha256Ref(input.parent.state_hash, "parent.state_hash"),
-      lineage_ref: input.parent.lineage_ref == null ? null : requireOpaqueRef(input.parent.lineage_ref, "parent.lineage_ref"),
+      lineage_ref: input.parent.lineage_ref == null ? null : requireOpaqueRef2(input.parent.lineage_ref, "parent.lineage_ref"),
       lineage_hash: normalizeHashRef(input.parent.lineage_hash, "parent.lineage_hash", { required: false })
     },
     agent_configuration: {
@@ -61620,9 +64900,9 @@ function createSavepointCapsule(input = {}) {
       )
     },
     checkpoint: {
-      goal_ref: requireOpaqueRef(input.checkpoint.goal_ref, "checkpoint.goal_ref"),
+      goal_ref: requireOpaqueRef2(input.checkpoint.goal_ref, "checkpoint.goal_ref"),
       goal_hash: requireSha256Ref(input.checkpoint.goal_hash, "checkpoint.goal_hash"),
-      task_graph_ref: requireOpaqueRef(input.checkpoint.task_graph_ref, "checkpoint.task_graph_ref"),
+      task_graph_ref: requireOpaqueRef2(input.checkpoint.task_graph_ref, "checkpoint.task_graph_ref"),
       task_graph_hash: requireSha256Ref(
         input.checkpoint.task_graph_hash,
         "checkpoint.task_graph_hash"
@@ -61630,13 +64910,13 @@ function createSavepointCapsule(input = {}) {
     },
     memory_roots: normalizeExternalRefs(input.memory_roots, "memory_roots"),
     workspace: {
-      snapshot_ref: requireOpaqueRef(input.workspace.snapshot_ref, "workspace.snapshot_ref"),
+      snapshot_ref: requireOpaqueRef2(input.workspace.snapshot_ref, "workspace.snapshot_ref"),
       digest: requireSha256Ref(input.workspace.digest, "workspace.digest")
     },
     governance: normalizeGovernance(input.governance),
     receipt_chain_head: requireSha256Ref(input.receipt_chain_head, "receipt_chain_head"),
     proposed_interaction: {
-      mcp_server_ref: requireOpaqueRef(
+      mcp_server_ref: requireOpaqueRef2(
         input.proposed_interaction.mcp_server_ref,
         "proposed_interaction.mcp_server_ref"
       ),
@@ -61646,19 +64926,19 @@ function createSavepointCapsule(input = {}) {
       ),
       mcp_method: proposedMcpMethod.method,
       raw_method: proposedMcpMethod.raw_method,
-      tool_name: input.proposed_interaction.tool_name == null ? null : requireOpaqueRef(input.proposed_interaction.tool_name, "proposed_interaction.tool_name"),
+      tool_name: input.proposed_interaction.tool_name == null ? null : requireOpaqueRef2(input.proposed_interaction.tool_name, "proposed_interaction.tool_name"),
       effective_arguments_hash: requireSha256Ref(
         input.proposed_interaction.effective_arguments_hash,
         "proposed_interaction.effective_arguments_hash"
       ),
-      target_ref: input.proposed_interaction.target_ref == null ? null : requireOpaqueRef(input.proposed_interaction.target_ref, "proposed_interaction.target_ref")
+      target_ref: input.proposed_interaction.target_ref == null ? null : requireOpaqueRef2(input.proposed_interaction.target_ref, "proposed_interaction.target_ref")
     },
     execution_authorization: normalizeExecutionAuthorization(input.execution_authorization),
     allowed_commit_types: uniqueStrings(
       input.allowed_commit_types,
       "allowed_commit_types",
       { maxItems: COMMIT_TYPES.length, maxLength: 100 }
-    ).map((value, index) => requireEnum(
+    ).map((value, index) => requireEnum2(
       value,
       COMMIT_TYPES,
       `allowed_commit_types[${index}]`
@@ -61698,12 +64978,12 @@ function createSavepointCapsule(input = {}) {
   if (capsuleBytes > MAX_CAPSULE_BYTES) {
     throw new TypeError(`Savepoint Capsule exceeds ${MAX_CAPSULE_BYTES} bytes`);
   }
-  return deepFreeze(capsule);
+  return deepFreeze2(capsule);
 }
 function verifySavepointCapsule(capsule, options = {}) {
   assertCanonicalJson(capsule);
   assertPlainObject(capsule, "capsule");
-  assertAllowedKeys(capsule, [
+  assertAllowedKeys2(capsule, [
     "schema",
     "capsule_id",
     "created_at",
@@ -61726,7 +65006,7 @@ function verifySavepointCapsule(capsule, options = {}) {
   if (capsule.schema !== "agoragentic.risk-fork.savepoint-capsule.v1") {
     throw new TypeError("capsule must use agoragentic.risk-fork.savepoint-capsule.v1");
   }
-  const directHash = sha256Ref({ ...cloneJson(capsule), capsule_hash: null });
+  const directHash = sha256Ref({ ...cloneJson2(capsule), capsule_hash: null });
   if (!safeEqual(directHash, capsule.capsule_hash)) {
     throw new Error("Savepoint Capsule hash mismatch");
   }
@@ -61734,18 +65014,18 @@ function verifySavepointCapsule(capsule, options = {}) {
     capsule_id: capsule.capsule_id,
     created_at: capsule.created_at,
     expires_at: capsule.expires_at,
-    parent: cloneJson(capsule.parent),
-    agent_configuration: cloneJson(capsule.agent_configuration),
-    checkpoint: cloneJson(capsule.checkpoint),
-    memory_roots: cloneJson(capsule.memory_roots),
-    workspace: cloneJson(capsule.workspace),
-    governance: cloneJson(capsule.governance),
+    parent: cloneJson2(capsule.parent),
+    agent_configuration: cloneJson2(capsule.agent_configuration),
+    checkpoint: cloneJson2(capsule.checkpoint),
+    memory_roots: cloneJson2(capsule.memory_roots),
+    workspace: cloneJson2(capsule.workspace),
+    governance: cloneJson2(capsule.governance),
     receipt_chain_head: capsule.receipt_chain_head,
-    proposed_interaction: cloneJson(capsule.proposed_interaction),
-    execution_authorization: cloneJson(capsule.execution_authorization),
-    allowed_commit_types: cloneJson(capsule.allowed_commit_types),
+    proposed_interaction: cloneJson2(capsule.proposed_interaction),
+    execution_authorization: cloneJson2(capsule.execution_authorization),
+    allowed_commit_types: cloneJson2(capsule.allowed_commit_types),
     authorized_result_schema_hash: capsule.authorized_result_schema_hash,
-    runtime_snapshot: cloneJson(capsule.runtime_snapshot)
+    runtime_snapshot: cloneJson2(capsule.runtime_snapshot)
   });
   if (!safeEqual(rebuilt.capsule_hash, capsule.capsule_hash)) {
     throw new Error("Savepoint Capsule content does not satisfy the canonical contract");
@@ -61770,28 +65050,28 @@ function verifySavepointCapsule(capsule, options = {}) {
   return true;
 }
 function createForkIdentity(input = {}) {
-  assertAllowedKeys(input, ["parent_agent_id", "parent_session_id", "issued_at"], "fork identity input");
-  const parentAgentId = requireOpaqueRef(input.parent_agent_id, "parent_agent_id");
-  const parentSessionId = requireOpaqueRef(input.parent_session_id, "parent_session_id");
+  assertAllowedKeys2(input, ["parent_agent_id", "parent_session_id", "issued_at"], "fork identity input");
+  const parentAgentId = requireOpaqueRef2(input.parent_agent_id, "parent_agent_id");
+  const parentSessionId = requireOpaqueRef2(input.parent_session_id, "parent_session_id");
   const identity = {
     schema: "agoragentic.risk-fork.identity.v1",
     parent_agent_id: parentAgentId,
     parent_session_id: parentSessionId,
-    fork_agent_id: `fork_agent_${randomUUID()}`,
-    session_id: `fork_session_${randomUUID()}`,
-    runtime_identity: `fork_runtime_${randomUUID()}`,
+    fork_agent_id: `fork_agent_${randomUUID2()}`,
+    session_id: `fork_session_${randomUUID2()}`,
+    runtime_identity: `fork_runtime_${randomUUID2()}`,
     nonce_namespace: `fork_nonce_${randomBytes(24).toString("hex")}`,
     entropy_state_ref: sha256Ref(randomBytes(64).toString("hex")),
     issued_at: requireIsoDate(input.issued_at ?? /* @__PURE__ */ new Date(), "issued_at"),
     identity_hash: null
   };
   identity.identity_hash = sha256Ref({ ...identity, identity_hash: null });
-  return deepFreeze(identity);
+  return deepFreeze2(identity);
 }
 function assertFreshForkIdentity(identity) {
   assertCanonicalJson(identity);
   assertPlainObject(identity, "fork identity");
-  assertAllowedKeys(identity, [
+  assertAllowedKeys2(identity, [
     "schema",
     "parent_agent_id",
     "parent_session_id",
@@ -61813,7 +65093,7 @@ function assertFreshForkIdentity(identity) {
     "session_id",
     "runtime_identity",
     "nonce_namespace"
-  ]) requireOpaqueRef(identity[field], `fork identity.${field}`);
+  ]) requireOpaqueRef2(identity[field], `fork identity.${field}`);
   requireSha256Ref(identity.entropy_state_ref, "fork identity.entropy_state_ref");
   requireIsoDate(identity.issued_at, "fork identity.issued_at");
   if (identity.fork_agent_id === identity.parent_agent_id || identity.session_id === identity.parent_session_id) {
@@ -61824,7 +65104,7 @@ function assertFreshForkIdentity(identity) {
   return true;
 }
 function buildExecutionBinding(input = {}) {
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "principal_ref",
     "action_operation",
     "fork_agent_id",
@@ -61879,28 +65159,28 @@ function buildExecutionBinding(input = {}) {
   );
   const binding = {
     schema: "agoragentic.risk-fork.execution-binding.v1",
-    principal_ref: requireOpaqueRef(input.principal_ref, "principal_ref"),
-    action_operation: requireEnum(
+    principal_ref: requireOpaqueRef2(input.principal_ref, "principal_ref"),
+    action_operation: requireEnum2(
       input.action_operation,
       ACTION_OPERATIONS,
       "action_operation"
     ),
-    fork_agent_id: requireOpaqueRef(input.fork_agent_id, "fork_agent_id"),
-    session_id: requireOpaqueRef(input.session_id, "session_id"),
+    fork_agent_id: requireOpaqueRef2(input.fork_agent_id, "fork_agent_id"),
+    session_id: requireOpaqueRef2(input.session_id, "session_id"),
     mcp: {
-      server_ref: requireOpaqueRef(input.mcp_server_ref, "mcp_server_ref"),
+      server_ref: requireOpaqueRef2(input.mcp_server_ref, "mcp_server_ref"),
       server_origin: requireExternalEndpoint(input.mcp_server_origin, "mcp_server_origin"),
       method: bindingMcpMethod.method,
       raw_method: bindingMcpMethod.raw_method,
-      tool_name: input.tool_name == null ? null : requireOpaqueRef(input.tool_name, "tool_name"),
+      tool_name: input.tool_name == null ? null : requireOpaqueRef2(input.tool_name, "tool_name"),
       effective_arguments_hash: input.effective_arguments_hash ? requireSha256Ref(input.effective_arguments_hash, "effective_arguments_hash") : sha256Ref(input.effective_arguments ?? {})
     },
-    provider_ref: requireOpaqueRef(input.provider_ref, "provider_ref"),
-    target_ref: input.target_ref == null ? null : requireOpaqueRef(input.target_ref, "target_ref"),
+    provider_ref: requireOpaqueRef2(input.provider_ref, "provider_ref"),
+    target_ref: input.target_ref == null ? null : requireOpaqueRef2(input.target_ref, "target_ref"),
     commercial: {
       amount: optionalString(input.amount, "amount", { maxLength: 100 }),
       currency: optionalString(input.currency, "currency", { maxLength: 30 }),
-      payment_rail: input.payment_rail == null ? null : requireOpaqueRef(input.payment_rail, "payment_rail", { maxLength: 100 })
+      payment_rail: input.payment_rail == null ? null : requireOpaqueRef2(input.payment_rail, "payment_rail", { maxLength: 100 })
     },
     governance: normalizeGovernance({
       policy_ref: input.policy_ref,
@@ -61919,13 +65199,13 @@ function buildExecutionBinding(input = {}) {
       not_before: notBefore,
       expires_at: expiresAt
     },
-    nonce: requireOpaqueRef(input.nonce, "nonce", { maxLength: 500 }),
-    one_use_authorization_id: requireOpaqueRef(
+    nonce: requireOpaqueRef2(input.nonce, "nonce", { maxLength: 500 }),
+    one_use_authorization_id: requireOpaqueRef2(
       input.one_use_authorization_id,
       "one_use_authorization_id"
     ),
-    audience: requireOpaqueRef(input.audience, "audience"),
-    authorization_ref: requireOpaqueRef(input.authorization_ref, "authorization_ref"),
+    audience: requireOpaqueRef2(input.audience, "audience"),
+    authorization_ref: requireOpaqueRef2(input.authorization_ref, "authorization_ref"),
     authorization_hash: requireSha256Ref(input.authorization_hash, "authorization_hash"),
     binding_hash: null,
     authority_flags: {
@@ -61945,12 +65225,12 @@ function buildExecutionBinding(input = {}) {
     throw new TypeError("currency must be an uppercase currency or asset code");
   }
   binding.binding_hash = sha256Ref({ ...binding, binding_hash: null });
-  return deepFreeze(binding);
+  return deepFreeze2(binding);
 }
 function verifyExecutionBinding(binding, expected = {}, options = {}) {
   assertCanonicalJson(binding);
   assertPlainObject(binding, "execution binding");
-  assertAllowedKeys(binding, [
+  assertAllowedKeys2(binding, [
     "schema",
     "principal_ref",
     "action_operation",
@@ -61973,7 +65253,7 @@ function verifyExecutionBinding(binding, expected = {}, options = {}) {
   if (binding.schema !== "agoragentic.risk-fork.execution-binding.v1") {
     throw new TypeError("execution binding schema is invalid");
   }
-  assertAllowedKeys(binding.mcp, [
+  assertAllowedKeys2(binding.mcp, [
     "server_ref",
     "server_origin",
     "method",
@@ -61981,12 +65261,12 @@ function verifyExecutionBinding(binding, expected = {}, options = {}) {
     "tool_name",
     "effective_arguments_hash"
   ], "execution binding.mcp");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     binding.commercial,
     ["amount", "currency", "payment_rail"],
     "execution binding.commercial"
   );
-  assertAllowedKeys(
+  assertAllowedKeys2(
     binding.governance,
     [
       "policy_ref",
@@ -62002,12 +65282,12 @@ function verifyExecutionBinding(binding, expected = {}, options = {}) {
     ],
     "execution binding.governance"
   );
-  assertAllowedKeys(
+  assertAllowedKeys2(
     binding.validity,
     ["issued_at", "not_before", "expires_at"],
     "execution binding.validity"
   );
-  assertAllowedKeys(binding.authority_flags, [
+  assertAllowedKeys2(binding.authority_flags, [
     "binding_grants_authority",
     "signature_verified",
     "one_use_consumed"
@@ -62093,12 +65373,12 @@ function verifyExecutionBinding(binding, expected = {}, options = {}) {
   return true;
 }
 function networkPolicy(input = {}) {
-  assertAllowedKeys(input, ["schema", "mode", "allowlist", "policy_hash"], "network policy");
+  assertAllowedKeys2(input, ["schema", "mode", "allowlist", "policy_hash"], "network policy");
   const hasEnvelope = input.schema !== void 0 || input.policy_hash !== void 0;
   if (hasEnvelope && input.schema !== "agoragentic.risk-fork.network-policy.v1") {
     throw new TypeError("network policy schema is invalid");
   }
-  const mode = requireEnum(input.mode ?? "blocked", ["blocked", "allowlist"], "network policy.mode");
+  const mode = requireEnum2(input.mode ?? "blocked", ["blocked", "allowlist"], "network policy.mode");
   const allowlist = [...new Set(uniqueStrings(input.allowlist, "network policy.allowlist", {
     maxItems: 100,
     maxLength: 500
@@ -62119,19 +65399,13 @@ function networkPolicy(input = {}) {
   )) {
     throw new Error("Network policy hash mismatch");
   }
-  return deepFreeze({
+  return deepFreeze2({
     schema: "agoragentic.risk-fork.network-policy.v1",
     mode,
     allowlist,
     policy_hash: policyHash
   });
 }
-
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/clean-commit.mjs
-import { randomUUID as randomUUID3 } from "node:crypto";
-import { mkdir, open, readFile as readFile2, rename, unlink } from "node:fs/promises";
-import path2 from "node:path";
-import { types as utilTypes2 } from "node:util";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/distributed-authority.mjs
 var DISTRIBUTED_OPERATION_STATES = Object.freeze([
@@ -62156,7 +65430,7 @@ var DistributedAuthorityError = class extends Error {
     super(message);
     this.name = "DistributedAuthorityError";
     this.code = code;
-    this.evidence = cloneJson(evidence);
+    this.evidence = cloneJson2(evidence);
   }
 };
 var DISTRIBUTED_AMBIGUITY_EVIDENCE = /* @__PURE__ */ new WeakMap();
@@ -62167,7 +65441,7 @@ var DistributedAuthorityAmbiguousError = class extends DistributedAuthorityError
   constructor(message, evidence = {}) {
     super(message, "RISK_FORK_DISTRIBUTED_COMMIT_AMBIGUOUS", evidence);
     this.name = "DistributedAuthorityAmbiguousError";
-    DISTRIBUTED_AMBIGUITY_EVIDENCE.set(this, deepFreeze(cloneJson(this.evidence)));
+    DISTRIBUTED_AMBIGUITY_EVIDENCE.set(this, deepFreeze2(cloneJson2(this.evidence)));
   }
 };
 function distributedAuthorityError(message, code, evidence = {}) {
@@ -62176,17 +65450,17 @@ function distributedAuthorityError(message, code, evidence = {}) {
 function normalizeGovernanceRecord(value, label, { nullable = false, budget = false } = {}) {
   if (value == null && nullable) return null;
   assertPlainObject(value, label);
-  assertAllowedKeys(value, budget ? ["ref", "version", "hash", "usage_hash", "available_amount", "currency", "payment_rail"] : ["ref", "version", "hash"], label);
+  assertAllowedKeys2(value, budget ? ["ref", "version", "hash", "usage_hash", "available_amount", "currency", "payment_rail"] : ["ref", "version", "hash"], label);
   const normalized = {
-    ref: requireOpaqueRef(value.ref, `${label}.ref`),
-    version: requireOpaqueRef(value.version, `${label}.version`),
+    ref: requireOpaqueRef2(value.ref, `${label}.ref`),
+    version: requireOpaqueRef2(value.version, `${label}.version`),
     hash: requireSha256Ref(value.hash, `${label}.hash`)
   };
   if (budget) {
     normalized.usage_hash = requireSha256Ref(value.usage_hash, `${label}.usage_hash`);
-    normalized.available_amount = value.available_amount == null ? null : requireOpaqueRef(value.available_amount, `${label}.available_amount`);
-    normalized.currency = value.currency == null ? null : requireOpaqueRef(value.currency, `${label}.currency`);
-    normalized.payment_rail = value.payment_rail == null ? null : requireOpaqueRef(value.payment_rail, `${label}.payment_rail`);
+    normalized.available_amount = value.available_amount == null ? null : requireOpaqueRef2(value.available_amount, `${label}.available_amount`);
+    normalized.currency = value.currency == null ? null : requireOpaqueRef2(value.currency, `${label}.currency`);
+    normalized.payment_rail = value.payment_rail == null ? null : requireOpaqueRef2(value.payment_rail, `${label}.payment_rail`);
     const commercialNulls = [
       normalized.available_amount,
       normalized.currency,
@@ -62203,7 +65477,7 @@ function normalizeGovernanceRecord(value, label, { nullable = false, budget = fa
 }
 function normalizeDistributedGovernance(value, label = "distributed governance") {
   assertPlainObject(value, label);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "policy",
     "mandate",
     "budget_policy",
@@ -62221,35 +65495,35 @@ function normalizeDistributedGovernance(value, label = "distributed governance")
       `${label}.budget_policy`,
       { nullable: true, budget: true }
     ),
-    epoch: requireOpaqueRef(value.epoch, `${label}.epoch`),
-    commit_policy: cloneJson(value.commit_policy),
-    evidence_ref: requireOpaqueRef(value.evidence_ref, `${label}.evidence_ref`),
+    epoch: requireOpaqueRef2(value.epoch, `${label}.epoch`),
+    commit_policy: cloneJson2(value.commit_policy),
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, `${label}.evidence_ref`),
     evidence_hash: requireSha256Ref(value.evidence_hash, `${label}.evidence_hash`)
   };
   sha256Ref(governance);
-  return deepFreeze(governance);
+  return deepFreeze2(governance);
 }
 function normalizeParentSeed(input) {
   assertPlainObject(input, "distributed parent seed");
-  assertAllowedKeys(input, ["parent_ref", "head_hash"], "distributed parent seed");
-  return deepFreeze({
-    parent_ref: requireOpaqueRef(input.parent_ref, "parent_ref"),
+  assertAllowedKeys2(input, ["parent_ref", "head_hash"], "distributed parent seed");
+  return deepFreeze2({
+    parent_ref: requireOpaqueRef2(input.parent_ref, "parent_ref"),
     head_hash: requireSha256Ref(input.head_hash, "head_hash")
   });
 }
 function normalizeGovernanceUpdate(input) {
   assertPlainObject(input, "distributed governance update");
-  assertAllowedKeys(input, ["parent_ref", "governance"], "distributed governance update");
+  assertAllowedKeys2(input, ["parent_ref", "governance"], "distributed governance update");
   const governance = normalizeDistributedGovernance(input.governance);
-  return deepFreeze({
-    parent_ref: requireOpaqueRef(input.parent_ref, "parent_ref"),
-    governance: cloneJson(governance),
+  return deepFreeze2({
+    parent_ref: requireOpaqueRef2(input.parent_ref, "parent_ref"),
+    governance: cloneJson2(governance),
     governance_hash: sha256Ref(governance)
   });
 }
 function normalizeCommitApprovalRegistration(input) {
   assertPlainObject(input, "distributed commit approval registration");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "parent_ref",
     "artifact_hash",
     "capsule_hash",
@@ -62260,37 +65534,37 @@ function normalizeCommitApprovalRegistration(input) {
     "evidence_hash"
   ], "distributed commit approval registration");
   const normalized = {
-    parent_ref: requireOpaqueRef(input.parent_ref, "parent_ref"),
+    parent_ref: requireOpaqueRef2(input.parent_ref, "parent_ref"),
     artifact_hash: requireSha256Ref(input.artifact_hash, "artifact_hash"),
     capsule_hash: requireSha256Ref(input.capsule_hash, "capsule_hash"),
     parent_state_hash: requireSha256Ref(input.parent_state_hash, "parent_state_hash"),
-    commit_type: requireEnum(
+    commit_type: requireEnum2(
       input.commit_type,
       ["TYPED_RESULT", "WORKSPACE_DIFF", "CONSEQUENTIAL_ACTION_PROPOSAL"],
       "commit_type"
     ),
     governance_hash: requireSha256Ref(input.governance_hash, "governance_hash"),
-    evidence_ref: requireOpaqueRef(input.evidence_ref, "evidence_ref"),
+    evidence_ref: requireOpaqueRef2(input.evidence_ref, "evidence_ref"),
     evidence_hash: requireSha256Ref(input.evidence_hash, "evidence_hash")
   };
   normalized.approval_key = sha256Ref({
     schema: "agoragentic.risk-fork.distributed-approval-key.v1",
     ...normalized
   });
-  return deepFreeze(normalized);
+  return deepFreeze2(normalized);
 }
 function normalizeCommitApprovalRevocation(input) {
   assertPlainObject(input, "distributed commit approval revocation");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "parent_ref",
     "approval_evidence_ref",
     "approval_evidence_hash",
     "evidence_ref",
     "evidence_hash"
   ], "distributed commit approval revocation");
-  return deepFreeze({
-    parent_ref: requireOpaqueRef(input.parent_ref, "parent_ref"),
-    approval_evidence_ref: requireOpaqueRef(
+  return deepFreeze2({
+    parent_ref: requireOpaqueRef2(input.parent_ref, "parent_ref"),
+    approval_evidence_ref: requireOpaqueRef2(
       input.approval_evidence_ref,
       "approval_evidence_ref"
     ),
@@ -62298,13 +65572,13 @@ function normalizeCommitApprovalRevocation(input) {
       input.approval_evidence_hash,
       "approval_evidence_hash"
     ),
-    evidence_ref: requireOpaqueRef(input.evidence_ref, "evidence_ref"),
+    evidence_ref: requireOpaqueRef2(input.evidence_ref, "evidence_ref"),
     evidence_hash: requireSha256Ref(input.evidence_hash, "evidence_hash")
   });
 }
 function normalizeAuthorizationRegistration(input) {
   assertPlainObject(input, "distributed authorization registration");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "authorization_id",
     "authorization_ref",
     "authorization_hash",
@@ -62313,33 +65587,33 @@ function normalizeAuthorizationRegistration(input) {
     "evidence_ref",
     "evidence_hash"
   ], "distributed authorization registration");
-  return deepFreeze({
-    authorization_id: requireOpaqueRef(input.authorization_id, "authorization_id"),
-    authorization_ref: requireOpaqueRef(input.authorization_ref, "authorization_ref"),
+  return deepFreeze2({
+    authorization_id: requireOpaqueRef2(input.authorization_id, "authorization_id"),
+    authorization_ref: requireOpaqueRef2(input.authorization_ref, "authorization_ref"),
     authorization_hash: requireSha256Ref(input.authorization_hash, "authorization_hash"),
     binding_hash: requireSha256Ref(input.binding_hash, "binding_hash"),
     expires_at: requireIsoDate(input.expires_at, "expires_at"),
-    evidence_ref: requireOpaqueRef(input.evidence_ref, "evidence_ref"),
+    evidence_ref: requireOpaqueRef2(input.evidence_ref, "evidence_ref"),
     evidence_hash: requireSha256Ref(input.evidence_hash, "evidence_hash")
   });
 }
 function normalizeAuthorizationRevocation(input) {
   assertPlainObject(input, "distributed authorization revocation");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     input,
     ["authorization_id", "evidence_ref", "evidence_hash"],
     "distributed authorization revocation"
   );
-  return deepFreeze({
-    authorization_id: requireOpaqueRef(input.authorization_id, "authorization_id"),
-    evidence_ref: requireOpaqueRef(input.evidence_ref, "evidence_ref"),
+  return deepFreeze2({
+    authorization_id: requireOpaqueRef2(input.authorization_id, "authorization_id"),
+    evidence_ref: requireOpaqueRef2(input.evidence_ref, "evidence_ref"),
     evidence_hash: requireSha256Ref(input.evidence_hash, "evidence_hash")
   });
 }
 function normalizePrepareAuthorization(value) {
   if (value == null) return null;
   assertPlainObject(value, "distributed prepare authorization");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "authorization_id",
     "authorization_ref",
     "authorization_hash",
@@ -62348,7 +65622,7 @@ function normalizePrepareAuthorization(value) {
     "governance_evidence_ref",
     "governance_evidence_hash"
   ], "distributed prepare authorization");
-  const binding = cloneJson(value.binding);
+  const binding = cloneJson2(value.binding);
   verifyExecutionBinding(binding, {
     one_use_authorization_id: value.authorization_id,
     authorization_ref: value.authorization_ref,
@@ -62359,12 +65633,12 @@ function normalizePrepareAuthorization(value) {
     throw new TypeError("authorization.binding_hash does not match the exact execution binding");
   }
   return {
-    authorization_id: requireOpaqueRef(value.authorization_id, "authorization.authorization_id"),
-    authorization_ref: requireOpaqueRef(value.authorization_ref, "authorization.authorization_ref"),
+    authorization_id: requireOpaqueRef2(value.authorization_id, "authorization.authorization_id"),
+    authorization_ref: requireOpaqueRef2(value.authorization_ref, "authorization.authorization_ref"),
     authorization_hash: requireSha256Ref(value.authorization_hash, "authorization.authorization_hash"),
     binding_hash: bindingHash,
     binding,
-    governance_evidence_ref: requireOpaqueRef(
+    governance_evidence_ref: requireOpaqueRef2(
       value.governance_evidence_ref,
       "authorization.governance_evidence_ref"
     ),
@@ -62376,7 +65650,7 @@ function normalizePrepareAuthorization(value) {
 }
 function normalizeDistributedPrepareRequest(input) {
   assertPlainObject(input, "distributed prepare request");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "parent_ref",
     "expected_parent_head_hash",
     "artifact_hash",
@@ -62390,7 +65664,7 @@ function normalizeDistributedPrepareRequest(input) {
     "authorization"
   ], "distributed prepare request");
   const authorization = normalizePrepareAuthorization(input.authorization);
-  const commitType = requireEnum(
+  const commitType = requireEnum2(
     input.commit_type,
     ["TYPED_RESULT", "WORKSPACE_DIFF", "CONSEQUENTIAL_ACTION_PROPOSAL"],
     "commit_type"
@@ -62400,7 +65674,7 @@ function normalizeDistributedPrepareRequest(input) {
   }
   const requestBody = {
     schema: "agoragentic.risk-fork.distributed-prepare-request.v1",
-    parent_ref: requireOpaqueRef(input.parent_ref, "parent_ref"),
+    parent_ref: requireOpaqueRef2(input.parent_ref, "parent_ref"),
     expected_parent_head_hash: requireSha256Ref(
       input.expected_parent_head_hash,
       "expected_parent_head_hash"
@@ -62410,31 +65684,31 @@ function normalizeDistributedPrepareRequest(input) {
     capsule_expires_at: requireIsoDate(input.capsule_expires_at, "capsule_expires_at"),
     commit_type: commitType,
     governance_hash: requireSha256Ref(input.governance_hash, "governance_hash"),
-    approval_evidence_ref: requireOpaqueRef(input.approval_evidence_ref, "approval_evidence_ref"),
+    approval_evidence_ref: requireOpaqueRef2(input.approval_evidence_ref, "approval_evidence_ref"),
     approval_evidence_hash: requireSha256Ref(input.approval_evidence_hash, "approval_evidence_hash"),
     authority_request_hash: requireSha256Ref(input.authority_request_hash, "authority_request_hash"),
     authorization
   };
-  return deepFreeze({
+  return deepFreeze2({
     ...requestBody,
     request_hash: sha256Ref(requestBody)
   });
 }
 function normalizeEffectStartRequest(input) {
   assertPlainObject(input, "distributed effect-start request");
-  assertAllowedKeys(input, ["operation_ref", "expected_version", "claimant_ref"], "distributed effect-start request");
+  assertAllowedKeys2(input, ["operation_ref", "expected_version", "claimant_ref"], "distributed effect-start request");
   if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
     throw new TypeError("expected_version must be a positive safe integer");
   }
-  return deepFreeze({
-    operation_ref: requireOpaqueRef(input.operation_ref, "operation_ref"),
+  return deepFreeze2({
+    operation_ref: requireOpaqueRef2(input.operation_ref, "operation_ref"),
     expected_version: input.expected_version,
-    claimant_ref: requireOpaqueRef(input.claimant_ref, "claimant_ref")
+    claimant_ref: requireOpaqueRef2(input.claimant_ref, "claimant_ref")
   });
 }
 function normalizeFinalizationRequest(input) {
   assertPlainObject(input, "distributed finalization request");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "operation_ref",
     "expected_version",
     "effect_token",
@@ -62443,18 +65717,18 @@ function normalizeFinalizationRequest(input) {
   if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
     throw new TypeError("expected_version must be a positive safe integer");
   }
-  const result = cloneJson(input.result ?? null);
-  return deepFreeze({
-    operation_ref: requireOpaqueRef(input.operation_ref, "operation_ref"),
+  const result = cloneJson2(input.result ?? null);
+  return deepFreeze2({
+    operation_ref: requireOpaqueRef2(input.operation_ref, "operation_ref"),
     expected_version: input.expected_version,
-    effect_token: requireOpaqueRef(input.effect_token, "effect_token"),
+    effect_token: requireOpaqueRef2(input.effect_token, "effect_token"),
     result,
     result_hash: sha256Ref(result)
   });
 }
 function normalizeAmbiguityRequest(input) {
   assertPlainObject(input, "distributed ambiguity request");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "operation_ref",
     "expected_version",
     "effect_token",
@@ -62464,17 +65738,17 @@ function normalizeAmbiguityRequest(input) {
   if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
     throw new TypeError("expected_version must be a positive safe integer");
   }
-  return deepFreeze({
-    operation_ref: requireOpaqueRef(input.operation_ref, "operation_ref"),
+  return deepFreeze2({
+    operation_ref: requireOpaqueRef2(input.operation_ref, "operation_ref"),
     expected_version: input.expected_version,
-    effect_token: requireOpaqueRef(input.effect_token, "effect_token"),
-    failure_code: requireOpaqueRef(input.failure_code, "failure_code", { maxLength: 200 }),
-    failure_message: requireOpaqueRef(input.failure_message, "failure_message", { maxLength: 1e3 })
+    effect_token: requireOpaqueRef2(input.effect_token, "effect_token"),
+    failure_code: requireOpaqueRef2(input.failure_code, "failure_code", { maxLength: 200 }),
+    failure_message: requireOpaqueRef2(input.failure_message, "failure_message", { maxLength: 1e3 })
   });
 }
 function normalizePreparedRecoveryRequest(input) {
   assertPlainObject(input, "distributed prepared recovery request");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "operation_ref",
     "expected_version",
     "recovery_evidence_ref",
@@ -62483,16 +65757,16 @@ function normalizePreparedRecoveryRequest(input) {
   if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
     throw new TypeError("expected_version must be a positive safe integer");
   }
-  return deepFreeze({
-    operation_ref: requireOpaqueRef(input.operation_ref, "operation_ref"),
+  return deepFreeze2({
+    operation_ref: requireOpaqueRef2(input.operation_ref, "operation_ref"),
     expected_version: input.expected_version,
-    recovery_evidence_ref: requireOpaqueRef(input.recovery_evidence_ref, "recovery_evidence_ref"),
+    recovery_evidence_ref: requireOpaqueRef2(input.recovery_evidence_ref, "recovery_evidence_ref"),
     recovery_evidence_hash: requireSha256Ref(input.recovery_evidence_hash, "recovery_evidence_hash")
   });
 }
 function normalizeReconciliationInput(input) {
   assertPlainObject(input, "distributed reconciliation input");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "operation_ref",
     "expected_version",
     "resolution",
@@ -62504,7 +65778,7 @@ function normalizeReconciliationInput(input) {
   if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
     throw new TypeError("expected_version must be a positive safe integer");
   }
-  const resolution = requireEnum(
+  const resolution = requireEnum2(
     input.resolution,
     DISTRIBUTED_RECONCILIATION_RESOLUTIONS,
     "resolution"
@@ -62512,13 +65786,13 @@ function normalizeReconciliationInput(input) {
   if (resolution === "effect_succeeded" && !Object.hasOwn(input, "result")) {
     throw new TypeError("effect_succeeded reconciliation requires the exact result");
   }
-  const result = cloneJson(input.result ?? null);
-  return deepFreeze({
-    operation_ref: requireOpaqueRef(input.operation_ref, "operation_ref"),
+  const result = cloneJson2(input.result ?? null);
+  return deepFreeze2({
+    operation_ref: requireOpaqueRef2(input.operation_ref, "operation_ref"),
     expected_version: input.expected_version,
     resolution,
-    requested_by: requireOpaqueRef(input.requested_by, "requested_by"),
-    outcome_evidence_ref: requireOpaqueRef(input.outcome_evidence_ref, "outcome_evidence_ref"),
+    requested_by: requireOpaqueRef2(input.requested_by, "requested_by"),
+    outcome_evidence_ref: requireOpaqueRef2(input.outcome_evidence_ref, "outcome_evidence_ref"),
     outcome_evidence_hash: requireSha256Ref(input.outcome_evidence_hash, "outcome_evidence_hash"),
     result,
     result_hash: sha256Ref(result)
@@ -62527,10 +65801,10 @@ function normalizeReconciliationInput(input) {
 function buildReconciliationVerificationRequest(operation, input, observedAt) {
   const body = {
     schema: "agoragentic.risk-fork.distributed-reconciliation-verification-request.v1",
-    operation_ref: requireOpaqueRef(operation.operation_ref, "operation.operation_ref"),
+    operation_ref: requireOpaqueRef2(operation.operation_ref, "operation.operation_ref"),
     operation_version: operation.version,
     request_hash: requireSha256Ref(operation.request_hash, "operation.request_hash"),
-    effect_key: requireOpaqueRef(operation.effect_key, "operation.effect_key"),
+    effect_key: requireOpaqueRef2(operation.effect_key, "operation.effect_key"),
     resolution: input.resolution,
     requested_by: input.requested_by,
     outcome_evidence_ref: input.outcome_evidence_ref,
@@ -62538,11 +65812,11 @@ function buildReconciliationVerificationRequest(operation, input, observedAt) {
     result_hash: input.result_hash,
     observed_at: requireIsoDate(observedAt, "reconciliation observed_at")
   };
-  return deepFreeze({ ...body, verification_request_hash: sha256Ref(body) });
+  return deepFreeze2({ ...body, verification_request_hash: sha256Ref(body) });
 }
 function verifyReconciliationVerification(value, request) {
   assertPlainObject(value, "distributed reconciliation verification");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "status",
     "verification_request_hash",
@@ -62561,8 +65835,8 @@ function verifyReconciliationVerification(value, request) {
       { operation_ref: request.operation_ref, operation_version: request.operation_version }
     );
   }
-  return deepFreeze({
-    evidence_ref: requireOpaqueRef(value.evidence_ref, "reconciliation verification.evidence_ref"),
+  return deepFreeze2({
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, "reconciliation verification.evidence_ref"),
     evidence_hash: requireSha256Ref(value.evidence_hash, "reconciliation verification.evidence_hash")
   });
 }
@@ -62576,16 +65850,16 @@ function buildAuthorizationVerificationRequest(current, authorization, observedA
     expires_at: requireIsoDate(current.expires_at, "authorization expires_at"),
     registration_evidence_ref: current.evidence_ref,
     registration_evidence_hash: current.evidence_hash,
-    binding: cloneJson(authorization.binding),
+    binding: cloneJson2(authorization.binding),
     governance_evidence_ref: authorization.governance_evidence_ref,
     governance_evidence_hash: authorization.governance_evidence_hash,
     observed_at: requireIsoDate(observedAt, "authorization observed_at")
   };
-  return deepFreeze({ ...body, verification_request_hash: sha256Ref(body) });
+  return deepFreeze2({ ...body, verification_request_hash: sha256Ref(body) });
 }
 function verifyAuthorizationVerification(value, request) {
   assertPlainObject(value, "distributed authorization verification");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "status",
     "verification_request_hash",
@@ -62606,324 +65880,13 @@ function verifyAuthorizationVerification(value, request) {
       { authorization_id: request.authorization_id, binding_hash: request.binding_hash }
     );
   }
-  return deepFreeze({
-    evidence_ref: requireOpaqueRef(value.evidence_ref, "authorization verification.evidence_ref"),
+  return deepFreeze2({
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, "authorization verification.evidence_ref"),
     evidence_hash: requireSha256Ref(value.evidence_hash, "authorization verification.evidence_hash")
   });
 }
 
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/lifecycle.mjs
-var CLEAN_ACTOR = "clean_controller";
-var TRANSITIONS = Object.freeze({
-  REQUESTED: ["SAVEPOINTING", "ABORTING"],
-  SAVEPOINTING: ["SAVEPOINT_READY", "SAVEPOINT_FAILED", "ABORTING"],
-  SAVEPOINT_READY: ["FORK_STARTING", "ABORTING"],
-  SAVEPOINT_FAILED: ["DESTROYING"],
-  FORK_STARTING: ["FORK_READY", "FORK_FAILED", "ABORTING"],
-  FORK_READY: ["EXECUTING", "ABORTING"],
-  FORK_FAILED: ["DESTROYING"],
-  EXECUTING: ["TAINTED", "EXECUTION_FAILED", "ABORTING"],
-  TAINTED: ["VALIDATING", "ABORTING"],
-  EXECUTION_FAILED: ["DESTROYING"],
-  VALIDATING: ["COMMIT_READY", "VALIDATION_FAILED", "ABORTING"],
-  COMMIT_READY: ["PRECOMMIT_DESTROYING", "ABORTING"],
-  VALIDATION_FAILED: ["DESTROYING"],
-  PRECOMMIT_DESTROYING: [
-    "CLEAN_COMMIT_READY",
-    "DESTROYED",
-    "DESTRUCTION_UNKNOWN",
-    "DESTRUCTION_FAILED"
-  ],
-  CLEAN_COMMIT_READY: ["COMMITTING", "ABORTING"],
-  COMMITTING: ["COMMITTED", "COMMIT_FAILED", "COMMIT_AMBIGUOUS"],
-  COMMITTED: [],
-  COMMIT_FAILED: [],
-  COMMIT_AMBIGUOUS: [],
-  ABORTING: ["ABORTED"],
-  ABORTED: ["DESTROYING"],
-  DESTROYING: ["DESTROYED", "DESTRUCTION_UNKNOWN", "DESTRUCTION_FAILED"],
-  DESTRUCTION_UNKNOWN: ["DESTROYING"],
-  DESTRUCTION_FAILED: ["DESTROYING"],
-  DESTROYED: []
-});
-var RESOURCE_TRANSITIONS = Object.freeze({
-  NOT_CREATED: ["NOT_CREATED", "ACTIVE", "DESTROY_REQUESTED"],
-  ACTIVE: ["ACTIVE", "SUSPENDED", "DESTROY_REQUESTED"],
-  SUSPENDED: ["SUSPENDED", "DESTROY_REQUESTED"],
-  DESTROY_REQUESTED: ["DESTROY_REQUESTED", "DESTROYED", "DESTROY_UNKNOWN"],
-  DESTROY_UNKNOWN: ["DESTROY_UNKNOWN", "DESTROY_REQUESTED", "DESTROYED"],
-  DESTROYED: ["DESTROYED"]
-});
-function assertCleanActor(value) {
-  if (value !== CLEAN_ACTOR) {
-    throw new Error("Only the clean controller may append Risk Fork lifecycle events");
-  }
-  return value;
-}
-function normalizeEvidence(value = {}) {
-  assertAllowedKeys(value, ["status", "ref", "hash", "detail"], "transition evidence");
-  return {
-    status: requireEnum(value.status ?? "observed", EVIDENCE_STATUSES, "evidence.status"),
-    ref: value.ref == null ? null : requireOpaqueRef(value.ref, "evidence.ref"),
-    hash: value.hash == null ? null : requireSha256Ref(value.hash, "evidence.hash"),
-    detail: value.detail == null ? null : requireOpaqueRef(value.detail, "evidence.detail", { maxLength: 500 })
-  };
-}
-function assertDestructionSemantics(to, previousResourceState, resourceState, evidence) {
-  const resourceBecameDestroyed = previousResourceState !== "DESTROYED" && resourceState === "DESTROYED";
-  if (resourceBecameDestroyed) {
-    if (!["CLEAN_COMMIT_READY", "DESTROYED"].includes(to) || evidence.status !== "verified") {
-      throw new Error("Fork resource destruction requires a verified clean-boundary event");
-    }
-  }
-  if (to === "CLEAN_COMMIT_READY") {
-    if (resourceState !== "DESTROYED" || evidence.status !== "verified" || !evidence.ref || !evidence.hash) {
-      throw new Error(
-        "CLEAN_COMMIT_READY requires verified fork destruction evidence with ref and hash"
-      );
-    }
-  }
-  if (to === "DESTROYED") {
-    if (resourceState !== "DESTROYED" || evidence.status !== "verified" || !evidence.ref || !evidence.hash) {
-      throw new Error("DESTROYED requires verified fork destruction evidence");
-    }
-  }
-  if (to === "DESTRUCTION_UNKNOWN" && evidence.status !== "unknown") {
-    throw new Error("DESTRUCTION_UNKNOWN requires unknown evidence status");
-  }
-  if (to === "DESTRUCTION_FAILED" && evidence.status !== "failed") {
-    throw new Error("DESTRUCTION_FAILED requires failed evidence status");
-  }
-}
-function assertResourceLifecycleCoupling(runState, previousResourceState, resourceState) {
-  if (previousResourceState === "NOT_CREATED" && resourceState === "ACTIVE" && !["FORK_STARTING", "FORK_READY"].includes(runState)) {
-    throw new Error("Fork resource lifecycle cannot become ACTIVE before FORK_READY");
-  }
-  if (["ACTIVE", "SUSPENDED"].includes(resourceState) && ["REQUESTED", "SAVEPOINTING", "SAVEPOINT_READY"].includes(runState)) {
-    throw new Error(`Fork resource state ${resourceState} is incompatible with ${runState}`);
-  }
-}
-function buildEvent({
-  sequence,
-  at,
-  from,
-  to,
-  reason: reason2,
-  evidence,
-  previousHash,
-  previousResourceState,
-  resourceState
-}) {
-  assertResourceLifecycleCoupling(to, previousResourceState, resourceState);
-  assertDestructionSemantics(to, previousResourceState, resourceState, evidence);
-  const event = {
-    sequence,
-    at,
-    actor: CLEAN_ACTOR,
-    from,
-    to,
-    reason: reason2,
-    evidence,
-    fork_resource_state: resourceState,
-    previous_event_hash: previousHash,
-    event_hash: null
-  };
-  event.event_hash = sha256Ref({ ...event, event_hash: null });
-  return event;
-}
-function assertExpectedHead(lifecycle, input) {
-  assertCleanActor(input.actor);
-  const expectedVersion = boundedInteger(input.expected_version, "expected_version", {
-    min: 0,
-    max: Number.MAX_SAFE_INTEGER
-  });
-  if (expectedVersion !== lifecycle.version) {
-    throw new Error(`Lifecycle version conflict: expected ${expectedVersion}, current ${lifecycle.version}`);
-  }
-  const expectedHead = requireSha256Ref(input.expected_chain_head, "expected_chain_head");
-  if (!safeEqual(expectedHead, lifecycle.chain_head)) {
-    throw new Error("Lifecycle chain-head conflict");
-  }
-}
-function createLifecycle(input = {}) {
-  assertAllowedKeys(input, ["run_id", "requested_at", "reason", "evidence", "actor"], "lifecycle input");
-  assertCleanActor(input.actor);
-  const runId = requireOpaqueRef(input.run_id, "run_id", { maxLength: 200 });
-  const requestedAt = requireIsoDate(input.requested_at ?? /* @__PURE__ */ new Date(), "requested_at");
-  const reason2 = requireString(input.reason ?? "risk_fork_requested", "reason", { maxLength: 500 });
-  const event = buildEvent({
-    sequence: 0,
-    at: requestedAt,
-    from: null,
-    to: "REQUESTED",
-    reason: reason2,
-    evidence: normalizeEvidence(input.evidence),
-    previousHash: null,
-    previousResourceState: "NOT_CREATED",
-    resourceState: "NOT_CREATED"
-  });
-  return deepFreeze({
-    schema: "agoragentic.risk-fork.lifecycle.v1",
-    run_id: runId,
-    version: 0,
-    state: "REQUESTED",
-    fork_resource_state: "NOT_CREATED",
-    events: [event],
-    chain_head: event.event_hash
-  });
-}
-function transitionLifecycle(lifecycle, input = {}) {
-  verifyLifecycle(lifecycle);
-  assertAllowedKeys(input, [
-    "actor",
-    "expected_version",
-    "expected_chain_head",
-    "to",
-    "at",
-    "reason",
-    "evidence",
-    "fork_resource_state"
-  ], "transition input");
-  assertExpectedHead(lifecycle, input);
-  const from = lifecycle.state;
-  const to = requireEnum(input.to, RUN_STATES, "to");
-  if (!TRANSITIONS[from].includes(to)) {
-    throw new Error(`Invalid Risk Fork transition: ${from} -> ${to}`);
-  }
-  const at = requireIsoDate(input.at ?? /* @__PURE__ */ new Date(), "at");
-  const last = lifecycle.events.at(-1);
-  if (Date.parse(at) < Date.parse(last.at)) throw new Error("Lifecycle event time cannot move backward");
-  const resourceState = input.fork_resource_state === void 0 ? lifecycle.fork_resource_state : requireEnum(input.fork_resource_state, FORK_RESOURCE_STATES, "fork_resource_state");
-  if (!RESOURCE_TRANSITIONS[lifecycle.fork_resource_state].includes(resourceState)) {
-    throw new Error(
-      `Invalid fork resource transition: ${lifecycle.fork_resource_state} -> ${resourceState}`
-    );
-  }
-  const event = buildEvent({
-    sequence: lifecycle.events.length,
-    at,
-    from,
-    to,
-    reason: requireString(input.reason, "reason", { maxLength: 500 }),
-    evidence: normalizeEvidence(input.evidence),
-    previousHash: lifecycle.chain_head,
-    previousResourceState: lifecycle.fork_resource_state,
-    resourceState
-  });
-  return deepFreeze({
-    ...cloneJson(lifecycle),
-    version: lifecycle.version + 1,
-    state: to,
-    fork_resource_state: resourceState,
-    events: [...cloneJson(lifecycle.events), event],
-    chain_head: event.event_hash
-  });
-}
-function verifyLifecycle(lifecycle) {
-  assertCanonicalJson(lifecycle);
-  assertPlainObject(lifecycle, "lifecycle");
-  assertAllowedKeys(lifecycle, [
-    "schema",
-    "run_id",
-    "version",
-    "state",
-    "fork_resource_state",
-    "events",
-    "chain_head"
-  ], "lifecycle");
-  if (lifecycle.schema !== "agoragentic.risk-fork.lifecycle.v1") {
-    throw new TypeError("lifecycle must use agoragentic.risk-fork.lifecycle.v1");
-  }
-  requireOpaqueRef(lifecycle.run_id, "lifecycle.run_id");
-  requireEnum(lifecycle.state, RUN_STATES, "lifecycle.state");
-  requireEnum(lifecycle.fork_resource_state, FORK_RESOURCE_STATES, "lifecycle.fork_resource_state");
-  if (!Array.isArray(lifecycle.events) || lifecycle.events.length === 0) {
-    throw new TypeError("lifecycle.events must be a non-empty array");
-  }
-  boundedInteger(lifecycle.version, "lifecycle.version", { min: 0, max: Number.MAX_SAFE_INTEGER });
-  if (lifecycle.version !== lifecycle.events.length - 1) {
-    throw new Error("Lifecycle version does not match its event count");
-  }
-  let previousHash = null;
-  let state = null;
-  let resourceState = "NOT_CREATED";
-  let lastAt = null;
-  for (const [index, event] of lifecycle.events.entries()) {
-    assertPlainObject(event, `lifecycle.events[${index}]`);
-    assertAllowedKeys(event, [
-      "sequence",
-      "at",
-      "actor",
-      "from",
-      "to",
-      "reason",
-      "evidence",
-      "fork_resource_state",
-      "previous_event_hash",
-      "event_hash"
-    ], `lifecycle.events[${index}]`);
-    if (event.sequence !== index) throw new Error(`Lifecycle sequence mismatch at event ${index}`);
-    assertCleanActor(event.actor);
-    const at = requireIsoDate(event.at, `lifecycle.events[${index}].at`);
-    if (lastAt && Date.parse(at) < Date.parse(lastAt)) {
-      throw new Error(`Lifecycle time moves backward at event ${index}`);
-    }
-    lastAt = at;
-    if (event.previous_event_hash !== previousHash) {
-      throw new Error(`Lifecycle predecessor mismatch at event ${index}`);
-    }
-    if (event.from !== state) throw new Error(`Lifecycle from-state mismatch at event ${index}`);
-    requireEnum(event.to, RUN_STATES, `lifecycle.events[${index}].to`);
-    const reason2 = requireString(
-      event.reason,
-      `lifecycle.events[${index}].reason`,
-      { maxLength: 500 }
-    );
-    if (reason2 !== event.reason) throw new Error(`Lifecycle reason is not canonical at event ${index}`);
-    requireEnum(
-      event.fork_resource_state,
-      FORK_RESOURCE_STATES,
-      `lifecycle.events[${index}].fork_resource_state`
-    );
-    const evidence = normalizeEvidence(event.evidence);
-    if (canonicalize(evidence) !== canonicalize(event.evidence)) {
-      throw new Error(`Lifecycle evidence is not canonical at event ${index}`);
-    }
-    if (index === 0) {
-      if (event.to !== "REQUESTED" || event.from !== null || event.fork_resource_state !== "NOT_CREATED") {
-        throw new Error("Lifecycle genesis event is invalid");
-      }
-    } else {
-      if (event.to !== event.from && !TRANSITIONS[event.from].includes(event.to)) {
-        throw new Error(`Invalid recorded transition at event ${index}`);
-      }
-      if (!RESOURCE_TRANSITIONS[resourceState].includes(event.fork_resource_state)) {
-        throw new Error(`Invalid recorded resource transition at event ${index}`);
-      }
-    }
-    assertResourceLifecycleCoupling(event.to, resourceState, event.fork_resource_state);
-    assertDestructionSemantics(event.to, resourceState, event.fork_resource_state, evidence);
-    const expectedHash = sha256Ref({ ...event, event_hash: null });
-    if (!safeEqual(event.event_hash, expectedHash)) {
-      throw new Error(`Lifecycle event hash mismatch at event ${index}`);
-    }
-    previousHash = event.event_hash;
-    state = event.to;
-    resourceState = event.fork_resource_state;
-  }
-  if (lifecycle.state !== state || lifecycle.fork_resource_state !== resourceState) {
-    throw new Error("Lifecycle head state does not match its event chain");
-  }
-  if (!safeEqual(lifecycle.chain_head, previousHash)) throw new Error("Lifecycle chain_head mismatch");
-  return true;
-}
-
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/postgres-authority.mjs
-import { randomBytes as randomBytes2, randomUUID as randomUUID2 } from "node:crypto";
-import { types as utilTypes } from "node:util";
-
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/postgres-authority-migrator.mjs
-import { readFile } from "node:fs/promises";
 function detachArray3(value) {
   Object.setPrototypeOf(value, null);
   return value;
@@ -63032,7 +65995,7 @@ function requireBoolean(value, label) {
   if (typeof value !== "boolean") throw new TypeError(`${label} must be a boolean`);
   return value;
 }
-function requireInteger(value, label, min, max) {
+function requireInteger2(value, label, min, max) {
   if (!Number.isSafeInteger(value) || value < min || value > max) {
     throw new TypeError(`${label} must be an integer between ${min} and ${max}`);
   }
@@ -63079,15 +66042,15 @@ function normalizeTlsOptions(tls, requireTls) {
       "POSTGRES_AUTHORITY_TLS_SERVERNAME_OVERRIDE_FORBIDDEN"
     );
   }
-  assertAllowedKeys(tls, ["ca"], "PostgreSQL authority TLS options");
+  assertAllowedKeys2(tls, ["ca"], "PostgreSQL authority TLS options");
   const normalized = {
-    ca: requireString(tls.ca, "PostgreSQL authority TLS CA", { maxLength: 1048576 }),
+    ca: requireString2(tls.ca, "PostgreSQL authority TLS CA", { maxLength: 1048576 }),
     rejectUnauthorized: true
   };
   return normalized;
 }
 function quotePostgresAuthorityIdentifier(value, label = "PostgreSQL schema name") {
-  const normalized = requireString(value, label, { maxLength: 63 });
+  const normalized = requireString2(value, label, { maxLength: 63 });
   if (!/^[a-z_][a-z0-9_]*$/.test(normalized)) {
     throw new TypeError(`${label} must be a lowercase PostgreSQL identifier`);
   }
@@ -63095,7 +66058,7 @@ function quotePostgresAuthorityIdentifier(value, label = "PostgreSQL schema name
 }
 function buildPostgresAuthorityPoolConfig(options = {}) {
   assertPlainObject(options, "PostgreSQL authority pool options");
-  assertAllowedKeys(options, [
+  assertAllowedKeys2(options, [
     "connectionString",
     "requireTls",
     "tls",
@@ -63104,32 +66067,32 @@ function buildPostgresAuthorityPoolConfig(options = {}) {
     "statementTimeoutMs",
     "applicationName"
   ], "PostgreSQL authority pool options");
-  const connectionString = requireString(
+  const connectionString = requireString2(
     options.connectionString,
     "PostgreSQL connection string",
     { maxLength: 8192 }
   );
   parseAuthorityConnectionUrl(connectionString);
   const requireTls = requireBoolean(options.requireTls ?? false, "requireTls");
-  const maxConnections = requireInteger(
+  const maxConnections = requireInteger2(
     options.maxConnections ?? 16,
     "maxConnections",
     1,
     100
   );
-  const connectionTimeoutMs = requireInteger(
+  const connectionTimeoutMs = requireInteger2(
     options.connectionTimeoutMs ?? 5e3,
     "connectionTimeoutMs",
     100,
     12e4
   );
-  const statementTimeoutMs = requireInteger(
+  const statementTimeoutMs = requireInteger2(
     options.statementTimeoutMs ?? 3e4,
     "statementTimeoutMs",
     100,
     3e5
   );
-  const applicationName = requireString(
+  const applicationName = requireString2(
     options.applicationName ?? "agoragentic-risk-fork-authority",
     "PostgreSQL application name",
     { maxLength: 63 }
@@ -63171,7 +66134,7 @@ async function verifyPostgresAuthorityClientTransport(client, options = {}) {
     throw new TypeError("PostgreSQL authority client must provide query()");
   }
   assertPlainObject(options, "PostgreSQL authority transport verification options");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     options,
     ["requireTls"],
     "PostgreSQL authority transport verification options"
@@ -63227,7 +66190,7 @@ async function acquirePostgresAuthorityClient(pool, options = {}) {
     throw new TypeError("PostgreSQL authority pool must provide connect()");
   }
   assertPlainObject(options, "PostgreSQL authority client acquisition options");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     options,
     ["requireTls", "verifiedClients"],
     "PostgreSQL authority client acquisition options"
@@ -63842,30 +66805,30 @@ async function verifyPostgresDistributedAuthoritySchema(client, options = {}) {
     throw new TypeError("PostgreSQL authority client must provide query()");
   }
   assertPlainObject(options, "PostgreSQL authority schema verification options");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     options,
     ["schemaName", "verifyRuntimePrivileges"],
     "PostgreSQL authority schema verification options"
   );
-  const schemaName = requireString(
+  const schemaName = requireString2(
     options.schemaName ?? "risk_fork_authority",
     "PostgreSQL schema name",
     { maxLength: 63 }
   );
   const quotedSchema = quotePostgresAuthorityIdentifier(schemaName);
-  const verifyPrivileges = requireBoolean(
+  const verifyPrivileges3 = requireBoolean(
     options.verifyRuntimePrivileges ?? false,
     "verifyRuntimePrivileges"
   );
   const plan = await loadMigrationPlan(schemaName);
   await verifyMigrationSet(client, schemaName, quotedSchema, plan);
   await verifyRequiredRelations(client, schemaName);
-  if (verifyPrivileges) await verifyRuntimePrivileges(client, schemaName);
+  if (verifyPrivileges3) await verifyRuntimePrivileges(client, schemaName);
   return freezeDataGraph({
     schema_name: schemaName,
     migration_versions: mapPublicArray(plan, (migration) => migration.version),
     migration_hashes: mapPublicArray(plan, (migration) => migration.migration_hash),
-    runtime_privileges_verified: verifyPrivileges
+    runtime_privileges_verified: verifyPrivileges3
   });
 }
 async function applyMigrations(client, schemaName, statementTimeoutMs) {
@@ -63946,11 +66909,11 @@ async function applyMigrations(client, schemaName, statementTimeoutMs) {
     });
     throw error;
   }
-  return deepFreeze({ schema_name: schemaName, migrations: outcomes });
+  return deepFreeze2({ schema_name: schemaName, migrations: outcomes });
 }
 async function migratePostgresDistributedAuthority(options = {}) {
   assertPlainObject(options, "PostgreSQL authority migration options");
-  assertAllowedKeys(options, [
+  assertAllowedKeys2(options, [
     "connectionString",
     "pool",
     "schemaName",
@@ -63961,13 +66924,13 @@ async function migratePostgresDistributedAuthority(options = {}) {
     "statementTimeoutMs",
     "applicationName"
   ], "PostgreSQL authority migration options");
-  const schemaName = requireString(
+  const schemaName = requireString2(
     options.schemaName ?? "risk_fork_authority",
     "PostgreSQL schema name",
     { maxLength: 63 }
   );
   quotePostgresAuthorityIdentifier(schemaName);
-  const statementTimeoutMs = requireInteger(
+  const statementTimeoutMs = requireInteger2(
     options.statementTimeoutMs ?? 3e4,
     "statementTimeoutMs",
     100,
@@ -64011,7 +66974,3854 @@ async function migratePostgresDistributedAuthority(options = {}) {
   }
 }
 
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-control-plane-attestation.mjs
+import { readFile as readFile2 } from "node:fs/promises";
+var TABLES = Object.freeze([
+  "managed_api_keys",
+  "managed_audit_events",
+  "managed_invocations",
+  "managed_lease_token_uses",
+  "managed_resource_journal_receipts",
+  "managed_schema_migrations",
+  "managed_tenants",
+  "managed_usage_buckets"
+]);
+var INSERT_TABLES = Object.freeze([
+  "managed_audit_events",
+  "managed_invocations",
+  "managed_lease_token_uses",
+  "managed_resource_journal_receipts",
+  "managed_usage_buckets"
+]);
+var UPDATE_TABLES = Object.freeze(["managed_invocations", "managed_usage_buckets"]);
+var HELPERS = Object.freeze([
+  "lock_managed_api_key_share",
+  "lock_managed_tenant_share",
+  "lock_managed_tenant_update"
+]);
+var MIGRATIONS2 = Object.freeze([
+  "001_managed_control_plane.pg.sql",
+  "002_journal_purpose.pg.sql",
+  "003_control_plane_lock_helpers.pg.sql",
+  "008_managed_cancellation.pg.sql"
+]);
+var CATALOG_QUERIES = Object.freeze({
+  relations: `SELECT c.relname AS name,c.relkind AS kind,c.relpersistence AS persistence,
+    c.relrowsecurity,c.relforcerowsecurity,c.relispartition,c.relpartbound,c.reloptions
+    FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 AND c.relkind NOT IN ('i','I') ORDER BY c.relname`,
+  columns: `SELECT c.relname AS relation,a.attname AS name,a.attnum,
+    pg_catalog.format_type(a.atttypid,a.atttypmod) AS type_name,a.attnotnull,
+    COALESCE(pg_catalog.pg_get_expr(d.adbin,d.adrelid),'') AS default_expr,
+    a.attidentity,a.attgenerated,a.attisdropped,(a.attcollation=t.typcollation) AS default_collation
+    FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum>0
+    LEFT JOIN pg_catalog.pg_type t ON t.oid=a.atttypid
+    LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+    WHERE n.nspname=$1 AND c.relkind NOT IN ('i','I') ORDER BY c.relname,a.attnum`,
+  constraints: `SELECT c.relname AS relation,con.conname,con.contype,con.convalidated,
+    con.condeferrable,con.condeferred,con.connoinherit,
+    pg_catalog.pg_get_constraintdef(con.oid,true) AS definition
+    FROM pg_catalog.pg_constraint con JOIN pg_catalog.pg_class c ON c.oid=con.conrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 ORDER BY c.relname,con.conname`,
+  indexes: `SELECT i.relname AS name,i.relkind,i.reloptions,
+    ix.indisunique,ix.indisprimary,ix.indisvalid,ix.indisready,ix.indislive,
+    ix.indisreplident,ix.indnatts,ix.indnkeyatts,
+    pg_catalog.pg_get_indexdef(i.oid) AS definition
+    FROM pg_catalog.pg_class i JOIN pg_catalog.pg_namespace n ON n.oid=i.relnamespace
+    LEFT JOIN pg_catalog.pg_index ix ON ix.indexrelid=i.oid
+    WHERE n.nspname=$1 AND i.relkind IN ('i','I') ORDER BY i.relname`,
+  triggers: `SELECT c.relname AS relation,t.tgname,t.tgenabled,
+    pg_catalog.pg_get_triggerdef(t.oid,true) AS definition
+    FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 AND NOT t.tgisinternal ORDER BY c.relname,t.tgname`,
+  functions: `SELECT p.proname AS name,p.prosecdef,p.proconfig,p.provolatile,p.proparallel,
+    p.proleakproof,p.proisstrict,p.prokind,p.proretset,l.lanname AS language,
+    pg_catalog.pg_get_function_identity_arguments(p.oid) AS args,
+    pg_catalog.pg_get_functiondef(p.oid) AS definition
+    FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    JOIN pg_catalog.pg_language l ON l.oid=p.prolang
+    WHERE n.nspname=$1 ORDER BY p.proname,pg_catalog.pg_get_function_identity_arguments(p.oid)`,
+  types: `SELECT t.typname,t.typtype,t.typcategory,t.typnotnull,
+    pg_catalog.format_type(t.typbasetype,NULL) AS base_type
+    FROM pg_catalog.pg_type t JOIN pg_catalog.pg_namespace n ON n.oid=t.typnamespace
+    WHERE n.nspname=$1 ORDER BY t.typname`,
+  policies: `SELECT p.polname FROM pg_catalog.pg_policy p
+    JOIN pg_catalog.pg_class c ON c.oid=p.polrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 ORDER BY p.polname`,
+  rewrites: `SELECT r.rulename FROM pg_catalog.pg_rewrite r
+    JOIN pg_catalog.pg_class c ON c.oid=r.ev_class JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname=$1 ORDER BY r.rulename`,
+  inheritance: `SELECT 1 FROM pg_catalog.pg_inherits i
+    WHERE i.inhparent IN (SELECT c.oid FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1)
+    OR i.inhrelid IN (SELECT c.oid FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1)`
+});
+function failed(scope) {
+  const error = new Error("Managed PostgreSQL attestation failed");
+  error.code = "MANAGED_POSTGRES_ATTESTATION_FAILED";
+  error.evidence = Object.freeze({ scope });
+  return error;
+}
+function expect(value, scope) {
+  if (!value) throw failed(scope);
+}
+function identifier(value) {
+  quotePostgresAuthorityIdentifier(value);
+  return value;
+}
+function normalize(value, schema) {
+  if (typeof value === "string") return value.replaceAll(`"${schema}".`, "__schema__.").replaceAll(`${schema}.`, "__schema__.");
+  if (Array.isArray(value)) return value.map((item) => normalize(item, schema));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalize(item, schema)]));
+  return value;
+}
+async function readManagedPostgresCatalog(client, schemaName) {
+  const schema = identifier(schemaName);
+  const catalog = {};
+  for (const [name, query] of Object.entries(CATALOG_QUERIES)) {
+    catalog[name] = normalize((await client.query(query, [schema])).rows, schema);
+  }
+  return catalog;
+}
+async function verifyCatalog(client, schema) {
+  const version = await client.query("SELECT pg_catalog.current_setting('server_version_num') AS version");
+  expect(version.rowCount === 1 && Number(version.rows[0].version) >= 16e4 && Number(version.rows[0].version) < 17e4, "postgres_version");
+  const manifest = JSON.parse(await readFile2(new URL("./postgres-control-plane-catalog-v2.json", import.meta.url), "utf8"));
+  const sources = await Promise.all(MIGRATIONS2.map(async (file) => (await readFile2(new URL(`../migrations/${file}`, import.meta.url), "utf8")).replace(/\r\n?/g, "\n")));
+  expect(manifest.schema === "agoragentic.risk-fork.managed-postgres-catalog.v2" && manifest.postgres_major === 16 && canonicalize(manifest.migration_hashes) === canonicalize(sources.map(sha256Ref)), "manifest_source");
+  const observed = await readManagedPostgresCatalog(client, schema);
+  for (const key of Object.keys(CATALOG_QUERIES)) {
+    expect(canonicalize(observed[key]) === canonicalize(manifest.catalog[key]), `catalog_${key}`);
+  }
+  const ledger = await client.query(`SELECT version,migration_hash,applied_at
+    FROM "${schema}".managed_schema_migrations ORDER BY version`);
+  expect(canonicalize(ledger.rows.map((row) => ({
+    version: row.version,
+    migration_hash: row.migration_hash,
+    applied: row.applied_at !== null
+  }))) === canonicalize(manifest.migration_hashes.map((hash, index) => ({
+    version: index + 1,
+    migration_hash: hash,
+    applied: true
+  }))), "migration_ledger");
+}
+async function verifyPrivileges(client, schema, owner) {
+  const role = (await client.query(`SELECT current_user AS runtime,session_user AS session,
+    r.rolcanlogin,r.rolinherit,r.rolsuper,r.rolcreatedb,r.rolcreaterole,r.rolreplication,r.rolbypassrls,
+    pg_catalog.current_setting('fsync') AS fsync,
+    pg_catalog.current_setting('synchronous_commit') AS synchronous_commit,
+    pg_catalog.current_setting('session_replication_role') AS replication_role
+    FROM pg_catalog.pg_roles r WHERE r.rolname=current_user`)).rows;
+  expect(role.length === 1 && role[0].runtime === role[0].session && role[0].runtime !== owner && role[0].rolcanlogin && !role[0].rolinherit && !role[0].rolsuper && !role[0].rolcreatedb && !role[0].rolcreaterole && !role[0].rolreplication && !role[0].rolbypassrls && role[0].fsync === "on" && role[0].synchronous_commit === "on" && role[0].replication_role === "origin", "role");
+  expect((await client.query(`SELECT 1 FROM pg_catalog.pg_auth_members
+    WHERE member=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user) LIMIT 1`)).rowCount === 0, "membership");
+  const owners = await client.query(`SELECT 1 FROM (
+    SELECT n.nspowner AS owner FROM pg_catalog.pg_namespace n WHERE n.nspname=$1
+    UNION ALL SELECT c.relowner FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1
+    UNION ALL SELECT p.proowner FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=$1
+    UNION ALL SELECT t.typowner FROM pg_catalog.pg_type t JOIN pg_catalog.pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname=$1
+    ) owned WHERE owner IS DISTINCT FROM (SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$2)`, [schema, owner]);
+  expect(owners.rowCount === 0, "ownership");
+  const runtime = role[0].runtime;
+  const tables = await client.query(`SELECT c.relname AS name,r.rolname AS grantee,
+    x.privilege_type,x.is_grantable FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl,pg_catalog.acldefault('r',c.relowner))) x
+    LEFT JOIN pg_catalog.pg_roles r ON r.oid=x.grantee
+    WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND x.grantee<>c.relowner
+    ORDER BY c.relname,x.privilege_type,r.rolname`, [schema, TABLES]);
+  const expected = TABLES.flatMap((name) => [
+    "SELECT",
+    ...INSERT_TABLES.includes(name) ? ["INSERT"] : [],
+    ...UPDATE_TABLES.includes(name) ? ["UPDATE"] : []
+  ].sort().map((privilege_type) => ({
+    name,
+    grantee: runtime,
+    privilege_type,
+    is_grantable: false
+  })));
+  expect(canonicalize(tables.rows) === canonicalize(expected), "table_acls");
+  const functions = await client.query(`SELECT p.proname AS name,r.rolname AS grantee,
+    x.privilege_type,x.is_grantable FROM pg_catalog.pg_proc p
+    JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(p.proacl,pg_catalog.acldefault('f',p.proowner))) x
+    LEFT JOIN pg_catalog.pg_roles r ON r.oid=x.grantee
+    WHERE n.nspname=$1 AND x.grantee<>p.proowner ORDER BY p.proname,x.privilege_type,r.rolname`, [schema]);
+  expect(canonicalize(functions.rows) === canonicalize(HELPERS.map((name) => ({
+    name,
+    grantee: runtime,
+    privilege_type: "EXECUTE",
+    is_grantable: false
+  }))), "function_acls");
+  for (const [scope, sql, params] of [
+    ["column_acls", `SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid
+      CROSS JOIN LATERAL pg_catalog.aclexplode(a.attacl) x
+      WHERE n.nspname=$1 AND x.grantee<>c.relowner`, [schema]],
+    ["schema_acls", `SELECT 1 FROM pg_catalog.pg_namespace n
+      CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(n.nspacl,pg_catalog.acldefault('n',n.nspowner))) x
+      WHERE n.nspname=$1 AND x.grantee<>n.nspowner AND NOT (
+        x.grantee=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
+        AND x.privilege_type='USAGE' AND NOT x.is_grantable)`, [schema]],
+    ["database_acls", `SELECT 1 FROM pg_catalog.pg_database d
+      CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(d.datacl,pg_catalog.acldefault('d',d.datdba))) x
+      WHERE d.datname=pg_catalog.current_database() AND NOT (x.grantee=d.datdba OR (
+        x.grantee=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$1)
+        AND x.privilege_type IN ('CONNECT','CREATE') AND NOT x.is_grantable) OR (
+        x.grantee=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
+        AND x.privilege_type='CONNECT' AND NOT x.is_grantable))`, [owner]],
+    ["default_acls", `SELECT 1 FROM pg_catalog.pg_default_acl d
+      CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) x
+      WHERE d.defaclrole=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$2)
+      AND d.defaclnamespace=(SELECT oid FROM pg_catalog.pg_namespace WHERE nspname=$1)
+      AND x.grantee<>d.defaclrole`, [schema, owner]],
+    ["global_acls", `SELECT 1 FROM pg_catalog.pg_roles o
+      CROSS JOIN (VALUES ('r'),('S'),('f')) k(kind)
+      LEFT JOIN pg_catalog.pg_default_acl d ON d.defaclrole=o.oid AND d.defaclnamespace=0
+        AND d.defaclobjtype=k.kind::"char"
+      CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(d.defaclacl,pg_catalog.acldefault(k.kind::"char",o.oid))) x
+      WHERE o.rolname=$1 AND x.grantee<>o.oid`, [owner]]
+  ]) expect((await client.query(sql, params)).rowCount === 0, scope);
+  const effective = await client.query(`SELECT
+    pg_catalog.has_schema_privilege(current_user,$1,'USAGE') AS usage,
+    pg_catalog.has_schema_privilege(current_user,$1,'CREATE') AS schema_create,
+    pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'CONNECT') AS connect,
+    pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'CREATE') AS db_create,
+    pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'TEMPORARY') AS temporary,
+    (SELECT d.datdba=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
+      FROM pg_catalog.pg_database d WHERE d.datname=pg_catalog.current_database()) AS database_owner`, [schema]);
+  expect(effective.rowCount === 1 && effective.rows[0].usage && effective.rows[0].connect && !effective.rows[0].schema_create && !effective.rows[0].db_create && !effective.rows[0].temporary && !effective.rows[0].database_owner, "effective_privileges");
+}
+async function verifyPostgresControlPlaneAttestation(client, options = {}) {
+  try {
+    assertPlainRecord(options, "managed PostgreSQL attestation options");
+    assertAllowedKeys(options, ["schemaName", "expectedOwner"], "managed PostgreSQL attestation options");
+    expect(client && typeof client.query === "function", "client");
+    const schema = identifier(options.schemaName ?? "risk_fork_managed");
+    const owner = options.expectedOwner === void 0 ? void 0 : identifier(options.expectedOwner);
+    await verifyCatalog(client, schema);
+    if (owner !== void 0) await verifyPrivileges(client, schema, owner);
+    return Object.freeze({
+      schema_name: schema,
+      catalog_verified: true,
+      runtime_privileges_verified: owner !== void 0,
+      production_qualified: false
+    });
+  } catch (error) {
+    if (error?.code === "MANAGED_POSTGRES_ATTESTATION_FAILED") throw error;
+    throw failed("query");
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-store.mjs
+var trustedCaPinnedPools = /* @__PURE__ */ new WeakSet();
+var managedOwnedPools = /* @__PURE__ */ new WeakSet();
+var REQUIRED_TABLES = Object.freeze([
+  "managed_schema_migrations",
+  "managed_tenants",
+  "managed_api_keys",
+  "managed_usage_buckets",
+  "managed_invocations",
+  "managed_lease_token_uses",
+  "managed_resource_journal_receipts",
+  "managed_audit_events"
+]);
+var REQUIRED_AUDIT_TRIGGERS = Object.freeze([
+  "managed_audit_events_no_update",
+  "managed_audit_events_no_delete"
+]);
+var RESOURCE_JOURNAL_EVENT_TYPES2 = /* @__PURE__ */ new Set([
+  "provider_resource_journaled",
+  "provider_resources_recorded",
+  "provider_resources_recovered"
+]);
+var expectedMigrationHashPromises = /* @__PURE__ */ new Map();
+function expectedMigrationHash(version) {
+  if (!expectedMigrationHashPromises.has(version)) {
+    const file = [
+      "001_managed_control_plane.pg.sql",
+      "002_journal_purpose.pg.sql",
+      "003_control_plane_lock_helpers.pg.sql",
+      "008_managed_cancellation.pg.sql"
+    ][version - 1];
+    expectedMigrationHashPromises.set(version, readFile3(
+      new URL(`../migrations/${file}`, import.meta.url),
+      "utf8"
+    ).then((source) => sha256Ref(source.replace(/\r\n?/g, "\n"))));
+  }
+  return expectedMigrationHashPromises.get(version);
+}
+function pgInteger(value, label) {
+  if (typeof value !== "number" && (typeof value !== "string" || !/^(?:0|[1-9]\d*)$/.test(value))) {
+    throw new TypeError(`${label} must be a canonical non-negative integer`);
+  }
+  const parsed = typeof value === "number" ? value : Number(value);
+  return requireInteger(parsed, label, { min: 0, max: Number.MAX_SAFE_INTEGER });
+}
+function pgIso(value, label) {
+  return requireIso(value, label);
+}
+function pgDay(value, label) {
+  let day;
+  if (value && typeof value === "object") {
+    day = requireIso(value, label).slice(0, 10);
+  } else if (typeof value === "string") {
+    day = value.slice(0, 10);
+  } else {
+    throw new TypeError(`${label} is invalid`);
+  }
+  const midnight = `${day}T00:00:00.000Z`;
+  const millis = Date.parse(midnight);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(millis) || new Date(millis).toISOString() !== midnight) {
+    throw new TypeError(`${label} is invalid`);
+  }
+  return day;
+}
+function normalizeInvocationRow(row, includeOperation = false) {
+  if (!row) return null;
+  assertPlainRecord(row, "PostgreSQL invocation row");
+  const estimatedCostMicros = pgInteger(row.estimated_cost_micros, "estimated_cost_micros");
+  const actualCostMicros = row.actual_cost_micros == null ? null : pgInteger(row.actual_cost_micros, "actual_cost_micros");
+  if (actualCostMicros !== null && actualCostMicros > estimatedCostMicros) {
+    throw new TypeError("actual_cost_micros exceeds estimated_cost_micros");
+  }
+  const state = requireEnum(row.state, INVOCATION_STATES, "state");
+  const leaseKind = row.lease_kind == null ? null : requireEnum(row.lease_kind, ["execution", "cleanup", "recovery"], "lease_kind");
+  const leaseOwner = row.lease_owner == null ? null : requireOpaqueRef(row.lease_owner, "lease_owner");
+  const leaseTokenHash = row.lease_token_hash == null ? null : requireSha256(row.lease_token_hash, "lease_token_hash");
+  const leaseExpiresAt = row.lease_expires_at == null ? null : pgIso(row.lease_expires_at, "lease_expires_at");
+  if ([leaseOwner, leaseTokenHash, leaseExpiresAt].some((value) => value === null !== (leaseKind === null))) {
+    throw new TypeError("stored lease fields are inconsistent");
+  }
+  const cleanupRequests = cloneJson(row.cleanup_requests ?? [], "cleanup_requests");
+  assertDataArray(cleanupRequests, "cleanup_requests", { maxLength: 2 });
+  const terminalAt = row.terminal_at == null ? null : pgIso(row.terminal_at, "terminal_at");
+  if (terminalAt !== null !== TERMINAL_INVOCATION_STATES.includes(state)) {
+    throw new TypeError("stored terminal state is inconsistent");
+  }
+  const invocation = {
+    schema: MANAGED_INVOCATION_SCHEMA,
+    invocation_ref: requireInvocationRef(row.invocation_ref, "invocation_ref"),
+    tenant_id: requireTenantId(row.tenant_id),
+    admitted_key_id: requireOpaqueRef(row.admitted_key_id, "admitted_key_id"),
+    provider_id: requireProviderId(row.provider_id),
+    provider_binding_hash: requireSha256(row.provider_binding_hash, "provider_binding_hash"),
+    provider_adapter_digest: requireSha256(row.provider_adapter_digest, "provider_adapter_digest"),
+    provider_qualification_receipt_hash: requireSha256(
+      row.provider_qualification_receipt_hash,
+      "provider_qualification_receipt_hash"
+    ),
+    idempotency_hash: requireSha256(row.idempotency_hash, "idempotency_hash"),
+    request_hash: requireSha256(row.request_hash, "request_hash"),
+    operation_hash: requireSha256(row.operation_hash, "operation_hash"),
+    estimated_cost_micros: estimatedCostMicros,
+    actual_cost_micros: actualCostMicros,
+    budget_day_utc: pgDay(row.budget_day_utc, "budget_day_utc"),
+    state,
+    ...normalizeCancellationFields({
+      ...row,
+      cancel_requested_at: row.cancel_requested_at == null ? null : pgIso(row.cancel_requested_at, "cancel_requested_at")
+    }),
+    lease_kind: leaseKind,
+    lease_owner: leaseOwner,
+    lease_expires_at: leaseExpiresAt,
+    lease_generation: pgInteger(row.lease_generation, "lease_generation"),
+    savepoint_ref: row.savepoint_ref == null ? null : requireOpaqueRef(row.savepoint_ref, "savepoint_ref"),
+    fork_ref: row.fork_ref == null ? null : requireOpaqueRef(row.fork_ref, "fork_ref"),
+    cleanup_requests: cleanupRequests,
+    provider_recovery_key: requireSha256(row.provider_recovery_key, "provider_recovery_key"),
+    execution_outcome: row.execution_outcome == null ? null : requireEnum(row.execution_outcome, ["succeeded", "failed", "ambiguous"], "execution_outcome"),
+    execution_evidence_hash: row.execution_evidence_hash == null ? null : requireSha256(row.execution_evidence_hash, "execution_evidence_hash"),
+    result_hash: row.result_hash == null ? null : requireSha256(row.result_hash, "result_hash"),
+    admitted_at: pgIso(row.admitted_at, "admitted_at"),
+    updated_at: pgIso(row.updated_at, "updated_at"),
+    terminal_at: terminalAt,
+    audit_head_hash: row.audit_head_hash == null ? null : requireSha256(row.audit_head_hash, "audit_head_hash"),
+    audit_event_count: pgInteger(row.audit_event_count, "audit_event_count")
+  };
+  assertManagedRecoveryKeyIntegrity(invocation);
+  if (includeOperation) {
+    const operation = validateChildOperation(cloneJson(row.operation_json, "stored operation"));
+    if (sha256Ref(operation) !== requireSha256(invocation.operation_hash, "operation_hash")) {
+      throw managedError("Stored operation integrity check failed", "OPERATION_INTEGRITY_FAILED", 503);
+    }
+    const expectedRequestHash = managedClientRequestHash({
+      providerId: invocation.provider_id,
+      operation,
+      estimatedCostMicros: invocation.estimated_cost_micros
+    });
+    if (expectedRequestHash !== requireSha256(invocation.request_hash, "request_hash")) {
+      throw managedError("Stored request integrity check failed", "REQUEST_INTEGRITY_FAILED", 503);
+    }
+    invocation.operation = operation;
+  }
+  return deepFreeze(invocation);
+}
+function normalizeAuditRows(rows) {
+  return rows.map((row) => ({
+    schema: MANAGED_AUDIT_EVENT_SCHEMA,
+    event_ref: row.event_ref,
+    tenant_id: row.tenant_id,
+    invocation_ref: row.invocation_ref,
+    sequence: pgInteger(row.sequence, "audit sequence"),
+    event_type: row.event_type,
+    occurred_at: pgIso(row.occurred_at, "audit occurred_at"),
+    details_hash: row.details_hash,
+    prior_event_hash: row.prior_event_hash,
+    evidence_class: row.evidence_class,
+    event_hash: row.event_hash
+  }));
+}
+function normalizeResourceJournalReceiptRow(row) {
+  if (!row) return null;
+  return normalizeManagedResourceJournalReceipt({
+    schema: MANAGED_RESOURCE_JOURNAL_RECEIPT_SCHEMA,
+    tenant_id: row.tenant_id,
+    invocation_ref: row.invocation_ref,
+    request_hash: row.request_hash,
+    claimant_key_id: row.claimant_key_id,
+    lease_token_hash: row.lease_token_hash,
+    lease_kind: row.lease_kind,
+    response: row.response_json,
+    response_hash: row.response_hash,
+    created_at: pgIso(row.created_at, "resource journal receipt created_at")
+  });
+}
+function requireMatchingResourceJournalReceipt(row, expected) {
+  const receipt = normalizeResourceJournalReceiptRow(row);
+  if (receipt === null) return null;
+  if (receipt.tenant_id !== expected.tenantId || receipt.invocation_ref !== expected.invocationRef || receipt.request_hash !== expected.requestHash || receipt.claimant_key_id !== expected.claimantKeyId || receipt.lease_token_hash !== expected.leaseTokenHash) {
+    throw managedError(
+      "Resource journal receipt metadata is inconsistent",
+      "RESOURCE_JOURNAL_RECEIPT_INTEGRITY_FAILED",
+      503
+    );
+  }
+  return receipt;
+}
+var PostgresManagedServiceStore = class {
+  #pool;
+  #schema;
+  #requireTls;
+  #verifiedClients = /* @__PURE__ */ new WeakSet();
+  #eventRef;
+  #schemaName;
+  #expectedOwner;
+  #maxClockSkewMs;
+  #closed = false;
+  constructor({
+    pool,
+    schemaName = "risk_fork_managed",
+    requireTls = true,
+    maxClockSkewMs = 5e3,
+    eventRef = () => `evt_${randomUUID3()}`,
+    expectedOwner
+  } = {}) {
+    if (!pool || typeof pool.connect !== "function") {
+      throw new TypeError("PostgreSQL managed store requires pool.connect()");
+    }
+    if (typeof requireTls !== "boolean") throw new TypeError("requireTls must be a boolean");
+    if (requireTls && !trustedCaPinnedPools.has(pool)) {
+      throw managedError(
+        "A supplied pool cannot establish CA-pinned transport provenance",
+        "MANAGED_POSTGRES_TLS_POOL_UNTRUSTED",
+        503
+      );
+    }
+    if (typeof eventRef !== "function") throw new TypeError("eventRef must be a function");
+    this.#maxClockSkewMs = requireInteger(maxClockSkewMs, "maxClockSkewMs", {
+      min: 0,
+      max: 6e4
+    });
+    this.#pool = pool;
+    this.#schema = quotePostgresAuthorityIdentifier(
+      schemaName,
+      "managed PostgreSQL schema name"
+    );
+    this.#schemaName = schemaName;
+    if (expectedOwner !== void 0) quotePostgresAuthorityIdentifier(expectedOwner, "expectedOwner");
+    this.#expectedOwner = expectedOwner;
+    this.#requireTls = requireTls;
+    this.#eventRef = eventRef;
+  }
+  async #withClient(callback) {
+    if (this.#closed) throw managedError("PostgreSQL store is closed", "MANAGED_STORE_CLOSED", 503);
+    const client = await acquirePostgresAuthorityClient(this.#pool, {
+      requireTls: this.#requireTls,
+      verifiedClients: this.#verifiedClients
+    });
+    try {
+      if (this.#expectedOwner !== void 0) {
+        await verifyPostgresControlPlaneAttestation(client, {
+          schemaName: this.#schemaName,
+          expectedOwner: this.#expectedOwner
+        });
+      }
+      return await callback(client);
+    } finally {
+      client.release();
+    }
+  }
+  async #withTransaction(callback, assertedNowValue) {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        return await this.#withClient(async (client) => {
+          await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+          try {
+            await client.query("SET LOCAL synchronous_commit = on");
+            if (this.#expectedOwner !== void 0) {
+              await verifyPostgresControlPlaneAttestation(client, {
+                schemaName: this.#schemaName,
+                expectedOwner: this.#expectedOwner
+              });
+            }
+            if (assertedNowValue !== void 0 && attempt === 1) {
+              await this.#databaseNow(client, assertedNowValue);
+            }
+            const result = await callback(client);
+            await client.query("COMMIT");
+            return result;
+          } catch (error) {
+            await client.query("ROLLBACK").catch(() => {
+            });
+            throw error;
+          }
+        });
+      } catch (error) {
+        const retryable = error?.code === "40001" || error?.code === "40P01" || error?.code === "23505" && [
+          "managed_invocations_tenant_id_idempotency_hash_key",
+          "managed_resource_journal_receipts_pkey"
+        ].includes(error?.constraint);
+        if (!retryable || attempt === 3) throw error;
+      }
+    }
+    throw new Error("PostgreSQL transaction retry invariant failed");
+  }
+  async #withReadSnapshot(callback) {
+    return this.#withClient(async (client) => {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      try {
+        const result = await callback(client);
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {
+        });
+        throw error;
+      }
+    });
+  }
+  async #selectInvocation(client, tenantId, invocationRef, lock = false) {
+    const result = await client.query(
+      `SELECT * FROM ${this.#schema}.managed_invocations
+        WHERE tenant_id = $1 AND invocation_ref = $2${lock ? " FOR UPDATE" : ""}`,
+      [tenantId, invocationRef]
+    );
+    return result.rowCount === 1 ? result.rows[0] : null;
+  }
+  async #selectResourceJournalReceipt(client, tenantId, invocationRef, requestHash) {
+    const result = await client.query(
+      `SELECT tenant_id, invocation_ref, request_hash, claimant_key_id,
+              lease_token_hash, lease_kind, response_json, response_hash, created_at
+         FROM ${this.#schema}.managed_resource_journal_receipts
+        WHERE tenant_id = $1 AND invocation_ref = $2 AND request_hash = $3`,
+      [tenantId, invocationRef, requestHash]
+    );
+    return result.rowCount === 1 ? result.rows[0] : null;
+  }
+  async #databaseNow(client, assertedNowValue) {
+    const result = await client.query("SELECT clock_timestamp() AS managed_now");
+    if (result.rowCount !== 1) throw new Error("PostgreSQL clock query failed");
+    const databaseNow2 = pgIso(result.rows[0].managed_now, "PostgreSQL managed clock");
+    if (assertedNowValue !== void 0) {
+      const assertedNow = requireIso(assertedNowValue, "caller clock");
+      if (Math.abs(Date.parse(assertedNow) - Date.parse(databaseNow2)) > this.#maxClockSkewMs) {
+        throw managedError(
+          "Caller clock differs from the PostgreSQL authority clock",
+          "MANAGED_CLOCK_SKEW_EXCEEDED",
+          503
+        );
+      }
+    }
+    return databaseNow2;
+  }
+  async #lockTenantStatus(client, tenantId) {
+    const result = await client.query(
+      `SELECT ${this.#schema}.lock_managed_tenant_share($1) AS status`,
+      [tenantId]
+    );
+    return result.rowCount === 1 ? result.rows[0].status : null;
+  }
+  #assertExecutionAllowed(status, leaseKind) {
+    if (leaseKind === "execution" && status !== "active") {
+      throw managedError("Tenant suspended execution authority", "TENANT_NOT_ACTIVE", 403);
+    }
+  }
+  #assertLeaseOwner(row, claimantKeyId) {
+    const leaseOwner = row.lease_owner == null ? null : requireOpaqueRef(row.lease_owner, "lease_owner");
+    if (leaseOwner !== claimantKeyId) {
+      throw managedError("Lease belongs to a different credential", "LEASE_OWNER_MISMATCH", 403);
+    }
+  }
+  async #isClaimantCredentialActive(client, tenantId, claimantKeyId, requiredScope, expectedKeyHash) {
+    if (requiredScope !== "invocations:write" && requiredScope !== "invocations:cancel" && !/^worker:(execution|cleanup|recovery):(claim|write)$/.test(requiredScope)) {
+      throw new TypeError("claimant scope must be purpose-specific");
+    }
+    const claimantHash = requiredScope === "invocations:write" || requiredScope === "invocations:cancel" ? requireSha256(expectedKeyHash, "claimant credential hash") : null;
+    const locked = await client.query(
+      `SELECT ${this.#schema}.lock_managed_api_key_share($1,$2) AS locked`,
+      [tenantId, claimantKeyId]
+    );
+    if (locked.rowCount !== 1 || locked.rows[0]?.locked !== true) return false;
+    const result = await client.query(
+      `SELECT EXISTS (
+         SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+          WHERE claimant.key_id = $2 AND claimant.tenant_id = $1
+            AND ($4::text IS NULL OR claimant.key_hash = $4)
+            AND claimant.revoked_at IS NULL
+            AND claimant.not_before <= clock_timestamp()
+            AND claimant.expires_at > clock_timestamp()
+            AND claimant.scopes ? $3
+       ) AS active`,
+      [tenantId, claimantKeyId, requiredScope, claimantHash]
+    );
+    return result.rowCount === 1 && result.rows[0]?.active === true;
+  }
+  async #assertClaimantCredentialActive(client, tenantId, claimantKeyId, requiredScope, expectedKeyHash) {
+    if (!await this.#isClaimantCredentialActive(client, tenantId, claimantKeyId, requiredScope, expectedKeyHash)) {
+      throw managedError("Claimant credential is not active", "AUTHENTICATION_FAILED", 401);
+    }
+  }
+  async #assertAdmissionAuthority(client, input) {
+    await this.#assertClaimantCredentialActive(
+      client,
+      requireTenantId(input.tenant_id),
+      requireOpaqueRef(input.key_id, "admitting key_id"),
+      "invocations:write",
+      input.key_hash
+    );
+    assertManagedPrincipalWindow(input.principal_window, await this.#databaseNow(client));
+  }
+  async #appendAudit(client, row, eventType, occurredAt, details = {}, eventRef = void 0) {
+    const event = createManagedAuditEvent({
+      event_ref: requireOpaqueRef(eventRef ?? this.#eventRef(), "event reference"),
+      tenant_id: row.tenant_id,
+      invocation_ref: row.invocation_ref,
+      sequence: pgInteger(row.audit_event_count, "audit_event_count") + 1,
+      event_type: eventType,
+      occurred_at: occurredAt,
+      details,
+      prior_event_hash: row.audit_head_hash
+    });
+    const inserted = await client.query(
+      `INSERT INTO ${this.#schema}.managed_audit_events (
+         tenant_id, invocation_ref, sequence, event_ref, event_type, occurred_at,
+         details_hash, prior_event_hash, event_hash, evidence_class
+       )
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10
+        WHERE (
+          $3 = 1
+          AND $8::text IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM ${this.#schema}.managed_audit_events
+             WHERE tenant_id = $1 AND invocation_ref = $2
+          )
+        ) OR EXISTS (
+          SELECT 1 FROM ${this.#schema}.managed_audit_events AS prior
+           WHERE prior.tenant_id = $1 AND prior.invocation_ref = $2
+             AND prior.sequence = $3 - 1
+             AND prior.event_hash = $8
+             AND prior.occurred_at <= $6::timestamptz
+        )`,
+      [
+        event.tenant_id,
+        event.invocation_ref,
+        event.sequence,
+        event.event_ref,
+        event.event_type,
+        event.occurred_at,
+        event.details_hash,
+        event.prior_event_hash,
+        event.event_hash,
+        event.evidence_class
+      ]
+    );
+    if (inserted.rowCount !== 1) {
+      throw managedError(
+        "Managed audit append precondition failed",
+        "AUDIT_APPEND_CONFLICT",
+        503
+      );
+    }
+    const anchored = await client.query(
+      `UPDATE ${this.#schema}.managed_invocations
+          SET audit_head_hash = $3, audit_event_count = $4
+        WHERE tenant_id = $1 AND invocation_ref = $2`,
+      [row.tenant_id, row.invocation_ref, event.event_hash, event.sequence]
+    );
+    if (anchored.rowCount !== 1) {
+      throw managedError(
+        "Managed audit anchor update precondition failed",
+        "AUDIT_ANCHOR_CONFLICT",
+        503
+      );
+    }
+    row.audit_head_hash = event.event_hash;
+    row.audit_event_count = event.sequence;
+    return event;
+  }
+  async resolveCredential(keyHashValue) {
+    const keyHash = requireSha256(keyHashValue, "credential key hash");
+    return this.#withClient(async (client) => {
+      const result = await client.query(
+        `SELECT key_id, tenant_id, key_hash, scopes, not_before, expires_at, revoked_at
+           FROM ${this.#schema}.managed_api_keys
+          WHERE key_hash = $1
+            AND revoked_at IS NULL
+            AND not_before <= clock_timestamp()
+            AND expires_at > clock_timestamp()`,
+        [keyHash]
+      );
+      if (result.rowCount !== 1) return null;
+      const row = result.rows[0];
+      return deepFreeze({
+        schema: MANAGED_API_KEY_SCHEMA,
+        key_id: row.key_id,
+        tenant_id: row.tenant_id,
+        key_hash: row.key_hash,
+        scopes: cloneJson(row.scopes, "credential scopes"),
+        not_before: pgIso(row.not_before, "credential not_before"),
+        expires_at: pgIso(row.expires_at, "credential expires_at"),
+        revoked_at: row.revoked_at == null ? null : pgIso(row.revoked_at, "credential revoked_at")
+      });
+    });
+  }
+  async findIdempotentInvocation(input) {
+    assertPlainRecord(input, "idempotency lookup");
+    assertAllowedKeys(
+      input,
+      ["tenant_id", "key_id", "key_hash", "principal_window", "idempotency_hash", "request_hash"],
+      "idempotency lookup"
+    );
+    const tenantId = requireTenantId(input.tenant_id);
+    const idempotencyHash = requireSha256(input.idempotency_hash, "idempotency_hash");
+    const requestHash = requireSha256(input.request_hash, "request_hash");
+    return this.#withTransaction(async (client) => {
+      const result = await client.query(
+        `SELECT * FROM ${this.#schema}.managed_invocations
+          WHERE tenant_id = $1 AND idempotency_hash = $2`,
+        [tenantId, idempotencyHash]
+      );
+      await this.#assertAdmissionAuthority(client, input);
+      if (result.rowCount === 0) return null;
+      const existing = result.rows[0];
+      if (existing.request_hash !== requestHash) {
+        throw managedError(
+          "Idempotency key was already used for a different request",
+          "IDEMPOTENCY_CONFLICT",
+          409
+        );
+      }
+      return deepFreeze({ created: false, invocation: normalizeInvocationRow(existing) });
+    });
+  }
+  async findResourceJournalReceipt(input) {
+    assertPlainRecord(input, "resource journal receipt lookup");
+    assertAllowedKeys(input, [
+      "tenant_id",
+      "invocation_ref",
+      "request_hash",
+      "claimant_key_id",
+      "lease_token_hash",
+      "lease_kind",
+      "now"
+    ], "resource journal receipt lookup");
+    const tenantId = requireTenantId(input.tenant_id);
+    const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+    const requestHash = requireSha256(input.request_hash, "resource journal request_hash");
+    const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+    const leaseTokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+    return this.#withTransaction(async (client) => {
+      const receipt = requireMatchingResourceJournalReceipt(
+        await this.#selectResourceJournalReceipt(
+          client,
+          tenantId,
+          invocationRef,
+          requestHash
+        ),
+        { tenantId, invocationRef, requestHash, claimantKeyId, leaseTokenHash }
+      );
+      if (receipt !== null || input.lease_kind != null) {
+        await this.#assertClaimantCredentialActive(
+          client,
+          tenantId,
+          claimantKeyId,
+          workerWriteScope(receipt?.lease_kind ?? input.lease_kind)
+        );
+      }
+      return receipt;
+    }, input.now);
+  }
+  async admitInvocation(input) {
+    try {
+      return await this.#withTransaction(async (client) => {
+        const tenantId = requireTenantId(input.tenant_id);
+        const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+        const tenantResult = await client.query(
+          `SELECT * FROM ${this.#schema}.lock_managed_tenant_update($1)`,
+          [tenantId]
+        );
+        const existingResult = await client.query(
+          `SELECT * FROM ${this.#schema}.managed_invocations
+          WHERE tenant_id = $1 AND idempotency_hash = $2
+          FOR UPDATE`,
+          [tenantId, requireSha256(input.idempotency_hash, "idempotency_hash")]
+        );
+        await this.#assertAdmissionAuthority(client, input);
+        if (existingResult.rowCount === 1) {
+          const existing = existingResult.rows[0];
+          if (existing.request_hash !== input.request_hash) {
+            throw managedError(
+              "Idempotency key was already used for a different request",
+              "IDEMPOTENCY_CONFLICT",
+              409
+            );
+          }
+          return deepFreeze({ created: false, invocation: normalizeInvocationRow(existing) });
+        }
+        const tenant = tenantResult.rowCount === 1 ? tenantResult.rows[0] : null;
+        if (!tenant || tenant.status !== "active") {
+          throw managedError("Tenant is not active", "TENANT_NOT_ACTIVE", 403);
+        }
+        const now = await this.#databaseNow(client);
+        const recovery = await client.query(
+          `SELECT 1 FROM ${this.#schema}.managed_invocations
+          WHERE tenant_id = $1 AND state = 'recovery_required' LIMIT 1`,
+          [tenantId]
+        );
+        if (recovery.rowCount !== 0) {
+          throw managedError(
+            "Tenant has unresolved provider recovery work",
+            "TENANT_RECOVERY_REQUIRED",
+            503
+          );
+        }
+        const expiredExecution = await client.query(
+          `SELECT 1 FROM ${this.#schema}.managed_invocations
+          WHERE tenant_id = $1
+            AND lease_kind = 'execution'
+            AND lease_expires_at <= $2::timestamptz
+          LIMIT 1`,
+          [tenantId, now]
+        );
+        if (expiredExecution.rowCount !== 0) {
+          throw managedError(
+            "Tenant has an expired execution requiring reconciliation",
+            "TENANT_RECONCILIATION_REQUIRED",
+            503
+          );
+        }
+        const estimated = requireInteger(input.estimated_cost_micros, "estimated_cost_micros", {
+          min: 0,
+          max: Number.MAX_SAFE_INTEGER
+        });
+        const invocationCap = Math.min(
+          input.limits.max_invocation_cost_micros,
+          pgInteger(tenant.max_invocation_cost_micros, "tenant max invocation cost")
+        );
+        if (estimated > invocationCap) {
+          throw managedError("Invocation cost cap exceeded", "INVOCATION_BUDGET_EXCEEDED", 429);
+        }
+        const active = await client.query(
+          `SELECT count(*)::integer AS active_count
+           FROM ${this.#schema}.managed_invocations
+          WHERE tenant_id = $1 AND state = ANY($2::text[])`,
+          [tenantId, ACTIVE_INVOCATION_STATES]
+        );
+        const concurrentCap = Math.min(
+          input.limits.max_concurrent_invocations,
+          pgInteger(tenant.max_concurrent_invocations, "tenant max concurrent invocations")
+        );
+        if (pgInteger(active.rows[0].active_count, "active invocation count") >= concurrentCap) {
+          throw managedError("Tenant concurrency quota exceeded", "CONCURRENCY_QUOTA_EXCEEDED", 429);
+        }
+        const day = utcDay(now);
+        await client.query(
+          `INSERT INTO ${this.#schema}.managed_usage_buckets
+           (tenant_id, budget_day_utc, reserved_micros, spent_micros, updated_at)
+         VALUES ($1, $2::date, 0, 0, $3)
+         ON CONFLICT (tenant_id, budget_day_utc) DO NOTHING`,
+          [tenantId, day, now]
+        );
+        const usageResult = await client.query(
+          `SELECT * FROM ${this.#schema}.managed_usage_buckets
+          WHERE tenant_id = $1 AND budget_day_utc = $2::date FOR UPDATE`,
+          [tenantId, day]
+        );
+        const usage = usageResult.rows[0];
+        const dailyCap = Math.min(
+          input.limits.daily_budget_micros,
+          pgInteger(tenant.daily_budget_micros, "tenant daily budget")
+        );
+        const projected = pgInteger(usage.reserved_micros, "reserved budget") + pgInteger(usage.spent_micros, "spent budget") + estimated;
+        if (projected > dailyCap) {
+          throw managedError("Tenant daily budget exceeded", "DAILY_BUDGET_EXCEEDED", 429);
+        }
+        await client.query(
+          `UPDATE ${this.#schema}.managed_usage_buckets
+            SET reserved_micros = reserved_micros + $3, updated_at = $4
+          WHERE tenant_id = $1 AND budget_day_utc = $2::date`,
+          [tenantId, day, estimated, now]
+        );
+        const inserted = await client.query(
+          `WITH admission_clock AS MATERIALIZED (SELECT clock_timestamp() AS now)
+         INSERT INTO ${this.#schema}.managed_invocations (
+           tenant_id, invocation_ref, admitted_key_id, provider_id,
+           provider_binding_hash, provider_adapter_digest,
+           provider_qualification_receipt_hash,
+           idempotency_hash, request_hash, operation_hash, operation_json,
+           estimated_cost_micros, budget_day_utc, provider_recovery_key,
+           state, admitted_at, updated_at
+         ) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13::date,$14,'admitted',admission_clock.now,admission_clock.now
+           FROM admission_clock
+          WHERE EXISTS (SELECT 1 FROM ${this.#schema}.managed_api_keys AS credential
+            WHERE credential.tenant_id = $1 AND credential.key_id = $3
+              AND credential.key_hash = $17
+              AND credential.revoked_at IS NULL
+              AND credential.not_before <= admission_clock.now
+              AND credential.expires_at > admission_clock.now
+              AND credential.scopes ? 'invocations:write')
+            AND ($15::timestamptz IS NULL OR $15 <= admission_clock.now)
+            AND ($16::timestamptz IS NULL OR $16 > admission_clock.now)
+            AND $13::date = (admission_clock.now AT TIME ZONE 'UTC')::date
+         RETURNING *`,
+          [
+            tenantId,
+            invocationRef,
+            input.key_id,
+            input.provider_id,
+            input.provider_binding_hash,
+            input.provider_adapter_digest,
+            input.provider_qualification_receipt_hash,
+            input.idempotency_hash,
+            input.request_hash,
+            input.operation_hash,
+            JSON.stringify(input.operation),
+            estimated,
+            day,
+            input.provider_recovery_key,
+            input.principal_window?.not_before ?? null,
+            input.principal_window?.expires_at ?? null,
+            requireSha256(input.key_hash, "admitting credential hash")
+          ]
+        );
+        if (inserted.rowCount !== 1) {
+          await this.#assertAdmissionAuthority(client, input);
+          throw managedError("Admission crossed its budget day", "ADMISSION_BUDGET_DAY_CHANGED", 409);
+        }
+        const row = inserted.rows[0];
+        await this.#appendAudit(client, row, "invocation_admitted", pgIso(row.admitted_at, "admission time"), {
+          request_hash: input.request_hash,
+          operation_hash: input.operation_hash,
+          provider_id: input.provider_id,
+          provider_binding_hash: input.provider_binding_hash,
+          provider_adapter_digest: input.provider_adapter_digest,
+          provider_qualification_receipt_hash: input.provider_qualification_receipt_hash,
+          estimated_cost_micros: estimated
+        });
+        return deepFreeze({ created: true, invocation: normalizeInvocationRow(row) });
+      }, input.now);
+    } catch (error) {
+      if (error?.code === "23505" && error?.constraint === "managed_invocations_pkey") {
+        throw managedError(
+          "Generated invocation reference is already in use",
+          "INVOCATION_REFERENCE_CONFLICT",
+          503
+        );
+      }
+      throw error;
+    }
+  }
+  async getInvocation(tenantIdValue, invocationRefValue, { includeOperation = false } = {}) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    return this.#withClient(async (client) => normalizeInvocationRow(
+      await this.#selectInvocation(client, tenantId, invocationRef, false),
+      includeOperation
+    ));
+  }
+  async assertActiveLease(input) {
+    assertPlainRecord(input, "lease preflight");
+    assertAllowedKeys(input, [
+      "tenant_id",
+      "claimant_key_id",
+      "invocation_ref",
+      "lease_token_hash",
+      "lease_kind",
+      "expected_states",
+      "now"
+    ], "lease preflight");
+    const tenantId = requireTenantId(input.tenant_id);
+    const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+    const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+    const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+    const leaseKind = input.lease_kind;
+    if (!["execution", "cleanup", "recovery"].includes(leaseKind)) {
+      throw new TypeError("lease_kind must be execution, cleanup, or recovery");
+    }
+    assertDataArray(input.expected_states, "expected lease states", { maxLength: 4 });
+    if (input.expected_states.length === 0 || input.expected_states.some((state) => !INVOCATION_STATES.includes(state))) {
+      throw new TypeError("expected lease states are invalid");
+    }
+    const expectedStates = [...input.expected_states];
+    return this.#withClient(async (client) => {
+      await this.#databaseNow(client, input.now);
+      const result = await client.query(
+        `SELECT invocation_row.*, tenant_row.status AS tenant_status,
+                clock_timestamp() AS preflight_now,
+                EXISTS (
+                  SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+                   WHERE claimant.key_id = $3
+                     AND claimant.tenant_id = invocation_row.tenant_id
+                     AND claimant.revoked_at IS NULL
+                     AND claimant.not_before <= clock_timestamp()
+                     AND claimant.expires_at > clock_timestamp()
+                     AND claimant.scopes ? $4
+                ) AS claimant_active
+           FROM ${this.#schema}.managed_invocations invocation_row
+           JOIN ${this.#schema}.managed_tenants tenant_row
+             ON tenant_row.tenant_id = invocation_row.tenant_id
+          WHERE invocation_row.tenant_id = $1 AND invocation_row.invocation_ref = $2`,
+        [tenantId, invocationRef, claimantKeyId, workerWriteScope(leaseKind)]
+      );
+      if (result.rowCount !== 1) {
+        throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      }
+      const row = result.rows[0];
+      if (row.lease_token_hash !== tokenHash) {
+        throw managedError("Lease token is invalid", "LEASE_TOKEN_INVALID", 403);
+      }
+      this.#assertLeaseOwner(row, claimantKeyId);
+      if (row.claimant_active !== true) {
+        throw managedError("Claimant credential is not active", "AUTHENTICATION_FAILED", 401);
+      }
+      if (row.lease_kind !== leaseKind) {
+        throw managedError("Lease kind is invalid", "LEASE_PREFLIGHT_FAILED", 409);
+      }
+      if (!expectedStates.includes(row.state)) {
+        throw managedError("Invocation state changed", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      const now = pgIso(row.preflight_now, "lease preflight database clock");
+      if (!row.lease_expires_at || Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      this.#assertExecutionAllowed(row.tenant_status, row.lease_kind);
+      return normalizeInvocationRow(row);
+    });
+  }
+  async claimLease(input) {
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const purpose = requireEnum(
+        input.purpose,
+        ["execution", "cleanup", "recovery"],
+        "lease purpose"
+      );
+      const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+      const workerInstanceRef = requireOpaqueRef(input.worker_id, "worker_id");
+      const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+      const tenantStatus = await this.#lockTenantStatus(client, tenantId);
+      this.#assertExecutionAllowed(tenantStatus, purpose);
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, true);
+      if (!row) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      const expected = purpose === "execution" ? "admitted" : purpose === "cleanup" ? "cleanup_pending" : "recovery_required";
+      await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerClaimScope(purpose));
+      const now = await this.#databaseNow(client);
+      const leaseMs = requireInteger(input.lease_ms, "lease_ms", {
+        min: MANAGED_SERVICE_PROTOCOL_LIMITS.min_lease_ms,
+        max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_lease_ms
+      });
+      const activeLease = row.lease_kind !== null && row.lease_expires_at !== null && Date.parse(pgIso(row.lease_expires_at, "lease expiry")) > Date.parse(now);
+      if (activeLease) {
+        const exactClaim = row.lease_owner === claimantKeyId && row.lease_kind === purpose && row.lease_token_hash === tokenHash;
+        if (exactClaim) {
+          const immediateClaimState = row.state === (purpose === "execution" ? "execution_leased" : expected);
+          if (!immediateClaimState || row.audit_head_hash !== row.lease_claim_audit_hash) {
+            throw managedError(
+              "Lease claim has already progressed",
+              "LEASE_CLAIM_ALREADY_PROGRESSED",
+              409
+            );
+          }
+          if (purpose === "execution") {
+            assertExecutionWithinBudgetDay(
+              pgDay(row.budget_day_utc, "budget_day_utc"),
+              now,
+              pgIso(row.lease_expires_at, "lease expiry")
+            );
+          }
+          return deepFreeze({
+            claim_replayed: true,
+            invocation: normalizeInvocationRow(row, purpose === "execution")
+          });
+        }
+        throw managedError("Invocation already has an active lease", "LEASE_ALREADY_HELD", 409);
+      }
+      if (row.lease_kind !== null) {
+        throw managedError("Prior lease must be reaped before another claim", "LEASE_EXPIRED", 409);
+      }
+      const tokenUse = await client.query(
+        `SELECT 1 FROM ${this.#schema}.managed_lease_token_uses
+          WHERE tenant_id = $1 AND lease_token_hash = $2`,
+        [tenantId, tokenHash]
+      );
+      if (tokenUse.rowCount !== 0) {
+        throw managedError("Lease token was already used", "LEASE_TOKEN_REPLAYED", 409);
+      }
+      if (row.state !== expected) {
+        throw managedError("Invocation is not claimable", "INVOCATION_NOT_CLAIMABLE", 409);
+      }
+      const minLeaseMs = requireInteger(input.min_lease_ms, "min_lease_ms", {
+        min: MANAGED_SERVICE_PROTOCOL_LIMITS.min_lease_ms,
+        max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_lease_ms
+      });
+      const maxLeaseMs = requireInteger(input.max_lease_ms, "max_lease_ms", {
+        min: MANAGED_SERVICE_PROTOCOL_LIMITS.min_lease_ms,
+        max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_lease_ms
+      });
+      if (minLeaseMs > maxLeaseMs || leaseMs < minLeaseMs || leaseMs > maxLeaseMs) {
+        throw new TypeError("lease_ms is outside the current managed-service lease policy");
+      }
+      let maxInvocationAge = null;
+      if (purpose === "execution") {
+        maxInvocationAge = requireInteger(
+          input.max_invocation_age_ms,
+          "max_invocation_age_ms",
+          { min: 1e4, max: 864e5 }
+        );
+        if (Date.parse(pgIso(row.admitted_at, "admitted_at")) <= Date.parse(now) - maxInvocationAge) {
+          throw managedError("Invocation admission has expired", "INVOCATION_EXPIRED", 409);
+        }
+        const recovery = await client.query(
+          `SELECT 1 FROM ${this.#schema}.managed_invocations
+            WHERE tenant_id = $1 AND state = 'recovery_required' LIMIT 1`,
+          [tenantId]
+        );
+        if (recovery.rowCount !== 0) {
+          throw managedError(
+            "Tenant has unresolved provider recovery work",
+            "TENANT_RECOVERY_REQUIRED",
+            503
+          );
+        }
+        const expiredExecution = await client.query(
+          `SELECT 1 FROM ${this.#schema}.managed_invocations
+            WHERE tenant_id = $1
+              AND lease_kind = 'execution'
+              AND lease_expires_at <= $2::timestamptz
+            LIMIT 1`,
+          [tenantId, now]
+        );
+        if (expiredExecution.rowCount !== 0) {
+          throw managedError(
+            "Tenant has an expired execution requiring reconciliation",
+            "TENANT_RECONCILIATION_REQUIRED",
+            503
+          );
+        }
+        assertExecutionWithinBudgetDay(
+          pgDay(row.budget_day_utc, "budget_day_utc"),
+          now,
+          new Date(Date.parse(now) + leaseMs).toISOString()
+        );
+      }
+      const insertedTokenUse = await client.query(
+        `INSERT INTO ${this.#schema}.managed_lease_token_uses
+            (tenant_id, invocation_ref, lease_token_hash, first_claimed_at)
+          VALUES ($1, $2, $3, $4::timestamptz)
+          ON CONFLICT (tenant_id, lease_token_hash) DO NOTHING`,
+        [tenantId, invocationRef, tokenHash, now]
+      );
+      if (insertedTokenUse.rowCount !== 1) {
+        throw managedError("Lease token was already used", "LEASE_TOKEN_REPLAYED", 409);
+      }
+      const state = purpose === "execution" ? "execution_leased" : row.state;
+      const updated = await client.query(
+        `WITH lease_clock AS (SELECT clock_timestamp() AS now)
+         UPDATE ${this.#schema}.managed_invocations AS target
+            SET state = $3, lease_kind = $4, lease_owner = $5,
+                lease_token_hash = $6,
+                lease_expires_at = lease_clock.now + ($7::bigint * interval '1 millisecond'),
+                lease_generation = lease_generation + 1, updated_at = lease_clock.now
+           FROM lease_clock
+          WHERE target.tenant_id = $1 AND target.invocation_ref = $2
+            AND target.state = $8
+            AND target.lease_kind IS NULL
+            AND EXISTS (
+              SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+               WHERE claimant.key_id = $5 AND claimant.tenant_id = $1
+                 AND claimant.revoked_at IS NULL
+                 AND claimant.not_before <= lease_clock.now
+                 AND claimant.expires_at > lease_clock.now
+                 AND claimant.scopes ? $10
+            )
+            AND ($4 <> 'execution' OR (
+              target.admitted_at > lease_clock.now - ($9::bigint * interval '1 millisecond')
+              AND target.budget_day_utc = (lease_clock.now AT TIME ZONE 'UTC')::date
+              AND NOT EXISTS (
+                SELECT 1 FROM ${this.#schema}.managed_invocations AS blocker
+                 WHERE blocker.tenant_id = $1
+                   AND (blocker.state = 'recovery_required'
+                     OR (blocker.lease_kind = 'execution'
+                       AND blocker.lease_expires_at <= lease_clock.now))
+              )
+            ))
+          RETURNING *`,
+        [
+          tenantId,
+          invocationRef,
+          state,
+          purpose,
+          claimantKeyId,
+          tokenHash,
+          leaseMs,
+          expected,
+          maxInvocationAge,
+          workerClaimScope(purpose)
+        ]
+      );
+      if (updated.rowCount !== 1) {
+        const failureNow = await this.#databaseNow(client);
+        if (row.lease_expires_at && Date.parse(pgIso(row.lease_expires_at, "lease expiry")) > Date.parse(failureNow)) {
+          throw managedError("Invocation already has an active lease", "LEASE_ALREADY_HELD", 409);
+        }
+        if (purpose === "execution") {
+          if (Date.parse(pgIso(row.admitted_at, "admitted_at")) <= Date.parse(failureNow) - maxInvocationAge) {
+            throw managedError("Invocation admission has expired", "INVOCATION_EXPIRED", 409);
+          }
+          assertExecutionWithinBudgetDay(
+            pgDay(row.budget_day_utc, "budget_day_utc"),
+            failureNow,
+            new Date(Date.parse(failureNow) + leaseMs).toISOString()
+          );
+          const recovery = await client.query(
+            `SELECT 1 FROM ${this.#schema}.managed_invocations
+              WHERE tenant_id = $1 AND state = 'recovery_required' LIMIT 1`,
+            [tenantId]
+          );
+          if (recovery.rowCount !== 0) {
+            throw managedError(
+              "Tenant has unresolved provider recovery work",
+              "TENANT_RECOVERY_REQUIRED",
+              503
+            );
+          }
+          const expiredExecution = await client.query(
+            `SELECT 1 FROM ${this.#schema}.managed_invocations
+              WHERE tenant_id = $1
+                AND lease_kind = 'execution'
+                AND lease_expires_at <= $2::timestamptz
+              LIMIT 1`,
+            [tenantId, failureNow]
+          );
+          if (expiredExecution.rowCount !== 0) {
+            throw managedError(
+              "Tenant has an expired execution requiring reconciliation",
+              "TENANT_RECONCILIATION_REQUIRED",
+              503
+            );
+          }
+        }
+        throw managedError("Invocation is not claimable", "INVOCATION_NOT_CLAIMABLE", 409);
+      }
+      const updatedRow = updated.rows[0];
+      if (purpose === "execution") {
+        assertExecutionWithinBudgetDay(
+          pgDay(updatedRow.budget_day_utc, "budget_day_utc"),
+          pgIso(updatedRow.updated_at, "lease claim time"),
+          pgIso(updatedRow.lease_expires_at, "lease expiry")
+        );
+      }
+      await this.#appendAudit(
+        client,
+        updatedRow,
+        `${purpose}_lease_claimed`,
+        pgIso(updatedRow.updated_at, "lease claim time"),
+        {
+          claimant_key_id: claimantKeyId,
+          worker_instance_ref: workerInstanceRef,
+          expires_at: pgIso(updatedRow.lease_expires_at, "lease expiry"),
+          lease_generation: pgInteger(updatedRow.lease_generation, "lease generation")
+        }
+      );
+      const claimAnchor = requireSha256(updatedRow.audit_head_hash, "lease claim audit hash");
+      const marked = await client.query(
+        `UPDATE ${this.#schema}.managed_invocations
+            SET lease_claim_audit_hash = $3
+          WHERE tenant_id = $1 AND invocation_ref = $2
+            AND lease_owner = $4 AND lease_kind = $5
+            AND lease_token_hash = $6 AND audit_head_hash = $3`,
+        [tenantId, invocationRef, claimAnchor, claimantKeyId, purpose, tokenHash]
+      );
+      if (marked.rowCount !== 1) {
+        throw managedError(
+          "Lease claim replay marker update failed",
+          "LEASE_CLAIM_MARKER_CONFLICT",
+          503
+        );
+      }
+      updatedRow.lease_claim_audit_hash = claimAnchor;
+      return deepFreeze({
+        claim_replayed: false,
+        invocation: normalizeInvocationRow(updatedRow, purpose === "execution")
+      });
+    }, input.now);
+  }
+  async renewLease(input) {
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+      const tenantStatus = await this.#lockTenantStatus(client, tenantId);
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, true);
+      if (!row) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      if (row.lease_token_hash !== tokenHash) {
+        throw managedError("Lease token is invalid", "LEASE_TOKEN_INVALID", 403);
+      }
+      this.#assertLeaseOwner(row, claimantKeyId);
+      await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerWriteScope(row.lease_kind));
+      this.#assertExecutionAllowed(tenantStatus, row.lease_kind);
+      const now = await this.#databaseNow(client);
+      if (!row.lease_expires_at || Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      const leaseMs = requireInteger(input.lease_ms, "lease_ms", { min: 1e3, max: 9e5 });
+      if (row.lease_kind === "execution") {
+        assertExecutionWithinBudgetDay(
+          pgDay(row.budget_day_utc, "budget_day_utc"),
+          now,
+          new Date(Date.parse(now) + leaseMs).toISOString()
+        );
+      }
+      const updated = await client.query(
+        `WITH lease_clock AS (SELECT clock_timestamp() AS now)
+         UPDATE ${this.#schema}.managed_invocations AS target
+            SET lease_expires_at = lease_clock.now + ($3::bigint * interval '1 millisecond'),
+                updated_at = lease_clock.now
+           FROM lease_clock
+          WHERE target.tenant_id = $1 AND target.invocation_ref = $2
+            AND target.lease_expires_at > lease_clock.now
+            AND target.lease_token_hash = $4
+            AND target.lease_owner = $5
+            AND EXISTS (
+              SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+               WHERE claimant.key_id = $5 AND claimant.tenant_id = $1
+                 AND claimant.revoked_at IS NULL
+                 AND claimant.not_before <= lease_clock.now
+                 AND claimant.expires_at > lease_clock.now
+                 AND claimant.scopes ? $6
+            )
+          RETURNING *`,
+        [tenantId, invocationRef, leaseMs, tokenHash, claimantKeyId, workerWriteScope(row.lease_kind)]
+      );
+      if (updated.rowCount !== 1) {
+        const failureNow = await this.#databaseNow(client);
+        if (Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(failureNow)) {
+          throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+        }
+        await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerWriteScope(row.lease_kind));
+        throw managedError("Lease authority changed", "LEASE_AUTHORITY_LOST", 409);
+      }
+      const updatedRow = updated.rows[0];
+      if (row.lease_kind === "execution") {
+        assertExecutionWithinBudgetDay(
+          pgDay(updatedRow.budget_day_utc, "budget_day_utc"),
+          pgIso(updatedRow.updated_at, "lease renewal time"),
+          pgIso(updatedRow.lease_expires_at, "lease expiry")
+        );
+      }
+      await this.#appendAudit(
+        client,
+        updatedRow,
+        `${row.lease_kind}_lease_renewed`,
+        pgIso(updatedRow.updated_at, "lease renewal time"),
+        {
+          expires_at: pgIso(updatedRow.lease_expires_at, "lease expiry"),
+          lease_generation: pgInteger(row.lease_generation, "lease generation")
+        }
+      );
+      return normalizeInvocationRow(updatedRow);
+    }, input.now);
+  }
+  async recordCleanupIncomplete(inputValue) {
+    const input = normalizeCleanupIncompleteInput(inputValue);
+    return this.#withTransaction(async (client) => {
+      await this.#lockTenantStatus(client, input.tenant_id);
+      const row = await this.#selectInvocation(client, input.tenant_id, input.invocation_ref, true);
+      if (!row) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      await this.#assertClaimantCredentialActive(client, input.tenant_id, input.claimant_key_id, workerWriteScope("cleanup"));
+      const binding = cleanupIncompleteAuditBinding(input);
+      const prior = await client.query(
+        `SELECT event_ref, tenant_id, invocation_ref, sequence,
+        event_type, occurred_at, details_hash, prior_event_hash, event_hash, evidence_class
+        FROM ${this.#schema}.managed_audit_events
+        WHERE tenant_id = $1 AND invocation_ref = $2 AND event_ref = $3`,
+        [input.tenant_id, input.invocation_ref, binding.event_ref]
+      );
+      const guarded = await client.query(
+        `WITH observation_clock AS MATERIALIZED (
+        SELECT clock_timestamp() AS now
+      ) SELECT target.*, observation_clock.now AS observation_at
+        FROM ${this.#schema}.managed_invocations AS target CROSS JOIN observation_clock
+        WHERE target.tenant_id = $1 AND target.invocation_ref = $2
+          AND target.state = 'cleanup_pending' AND target.lease_kind = 'cleanup'
+          AND target.lease_owner = $3 AND target.lease_token_hash = $4
+          AND target.lease_generation = $5 AND target.lease_expires_at > observation_clock.now
+          AND EXISTS (SELECT 1 FROM ${this.#schema}.managed_api_keys AS credential
+            WHERE credential.tenant_id = $1 AND credential.key_id = $3
+              AND credential.revoked_at IS NULL AND credential.not_before <= observation_clock.now
+              AND credential.expires_at > observation_clock.now AND credential.scopes ? $6)`,
+        [
+          input.tenant_id,
+          input.invocation_ref,
+          input.claimant_key_id,
+          input.lease_token_hash,
+          input.lease_generation,
+          workerWriteScope("cleanup")
+        ]
+      );
+      const now = guarded.rowCount === 1 ? pgIso(guarded.rows[0].observation_at, "cleanup observation time") : await this.#databaseNow(client);
+      assertCleanupIncompleteLease({ ...normalizeInvocationRow(row), lease_token_hash: row.lease_token_hash }, input, now);
+      if (guarded.rowCount !== 1) throw managedError("Cleanup lease authority changed", "LEASE_AUTHORITY_LOST", 409);
+      if (prior.rowCount === 1) return verifyCleanupIncompleteReplay(normalizeAuditRows(prior.rows)[0], input, normalizeInvocationRow(row));
+      return this.#appendAudit(client, row, "cleanup_incomplete", now, binding.details, binding.event_ref);
+    }, input.now);
+  }
+  async transitionInvocation(input) {
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+      const resourceJournalRequestHash = input.resource_journal_request_hash == null ? null : requireSha256(
+        input.resource_journal_request_hash,
+        "resource_journal_request_hash"
+      );
+      if (resourceJournalRequestHash !== null && !RESOURCE_JOURNAL_EVENT_TYPES2.has(input.event_type)) {
+        throw new TypeError("resource journal receipt requires a resource journal event");
+      }
+      const tenantStatus = await this.#lockTenantStatus(client, tenantId);
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, true);
+      if (!row) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      if (resourceJournalRequestHash !== null) {
+        const priorReceipt = requireMatchingResourceJournalReceipt(
+          await this.#selectResourceJournalReceipt(
+            client,
+            tenantId,
+            invocationRef,
+            resourceJournalRequestHash
+          ),
+          {
+            tenantId,
+            invocationRef,
+            requestHash: resourceJournalRequestHash,
+            claimantKeyId,
+            leaseTokenHash: tokenHash
+          }
+        );
+        if (priorReceipt !== null) {
+          await this.#assertClaimantCredentialActive(
+            client,
+            tenantId,
+            claimantKeyId,
+            workerWriteScope(priorReceipt.lease_kind)
+          );
+          return priorReceipt.response;
+        }
+      }
+      if (row.lease_token_hash !== tokenHash) {
+        throw managedError("Lease token is invalid", "LEASE_TOKEN_INVALID", 403);
+      }
+      this.#assertLeaseOwner(row, claimantKeyId);
+      await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerWriteScope(row.lease_kind));
+      this.#assertExecutionAllowed(tenantStatus, row.lease_kind);
+      const now = await this.#databaseNow(client);
+      if (!row.lease_expires_at || Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      if (!input.expected_states.includes(row.state)) {
+        throw managedError("Invocation state changed", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      if (pgInteger(row.audit_event_count, "audit_event_count") !== requireInteger(
+        input.expected_audit_event_count,
+        "expected_audit_event_count"
+      )) {
+        throw managedError("Invocation version changed", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      const allowedTransitions = {
+        execution_leased: ["execution_leased", "running"],
+        running: ["cleanup_pending"],
+        cleanup_pending: ["completed", "failed_closed"],
+        recovery_required: ["cleanup_pending", "failed_closed"]
+      };
+      if (!INVOCATION_STATES.includes(input.next_state) || !allowedTransitions[row.state]?.includes(input.next_state)) {
+        throw managedError("Invocation transition is invalid", "INVOCATION_TRANSITION_INVALID", 409);
+      }
+      const patch = input.patch ?? {};
+      assertPlainRecord(patch, "transition patch");
+      const patchKeys = row.state === "execution_leased" ? ["savepoint_ref", "fork_ref", "cleanup_requests"] : row.state === "recovery_required" ? ["savepoint_ref", "fork_ref", "cleanup_requests"] : row.state === "running" ? ["execution_outcome", "execution_evidence_hash", "result_hash"] : [];
+      assertAllowedKeys(patch, patchKeys, "transition patch");
+      const fields2 = {
+        savepoint_ref: patch.savepoint_ref ?? row.savepoint_ref,
+        fork_ref: patch.fork_ref ?? row.fork_ref,
+        cleanup_requests: patch.cleanup_requests ?? row.cleanup_requests,
+        execution_outcome: patch.execution_outcome ?? row.execution_outcome,
+        execution_evidence_hash: patch.execution_evidence_hash ?? row.execution_evidence_hash,
+        result_hash: patch.result_hash ?? row.result_hash
+      };
+      const terminal = ["completed", "failed_closed"].includes(input.next_state);
+      if (row.cancel_request_hash != null && input.next_state === "completed") {
+        throw managedError("Canceled invocation cannot import a completed result", "INVOCATION_CANCELED", 409);
+      }
+      const verificationNotAfter = terminal ? requireIso(input.verification_not_after, "verification_not_after") : null;
+      if (!terminal && input.verification_not_after != null) {
+        throw new TypeError("verification_not_after is only valid for terminal transitions");
+      }
+      if (terminal && Date.parse(now) > Date.parse(verificationNotAfter)) {
+        throw managedError(
+          "Provider verification expired before the terminal transition",
+          "VERIFICATION_DEADLINE_EXCEEDED",
+          409
+        );
+      }
+      const releasesLease = terminal || (row.state === "running" || row.state === "recovery_required") && input.next_state === "cleanup_pending";
+      const updated = await client.query(
+        `WITH transition_clock AS (SELECT clock_timestamp() AS now)
+         UPDATE ${this.#schema}.managed_invocations AS target
+            SET state = $3, savepoint_ref = $4, fork_ref = $5,
+                cleanup_requests = $6::jsonb, execution_outcome = $7,
+                execution_evidence_hash = $8, result_hash = $9,
+                updated_at = transition_clock.now,
+                terminal_at = CASE WHEN $10 THEN transition_clock.now ELSE terminal_at END,
+                lease_kind = CASE WHEN $11 THEN NULL ELSE lease_kind END,
+                lease_owner = CASE WHEN $11 THEN NULL ELSE lease_owner END,
+                lease_token_hash = CASE WHEN $11 THEN NULL ELSE lease_token_hash END,
+                lease_expires_at = CASE WHEN $11 THEN NULL ELSE lease_expires_at END
+           FROM transition_clock
+          WHERE target.tenant_id = $1 AND target.invocation_ref = $2
+            AND target.lease_expires_at > transition_clock.now
+            AND ($12::timestamptz IS NULL OR transition_clock.now <= $12::timestamptz)
+            AND target.lease_owner = $13
+            AND target.lease_token_hash = $14
+            AND EXISTS (
+              SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+               WHERE claimant.key_id = $13 AND claimant.tenant_id = $1
+                 AND claimant.revoked_at IS NULL
+                 AND claimant.not_before <= transition_clock.now
+                 AND claimant.expires_at > transition_clock.now
+                 AND claimant.scopes ? $15
+            )
+          RETURNING *`,
+        [
+          tenantId,
+          invocationRef,
+          input.next_state,
+          fields2.savepoint_ref,
+          fields2.fork_ref,
+          JSON.stringify(fields2.cleanup_requests),
+          fields2.execution_outcome,
+          fields2.execution_evidence_hash,
+          fields2.result_hash,
+          terminal,
+          releasesLease,
+          verificationNotAfter,
+          claimantKeyId,
+          tokenHash,
+          workerWriteScope(row.lease_kind)
+        ]
+      );
+      if (updated.rowCount !== 1) {
+        const failureNow = await this.#databaseNow(client);
+        if (Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(failureNow)) {
+          throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+        }
+        await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerWriteScope(row.lease_kind));
+        throw managedError(
+          "Provider verification expired before the terminal transition",
+          "VERIFICATION_DEADLINE_EXCEEDED",
+          409
+        );
+      }
+      const updatedRow = updated.rows[0];
+      await this.#appendAudit(
+        client,
+        updatedRow,
+        input.event_type,
+        pgIso(updatedRow.updated_at, "transition time"),
+        {
+          from_state: row.state,
+          to_state: input.next_state,
+          ...cloneJson(input.event_details ?? {}, "event details")
+        }
+      );
+      const response = normalizeInvocationRow(updatedRow);
+      if (resourceJournalRequestHash !== null) {
+        const receipt = createManagedResourceJournalReceipt({
+          tenantId,
+          invocationRef,
+          requestHash: resourceJournalRequestHash,
+          claimantKeyId,
+          leaseTokenHash: tokenHash,
+          leaseKind: row.lease_kind,
+          response,
+          createdAt: pgIso(updatedRow.updated_at, "resource journal receipt time")
+        });
+        const receiptInsert = await client.query(
+          `INSERT INTO ${this.#schema}.managed_resource_journal_receipts (
+             tenant_id, invocation_ref, request_hash, claimant_key_id,
+             lease_token_hash, lease_kind, response_json, response_hash, created_at
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::timestamptz)`,
+          [
+            receipt.tenant_id,
+            receipt.invocation_ref,
+            receipt.request_hash,
+            receipt.claimant_key_id,
+            receipt.lease_token_hash,
+            receipt.lease_kind,
+            JSON.stringify(receipt.response),
+            receipt.response_hash,
+            receipt.created_at
+          ]
+        );
+        if (receiptInsert.rowCount !== 1) {
+          throw managedError(
+            "Resource journal receipt append failed",
+            "RESOURCE_JOURNAL_RECEIPT_WRITE_FAILED",
+            503
+          );
+        }
+        return receipt.response;
+      }
+      return response;
+    }, input.now);
+  }
+  async requestCancellation(input) {
+    assertPlainRecord(input, "stored cancellation request");
+    assertAllowedKeys(input, [
+      "tenant_id",
+      "invocation_ref",
+      "claimant_key_id",
+      "cancel_request_hash",
+      "cancel_reason_hash",
+      "now",
+      "expected_key_hash",
+      "expected_request_hash",
+      "expected_operation_hash",
+      "expected_provider_binding_hash",
+      "expected_provider_recovery_key"
+    ], "stored cancellation request");
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const ref2 = requireInvocationRef(input.invocation_ref);
+      const claimant = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+      const expectedKeyHash = requireSha256(input.expected_key_hash, "cancellation credential hash");
+      await this.#lockTenantStatus(client, tenantId);
+      const row = await this.#selectInvocation(client, tenantId, ref2, true);
+      if (!row) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      await this.#assertClaimantCredentialActive(
+        client,
+        tenantId,
+        claimant,
+        "invocations:cancel",
+        expectedKeyHash
+      );
+      const now = await this.#databaseNow(client);
+      const plan = planCancellation(normalizeInvocationRow(row), input, now);
+      if (plan === null) return normalizeInvocationRow(row);
+      const reserved = plan.release_reservation ? pgInteger(row.estimated_cost_micros, "estimated cost") : 0;
+      const usage = await client.query(
+        `UPDATE ${this.#schema}.managed_usage_buckets
+            SET reserved_micros = reserved_micros - $3,
+                spent_micros = spent_micros + $4, updated_at = clock_timestamp()
+          WHERE tenant_id = $1 AND budget_day_utc = $2::date AND reserved_micros >= $3`,
+        [tenantId, pgDay(row.budget_day_utc, "budget day"), reserved, plan.additional_spent_micros]
+      );
+      if (usage.rowCount !== 1) throw new Error("Budget reservation invariant failed");
+      const updated = await client.query(
+        `WITH cancel_clock AS (SELECT clock_timestamp() AS now)
+         UPDATE ${this.#schema}.managed_invocations AS target
+            SET cancel_requested_at = cancel_clock.now, cancel_requested_by = $3,
+                cancel_request_hash = $4, cancel_reason_hash = $5,
+                state = $6, execution_outcome = $7, actual_cost_micros = $8,
+                terminal_at = CASE WHEN $6 = 'failed_closed' THEN cancel_clock.now ELSE terminal_at END,
+                lease_kind = CASE WHEN $9 THEN NULL ELSE lease_kind END,
+                lease_owner = CASE WHEN $9 THEN NULL ELSE lease_owner END,
+                lease_token_hash = CASE WHEN $9 THEN NULL ELSE lease_token_hash END,
+                lease_expires_at = CASE WHEN $9 THEN NULL ELSE lease_expires_at END,
+                updated_at = cancel_clock.now
+           FROM cancel_clock
+          WHERE target.tenant_id = $1 AND target.invocation_ref = $2
+            AND target.admitted_key_id = $3 AND target.cancel_requested_at IS NULL
+            AND EXISTS (SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+              WHERE claimant.tenant_id = $1 AND claimant.key_id = $3
+                AND claimant.key_hash = $10
+                AND claimant.revoked_at IS NULL AND claimant.not_before <= cancel_clock.now
+                AND claimant.expires_at > cancel_clock.now AND claimant.scopes ? 'invocations:cancel')
+          RETURNING *`,
+        [
+          tenantId,
+          ref2,
+          claimant,
+          plan.cancel_request_hash,
+          plan.cancel_reason_hash,
+          plan.state,
+          plan.execution_outcome,
+          plan.actual_cost_micros,
+          plan.revoke_execution,
+          expectedKeyHash
+        ]
+      );
+      if (updated.rowCount !== 1) {
+        throw managedError("Cancellation credential changed before mutation", "AUTHENTICATION_FAILED", 401);
+      }
+      const next = updated.rows[0];
+      await this.#appendAudit(
+        client,
+        next,
+        "cancellation_requested",
+        pgIso(next.updated_at, "cancellation time"),
+        cancellationAuditDetails(row, plan)
+      );
+      return normalizeInvocationRow(next);
+    }, input.now);
+  }
+  async observeCancellation(input) {
+    assertPlainRecord(input, "cancellation observation");
+    assertAllowedKeys(input, [
+      "tenant_id",
+      "claimant_key_id",
+      "invocation_ref",
+      "lease_token_hash",
+      "lease_generation",
+      "now"
+    ], "cancellation observation");
+    const tenantId = requireTenantId(input.tenant_id);
+    const ref2 = requireInvocationRef(input.invocation_ref);
+    const claimant = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+    return this.#withClient(async (client) => {
+      await this.#databaseNow(client, input.now);
+      const result = await client.query(
+        `SELECT target.*, tenant.status AS tenant_status,
+        clock_timestamp() AS observed_at,
+        EXISTS (SELECT 1 FROM ${this.#schema}.managed_api_keys AS credential
+          WHERE credential.tenant_id = target.tenant_id AND credential.key_id = $3
+            AND credential.revoked_at IS NULL AND credential.not_before <= clock_timestamp()
+            AND credential.expires_at > clock_timestamp() AND credential.scopes ? $4) AS claimant_active,
+        (SELECT count(*)::integer FROM ${this.#schema}.managed_audit_events AS event
+          WHERE event.tenant_id = target.tenant_id AND event.invocation_ref = target.invocation_ref
+            AND event.event_type = 'cancellation_requested') AS cancellation_audit_count,
+        (SELECT details_hash FROM ${this.#schema}.managed_audit_events AS event
+          WHERE event.tenant_id = target.tenant_id AND event.invocation_ref = target.invocation_ref
+            AND event.event_type = 'cancellation_requested' ORDER BY sequence DESC LIMIT 1) AS cancellation_details_hash
+        FROM ${this.#schema}.managed_invocations AS target
+        JOIN ${this.#schema}.managed_tenants AS tenant ON tenant.tenant_id = target.tenant_id
+        WHERE target.tenant_id = $1 AND target.invocation_ref = $2`,
+        [tenantId, ref2, claimant, workerWriteScope("execution")]
+      );
+      if (result.rowCount !== 1) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      const row = result.rows[0];
+      if (row.claimant_active !== true) throw managedError("Execution observation credential is not active", "AUTHENTICATION_FAILED", 401);
+      return verifyCancellationObservation(
+        {
+          ...normalizeInvocationRow(row),
+          lease_token_hash: row.lease_token_hash,
+          tenant_status: row.tenant_status
+        },
+        input,
+        pgIso(row.observed_at, "cancellation observation time"),
+        {
+          count: pgInteger(row.cancellation_audit_count, "cancellation audit count"),
+          details_hash: row.cancellation_details_hash
+        }
+      );
+    });
+  }
+  async settleExecutionOutcome(input) {
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const claimantKeyId = requireOpaqueRef(input.claimant_key_id, "claimant_key_id");
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const tokenHash = requireSha256(input.lease_token_hash, "lease_token_hash");
+      const tenantStatus = await this.#lockTenantStatus(client, tenantId);
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, true);
+      if (!row) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      if (row.lease_token_hash !== tokenHash) {
+        throw managedError("Lease token is invalid", "LEASE_TOKEN_INVALID", 403);
+      }
+      this.#assertLeaseOwner(row, claimantKeyId);
+      await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerWriteScope(row.lease_kind));
+      this.#assertExecutionAllowed(tenantStatus, row.lease_kind);
+      const now = await this.#databaseNow(client);
+      if (!row.lease_expires_at || Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(now)) {
+        throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+      }
+      if (row.state !== "running" || !Array.isArray(row.cleanup_requests) || row.cleanup_requests.length !== 2) {
+        throw managedError("Provider resources are not recorded", "RESOURCES_NOT_RECORDED", 409);
+      }
+      if (row.actual_cost_micros != null) {
+        throw managedError("Execution outcome is already settled", "INVOCATION_STATE_CONFLICT", 409);
+      }
+      const estimated = pgInteger(row.estimated_cost_micros, "estimated cost");
+      const actual = requireInteger(input.actual_cost_micros, "actual_cost_micros", {
+        min: 0,
+        max: estimated
+      });
+      if (input.execution_outcome !== "succeeded" && input.execution_outcome !== "failed") {
+        throw new TypeError("execution_outcome must be succeeded or failed");
+      }
+      const executionEvidenceHash = requireSha256(
+        input.execution_evidence_hash,
+        "execution_evidence_hash"
+      );
+      const resultHash = requireSha256(input.result_hash, "result_hash");
+      const usage = await client.query(
+        `UPDATE ${this.#schema}.managed_usage_buckets
+            SET reserved_micros = reserved_micros - $3,
+                spent_micros = spent_micros + $4,
+                updated_at = clock_timestamp()
+          WHERE tenant_id = $1 AND budget_day_utc = $2::date
+            AND reserved_micros >= $3`,
+        [tenantId, pgDay(row.budget_day_utc, "budget day"), estimated, actual]
+      );
+      if (usage.rowCount !== 1) throw new Error("Budget reservation invariant failed");
+      const updated = await client.query(
+        `WITH outcome_clock AS (SELECT clock_timestamp() AS now)
+         UPDATE ${this.#schema}.managed_invocations AS target
+            SET actual_cost_micros = $3, state = 'cleanup_pending',
+                execution_outcome = $4, execution_evidence_hash = $5,
+                result_hash = $6, lease_kind = NULL, lease_owner = NULL,
+                lease_token_hash = NULL, lease_expires_at = NULL,
+                updated_at = outcome_clock.now
+           FROM outcome_clock
+          WHERE target.tenant_id = $1 AND target.invocation_ref = $2
+            AND target.lease_expires_at > outcome_clock.now
+            AND target.lease_owner = $7
+            AND target.lease_token_hash = $8
+            AND EXISTS (
+              SELECT 1 FROM ${this.#schema}.managed_api_keys AS claimant
+               WHERE claimant.key_id = $7 AND claimant.tenant_id = $1
+                 AND claimant.revoked_at IS NULL
+                 AND claimant.not_before <= outcome_clock.now
+                 AND claimant.expires_at > outcome_clock.now
+                 AND claimant.scopes ? $9
+            )
+          RETURNING *`,
+        [
+          tenantId,
+          invocationRef,
+          actual,
+          input.execution_outcome,
+          executionEvidenceHash,
+          resultHash,
+          claimantKeyId,
+          tokenHash,
+          workerWriteScope(row.lease_kind)
+        ]
+      );
+      if (updated.rowCount !== 1) {
+        const failureNow = await this.#databaseNow(client);
+        if (Date.parse(pgIso(row.lease_expires_at, "lease expiry")) <= Date.parse(failureNow)) {
+          throw managedError("Lease has expired", "LEASE_EXPIRED", 409);
+        }
+        await this.#assertClaimantCredentialActive(client, tenantId, claimantKeyId, workerWriteScope(row.lease_kind));
+        throw managedError("Lease authority changed", "LEASE_AUTHORITY_LOST", 409);
+      }
+      const updatedRow = updated.rows[0];
+      await this.#appendAudit(
+        client,
+        updatedRow,
+        input.execution_outcome === "failed" ? "execution_failure_observed" : "execution_outcome_recorded",
+        pgIso(updatedRow.updated_at, "execution outcome time"),
+        {
+          from_state: "running",
+          to_state: "cleanup_pending",
+          outcome: input.execution_outcome,
+          actual_cost_micros: actual
+        }
+      );
+      return normalizeInvocationRow(updatedRow);
+    }, input.now);
+  }
+  async listExpiredLeases(_nowValue, limitValue = 100) {
+    const limit = requireInteger(limitValue, "expired lease query limit", { min: 1, max: 1e3 });
+    return this.#withClient(async (client) => {
+      const result = await client.query(
+        `SELECT * FROM ${this.#schema}.managed_invocations
+          WHERE lease_expires_at <= clock_timestamp() AND lease_kind IS NOT NULL
+          ORDER BY lease_expires_at, tenant_id, invocation_ref
+          LIMIT $1`,
+        [limit]
+      );
+      return deepFreeze(result.rows.map((row) => normalizeInvocationRow(row)));
+    });
+  }
+  async releaseExpiredLease(input) {
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, true);
+      if (!row) return null;
+      const now = await this.#databaseNow(client);
+      if (!row.lease_expires_at || Date.parse(pgIso(row.lease_expires_at, "lease expiry")) > Date.parse(now)) {
+        return normalizeInvocationRow(row);
+      }
+      const expiredKind = row.lease_kind;
+      let nextState = row.state;
+      let outcome = row.execution_outcome;
+      let actual = row.actual_cost_micros;
+      if (expiredKind === "execution") {
+        const hasRecordedResources = row.state === "running" && Array.isArray(row.cleanup_requests) && row.cleanup_requests.length === 2;
+        nextState = hasRecordedResources ? "cleanup_pending" : "recovery_required";
+        outcome = "ambiguous";
+        const estimated = pgInteger(row.estimated_cost_micros, "estimated cost");
+        if (actual == null) {
+          const usage = await client.query(
+            `UPDATE ${this.#schema}.managed_usage_buckets
+                SET reserved_micros = reserved_micros - $3,
+                    spent_micros = spent_micros + $3,
+                    updated_at = $4
+              WHERE tenant_id = $1 AND budget_day_utc = $2::date
+                AND reserved_micros >= $3`,
+            [tenantId, pgDay(row.budget_day_utc, "budget day"), estimated, now]
+          );
+          if (usage.rowCount !== 1) throw new Error("Budget reservation invariant failed");
+          actual = estimated;
+        } else if (pgInteger(actual, "actual cost") < estimated) {
+          const priorActual = pgInteger(actual, "actual cost");
+          const usage = await client.query(
+            `UPDATE ${this.#schema}.managed_usage_buckets
+                SET spent_micros = spent_micros + $3,
+                    updated_at = $4
+              WHERE tenant_id = $1 AND budget_day_utc = $2::date`,
+            [tenantId, pgDay(row.budget_day_utc, "budget day"), estimated - priorActual, now]
+          );
+          if (usage.rowCount !== 1) throw new Error("Budget settlement invariant failed");
+          actual = estimated;
+        }
+      }
+      const updated = await client.query(
+        `UPDATE ${this.#schema}.managed_invocations
+            SET state = $3, execution_outcome = $4, actual_cost_micros = $5,
+                lease_kind = NULL, lease_owner = NULL, lease_token_hash = NULL,
+                lease_expires_at = NULL, updated_at = $6
+          WHERE tenant_id = $1 AND invocation_ref = $2 RETURNING *`,
+        [tenantId, invocationRef, nextState, outcome, actual, now]
+      );
+      const updatedRow = updated.rows[0];
+      await this.#appendAudit(client, updatedRow, `${expiredKind}_lease_expired`, now, {
+        resulting_state: nextState,
+        resource_tracking: expiredKind === "execution" && nextState === "recovery_required" ? "unavailable_or_incomplete" : "recorded_or_not_applicable"
+      });
+      return normalizeInvocationRow(updatedRow);
+    }, input.now);
+  }
+  async listStaleAdmissions(_nowValue, maxAgeValue, limitValue = 100) {
+    const maxAge = requireInteger(maxAgeValue, "stale admission max age", {
+      min: 1e4,
+      max: 864e5
+    });
+    const limit = requireInteger(limitValue, "stale admission query limit", { min: 1, max: 1e3 });
+    return this.#withClient(async (client) => {
+      const result = await client.query(
+        `SELECT * FROM ${this.#schema}.managed_invocations
+          WHERE state = 'admitted'
+            AND admitted_at <= clock_timestamp() - ($1::bigint * interval '1 millisecond')
+          ORDER BY admitted_at, tenant_id, invocation_ref
+          LIMIT $2`,
+        [maxAge, limit]
+      );
+      return deepFreeze(result.rows.map((row) => normalizeInvocationRow(row)));
+    });
+  }
+  async releaseStaleAdmission(input) {
+    return this.#withTransaction(async (client) => {
+      const tenantId = requireTenantId(input.tenant_id);
+      const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, true);
+      if (!row) return null;
+      const now = await this.#databaseNow(client);
+      const maxAge = requireInteger(input.max_age_ms, "stale admission max age", {
+        min: 1e4,
+        max: 864e5
+      });
+      if (row.state !== "admitted" || Date.parse(pgIso(row.admitted_at, "admitted_at")) > Date.parse(now) - maxAge) {
+        return normalizeInvocationRow(row);
+      }
+      const estimated = pgInteger(row.estimated_cost_micros, "estimated cost");
+      const usage = await client.query(
+        `UPDATE ${this.#schema}.managed_usage_buckets
+            SET reserved_micros = reserved_micros - $3, updated_at = $4
+          WHERE tenant_id = $1 AND budget_day_utc = $2::date
+            AND reserved_micros >= $3`,
+        [tenantId, pgDay(row.budget_day_utc, "budget day"), estimated, now]
+      );
+      if (usage.rowCount !== 1) throw new Error("Budget reservation invariant failed");
+      const updated = await client.query(
+        `UPDATE ${this.#schema}.managed_invocations
+            SET state = 'failed_closed', actual_cost_micros = 0,
+                updated_at = $3, terminal_at = $3
+          WHERE tenant_id = $1 AND invocation_ref = $2 RETURNING *`,
+        [tenantId, invocationRef, now]
+      );
+      const updatedRow = updated.rows[0];
+      await this.#appendAudit(client, updatedRow, "stale_admission_expired", now, {
+        admitted_at: pgIso(row.admitted_at, "admitted_at"),
+        max_age_ms: maxAge
+      });
+      return normalizeInvocationRow(updatedRow);
+    }, input.now);
+  }
+  async listAuditEvents(tenantIdValue, invocationRefValue) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    return this.#withClient(async (client) => {
+      const result = await client.query(
+        `SELECT event_ref, tenant_id, invocation_ref, sequence, event_type,
+                occurred_at, details_hash, prior_event_hash, event_hash, evidence_class
+           FROM ${this.#schema}.managed_audit_events
+          WHERE tenant_id = $1 AND invocation_ref = $2
+          ORDER BY sequence`,
+        [tenantId, invocationRef]
+      );
+      return deepFreeze(normalizeAuditRows(result.rows));
+    });
+  }
+  async readCleanupRecoveryBacklog(inputValue) {
+    const input = normalizeBacklogRead(inputValue);
+    return this.#withReadSnapshot(async (client) => {
+      await client.query("SET LOCAL statement_timeout = '5000ms'");
+      const result = await client.query(
+        `WITH source_clock AS MATERIALIZED (
+        SELECT clock_timestamp() AS authority_at
+      ), observation_clock AS MATERIALIZED (
+        SELECT authority_at, date_trunc('milliseconds', authority_at) AS snapshot_at FROM source_clock
+      ), backlog AS (
+        SELECT count(*) FILTER (WHERE state = 'cleanup_pending') AS cleanup_pending_count,
+          count(*) FILTER (WHERE state = 'recovery_required') AS recovery_required_count,
+          count(*) FILTER (WHERE lease_kind = 'execution' AND lease_expires_at <= observation_clock.snapshot_at) AS expired_execution_lease_count,
+          count(*) FILTER (WHERE lease_kind = 'cleanup' AND lease_expires_at <= observation_clock.snapshot_at) AS expired_cleanup_lease_count,
+          count(*) FILTER (WHERE lease_kind = 'recovery' AND lease_expires_at <= observation_clock.snapshot_at) AS expired_recovery_lease_count
+        FROM ${this.#schema}.managed_invocations CROSS JOIN observation_clock WHERE tenant_id = $1
+      ) SELECT observation_clock.snapshot_at, backlog.* FROM backlog CROSS JOIN observation_clock
+        WHERE EXISTS (SELECT 1 FROM ${this.#schema}.managed_api_keys AS credential
+          WHERE credential.tenant_id = $1 AND credential.key_id = $2
+            AND credential.revoked_at IS NULL AND credential.not_before <= observation_clock.authority_at
+            AND credential.expires_at > observation_clock.authority_at AND credential.scopes ? 'audit:read')`,
+        [input.tenant_id, input.claimant_key_id]
+      );
+      if (result.rowCount !== 1) throw managedError("Backlog observation credential is not active", "AUTHENTICATION_FAILED", 401);
+      const row = result.rows[0], counts = {};
+      for (const field of MANAGED_BACKLOG_COUNT_FIELDS) counts[field] = pgInteger(row[field], field);
+      return createManagedBacklogSnapshot({
+        tenant_id: input.tenant_id,
+        snapshot_at: pgIso(row.snapshot_at, "backlog snapshot_at"),
+        ...counts
+      });
+    });
+  }
+  async listAuditInvocations(tenantIdValue, requestValue = {}) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const request = normalizeAuditPageRequest(requestValue);
+    return this.#withReadSnapshot(async (client) => {
+      await client.query("SET LOCAL statement_timeout = '5000ms'");
+      let upper = request.upper_ref;
+      if (upper === null) {
+        const result2 = await client.query(`SELECT invocation_ref FROM ${this.#schema}.managed_invocations
+          WHERE tenant_id = $1 ORDER BY invocation_ref COLLATE "C" DESC LIMIT 1`, [tenantId]);
+        upper = result2.rows[0]?.invocation_ref ?? null;
+      }
+      const result = await client.query(
+        `SELECT invocation_ref, audit_event_count, audit_head_hash
+        FROM ${this.#schema}.managed_invocations WHERE tenant_id = $1
+          AND ($2::text IS NULL OR invocation_ref COLLATE "C" > $2::text COLLATE "C")
+          AND invocation_ref COLLATE "C" <= $3::text COLLATE "C"
+        ORDER BY invocation_ref COLLATE "C" LIMIT $4`,
+        [tenantId, request.after_ref, upper, request.limit + 1]
+      );
+      const invocations = result.rows.slice(0, request.limit).map((row) => ({
+        invocation_ref: row.invocation_ref,
+        audit_event_count: pgInteger(row.audit_event_count, "audit_event_count"),
+        audit_head_hash: row.audit_head_hash
+      }));
+      return verifyAuditInvocationPage({
+        tenant_id: tenantId,
+        upper_ref: upper,
+        invocations,
+        complete: result.rows.length <= request.limit,
+        next_after_ref: invocations.at(-1)?.invocation_ref ?? request.after_ref
+      }, tenantId, request);
+    });
+  }
+  async getAuditWindow(tenantIdValue, invocationRefValue, requestValue = {}) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    const request = normalizeAuditWindowRequest(requestValue);
+    return this.#withReadSnapshot(async (client) => {
+      await client.query("SET LOCAL statement_timeout = '5000ms'");
+      const anchor = await client.query(
+        `SELECT audit_event_count, audit_head_hash
+        FROM ${this.#schema}.managed_invocations WHERE tenant_id = $1 AND invocation_ref = $2`,
+        [tenantId, invocationRef]
+      );
+      if (anchor.rows.length === 0) return null;
+      const prior = request.after_sequence === 0 ? [] : normalizeAuditRows((await client.query(
+        `SELECT event_ref, tenant_id, invocation_ref, sequence, event_type,
+          occurred_at, details_hash, prior_event_hash, event_hash, evidence_class
+          FROM ${this.#schema}.managed_audit_events
+          WHERE tenant_id = $1 AND invocation_ref = $2 AND sequence = $3`,
+        [tenantId, invocationRef, request.after_sequence]
+      )).rows);
+      const events = normalizeAuditRows((await client.query(
+        `SELECT event_ref, tenant_id, invocation_ref, sequence, event_type,
+          occurred_at, details_hash, prior_event_hash, event_hash, evidence_class
+          FROM ${this.#schema}.managed_audit_events
+          WHERE tenant_id = $1 AND invocation_ref = $2 AND sequence > $3
+          ORDER BY sequence LIMIT $4`,
+        [tenantId, invocationRef, request.after_sequence, request.limit]
+      )).rows);
+      return deepFreeze({
+        tenant_id: tenantId,
+        invocation_ref: invocationRef,
+        audit_event_count: pgInteger(anchor.rows[0].audit_event_count, "audit_event_count"),
+        audit_head_hash: requireSha256(anchor.rows[0].audit_head_hash, "audit_head_hash"),
+        prior_event: prior[0] ?? null,
+        events
+      });
+    });
+  }
+  async getAuditSnapshot(tenantIdValue, invocationRefValue) {
+    const tenantId = requireTenantId(tenantIdValue);
+    const invocationRef = requireInvocationRef(invocationRefValue, "invocation_ref");
+    return this.#withReadSnapshot(async (client) => {
+      const row = await this.#selectInvocation(client, tenantId, invocationRef, false);
+      if (!row) return null;
+      const result = await client.query(
+        `SELECT event_ref, tenant_id, invocation_ref, sequence, event_type,
+                occurred_at, details_hash, prior_event_hash, event_hash, evidence_class
+           FROM ${this.#schema}.managed_audit_events
+          WHERE tenant_id = $1 AND invocation_ref = $2
+          ORDER BY sequence`,
+        [tenantId, invocationRef]
+      );
+      return deepFreeze({
+        invocation: normalizeInvocationRow(row),
+        events: normalizeAuditRows(result.rows)
+      });
+    });
+  }
+  async providerBindingObligations(limitValue = 1e4) {
+    const limit = requireInteger(limitValue, "provider binding obligation limit", {
+      min: 1,
+      max: 1e4
+    });
+    return this.#withClient(async (client) => {
+      const result = await client.query(
+        `SELECT tenant_id, provider_id, provider_binding_hash,
+                bool_or(state = ANY($2::text[])) AS requires_enabled
+           FROM ${this.#schema}.managed_invocations
+          WHERE state <> ALL($1::text[])
+          GROUP BY tenant_id, provider_id, provider_binding_hash
+          ORDER BY tenant_id, provider_id, provider_binding_hash
+          LIMIT $3`,
+        [TERMINAL_INVOCATION_STATES, ["admitted", "execution_leased", "running"], limit + 1]
+      );
+      return deepFreeze({
+        complete: result.rows.length <= limit,
+        bindings: result.rows.slice(0, limit).map((row) => {
+          if (typeof row.requires_enabled !== "boolean") {
+            throw new TypeError("provider binding obligation requires_enabled must be boolean");
+          }
+          return {
+            tenant_id: requireTenantId(row.tenant_id),
+            provider_id: requireProviderId(row.provider_id),
+            provider_binding_hash: requireSha256(row.provider_binding_hash, "provider_binding_hash"),
+            requires_enabled: row.requires_enabled
+          };
+        })
+      });
+    });
+  }
+  async initialize() {
+    return this.#withClient((client) => verifyPostgresControlPlaneAttestation(client, {
+      schemaName: this.#schemaName,
+      expectedOwner: this.#expectedOwner
+    }));
+  }
+  async health() {
+    return this.#withReadSnapshot(async (client) => {
+      await client.query("SET LOCAL statement_timeout = '5000ms'");
+      const catalog = await client.query(
+        `SELECT
+           (SELECT count(*)::integer
+              FROM information_schema.tables
+             WHERE table_schema = $1 AND table_name = ANY($2::text[])) AS table_count,
+           (SELECT count(*)::integer
+              FROM pg_catalog.pg_trigger trigger_row
+              JOIN pg_catalog.pg_class table_row ON table_row.oid = trigger_row.tgrelid
+              JOIN pg_catalog.pg_namespace namespace_row ON namespace_row.oid = table_row.relnamespace
+             WHERE namespace_row.nspname = $1
+               AND table_row.relname = 'managed_audit_events'
+               AND trigger_row.tgname = ANY($3::text[])
+               AND NOT trigger_row.tgisinternal
+               AND trigger_row.tgenabled IN ('O', 'A')) AS trigger_count,
+           current_setting('fsync') AS fsync,
+           current_setting('synchronous_commit') AS synchronous_commit,
+           current_setting('session_replication_role') AS session_replication_role`,
+        [this.#schemaName, REQUIRED_TABLES, REQUIRED_AUDIT_TRIGGERS]
+      );
+      const row = catalog.rows[0] ?? {};
+      const catalogVerified = Number(row.table_count) === REQUIRED_TABLES.length && Number(row.trigger_count) === REQUIRED_AUDIT_TRIGGERS.length;
+      let migrationVerified = false;
+      let migrationCount = null;
+      let snapshotAt = null;
+      let cleanupPendingCount = null;
+      let recoveryRequiredCount = null;
+      let expiredExecutionLeaseCount = null;
+      let expiredCleanupLeaseCount = null;
+      let expiredRecoveryLeaseCount = null;
+      if (catalogVerified) {
+        const state = await client.query(
+          `WITH health_clock AS MATERIALIZED (
+             SELECT date_trunc('milliseconds', clock_timestamp()) AS snapshot_at
+           ), backlog AS (
+             SELECT count(*) FILTER (WHERE state = 'cleanup_pending') AS cleanup_pending_count,
+                    count(*) FILTER (WHERE state = 'recovery_required') AS recovery_required_count,
+                    count(*) FILTER (WHERE lease_kind = 'execution'
+                      AND lease_expires_at <= health_clock.snapshot_at) AS expired_execution_lease_count,
+                    count(*) FILTER (WHERE lease_kind = 'cleanup'
+                      AND lease_expires_at <= health_clock.snapshot_at) AS expired_cleanup_lease_count,
+                    count(*) FILTER (WHERE lease_kind = 'recovery'
+                      AND lease_expires_at <= health_clock.snapshot_at) AS expired_recovery_lease_count
+               FROM ${this.#schema}.managed_invocations CROSS JOIN health_clock
+           ) SELECT
+             (SELECT migration_hash
+                FROM ${this.#schema}.managed_schema_migrations
+               WHERE version = 1) AS migration_hash,
+             (SELECT migration_hash
+                FROM ${this.#schema}.managed_schema_migrations
+               WHERE version = 2) AS purpose_migration_hash,
+             (SELECT migration_hash
+                FROM ${this.#schema}.managed_schema_migrations
+               WHERE version = 3) AS lock_migration_hash,
+             (SELECT migration_hash
+                FROM ${this.#schema}.managed_schema_migrations
+               WHERE version = 4) AS cancellation_migration_hash,
+             (SELECT count(*)::integer
+                FROM ${this.#schema}.managed_schema_migrations) AS migration_count,
+             (SELECT snapshot_at FROM health_clock) AS snapshot_at,
+             backlog.* FROM backlog`
+        );
+        if (state.rowCount !== 1) throw managedError("Health snapshot unavailable", "STORE_HEALTH_FAILED", 503);
+        const stateRow = state.rows[0];
+        migrationCount = pgInteger(stateRow.migration_count, "health migration_count");
+        migrationVerified = migrationCount === 4 && stateRow.migration_hash === await expectedMigrationHash(1) && stateRow.purpose_migration_hash === await expectedMigrationHash(2) && stateRow.lock_migration_hash === await expectedMigrationHash(3) && stateRow.cancellation_migration_hash === await expectedMigrationHash(4);
+        snapshotAt = pgIso(stateRow.snapshot_at, "health snapshot_at");
+        cleanupPendingCount = pgInteger(stateRow.cleanup_pending_count, "health cleanup_pending_count");
+        recoveryRequiredCount = pgInteger(stateRow.recovery_required_count, "health recovery_required_count");
+        expiredExecutionLeaseCount = pgInteger(stateRow.expired_execution_lease_count, "health expired_execution_lease_count");
+        expiredCleanupLeaseCount = pgInteger(stateRow.expired_cleanup_lease_count, "health expired_cleanup_lease_count");
+        expiredRecoveryLeaseCount = pgInteger(stateRow.expired_recovery_lease_count, "health expired_recovery_lease_count");
+      }
+      const durabilityVerified = row.fsync === "on" && row.synchronous_commit === "on" && row.session_replication_role === "origin";
+      const ready = catalogVerified && migrationVerified && durabilityVerified && recoveryRequiredCount === 0 && expiredExecutionLeaseCount === 0;
+      return deepFreeze({
+        ready,
+        backend: "postgresql",
+        durable: durabilityVerified,
+        tls_required: this.#requireTls,
+        tls_ca_validated: this.#requireTls,
+        catalog_verified: catalogVerified,
+        catalog_verification_scope: this.#expectedOwner === void 0 ? "table_trigger_inventory" : "source_manifest_and_runtime_role",
+        exact_catalog_verified: this.#expectedOwner !== void 0,
+        runtime_privileges_verified: this.#expectedOwner !== void 0,
+        migration_verified: migrationVerified,
+        migration_count: migrationCount,
+        snapshot_at: snapshotAt,
+        cleanup_pending_count: cleanupPendingCount,
+        recovery_required_count: recoveryRequiredCount,
+        expired_execution_lease_count: expiredExecutionLeaseCount,
+        expired_cleanup_lease_count: expiredCleanupLeaseCount,
+        expired_recovery_lease_count: expiredRecoveryLeaseCount
+      });
+    });
+  }
+  async close() {
+    if (!managedOwnedPools.has(this.#pool) || this.#closed) return false;
+    this.#closed = true;
+    await this.#pool.end();
+    return true;
+  }
+};
+async function createPostgresManagedServiceStore(options = {}) {
+  assertPlainRecord(options, "managed PostgreSQL store options");
+  assertAllowedKeys(options, [
+    "connectionString",
+    "schemaName",
+    "tls",
+    "maxConnections",
+    "connectionTimeoutMs",
+    "statementTimeoutMs",
+    "maxClockSkewMs",
+    "eventRef",
+    "expectedOwner"
+  ], "managed PostgreSQL store options");
+  const pool = await createPostgresAuthorityPool({
+    connectionString: options.connectionString,
+    requireTls: true,
+    tls: options.tls,
+    maxConnections: options.maxConnections,
+    connectionTimeoutMs: options.connectionTimeoutMs,
+    statementTimeoutMs: options.statementTimeoutMs,
+    applicationName: "agoragentic-risk-fork-managed-store"
+  });
+  trustedCaPinnedPools.add(pool);
+  managedOwnedPools.add(pool);
+  try {
+    const store = new PostgresManagedServiceStore({
+      pool,
+      schemaName: options.schemaName,
+      requireTls: true,
+      maxClockSkewMs: options.maxClockSkewMs,
+      eventRef: options.eventRef,
+      expectedOwner: options.expectedOwner
+    });
+    await store.initialize();
+    return store;
+  } catch (error) {
+    await pool.end().catch(() => {
+    });
+    throw error;
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-migrator.mjs
+import { readFile as readFile4 } from "node:fs/promises";
+var MIGRATION_FILES = [
+  "001_managed_control_plane.pg.sql",
+  "002_journal_purpose.pg.sql",
+  "003_control_plane_lock_helpers.pg.sql",
+  "008_managed_cancellation.pg.sql"
+];
+var REQUIRED_TABLES2 = Object.freeze([
+  "managed_schema_migrations",
+  "managed_tenants",
+  "managed_api_keys",
+  "managed_usage_buckets",
+  "managed_invocations",
+  "managed_lease_token_uses",
+  "managed_resource_journal_receipts",
+  "managed_audit_events"
+]);
+async function loadMigrations(schemaName) {
+  return Promise.all(MIGRATION_FILES.map(async (file, index) => {
+    const source = (await readFile4(new URL(`../migrations/${file}`, import.meta.url), "utf8")).replace(/\r\n?/g, "\n");
+    return {
+      version: index + 1,
+      migration_hash: sha256Ref(source),
+      sql: source.replaceAll("__RISK_FORK_MANAGED_SCHEMA__", quotePostgresAuthorityIdentifier(schemaName))
+    };
+  }));
+}
+async function verifyTables(client, schemaName) {
+  const result = await client.query(
+    `SELECT table_name
+       FROM information_schema.tables
+      WHERE table_schema = $1
+        AND table_name = ANY($2::text[])
+      ORDER BY table_name`,
+    [schemaName, REQUIRED_TABLES2]
+  );
+  const observed = result.rows.map((row) => row.table_name).sort();
+  const expected = [...REQUIRED_TABLES2].sort();
+  if (JSON.stringify(observed) !== JSON.stringify(expected)) {
+    throw managedError(
+      "Managed PostgreSQL schema is incomplete",
+      "MANAGED_SCHEMA_INCOMPLETE",
+      503,
+      { expected_count: expected.length, observed_count: observed.length }
+    );
+  }
+}
+async function migrateManagedServicePostgres(options = {}) {
+  assertPlainRecord(options, "managed PostgreSQL migration options");
+  assertAllowedKeys(options, [
+    "pool",
+    "connectionString",
+    "schemaName",
+    "requireTls",
+    "tls",
+    "maxConnections",
+    "connectionTimeoutMs",
+    "statementTimeoutMs"
+  ], "managed PostgreSQL migration options");
+  const schemaName = options.schemaName ?? "risk_fork_managed";
+  const quotedSchema = quotePostgresAuthorityIdentifier(schemaName, "managed PostgreSQL schema name");
+  const requireTls = options.requireTls ?? true;
+  if (typeof requireTls !== "boolean") throw new TypeError("requireTls must be a boolean");
+  if (options.pool && options.connectionString) {
+    throw new TypeError("Provide either pool or connectionString, not both");
+  }
+  if (options.pool && requireTls) {
+    throw managedError(
+      "A supplied pool cannot establish its own CA-pinned transport provenance",
+      "MANAGED_POSTGRES_TLS_POOL_UNTRUSTED",
+      503
+    );
+  }
+  const statementTimeoutMs = requireInteger(
+    options.statementTimeoutMs ?? 3e4,
+    "statementTimeoutMs",
+    { min: 100, max: 3e5 }
+  );
+  const ownsPool = !options.pool;
+  const pool = options.pool ?? await createPostgresAuthorityPool({
+    connectionString: options.connectionString,
+    requireTls,
+    tls: options.tls,
+    maxConnections: options.maxConnections ?? 2,
+    connectionTimeoutMs: options.connectionTimeoutMs,
+    statementTimeoutMs,
+    applicationName: "agoragentic-risk-fork-managed-migrator"
+  });
+  const migrations = await loadMigrations(schemaName);
+  const migration = migrations.at(-1);
+  const verifiedClients = /* @__PURE__ */ new WeakSet();
+  try {
+    const client = await acquirePostgresAuthorityClient(pool, { requireTls, verifiedClients });
+    try {
+      await client.query("BEGIN");
+      try {
+        await client.query("SET LOCAL synchronous_commit = on");
+        await client.query(`SET LOCAL statement_timeout = ${statementTimeoutMs}`);
+        await client.query(`SET LOCAL lock_timeout = ${statementTimeoutMs}`);
+        await client.query("SELECT pg_advisory_xact_lock(1380338246, 306)");
+        await client.query(`CREATE SCHEMA IF NOT EXISTS ${quotedSchema}`);
+        await client.query(
+          `CREATE TABLE IF NOT EXISTS ${quotedSchema}.managed_schema_migrations (
+             version integer PRIMARY KEY CHECK (version >= 1),
+             migration_hash text NOT NULL CHECK (migration_hash ~ '^sha256:[a-f0-9]{64}$'),
+             applied_at timestamptz NOT NULL DEFAULT clock_timestamp()
+           )`
+        );
+        const applied = await client.query(
+          `SELECT version, migration_hash
+             FROM ${quotedSchema}.managed_schema_migrations
+            ORDER BY version`
+        );
+        if (applied.rowCount > migrations.length || applied.rows.some((row, index) => Number(row.version) !== migrations[index].version || row.migration_hash !== migrations[index].migration_hash)) {
+          throw managedError(
+            "Managed PostgreSQL migration set differs from reviewed source",
+            "MANAGED_MIGRATION_SET_MISMATCH",
+            503
+          );
+        }
+        for (const next of migrations.slice(applied.rowCount)) {
+          await client.query(next.sql);
+          await client.query(
+            `INSERT INTO ${quotedSchema}.managed_schema_migrations
+               (version, migration_hash, applied_at)
+             VALUES ($1, $2, clock_timestamp())`,
+            [next.version, next.migration_hash]
+          );
+        }
+        await verifyTables(client, schemaName);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {
+        });
+        throw error;
+      }
+      return deepFreeze({
+        schema_name: schemaName,
+        migration_version: migration.version,
+        migration_hash: migration.migration_hash,
+        production_qualified: false
+      });
+    } finally {
+      client.release();
+    }
+  } finally {
+    if (ownsPool) await pool.end().catch(() => {
+    });
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/control-plane.mjs
+import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
+var REQUIRED_STORE_METHODS = Object.freeze([
+  "resolveCredential",
+  "findIdempotentInvocation",
+  "findResourceJournalReceipt",
+  "admitInvocation",
+  "getInvocation",
+  "assertActiveLease",
+  "claimLease",
+  "renewLease",
+  "transitionInvocation",
+  "recordCleanupIncomplete",
+  "settleExecutionOutcome",
+  "requestCancellation",
+  "observeCancellation",
+  "listExpiredLeases",
+  "releaseExpiredLease",
+  "listStaleAdmissions",
+  "releaseStaleAdmission",
+  "getAuditSnapshot",
+  "listAuditEvents",
+  "providerBindingObligations",
+  "health"
+]);
+function hashOpaque(domain, value) {
+  return `sha256:${createHash4("sha256").update(domain, "utf8").update("\0", "utf8").update(value, "utf8").digest("hex")}`;
+}
+async function normalizePrincipal(value, requiredScope, requirePrincipal) {
+  await requirePrincipal(value, requiredScope);
+  return {
+    key_id: requireOpaqueRef(value.key_id, "principal.key_id"),
+    tenant_id: requireTenantId(value.tenant_id, "principal.tenant_id"),
+    scopes: [...value.scopes]
+  };
+}
+function assertStore(store) {
+  if (!store || typeof store !== "object") throw new TypeError("managed service store is required");
+  for (const method of REQUIRED_STORE_METHODS) {
+    if (typeof store[method] !== "function") {
+      throw new TypeError(`managed service store.${method} must be a function`);
+    }
+  }
+  return store;
+}
+function calculateLeaseWindow(now, leaseMs) {
+  const duration = requireInteger(leaseMs, "lease_ms", {
+    min: MANAGED_SERVICE_PROTOCOL_LIMITS.min_lease_ms,
+    max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_lease_ms
+  });
+  return new Date(Date.parse(now) + duration).toISOString();
+}
+var LEASE_TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,512}$/;
+function requireLeaseToken(value) {
+  const token = requireString(value, "lease_token", { minBytes: 32, maxBytes: 512 });
+  if (!LEASE_TOKEN_PATTERN.test(token)) {
+    throw new TypeError("lease_token must be a strongly generated URL-safe token");
+  }
+  return token;
+}
+function requireInvocationOwner(principal, invocation) {
+  if (!invocation || invocation.tenant_id !== principal.tenant_id) {
+    throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+  }
+  return invocation;
+}
+function requireResourceJournalResponse(principal, invocationValue) {
+  const invocation = assertManagedRecoveryKeyIntegrity(
+    requireInvocationOwner(principal, invocationValue)
+  );
+  if (Object.hasOwn(invocation, "operation") || Object.hasOwn(invocation, "lease_token_hash") || Object.hasOwn(invocation, "lease_claim_audit_hash")) {
+    throw managedError(
+      "Resource journal response exposed internal invocation data",
+      "RESOURCE_JOURNAL_RECEIPT_INTEGRITY_FAILED",
+      503
+    );
+  }
+  return deepFreeze(cloneJson(invocation, "resource journal response"));
+}
+function requireResourceJournalReceipt(principal, value, expected) {
+  const receipt = normalizeManagedResourceJournalReceipt(value);
+  if (receipt.tenant_id !== principal.tenant_id || receipt.invocation_ref !== expected.invocation_ref || receipt.request_hash !== expected.request_hash || receipt.claimant_key_id !== principal.key_id || receipt.lease_token_hash !== expected.lease_token_hash) {
+    throw managedError(
+      "Resource journal receipt metadata is inconsistent",
+      "RESOURCE_JOURNAL_RECEIPT_INTEGRITY_FAILED",
+      503
+    );
+  }
+  return requireResourceJournalResponse(principal, receipt.response);
+}
+function verifyManagedCleanupPlan(invocationValue) {
+  assertPlainRecord(invocationValue, "managed invocation");
+  const providerId = requireProviderId(invocationValue.provider_id, "invocation.provider_id");
+  const expected = /* @__PURE__ */ new Map();
+  if (invocationValue.fork_ref !== null) {
+    expected.set("fork", requireOpaqueRef(invocationValue.fork_ref, "invocation.fork_ref"));
+  }
+  if (invocationValue.savepoint_ref !== null) {
+    expected.set(
+      "savepoint",
+      requireOpaqueRef(invocationValue.savepoint_ref, "invocation.savepoint_ref")
+    );
+  }
+  assertDataArray(invocationValue.cleanup_requests, "invocation.cleanup_requests", { maxLength: 2 });
+  if (invocationValue.cleanup_requests.length !== expected.size) {
+    throw managedError("Stored cleanup plan is incomplete", "CLEANUP_PLAN_INTEGRITY_FAILED", 503);
+  }
+  const requests = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const requestValue of invocationValue.cleanup_requests) {
+    const request = verifyCleanupVerificationRequest(requestValue);
+    if (request.provider_id !== providerId || seen.has(request.resource_kind) || expected.get(request.resource_kind) !== request.resource_ref) {
+      throw managedError("Stored cleanup plan is inconsistent", "CLEANUP_PLAN_INTEGRITY_FAILED", 503);
+    }
+    seen.add(request.resource_kind);
+    requests.push(request);
+  }
+  if ([...expected.keys()].some((kind) => !seen.has(kind))) {
+    throw managedError("Stored cleanup plan is incomplete", "CLEANUP_PLAN_INTEGRITY_FAILED", 503);
+  }
+  return deepFreeze(requests);
+}
+function createManagedRiskForkControlPlane(options = {}) {
+  assertPlainRecord(options, "control plane options");
+  assertAllowedKeys(options, [
+    "config",
+    "store",
+    "providerRegistry",
+    "clock",
+    "invocationRef",
+    "requestNonce",
+    "requirePrincipal"
+  ], "control plane options");
+  const config = options.config ?? createManagedServiceConfig();
+  assertManagedServiceConfig(config);
+  const store = assertStore(options.store);
+  const providerRegistry = options.providerRegistry;
+  if (!providerRegistry || typeof providerRegistry.requireEligible !== "function" || typeof providerRegistry.admissionBinding !== "function" || typeof providerRegistry.requireBound !== "function" || typeof providerRegistry.hasBound !== "function" || typeof providerRegistry.verifyResourceBinding !== "function" || typeof providerRegistry.verifyCleanupEvidence !== "function" || typeof providerRegistry.verifyRecoveryAbsence !== "function" || typeof providerRegistry.summary !== "function") {
+    throw new TypeError("providerRegistry must implement the managed registry contract");
+  }
+  const clock = options.clock ?? (() => /* @__PURE__ */ new Date());
+  const invocationRef = options.invocationRef ?? (() => `rfi_${randomUUID4()}`);
+  const requestNonce = options.requestNonce ?? (() => `nonce_${randomUUID4()}`);
+  const requirePrincipal = assertManagedPrincipalVerifier(options.requirePrincipal, store);
+  for (const [label, callback] of Object.entries({ clock, invocationRef, requestNonce })) {
+    if (typeof callback !== "function") throw new TypeError(`${label} must be a function`);
+  }
+  function enabled() {
+    assertManagedServiceEnabled(config);
+  }
+  async function workerWriter(value) {
+    for (const purpose of ["execution", "cleanup", "recovery"]) {
+      try {
+        return await normalizePrincipal(value, workerWriteScope(purpose), requirePrincipal);
+      } catch (error) {
+        if (error.code !== "AUTHORIZATION_DENIED") throw error;
+      }
+    }
+    throw managedError("Worker write scope is required", "AUTHORIZATION_DENIED", 403);
+  }
+  function requireRoutePurpose(input, purpose) {
+    if (input.expected_lease_kind != null && input.expected_lease_kind !== purpose) {
+      throw managedError("Lease purpose route does not match stored lease", "LEASE_PREFLIGHT_FAILED", 409);
+    }
+  }
+  async function ownedInvocation(principal, invocationRefValue, includeOperation = false) {
+    const ref2 = requireInvocationRef(invocationRefValue, "invocation_ref");
+    return assertManagedRecoveryKeyIntegrity(requireInvocationOwner(
+      principal,
+      await store.getInvocation(principal.tenant_id, ref2, { includeOperation })
+    ));
+  }
+  async function claim(principalValue, input, purpose) {
+    enabled();
+    const principal = await normalizePrincipal(principalValue, workerClaimScope(purpose), requirePrincipal);
+    assertPlainRecord(input, `${purpose} lease request`);
+    assertAllowedKeys(
+      input,
+      ["invocation_ref", "worker_id", "lease_ms", "lease_token"],
+      `${purpose} lease request`
+    );
+    const includeOperation = purpose === "execution";
+    const existing = await ownedInvocation(principal, input.invocation_ref, includeOperation);
+    providerRegistry.requireBound(
+      existing.provider_id,
+      principal.tenant_id,
+      existing.provider_binding_hash,
+      { allowDisabled: purpose !== "execution" }
+    );
+    const now = requireIso(clock(), "clock result");
+    const token = requireLeaseToken(input.lease_token);
+    const tokenHash = hashOpaque("agoragentic-risk-fork-managed-lease-v1", token);
+    const expiresAt = calculateLeaseWindow(now, input.lease_ms);
+    const claimResult = await store.claimLease({
+      tenant_id: principal.tenant_id,
+      invocation_ref: existing.invocation_ref,
+      worker_id: requireOpaqueRef(input.worker_id, "worker_id"),
+      claimant_key_id: requireOpaqueRef(principal.key_id, "principal key_id"),
+      purpose,
+      lease_token_hash: tokenHash,
+      lease_ms: Date.parse(expiresAt) - Date.parse(now),
+      min_lease_ms: config.limits.min_lease_ms,
+      max_lease_ms: config.limits.max_lease_ms,
+      max_invocation_age_ms: config.limits.max_invocation_age_ms,
+      now,
+      expires_at: expiresAt
+    });
+    assertPlainRecord(claimResult, "lease claim result");
+    assertAllowedKeys(claimResult, ["claim_replayed", "invocation"], "lease claim result");
+    if (typeof claimResult.claim_replayed !== "boolean") {
+      throw new TypeError("lease claim result.claim_replayed must be a boolean");
+    }
+    const workItem = assertManagedRecoveryKeyIntegrity(
+      requireInvocationOwner(principal, claimResult.invocation)
+    );
+    if (includeOperation && !Object.hasOwn(workItem, "operation")) {
+      throw managedError(
+        "Execution claim did not return its exact operation",
+        "OPERATION_INTEGRITY_FAILED",
+        503
+      );
+    }
+    if (!includeOperation && Object.hasOwn(workItem, "operation")) {
+      throw managedError(
+        "Non-execution claim exposed operation data",
+        "OPERATION_DISCLOSURE_BLOCKED",
+        503
+      );
+    }
+    return deepFreeze({
+      lease_token: token,
+      claim_replayed: claimResult.claim_replayed,
+      invocation: workItem,
+      production_authority: false,
+      live_traffic_authority: false
+    });
+  }
+  return Object.freeze({
+    config,
+    async admitInvocation(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "invocations:write", requirePrincipal);
+      const binding = getManagedAdmissionBinding(principalValue, requirePrincipal, store);
+      assertPlainRecord(input, "invocation request");
+      assertAllowedKeys(input, [
+        "idempotency_key",
+        "provider_id",
+        "operation",
+        "estimated_cost_micros"
+      ], "invocation request");
+      const idempotency = requireString(input.idempotency_key, "idempotency_key", {
+        minBytes: 16,
+        maxBytes: MANAGED_SERVICE_PROTOCOL_LIMITS.max_idempotency_key_bytes
+      });
+      const providerId = requireProviderId(input.provider_id);
+      const operation = validateChildOperation(
+        cloneJson(input.operation, "invocation operation"),
+        "invocation operation"
+      );
+      const estimatedCostMicros = requireInteger(
+        input.estimated_cost_micros,
+        "estimated_cost_micros",
+        { min: 0, max: MANAGED_SERVICE_PROTOCOL_LIMITS.max_invocation_cost_micros }
+      );
+      const idempotencyHash = sha256Ref({
+        tenant_id: principal.tenant_id,
+        idempotency_key: idempotency
+      });
+      const clientRequest = {
+        provider_id: providerId,
+        operation,
+        estimated_cost_micros: estimatedCostMicros
+      };
+      const requestBytes = Buffer.byteLength(JSON.stringify(clientRequest), "utf8");
+      if (requestBytes > MANAGED_SERVICE_PROTOCOL_LIMITS.max_request_bytes) {
+        throw managedError("Invocation request is too large", "REQUEST_TOO_LARGE", 413);
+      }
+      const requestHash = managedClientRequestHash({
+        providerId,
+        operation,
+        estimatedCostMicros
+      });
+      const replay = await store.findIdempotentInvocation({
+        tenant_id: principal.tenant_id,
+        key_id: principal.key_id,
+        key_hash: binding.key_hash,
+        principal_window: binding.principal_window,
+        idempotency_hash: idempotencyHash,
+        request_hash: requestHash
+      }, { clock });
+      await requirePrincipal(principalValue, "invocations:write");
+      if (replay !== null) return replay;
+      if (Buffer.byteLength(idempotency, "utf8") > config.limits.max_idempotency_key_bytes) {
+        throw new TypeError(
+          `idempotency_key must be between 16 and ${config.limits.max_idempotency_key_bytes} bytes`
+        );
+      }
+      requireInteger(estimatedCostMicros, "estimated_cost_micros", {
+        min: 0,
+        max: config.limits.max_invocation_cost_micros
+      });
+      if (requestBytes > config.limits.max_request_bytes) {
+        throw managedError("Invocation request is too large", "REQUEST_TOO_LARGE", 413);
+      }
+      const providerBinding = providerRegistry.admissionBinding(providerId, principal.tenant_id);
+      const invocationReference = requireInvocationRef(invocationRef(), "invocation reference");
+      const providerRecoveryKey = managedProviderRecoveryKey({
+        tenantId: principal.tenant_id,
+        idempotencyHash,
+        providerBindingHash: providerBinding.provider_binding_hash
+      });
+      const now = requireIso(clock(), "clock result");
+      return store.admitInvocation({
+        tenant_id: principal.tenant_id,
+        key_id: principal.key_id,
+        key_hash: binding.key_hash,
+        principal_window: binding.principal_window,
+        invocation_ref: invocationReference,
+        idempotency_hash: idempotencyHash,
+        request_hash: requestHash,
+        operation_hash: sha256Ref(operation),
+        operation,
+        provider_id: providerId,
+        provider_binding_hash: providerBinding.provider_binding_hash,
+        provider_adapter_digest: providerBinding.provider_adapter_digest,
+        provider_qualification_receipt_hash: providerBinding.provider_qualification_receipt_hash,
+        provider_recovery_key: providerRecoveryKey,
+        estimated_cost_micros: estimatedCostMicros,
+        now,
+        limits: config.limits
+      }, { clock });
+    },
+    async requestCancellation(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "invocations:cancel", requirePrincipal);
+      const binding = getManagedAdmissionBinding(principalValue, requirePrincipal, store);
+      assertPlainRecord(input, "cancellation request");
+      assertAllowedKeys(input, ["invocation_ref", "idempotency_key", "reason_hash"], "cancellation request");
+      const invocation = await ownedInvocation(principal, input.invocation_ref);
+      const request = cancellationRequest(invocation, principal.key_id, input);
+      return store.requestCancellation({
+        ...request,
+        expected_key_hash: binding.key_hash,
+        now: requireIso(clock(), "clock result")
+      });
+    },
+    async observeExecutionCancellation(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, workerWriteScope("execution"), requirePrincipal);
+      assertPlainRecord(input, "cancellation observation");
+      assertAllowedKeys(input, ["invocation_ref", "lease_token", "lease_generation"], "cancellation observation");
+      return store.observeCancellation({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: requireInvocationRef(input.invocation_ref),
+        lease_token_hash: hashOpaque("agoragentic-risk-fork-managed-lease-v1", requireLeaseToken(input.lease_token)),
+        lease_generation: requireInteger(input.lease_generation, "lease_generation", { min: 1, max: 2147483647 }),
+        now: requireIso(clock(), "clock result")
+      });
+    },
+    async getInvocation(principalValue, invocationRefValue) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "invocations:read", requirePrincipal);
+      return ownedInvocation(principal, invocationRefValue, false);
+    },
+    async claimExecution(principal, input) {
+      return claim(principal, input, "execution");
+    },
+    async claimCleanup(principal, input) {
+      return claim(principal, input, "cleanup");
+    },
+    async claimRecovery(principal, input) {
+      return claim(principal, input, "recovery");
+    },
+    async renewLease(principalValue, input = {}) {
+      enabled();
+      let principal = await workerWriter(principalValue);
+      assertPlainRecord(input, "lease renewal");
+      assertAllowedKeys(input, ["invocation_ref", "lease_token", "lease_ms", "expected_lease_kind"], "lease renewal");
+      const requestedInvocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const token = requireLeaseToken(input.lease_token);
+      const requestedLeaseMs = requireInteger(input.lease_ms, "lease_ms", {
+        min: config.limits.min_lease_ms,
+        max: config.limits.max_lease_ms
+      });
+      const invocation = await ownedInvocation(principal, requestedInvocationRef, false);
+      requireRoutePurpose(input, invocation.lease_kind);
+      if (invocation.lease_kind !== null) {
+        principal = await normalizePrincipal(principalValue, workerWriteScope(invocation.lease_kind), requirePrincipal);
+      }
+      providerRegistry.requireBound(
+        invocation.provider_id,
+        principal.tenant_id,
+        invocation.provider_binding_hash,
+        { allowDisabled: invocation.lease_kind !== "execution" }
+      );
+      const now = requireIso(clock(), "clock result");
+      const expiresAt = calculateLeaseWindow(now, requestedLeaseMs);
+      return store.renewLease({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: hashOpaque("agoragentic-risk-fork-managed-lease-v1", token),
+        lease_ms: Date.parse(expiresAt) - Date.parse(now),
+        now,
+        expires_at: expiresAt
+      });
+    },
+    async recordResources(principalValue, input = {}) {
+      enabled();
+      let principal = await workerWriter(principalValue);
+      assertPlainRecord(input, "resource record");
+      assertAllowedKeys(input, [
+        "invocation_ref",
+        "lease_token",
+        "savepoint_ref",
+        "fork_ref",
+        "absent_resource_kinds",
+        "expected_lease_kind"
+      ], "resource record");
+      const invocationRefValue = requireInvocationRef(input.invocation_ref, "invocation_ref");
+      const suppliedSavepointRef = input.savepoint_ref == null ? null : requireOpaqueRef(input.savepoint_ref, "savepoint_ref");
+      const suppliedForkRef = input.fork_ref == null ? null : requireOpaqueRef(input.fork_ref, "fork_ref");
+      const absentResourceKinds = input.absent_resource_kinds ?? [];
+      assertDataArray(absentResourceKinds, "absent_resource_kinds", { maxLength: 2 });
+      const normalizedAbsentKinds = [...new Set(absentResourceKinds.map((kind) => requireEnum(kind, ["savepoint", "fork"], "absent resource kind")))].sort();
+      if (normalizedAbsentKinds.length !== absentResourceKinds.length) {
+        throw new TypeError("absent_resource_kinds must be unique");
+      }
+      if (suppliedSavepointRef === null && suppliedForkRef === null && normalizedAbsentKinds.length === 0) {
+        throw new TypeError("resource record must report a resource or provider-attested absence");
+      }
+      const token = requireLeaseToken(input.lease_token);
+      const tokenHash = hashOpaque("agoragentic-risk-fork-managed-lease-v1", token);
+      const requestHash = managedResourceJournalRequestHash({
+        tenantId: principal.tenant_id,
+        invocationRef: invocationRefValue,
+        claimantKeyId: principal.key_id,
+        leaseTokenHash: tokenHash,
+        savepointRef: suppliedSavepointRef,
+        forkRef: suppliedForkRef,
+        absentResourceKinds: normalizedAbsentKinds
+      });
+      const receiptLookup = {
+        tenant_id: principal.tenant_id,
+        invocation_ref: invocationRefValue,
+        claimant_key_id: principal.key_id,
+        lease_token_hash: tokenHash,
+        request_hash: requestHash,
+        now: requireIso(clock(), "clock result")
+      };
+      const priorReceipt = await store.findResourceJournalReceipt(receiptLookup);
+      if (priorReceipt !== null) {
+        requireRoutePurpose(input, priorReceipt.lease_kind);
+        principal = await normalizePrincipal(
+          principalValue,
+          workerWriteScope(priorReceipt.lease_kind),
+          requirePrincipal
+        );
+        return requireResourceJournalReceipt(principal, priorReceipt, {
+          invocation_ref: invocationRefValue,
+          request_hash: requestHash,
+          lease_token_hash: tokenHash
+        });
+      }
+      let invocation = await ownedInvocation(principal, invocationRefValue, false);
+      requireRoutePurpose(input, invocation.lease_kind);
+      if (!["execution", "recovery"].includes(invocation.lease_kind)) {
+        throw managedError("Execution or recovery lease is required", "RESOURCE_LEASE_REQUIRED", 409);
+      }
+      principal = await normalizePrincipal(
+        principalValue,
+        workerWriteScope(invocation.lease_kind),
+        requirePrincipal
+      );
+      invocation = await ownedInvocation(principal, invocationRefValue, false);
+      const recovery = invocation.state === "recovery_required" && invocation.lease_kind === "recovery";
+      if (!recovery && (invocation.state !== "execution_leased" || invocation.lease_kind !== "execution")) {
+        throw managedError("Execution or recovery lease is required", "RESOURCE_LEASE_REQUIRED", 409);
+      }
+      if (!recovery && normalizedAbsentKinds.length !== 0) {
+        throw new TypeError("resource absence can only be reported during recovery");
+      }
+      providerRegistry.requireBound(
+        invocation.provider_id,
+        principal.tenant_id,
+        invocation.provider_binding_hash,
+        { allowDisabled: recovery }
+      );
+      const preflightNow = requireIso(clock(), "clock result");
+      invocation = await store.assertActiveLease({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        lease_kind: recovery ? "recovery" : "execution",
+        expected_states: [recovery ? "recovery_required" : "execution_leased"],
+        now: preflightNow
+      });
+      if (invocation.savepoint_ref !== null && suppliedSavepointRef !== null && invocation.savepoint_ref !== suppliedSavepointRef) {
+        throw managedError("Savepoint reference cannot be replaced", "RESOURCE_REFERENCE_CONFLICT", 409);
+      }
+      if (invocation.fork_ref !== null && suppliedForkRef !== null && invocation.fork_ref !== suppliedForkRef) {
+        throw managedError("Fork reference cannot be replaced", "RESOURCE_REFERENCE_CONFLICT", 409);
+      }
+      const savepointRef = invocation.savepoint_ref ?? suppliedSavepointRef;
+      const forkRef = invocation.fork_ref ?? suppliedForkRef;
+      if (savepointRef !== null && normalizedAbsentKinds.includes("savepoint") || forkRef !== null && normalizedAbsentKinds.includes("fork")) {
+        throw managedError(
+          "A resource cannot be both present and absent",
+          "RESOURCE_PRESENCE_CONFLICT",
+          409
+        );
+      }
+      if (recovery) {
+        const missingKinds = [
+          ...savepointRef === null ? ["savepoint"] : [],
+          ...forkRef === null ? ["fork"] : []
+        ];
+        if (missingKinds.some((kind) => !normalizedAbsentKinds.includes(kind))) {
+          throw managedError(
+            "Recovery must attest every missing resource kind",
+            "RECOVERY_RESOURCE_COVERAGE_INCOMPLETE",
+            409
+          );
+        }
+        if (savepointRef === null && forkRef === null) {
+          throw managedError(
+            "Use recovery absence completion when no provider resources exist",
+            "RECOVERY_RESOURCES_ABSENT",
+            409
+          );
+        }
+      }
+      const cleanupByKind = new Map(
+        verifyManagedCleanupPlan(invocation).map((request) => [request.resource_kind, request])
+      );
+      for (const [resourceKind, resourceRef] of [
+        ["fork", forkRef],
+        ["savepoint", savepointRef]
+      ]) {
+        const existingRequest = cleanupByKind.get(resourceKind);
+        if (existingRequest && existingRequest.resource_ref !== resourceRef) {
+          throw managedError(
+            "Stored cleanup plan is inconsistent",
+            "CLEANUP_PLAN_INTEGRITY_FAILED",
+            503
+          );
+        }
+      }
+      const verificationNow = requireIso(clock(), "clock result");
+      const resourceAttestationHash = await providerRegistry.verifyResourceBinding({
+        provider_id: invocation.provider_id,
+        tenant_id: principal.tenant_id,
+        provider_binding_hash: invocation.provider_binding_hash,
+        resources: deepFreeze({
+          provider_recovery_key: invocation.provider_recovery_key,
+          savepoint_ref: savepointRef,
+          fork_ref: forkRef,
+          absent_resource_kinds: normalizedAbsentKinds
+        }),
+        context: deepFreeze({
+          invocation_ref: invocation.invocation_ref,
+          recovery_mode: recovery,
+          now: verificationNow
+        }),
+        allow_disabled: recovery
+      });
+      const transitionNow = requireIso(clock(), "clock result");
+      for (const [resourceKind, resourceRef] of [
+        ["fork", forkRef],
+        ["savepoint", savepointRef]
+      ]) {
+        const existingRequest = cleanupByKind.get(resourceKind);
+        if (resourceRef !== null && !existingRequest) {
+          cleanupByKind.set(resourceKind, createCleanupVerificationRequest({
+            provider_id: invocation.provider_id,
+            resource_kind: resourceKind,
+            resource_ref: resourceRef,
+            requested_at: transitionNow,
+            request_nonce: requireOpaqueRef(requestNonce(), "request nonce")
+          }));
+        }
+      }
+      const cleanupRequests = ["fork", "savepoint"].map((kind) => cleanupByKind.get(kind)).filter(Boolean);
+      const nextState = recovery ? "cleanup_pending" : savepointRef !== null && forkRef !== null ? "running" : "execution_leased";
+      const transitioned = await store.transitionInvocation({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        resource_journal_request_hash: requestHash,
+        expected_states: [recovery ? "recovery_required" : "execution_leased"],
+        expected_audit_event_count: invocation.audit_event_count,
+        next_state: nextState,
+        patch: {
+          savepoint_ref: savepointRef,
+          fork_ref: forkRef,
+          cleanup_requests: cleanupRequests
+        },
+        event_type: recovery ? "provider_resources_recovered" : nextState === "running" ? "provider_resources_recorded" : "provider_resource_journaled",
+        event_details: {
+          savepoint_cleanup_request_hash: cleanupByKind.get("savepoint")?.request_hash ?? null,
+          fork_cleanup_request_hash: cleanupByKind.get("fork")?.request_hash ?? null,
+          absent_resource_kinds: normalizedAbsentKinds,
+          resource_binding_attestation_hash: resourceAttestationHash
+        },
+        now: transitionNow
+      });
+      return requireResourceJournalResponse(principal, transitioned);
+    },
+    async recordExecutionOutcome(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, workerWriteScope("execution"), requirePrincipal);
+      assertPlainRecord(input, "execution outcome");
+      assertAllowedKeys(input, [
+        "invocation_ref",
+        "lease_token",
+        "outcome",
+        "actual_cost_micros",
+        "execution_evidence_hash",
+        "result_hash",
+        "expected_lease_kind"
+      ], "execution outcome");
+      const invocation = await ownedInvocation(principal, input.invocation_ref, false);
+      if (input.expected_lease_kind != null && input.expected_lease_kind !== invocation.lease_kind) {
+        throw managedError("Lease purpose route does not match stored lease", "LEASE_PREFLIGHT_FAILED", 409);
+      }
+      if (invocation.lease_kind !== "execution") {
+        throw managedError("Execution lease is required", "EXECUTION_LEASE_REQUIRED", 409);
+      }
+      providerRegistry.requireBound(
+        invocation.provider_id,
+        principal.tenant_id,
+        invocation.provider_binding_hash
+      );
+      const cleanupPlan = verifyManagedCleanupPlan(invocation);
+      if (invocation.state !== "running" || invocation.savepoint_ref === null || invocation.fork_ref === null || cleanupPlan.length !== 2) {
+        throw managedError("Provider resources are not recorded", "RESOURCES_NOT_RECORDED", 409);
+      }
+      const outcome = requireEnum(input.outcome, ["succeeded", "failed"], "execution outcome.outcome");
+      const token = requireLeaseToken(input.lease_token);
+      const tokenHash = hashOpaque("agoragentic-risk-fork-managed-lease-v1", token);
+      const now = requireIso(clock(), "clock result");
+      const actualCost = requireInteger(input.actual_cost_micros, "actual_cost_micros", {
+        min: 0,
+        max: invocation.estimated_cost_micros
+      });
+      const executionEvidenceHash = requireSha256(
+        input.execution_evidence_hash,
+        "execution_evidence_hash"
+      );
+      const resultHash = requireSha256(input.result_hash, "result_hash");
+      return store.settleExecutionOutcome({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        actual_cost_micros: actualCost,
+        execution_outcome: outcome,
+        execution_evidence_hash: executionEvidenceHash,
+        result_hash: resultHash,
+        now
+      });
+    },
+    async recordCleanupIncomplete(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, workerWriteScope("cleanup"), requirePrincipal);
+      assertPlainRecord(input, "cleanup incomplete observation");
+      assertAllowedKeys(
+        input,
+        ["invocation_ref", "lease_token", "lease_generation", "expected_lease_kind"],
+        "cleanup incomplete observation"
+      );
+      if (input.expected_lease_kind != null && input.expected_lease_kind !== "cleanup") {
+        throw managedError("Cleanup route is required", "LEASE_PREFLIGHT_FAILED", 409);
+      }
+      const invocation = await ownedInvocation(principal, input.invocation_ref, false);
+      return store.recordCleanupIncomplete({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: hashOpaque("agoragentic-risk-fork-managed-lease-v1", requireLeaseToken(input.lease_token)),
+        lease_generation: requireInteger(input.lease_generation, "lease_generation", { min: 1, max: 2147483647 }),
+        now: requireIso(clock(), "clock result")
+      });
+    },
+    async completeCleanup(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, workerWriteScope("cleanup"), requirePrincipal);
+      assertPlainRecord(input, "cleanup completion");
+      assertAllowedKeys(input, [
+        "invocation_ref",
+        "lease_token",
+        "cleanup_evidence",
+        "expected_lease_kind"
+      ], "cleanup completion");
+      let invocation = await ownedInvocation(principal, input.invocation_ref, false);
+      if (input.expected_lease_kind != null && input.expected_lease_kind !== invocation.lease_kind) {
+        throw managedError("Lease purpose route does not match stored lease", "LEASE_PREFLIGHT_FAILED", 409);
+      }
+      providerRegistry.requireBound(
+        invocation.provider_id,
+        principal.tenant_id,
+        invocation.provider_binding_hash,
+        { allowDisabled: true }
+      );
+      if (invocation.state !== "cleanup_pending" || invocation.lease_kind !== "cleanup") {
+        throw managedError("Cleanup lease is required", "CLEANUP_LEASE_REQUIRED", 409);
+      }
+      const token = requireLeaseToken(input.lease_token);
+      const tokenHash = hashOpaque("agoragentic-risk-fork-managed-lease-v1", token);
+      const preflightNow = requireIso(clock(), "clock result");
+      invocation = await store.assertActiveLease({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        lease_kind: "cleanup",
+        expected_states: ["cleanup_pending"],
+        now: preflightNow
+      });
+      const cleanupPlan = verifyManagedCleanupPlan(invocation);
+      assertDataArray(input.cleanup_evidence, "cleanup_evidence", { maxLength: 2 });
+      if (input.cleanup_evidence.length !== cleanupPlan.length || cleanupPlan.length < 1) {
+        throw managedError("Complete cleanup evidence is required", "CLEANUP_EVIDENCE_INCOMPLETE", 409);
+      }
+      const evidenceByRequest = /* @__PURE__ */ new Map();
+      for (const value of input.cleanup_evidence) {
+        assertPlainRecord(value, "cleanup evidence item");
+        const requestHash = requireSha256(value?.cleanup_request_hash, "cleanup_request_hash");
+        if (evidenceByRequest.has(requestHash)) {
+          throw managedError("Cleanup evidence is duplicated", "CLEANUP_EVIDENCE_DUPLICATE", 409);
+        }
+        evidenceByRequest.set(requestHash, value);
+      }
+      const verificationNow = requireIso(clock(), "clock result");
+      const verifiedHashes = [];
+      const providerAttestationHashes = [];
+      const verifiedPairs = [];
+      for (const request of cleanupPlan) {
+        const evidence = evidenceByRequest.get(request.request_hash);
+        if (!evidence) {
+          throw managedError("Cleanup evidence is incomplete", "CLEANUP_EVIDENCE_INCOMPLETE", 409);
+        }
+        const verified = verifyCleanupVerificationEvidence(evidence, request, {
+          now: verificationNow,
+          max_age_ms: config.limits.max_invocation_age_ms
+        });
+        if (verified.status !== "verified") {
+          throw managedError("Cleanup is not verified", "CLEANUP_NOT_VERIFIED", 409);
+        }
+        verifiedHashes.push(verified.evidence_hash);
+        verifiedPairs.push({ evidence: verified, request });
+        providerAttestationHashes.push(await providerRegistry.verifyCleanupEvidence({
+          provider_id: invocation.provider_id,
+          tenant_id: principal.tenant_id,
+          provider_binding_hash: invocation.provider_binding_hash,
+          evidence: verified,
+          request,
+          context: deepFreeze({
+            invocation_ref: invocation.invocation_ref,
+            provider_recovery_key: invocation.provider_recovery_key,
+            savepoint_ref: invocation.savepoint_ref,
+            fork_ref: invocation.fork_ref,
+            now: verificationNow
+          })
+        }));
+      }
+      const successful = invocation.execution_outcome === "succeeded" && invocation.cancel_request_hash == null;
+      const transitionNow = requireIso(clock(), "clock result");
+      for (const pair of verifiedPairs) {
+        verifyCleanupVerificationEvidence(pair.evidence, pair.request, {
+          now: transitionNow,
+          max_age_ms: config.limits.max_invocation_age_ms
+        });
+      }
+      const verificationNotAfter = new Date(Math.min(...verifiedPairs.map(
+        ({ evidence }) => Date.parse(evidence.observed_at) + config.limits.max_invocation_age_ms
+      ))).toISOString();
+      return store.transitionInvocation({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        expected_states: ["cleanup_pending"],
+        expected_audit_event_count: invocation.audit_event_count,
+        next_state: successful ? "completed" : "failed_closed",
+        patch: {},
+        event_type: "cleanup_verified",
+        event_details: {
+          evidence_hashes: verifiedHashes.sort(),
+          provider_attestation_hashes: providerAttestationHashes.sort(),
+          execution_outcome: invocation.execution_outcome
+        },
+        now: transitionNow,
+        verification_not_after: verificationNotAfter
+      });
+    },
+    async completeRecoveryAbsence(principalValue, input = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, workerWriteScope("recovery"), requirePrincipal);
+      assertPlainRecord(input, "recovery absence completion");
+      assertAllowedKeys(input, [
+        "invocation_ref",
+        "lease_token",
+        "recovery_evidence",
+        "expected_lease_kind"
+      ], "recovery absence completion");
+      let invocation = await ownedInvocation(principal, input.invocation_ref, false);
+      if (input.expected_lease_kind != null && input.expected_lease_kind !== invocation.lease_kind) {
+        throw managedError("Lease purpose route does not match stored lease", "LEASE_PREFLIGHT_FAILED", 409);
+      }
+      if (invocation.state !== "recovery_required" || invocation.lease_kind !== "recovery") {
+        throw managedError("Recovery lease is required", "RECOVERY_LEASE_REQUIRED", 409);
+      }
+      providerRegistry.requireBound(
+        invocation.provider_id,
+        principal.tenant_id,
+        invocation.provider_binding_hash,
+        { allowDisabled: true }
+      );
+      const token = requireLeaseToken(input.lease_token);
+      const tokenHash = hashOpaque("agoragentic-risk-fork-managed-lease-v1", token);
+      const preflightNow = requireIso(clock(), "clock result");
+      invocation = await store.assertActiveLease({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        lease_kind: "recovery",
+        expected_states: ["recovery_required"],
+        now: preflightNow
+      });
+      if (invocation.savepoint_ref !== null || invocation.fork_ref !== null || invocation.cleanup_requests.length !== 0) {
+        throw managedError(
+          "Known provider resources require the partial recovery cleanup path",
+          "RECOVERY_RESOURCES_ALREADY_RECORDED",
+          409
+        );
+      }
+      assertPlainRecord(input.recovery_evidence, "recovery_evidence");
+      assertAllowedKeys(input.recovery_evidence, [
+        "schema",
+        "provider_recovery_key",
+        "observed_at",
+        "evidence_ref",
+        "observation_hash"
+      ], "recovery_evidence");
+      if (input.recovery_evidence.schema !== "agoragentic.risk-fork.recovery-absence-evidence.v1") {
+        throw new TypeError("recovery_evidence.schema is invalid");
+      }
+      const verificationNow = requireIso(clock(), "clock result");
+      const evidence = deepFreeze({
+        schema: input.recovery_evidence.schema,
+        provider_recovery_key: requireSha256(
+          input.recovery_evidence.provider_recovery_key,
+          "recovery_evidence.provider_recovery_key"
+        ),
+        observed_at: requireIso(input.recovery_evidence.observed_at, "recovery_evidence.observed_at"),
+        evidence_ref: requireOpaqueRef(
+          input.recovery_evidence.evidence_ref,
+          "recovery_evidence.evidence_ref"
+        ),
+        observation_hash: requireSha256(
+          input.recovery_evidence.observation_hash,
+          "recovery_evidence.observation_hash"
+        )
+      });
+      if (evidence.provider_recovery_key !== invocation.provider_recovery_key) {
+        throw managedError("Recovery evidence is bound to another invocation", "RECOVERY_EVIDENCE_MISMATCH", 409);
+      }
+      const evidenceAge = Date.parse(verificationNow) - Date.parse(evidence.observed_at);
+      if (evidenceAge < 0 || evidenceAge > config.limits.max_invocation_age_ms) {
+        throw managedError("Recovery evidence is not fresh", "RECOVERY_EVIDENCE_STALE", 409);
+      }
+      const attestationHash = await providerRegistry.verifyRecoveryAbsence({
+        provider_id: invocation.provider_id,
+        tenant_id: principal.tenant_id,
+        provider_binding_hash: invocation.provider_binding_hash,
+        evidence,
+        context: deepFreeze({
+          invocation_ref: invocation.invocation_ref,
+          provider_recovery_key: invocation.provider_recovery_key,
+          savepoint_ref: null,
+          fork_ref: null,
+          now: verificationNow
+        })
+      });
+      const transitionNow = requireIso(clock(), "clock result");
+      const transitionEvidenceAge = Date.parse(transitionNow) - Date.parse(evidence.observed_at);
+      if (transitionEvidenceAge < 0 || transitionEvidenceAge > config.limits.max_invocation_age_ms) {
+        throw managedError("Recovery evidence is not fresh", "RECOVERY_EVIDENCE_STALE", 409);
+      }
+      const verificationNotAfter = new Date(
+        Date.parse(evidence.observed_at) + config.limits.max_invocation_age_ms
+      ).toISOString();
+      return store.transitionInvocation({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id,
+        invocation_ref: invocation.invocation_ref,
+        lease_token_hash: tokenHash,
+        expected_states: ["recovery_required"],
+        expected_audit_event_count: invocation.audit_event_count,
+        next_state: "failed_closed",
+        patch: {},
+        event_type: "recovery_absence_verified",
+        event_details: {
+          provider_attestation_hash: attestationHash,
+          recovery_evidence_hash: sha256Ref(evidence)
+        },
+        now: transitionNow,
+        verification_not_after: verificationNotAfter
+      });
+    },
+    async readCleanupRecoveryBacklog(principalValue) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "audit:read", requirePrincipal);
+      if (typeof store.readCleanupRecoveryBacklog !== "function") {
+        throw managedError("Tenant backlog snapshots are unsupported", "BACKLOG_OBSERVATION_UNSUPPORTED", 503);
+      }
+      const snapshot = await store.readCleanupRecoveryBacklog({
+        tenant_id: principal.tenant_id,
+        claimant_key_id: principal.key_id
+      }, { clock });
+      await normalizePrincipal(principalValue, "audit:read", requirePrincipal);
+      return normalizeManagedBacklogSnapshot(snapshot, principal.tenant_id);
+    },
+    async listAuditInvocations(principalValue, requestValue = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "audit:read", requirePrincipal);
+      const request = normalizeAuditPageRequest(requestValue);
+      if (typeof store.listAuditInvocations !== "function") {
+        throw managedError("Bounded audit discovery is unsupported", "AUDIT_PROJECTION_UNSUPPORTED", 503);
+      }
+      return verifyAuditInvocationPage(
+        await store.listAuditInvocations(principal.tenant_id, request),
+        principal.tenant_id,
+        request
+      );
+    },
+    async readAuditWindow(principalValue, invocationRefValue, requestValue = {}) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "audit:read", requirePrincipal);
+      const invocationRef2 = requireInvocationRef(invocationRefValue, "invocation_ref");
+      const request = normalizeAuditWindowRequest(requestValue);
+      if (typeof store.getAuditWindow !== "function") {
+        throw managedError("Bounded audit windows are unsupported", "AUDIT_PROJECTION_UNSUPPORTED", 503);
+      }
+      const window = await store.getAuditWindow(principal.tenant_id, invocationRef2, request);
+      if (window === null) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      return verifyManagedAuditWindow(window, { tenant_id: principal.tenant_id, invocation_ref: invocationRef2, ...request });
+    },
+    async listAuditEvents(principalValue, invocationRefValue) {
+      enabled();
+      const principal = await normalizePrincipal(principalValue, "audit:read", requirePrincipal);
+      const invocationRefValueNormalized = requireInvocationRef(invocationRefValue, "invocation_ref");
+      const snapshot = await store.getAuditSnapshot(
+        principal.tenant_id,
+        invocationRefValueNormalized
+      );
+      const invocation = requireInvocationOwner(principal, snapshot?.invocation);
+      const events = snapshot.events;
+      verifyManagedAuditChain(events);
+      if (events.length !== invocation.audit_event_count || events.at(-1)?.event_hash !== invocation.audit_head_hash) {
+        throw managedError(
+          "Managed audit history is incomplete",
+          "AUDIT_CHAIN_INCOMPLETE",
+          503
+        );
+      }
+      return events;
+    },
+    async sweepExpiredLeases({ limit = 100 } = {}) {
+      enabled();
+      const listNow = requireIso(clock(), "clock result");
+      const expired = await store.listExpiredLeases(listNow, limit);
+      const outcomes = [];
+      for (const invocation of expired) {
+        outcomes.push(await store.releaseExpiredLease({
+          tenant_id: invocation.tenant_id,
+          invocation_ref: invocation.invocation_ref,
+          now: requireIso(clock(), "clock result")
+        }));
+      }
+      const remaining = Math.max(0, limit - outcomes.length);
+      if (remaining > 0) {
+        const stale = await store.listStaleAdmissions(
+          requireIso(clock(), "clock result"),
+          config.limits.max_invocation_age_ms,
+          remaining
+        );
+        for (const invocation of stale) {
+          outcomes.push(await store.releaseStaleAdmission({
+            tenant_id: invocation.tenant_id,
+            invocation_ref: invocation.invocation_ref,
+            now: requireIso(clock(), "clock result"),
+            max_age_ms: config.limits.max_invocation_age_ms
+          }));
+        }
+      }
+      return deepFreeze(outcomes.filter(Boolean));
+    },
+    async health() {
+      const healthNow = requireIso(clock(), "clock result");
+      const storage = await store.health(healthNow).catch((error) => ({
+        ready: false,
+        error_code: String(error?.code ?? "STORE_HEALTH_FAILED")
+      }));
+      const bindingObligations = await store.providerBindingObligations(1e4).catch((error) => ({
+        complete: false,
+        bindings: [],
+        error_code: String(error?.code ?? "PROVIDER_BINDING_OBLIGATIONS_FAILED")
+      }));
+      const providers = providerRegistry.summary();
+      const unavailableBindings = bindingObligations.bindings.filter((binding) => !providerRegistry.hasBound(
+        binding.provider_id,
+        binding.tenant_id,
+        binding.provider_binding_hash,
+        { allowDisabled: binding.requires_enabled === false }
+      ));
+      const localReady = config.enabled && config.environment === "local_test" && storage.ready === true && providers.provider_count > 0 && providers.provider_binding_integrity === true && bindingObligations.complete === true && unavailableBindings.length === 0;
+      return deepFreeze({
+        schema: config.schema,
+        alive: true,
+        ready: localReady,
+        readiness_scope: localReady ? "local_test_only" : "not_ready",
+        default_off: true,
+        production_qualified: false,
+        deployed: false,
+        live_traffic_protected: false,
+        storage: cloneJson(storage, "storage health"),
+        providers,
+        provider_binding_obligation_count: bindingObligations.bindings.length,
+        provider_binding_obligations_complete: bindingObligations.complete === true,
+        unavailable_provider_binding_count: unavailableBindings.length
+      });
+    }
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker.mjs
+import { randomBytes as randomBytes4 } from "node:crypto";
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/controller.mjs
+import { randomUUID as randomUUID8 } from "node:crypto";
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/clean-commit.mjs
+import { randomUUID as randomUUID6 } from "node:crypto";
+import { mkdir, open, readFile as readFile5, rename, unlink } from "node:fs/promises";
+import path2 from "node:path";
+import { types as utilTypes2 } from "node:util";
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/lifecycle.mjs
+var CLEAN_ACTOR = "clean_controller";
+var TRANSITIONS = Object.freeze({
+  REQUESTED: ["SAVEPOINTING", "ABORTING"],
+  SAVEPOINTING: ["SAVEPOINT_READY", "SAVEPOINT_FAILED", "ABORTING"],
+  SAVEPOINT_READY: ["FORK_STARTING", "ABORTING"],
+  SAVEPOINT_FAILED: ["DESTROYING"],
+  FORK_STARTING: ["FORK_READY", "FORK_FAILED", "ABORTING"],
+  FORK_READY: ["EXECUTING", "ABORTING"],
+  FORK_FAILED: ["DESTROYING"],
+  EXECUTING: ["TAINTED", "EXECUTION_FAILED", "ABORTING"],
+  TAINTED: ["VALIDATING", "ABORTING"],
+  EXECUTION_FAILED: ["DESTROYING"],
+  VALIDATING: ["COMMIT_READY", "VALIDATION_FAILED", "ABORTING"],
+  COMMIT_READY: ["PRECOMMIT_DESTROYING", "ABORTING"],
+  VALIDATION_FAILED: ["DESTROYING"],
+  PRECOMMIT_DESTROYING: [
+    "CLEAN_COMMIT_READY",
+    "DESTROYED",
+    "DESTRUCTION_UNKNOWN",
+    "DESTRUCTION_FAILED"
+  ],
+  CLEAN_COMMIT_READY: ["COMMITTING", "ABORTING"],
+  COMMITTING: ["COMMITTED", "COMMIT_FAILED", "COMMIT_AMBIGUOUS"],
+  COMMITTED: [],
+  COMMIT_FAILED: [],
+  COMMIT_AMBIGUOUS: [],
+  ABORTING: ["ABORTED"],
+  ABORTED: ["DESTROYING"],
+  DESTROYING: ["DESTROYED", "DESTRUCTION_UNKNOWN", "DESTRUCTION_FAILED"],
+  DESTRUCTION_UNKNOWN: ["DESTROYING"],
+  DESTRUCTION_FAILED: ["DESTROYING"],
+  DESTROYED: []
+});
+var RESOURCE_TRANSITIONS = Object.freeze({
+  NOT_CREATED: ["NOT_CREATED", "ACTIVE", "DESTROY_REQUESTED"],
+  ACTIVE: ["ACTIVE", "SUSPENDED", "DESTROY_REQUESTED"],
+  SUSPENDED: ["SUSPENDED", "DESTROY_REQUESTED"],
+  DESTROY_REQUESTED: ["DESTROY_REQUESTED", "DESTROYED", "DESTROY_UNKNOWN"],
+  DESTROY_UNKNOWN: ["DESTROY_UNKNOWN", "DESTROY_REQUESTED", "DESTROYED"],
+  DESTROYED: ["DESTROYED"]
+});
+function assertCleanActor(value) {
+  if (value !== CLEAN_ACTOR) {
+    throw new Error("Only the clean controller may append Risk Fork lifecycle events");
+  }
+  return value;
+}
+function normalizeEvidence(value = {}) {
+  assertAllowedKeys2(value, ["status", "ref", "hash", "detail"], "transition evidence");
+  return {
+    status: requireEnum2(value.status ?? "observed", EVIDENCE_STATUSES, "evidence.status"),
+    ref: value.ref == null ? null : requireOpaqueRef2(value.ref, "evidence.ref"),
+    hash: value.hash == null ? null : requireSha256Ref(value.hash, "evidence.hash"),
+    detail: value.detail == null ? null : requireOpaqueRef2(value.detail, "evidence.detail", { maxLength: 500 })
+  };
+}
+function assertDestructionSemantics(to, previousResourceState, resourceState, evidence) {
+  const resourceBecameDestroyed = previousResourceState !== "DESTROYED" && resourceState === "DESTROYED";
+  if (resourceBecameDestroyed) {
+    if (!["CLEAN_COMMIT_READY", "DESTROYED"].includes(to) || evidence.status !== "verified") {
+      throw new Error("Fork resource destruction requires a verified clean-boundary event");
+    }
+  }
+  if (to === "CLEAN_COMMIT_READY") {
+    if (resourceState !== "DESTROYED" || evidence.status !== "verified" || !evidence.ref || !evidence.hash) {
+      throw new Error(
+        "CLEAN_COMMIT_READY requires verified fork destruction evidence with ref and hash"
+      );
+    }
+  }
+  if (to === "DESTROYED") {
+    if (resourceState !== "DESTROYED" || evidence.status !== "verified" || !evidence.ref || !evidence.hash) {
+      throw new Error("DESTROYED requires verified fork destruction evidence");
+    }
+  }
+  if (to === "DESTRUCTION_UNKNOWN" && evidence.status !== "unknown") {
+    throw new Error("DESTRUCTION_UNKNOWN requires unknown evidence status");
+  }
+  if (to === "DESTRUCTION_FAILED" && evidence.status !== "failed") {
+    throw new Error("DESTRUCTION_FAILED requires failed evidence status");
+  }
+}
+function assertResourceLifecycleCoupling(runState, previousResourceState, resourceState) {
+  if (previousResourceState === "NOT_CREATED" && resourceState === "ACTIVE" && !["FORK_STARTING", "FORK_READY"].includes(runState)) {
+    throw new Error("Fork resource lifecycle cannot become ACTIVE before FORK_READY");
+  }
+  if (["ACTIVE", "SUSPENDED"].includes(resourceState) && ["REQUESTED", "SAVEPOINTING", "SAVEPOINT_READY"].includes(runState)) {
+    throw new Error(`Fork resource state ${resourceState} is incompatible with ${runState}`);
+  }
+}
+function buildEvent({
+  sequence,
+  at,
+  from,
+  to,
+  reason: reason2,
+  evidence,
+  previousHash,
+  previousResourceState,
+  resourceState
+}) {
+  assertResourceLifecycleCoupling(to, previousResourceState, resourceState);
+  assertDestructionSemantics(to, previousResourceState, resourceState, evidence);
+  const event = {
+    sequence,
+    at,
+    actor: CLEAN_ACTOR,
+    from,
+    to,
+    reason: reason2,
+    evidence,
+    fork_resource_state: resourceState,
+    previous_event_hash: previousHash,
+    event_hash: null
+  };
+  event.event_hash = sha256Ref({ ...event, event_hash: null });
+  return event;
+}
+function assertExpectedHead(lifecycle, input) {
+  assertCleanActor(input.actor);
+  const expectedVersion = boundedInteger(input.expected_version, "expected_version", {
+    min: 0,
+    max: Number.MAX_SAFE_INTEGER
+  });
+  if (expectedVersion !== lifecycle.version) {
+    throw new Error(`Lifecycle version conflict: expected ${expectedVersion}, current ${lifecycle.version}`);
+  }
+  const expectedHead = requireSha256Ref(input.expected_chain_head, "expected_chain_head");
+  if (!safeEqual(expectedHead, lifecycle.chain_head)) {
+    throw new Error("Lifecycle chain-head conflict");
+  }
+}
+function createLifecycle(input = {}) {
+  assertAllowedKeys2(input, ["run_id", "requested_at", "reason", "evidence", "actor"], "lifecycle input");
+  assertCleanActor(input.actor);
+  const runId = requireOpaqueRef2(input.run_id, "run_id", { maxLength: 200 });
+  const requestedAt = requireIsoDate(input.requested_at ?? /* @__PURE__ */ new Date(), "requested_at");
+  const reason2 = requireString2(input.reason ?? "risk_fork_requested", "reason", { maxLength: 500 });
+  const event = buildEvent({
+    sequence: 0,
+    at: requestedAt,
+    from: null,
+    to: "REQUESTED",
+    reason: reason2,
+    evidence: normalizeEvidence(input.evidence),
+    previousHash: null,
+    previousResourceState: "NOT_CREATED",
+    resourceState: "NOT_CREATED"
+  });
+  return deepFreeze2({
+    schema: "agoragentic.risk-fork.lifecycle.v1",
+    run_id: runId,
+    version: 0,
+    state: "REQUESTED",
+    fork_resource_state: "NOT_CREATED",
+    events: [event],
+    chain_head: event.event_hash
+  });
+}
+function transitionLifecycle(lifecycle, input = {}) {
+  verifyLifecycle(lifecycle);
+  assertAllowedKeys2(input, [
+    "actor",
+    "expected_version",
+    "expected_chain_head",
+    "to",
+    "at",
+    "reason",
+    "evidence",
+    "fork_resource_state"
+  ], "transition input");
+  assertExpectedHead(lifecycle, input);
+  const from = lifecycle.state;
+  const to = requireEnum2(input.to, RUN_STATES, "to");
+  if (!TRANSITIONS[from].includes(to)) {
+    throw new Error(`Invalid Risk Fork transition: ${from} -> ${to}`);
+  }
+  const at = requireIsoDate(input.at ?? /* @__PURE__ */ new Date(), "at");
+  const last = lifecycle.events.at(-1);
+  if (Date.parse(at) < Date.parse(last.at)) throw new Error("Lifecycle event time cannot move backward");
+  const resourceState = input.fork_resource_state === void 0 ? lifecycle.fork_resource_state : requireEnum2(input.fork_resource_state, FORK_RESOURCE_STATES, "fork_resource_state");
+  if (!RESOURCE_TRANSITIONS[lifecycle.fork_resource_state].includes(resourceState)) {
+    throw new Error(
+      `Invalid fork resource transition: ${lifecycle.fork_resource_state} -> ${resourceState}`
+    );
+  }
+  const event = buildEvent({
+    sequence: lifecycle.events.length,
+    at,
+    from,
+    to,
+    reason: requireString2(input.reason, "reason", { maxLength: 500 }),
+    evidence: normalizeEvidence(input.evidence),
+    previousHash: lifecycle.chain_head,
+    previousResourceState: lifecycle.fork_resource_state,
+    resourceState
+  });
+  return deepFreeze2({
+    ...cloneJson2(lifecycle),
+    version: lifecycle.version + 1,
+    state: to,
+    fork_resource_state: resourceState,
+    events: [...cloneJson2(lifecycle.events), event],
+    chain_head: event.event_hash
+  });
+}
+function verifyLifecycle(lifecycle) {
+  assertCanonicalJson(lifecycle);
+  assertPlainObject(lifecycle, "lifecycle");
+  assertAllowedKeys2(lifecycle, [
+    "schema",
+    "run_id",
+    "version",
+    "state",
+    "fork_resource_state",
+    "events",
+    "chain_head"
+  ], "lifecycle");
+  if (lifecycle.schema !== "agoragentic.risk-fork.lifecycle.v1") {
+    throw new TypeError("lifecycle must use agoragentic.risk-fork.lifecycle.v1");
+  }
+  requireOpaqueRef2(lifecycle.run_id, "lifecycle.run_id");
+  requireEnum2(lifecycle.state, RUN_STATES, "lifecycle.state");
+  requireEnum2(lifecycle.fork_resource_state, FORK_RESOURCE_STATES, "lifecycle.fork_resource_state");
+  if (!Array.isArray(lifecycle.events) || lifecycle.events.length === 0) {
+    throw new TypeError("lifecycle.events must be a non-empty array");
+  }
+  boundedInteger(lifecycle.version, "lifecycle.version", { min: 0, max: Number.MAX_SAFE_INTEGER });
+  if (lifecycle.version !== lifecycle.events.length - 1) {
+    throw new Error("Lifecycle version does not match its event count");
+  }
+  let previousHash = null;
+  let state = null;
+  let resourceState = "NOT_CREATED";
+  let lastAt = null;
+  for (const [index, event] of lifecycle.events.entries()) {
+    assertPlainObject(event, `lifecycle.events[${index}]`);
+    assertAllowedKeys2(event, [
+      "sequence",
+      "at",
+      "actor",
+      "from",
+      "to",
+      "reason",
+      "evidence",
+      "fork_resource_state",
+      "previous_event_hash",
+      "event_hash"
+    ], `lifecycle.events[${index}]`);
+    if (event.sequence !== index) throw new Error(`Lifecycle sequence mismatch at event ${index}`);
+    assertCleanActor(event.actor);
+    const at = requireIsoDate(event.at, `lifecycle.events[${index}].at`);
+    if (lastAt && Date.parse(at) < Date.parse(lastAt)) {
+      throw new Error(`Lifecycle time moves backward at event ${index}`);
+    }
+    lastAt = at;
+    if (event.previous_event_hash !== previousHash) {
+      throw new Error(`Lifecycle predecessor mismatch at event ${index}`);
+    }
+    if (event.from !== state) throw new Error(`Lifecycle from-state mismatch at event ${index}`);
+    requireEnum2(event.to, RUN_STATES, `lifecycle.events[${index}].to`);
+    const reason2 = requireString2(
+      event.reason,
+      `lifecycle.events[${index}].reason`,
+      { maxLength: 500 }
+    );
+    if (reason2 !== event.reason) throw new Error(`Lifecycle reason is not canonical at event ${index}`);
+    requireEnum2(
+      event.fork_resource_state,
+      FORK_RESOURCE_STATES,
+      `lifecycle.events[${index}].fork_resource_state`
+    );
+    const evidence = normalizeEvidence(event.evidence);
+    if (canonicalize(evidence) !== canonicalize(event.evidence)) {
+      throw new Error(`Lifecycle evidence is not canonical at event ${index}`);
+    }
+    if (index === 0) {
+      if (event.to !== "REQUESTED" || event.from !== null || event.fork_resource_state !== "NOT_CREATED") {
+        throw new Error("Lifecycle genesis event is invalid");
+      }
+    } else {
+      if (event.to !== event.from && !TRANSITIONS[event.from].includes(event.to)) {
+        throw new Error(`Invalid recorded transition at event ${index}`);
+      }
+      if (!RESOURCE_TRANSITIONS[resourceState].includes(event.fork_resource_state)) {
+        throw new Error(`Invalid recorded resource transition at event ${index}`);
+      }
+    }
+    assertResourceLifecycleCoupling(event.to, resourceState, event.fork_resource_state);
+    assertDestructionSemantics(event.to, resourceState, event.fork_resource_state, evidence);
+    const expectedHash = sha256Ref({ ...event, event_hash: null });
+    if (!safeEqual(event.event_hash, expectedHash)) {
+      throw new Error(`Lifecycle event hash mismatch at event ${index}`);
+    }
+    previousHash = event.event_hash;
+    state = event.to;
+    resourceState = event.fork_resource_state;
+  }
+  if (lifecycle.state !== state || lifecycle.fork_resource_state !== resourceState) {
+    throw new Error("Lifecycle head state does not match its event chain");
+  }
+  if (!safeEqual(lifecycle.chain_head, previousHash)) throw new Error("Lifecycle chain_head mismatch");
+  return true;
+}
+
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/postgres-authority.mjs
+import { randomBytes as randomBytes2, randomUUID as randomUUID5 } from "node:crypto";
+import { types as utilTypes } from "node:util";
 var POSTGRES_AUTHORITIES = /* @__PURE__ */ new WeakMap();
 var SERIALIZATION_FAILURES = /* @__PURE__ */ new Set(["40001", "40P01"]);
 function detachArray4(value) {
@@ -64268,7 +71078,7 @@ function verifyPostgresAuthorityAuditPage(input = {}) {
     POSTGRES_AUDIT_PAGE_KEYS,
     "PostgreSQL authority audit page"
   );
-  const authorityId = requireOpaqueRef(page.authority_id, "audit authority_id");
+  const authorityId = requireOpaqueRef2(page.authority_id, "audit authority_id");
   const after = page.after_sequence;
   const limit = page.limit;
   const rows = readDenseDataArray(page.rows, "PostgreSQL authority audit rows");
@@ -64303,12 +71113,12 @@ function verifyPostgresAuthorityAuditPage(input = {}) {
       );
       const sequence = asStatusCount(row.sequence, "audit sequence");
       observedSequence = sequence;
-      const rowAuthorityId = requireOpaqueRef(row.authority_id, "audit authority_id");
+      const rowAuthorityId = requireOpaqueRef2(row.authority_id, "audit authority_id");
       const observedAt = asIso(row.observed_at, "audit observed_at");
-      const eventType = requireOpaqueRef(row.event_type, "audit event_type");
-      const operationRef = row.operation_ref == null ? null : requireOpaqueRef(row.operation_ref, "audit operation_ref");
-      const parentRef = row.parent_ref == null ? null : requireOpaqueRef(row.parent_ref, "audit parent_ref");
-      const authorizationId = row.authorization_id == null ? null : requireOpaqueRef(row.authorization_id, "audit authorization_id");
+      const eventType = requireOpaqueRef2(row.event_type, "audit event_type");
+      const operationRef = row.operation_ref == null ? null : requireOpaqueRef2(row.operation_ref, "audit operation_ref");
+      const parentRef = row.parent_ref == null ? null : requireOpaqueRef2(row.parent_ref, "audit parent_ref");
+      const authorizationId = row.authorization_id == null ? null : requireOpaqueRef2(row.authorization_id, "audit authorization_id");
       const rowPreviousHash = row.previous_event_hash == null ? null : requireSha256Ref(row.previous_event_hash, "audit previous_event_hash");
       const storedPayloadHash = requireSha256Ref(row.payload_hash, "audit payload_hash");
       const storedEventHash = requireSha256Ref(row.event_hash, "audit event_hash");
@@ -64375,9 +71185,9 @@ function optionalIso(value, label) {
 }
 function operationFromRow(row, { idempotent = false } = {}) {
   if (!row) return null;
-  return deepFreeze({
+  return deepFreeze2({
     schema: "agoragentic.risk-fork.distributed-operation.v1",
-    operation_ref: requireOpaqueRef(row.operation_ref, "operation_ref"),
+    operation_ref: requireOpaqueRef2(row.operation_ref, "operation_ref"),
     request_hash: requireSha256Ref(row.request_hash, "request_hash"),
     authority_request_hash: requireSha256Ref(
       row.authority_request_hash,
@@ -64400,7 +71210,7 @@ function operationFromRow(row, { idempotent = false } = {}) {
     capsule_expires_at: asIso(row.capsule_expires_at, "capsule_expires_at"),
     effect_key: row.effect_key ?? null,
     claimant_ref: row.claimant_ref ?? null,
-    result: row.result == null ? null : cloneJson(row.result),
+    result: row.result == null ? null : cloneJson2(row.result),
     result_hash: row.result_hash ?? null,
     transaction_hash: row.transaction_hash ?? null,
     failure_code: row.failure_code ?? null,
@@ -64521,14 +71331,14 @@ async function appendAudit(client, state, event) {
   const sequence = checkpoint.sequence + 1;
   if (!Number.isSafeInteger(sequence)) throw new Error("Authority audit sequence overflow");
   const observedAt = event.observed_at ?? await databaseNow(client);
-  const payload = cloneJson(event.payload ?? {});
+  const payload = cloneJson2(event.payload ?? {});
   const payloadHash = sha256Ref(payload);
   const previousEventHash = checkpoint.event_hash;
   const eventBody = {
     schema: "agoragentic.risk-fork.distributed-authority-audit-event.v1",
     authority_id: state.authorityId,
     sequence,
-    event_type: requireOpaqueRef(event.event_type, "audit event_type"),
+    event_type: requireOpaqueRef2(event.event_type, "audit event_type"),
     operation_ref: event.operation_ref ?? null,
     parent_ref: event.parent_ref ?? null,
     authorization_id: event.authorization_id ?? null,
@@ -64718,7 +71528,7 @@ async function seedParent(state, input) {
           { parent_ref: seed.parent_ref }
         );
       }
-      return cloneJson(row);
+      return cloneJson2(row);
     }
     await appendAudit(client, state, {
       event_type: "parent_seeded",
@@ -64726,7 +71536,7 @@ async function seedParent(state, input) {
       observed_at: insertedAt,
       payload: { head_hash: seed.head_hash }
     });
-    return cloneJson(inserted.rows[0]);
+    return cloneJson2(inserted.rows[0]);
   });
 }
 async function setGovernance(state, input) {
@@ -64766,7 +71576,7 @@ async function setGovernance(state, input) {
         governance_evidence_hash: update.governance.evidence_hash
       }
     });
-    return cloneJson(result.rows[0]);
+    return cloneJson2(result.rows[0]);
   });
 }
 async function registerApproval(state, input) {
@@ -64792,7 +71602,7 @@ async function registerApproval(state, input) {
         WHERE authority_id = $1 AND approval_key = $2 FOR UPDATE`,
       [state.authorityId, approval.approval_key]
     );
-    if (existingResult.rowCount === 1) return cloneJson(existingResult.rows[0]);
+    if (existingResult.rowCount === 1) return cloneJson2(existingResult.rows[0]);
     const now = await databaseNow(client);
     let inserted;
     try {
@@ -64837,7 +71647,7 @@ async function registerApproval(state, input) {
         evidence_hash: approval.evidence_hash
       }
     });
-    return cloneJson(inserted.rows[0]);
+    return cloneJson2(inserted.rows[0]);
   });
 }
 async function revokeApproval(state, input) {
@@ -64895,7 +71705,7 @@ async function revokeApproval(state, input) {
         revocation_evidence_hash: revocation.evidence_hash
       }
     });
-    return cloneJson(updated.rows[0]);
+    return cloneJson2(updated.rows[0]);
   });
 }
 async function registerAuthorization(state, input) {
@@ -64909,7 +71719,7 @@ async function registerAuthorization(state, input) {
     if (existing.rowCount === 1) {
       const row = existing.rows[0];
       if (row.status === "active" && row.authorization_ref === authorization.authorization_ref && safeEqual(row.authorization_hash, authorization.authorization_hash) && safeEqual(row.binding_hash, authorization.binding_hash) && asIso(row.expires_at, "stored authorization expiry") === authorization.expires_at) {
-        return cloneJson(row);
+        return cloneJson2(row);
       }
       throw distributedAuthorityError(
         "Distributed authorization is already registered differently",
@@ -64947,7 +71757,7 @@ async function registerAuthorization(state, input) {
         evidence_hash: authorization.evidence_hash
       }
     });
-    return cloneJson(inserted.rows[0]);
+    return cloneJson2(inserted.rows[0]);
   });
 }
 async function revokeAuthorization(state, input) {
@@ -64982,7 +71792,7 @@ async function revokeAuthorization(state, input) {
       observed_at: now,
       payload: { revocation_evidence_hash: revocation.evidence_hash }
     });
-    return cloneJson(updated.rows[0]);
+    return cloneJson2(updated.rows[0]);
   });
 }
 function exactApprovalMatches(approval, request) {
@@ -65144,7 +71954,7 @@ async function prepareOperation(state, request, verifyUnderReservation) {
         await runBoundedVerification(
           state,
           state.verifyAuthorizationIntegrity,
-          deepFreeze(cloneJson(verificationRequest)),
+          deepFreeze2(cloneJson2(verificationRequest)),
           "authorization integrity verification"
         ),
         verificationRequest
@@ -65159,7 +71969,7 @@ async function prepareOperation(state, request, verifyUnderReservation) {
         );
       }
     }
-    const gateRequest = deepFreeze({
+    const gateRequest = deepFreeze2({
       schema: "agoragentic.risk-fork.distributed-final-gate-request.v1",
       request_hash: request.request_hash,
       authority_request_hash: request.authority_request_hash,
@@ -65167,7 +71977,7 @@ async function prepareOperation(state, request, verifyUnderReservation) {
       expected_parent_head_hash: request.expected_parent_head_hash,
       artifact_hash: request.artifact_hash,
       capsule_hash: request.capsule_hash,
-      governance: cloneJson(parent.current_governance),
+      governance: cloneJson2(parent.current_governance),
       governance_hash: request.governance_hash,
       approval_evidence_ref: approval.evidence_ref,
       approval_evidence_hash: approval.evidence_hash,
@@ -65182,7 +71992,7 @@ async function prepareOperation(state, request, verifyUnderReservation) {
       "clean final gate verification"
     );
     assertPlainObject(gateResult, "distributed final gate result");
-    assertAllowedKeys(gateResult, [
+    assertAllowedKeys2(gateResult, [
       "schema",
       "status",
       "request_hash",
@@ -65212,7 +72022,7 @@ async function prepareOperation(state, request, verifyUnderReservation) {
         { observed_at: observedAt }
       );
     }
-    const operationRef = `distributed-operation:${randomUUID2()}`;
+    const operationRef = `distributed-operation:${randomUUID5()}`;
     const inserted = await client.query(
       `INSERT INTO ${table(state, "operations")} (
          authority_id, operation_ref, request_hash, authority_request_hash,
@@ -65294,7 +72104,7 @@ async function prepareOperation(state, request, verifyUnderReservation) {
     return {
       operation: operationFromRow(inserted.rows[0]),
       alreadyCommitted: false,
-      governance: cloneJson(parent.current_governance),
+      governance: cloneJson2(parent.current_governance),
       audit
     };
   });
@@ -65686,7 +72496,7 @@ async function reconcile(state, input) {
       await runBoundedVerification(
         state,
         state.verifyReconciliation,
-        deepFreeze(cloneJson(verificationRequest)),
+        deepFreeze2(cloneJson2(verificationRequest)),
         "outcome reconciliation verification"
       ),
       verificationRequest
@@ -65764,7 +72574,7 @@ async function reconcile(state, input) {
   });
 }
 async function getOperation(state, operationRef) {
-  const normalized = requireOpaqueRef(operationRef, "operation_ref");
+  const normalized = requireOpaqueRef2(operationRef, "operation_ref");
   const result = await queryWithVerifiedClient(
     state,
     `SELECT * FROM ${table(state, "operations")}
@@ -65899,13 +72709,13 @@ async function getAuthorityStatus(state) {
 }
 async function listUnresolved(state, input = {}) {
   assertPlainObject(input, "distributed unresolved query");
-  assertAllowedKeys(input, ["limit", "before", "cursor"], "distributed unresolved query");
+  assertAllowedKeys2(input, ["limit", "before", "cursor"], "distributed unresolved query");
   const limit = input.limit ?? 100;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1e3) {
     throw new TypeError("unresolved query limit must be between 1 and 1000");
   }
   const before = input.before == null ? null : requireIsoDate(input.before, "unresolved query before");
-  const cursor = input.cursor == null ? null : requireOpaqueRef(input.cursor, "unresolved query cursor");
+  const cursor = input.cursor == null ? null : requireOpaqueRef2(input.cursor, "unresolved query cursor");
   const result = await queryWithVerifiedClient(
     state,
     `SELECT * FROM ${table(state, "operations")}
@@ -65917,14 +72727,14 @@ async function listUnresolved(state, input = {}) {
       LIMIT $4`,
     [state.authorityId, before, cursor, limit]
   );
-  return deepFreeze({
+  return deepFreeze2({
     operations: result.rows.map((row) => operationFromRow(row)),
     next_cursor: result.rowCount === limit ? result.rows.at(-1).operation_ref : null
   });
 }
 async function getAuditTrail(state, input = {}) {
   assertPlainObject(input, "distributed audit query");
-  assertAllowedKeys(input, ["after_sequence", "limit"], "distributed audit query");
+  assertAllowedKeys2(input, ["after_sequence", "limit"], "distributed audit query");
   const after = input.after_sequence ?? 0;
   const limit = input.limit ?? 1e3;
   if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 1e4) {
@@ -65989,7 +72799,7 @@ async function getAuditTrail(state, input = {}) {
 async function runCommit(state, input, callbacks) {
   const request = normalizeDistributedPrepareRequest(input);
   assertPlainObject(callbacks, "distributed commit callbacks");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     callbacks,
     ["verifyUnderReservation", "performEffect", "claimant_ref"],
     "distributed commit callbacks"
@@ -65997,7 +72807,7 @@ async function runCommit(state, input, callbacks) {
   if (typeof callbacks.verifyUnderReservation !== "function" || typeof callbacks.performEffect !== "function") {
     throw new TypeError("Distributed commit requires exact clean-gate and effect callbacks");
   }
-  const claimantRef = requireOpaqueRef(callbacks.claimant_ref, "claimant_ref");
+  const claimantRef = requireOpaqueRef2(callbacks.claimant_ref, "claimant_ref");
   const prepared = await prepareOperation(state, request, callbacks.verifyUnderReservation);
   if (prepared.alreadyCommitted) return prepared.operation;
   const started = await startEffect(state, {
@@ -66007,7 +72817,7 @@ async function runCommit(state, input, callbacks) {
   });
   let result;
   try {
-    result = callbacks.performEffect(deepFreeze({
+    result = callbacks.performEffect(deepFreeze2({
       operation_ref: started.operation.operation_ref,
       request_hash: started.operation.request_hash,
       authority_request_hash: started.operation.authority_request_hash,
@@ -66044,7 +72854,7 @@ async function runCommit(state, input, callbacks) {
       operation_ref: started.operation.operation_ref,
       expected_version: started.operation.version,
       effect_token: started.effect_token,
-      result: cloneJson(result ?? null)
+      result: cloneJson2(result ?? null)
     });
     return finalized.operation;
   } catch {
@@ -66072,7 +72882,7 @@ async function runCommit(state, input, callbacks) {
   }
 }
 function createInternals(options) {
-  const schemaName = requireString(
+  const schemaName = requireString2(
     options.schemaName ?? "risk_fork_authority",
     "PostgreSQL schema name",
     { maxLength: 63 }
@@ -66103,7 +72913,7 @@ function createInternals(options) {
   });
   buildPostgresAuthorityPoolConfig(poolOptions);
   return {
-    authorityId: requireOpaqueRef(options.authorityId ?? "risk-fork-authority:default", "authorityId"),
+    authorityId: requireOpaqueRef2(options.authorityId ?? "risk-fork-authority:default", "authorityId"),
     schemaName,
     quotedSchema: quotePostgresAuthorityIdentifier(schemaName),
     deploymentMode,
@@ -66161,7 +72971,7 @@ var PostgresDistributedCommitAuthority = class _PostgresDistributedCommitAuthori
       throw new TypeError("PostgresDistributedCommitAuthority cannot be subclassed");
     }
     assertPlainObject(options, "PostgreSQL distributed authority options");
-    assertAllowedKeys(options, [
+    assertAllowedKeys2(options, [
       "connectionString",
       "authorityId",
       "schemaName",
@@ -66576,7 +73386,7 @@ function assertClosedLocalSchema(schema) {
   visit(schema);
 }
 function normalizePolicy(value = {}) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "path_allowlist",
     "max_diff_bytes",
     "max_files",
@@ -66623,7 +73433,7 @@ function buildArtifact({ commitType, sourceForkId, validatedAt, body, validation
   const artifact = {
     schema: "agoragentic.risk-fork.commit-artifact.v1",
     commit_type: commitType,
-    source_fork_id: requireOpaqueRef(sourceForkId, "source_fork_id", { maxLength: 4096 }),
+    source_fork_id: requireOpaqueRef2(sourceForkId, "source_fork_id", { maxLength: 4096 }),
     taint_status: "TAINTED_SOURCE_VALIDATED",
     validated_at: validatedAt,
     body,
@@ -66636,10 +73446,10 @@ function buildArtifact({ commitType, sourceForkId, validatedAt, body, validation
     }
   };
   artifact.artifact_hash = sha256Ref({ ...artifact, artifact_hash: null });
-  return deepFreeze(artifact);
+  return deepFreeze2(artifact);
 }
 function validateTypedResult(candidate, context) {
-  assertAllowedKeys(candidate, ["type", "payload", "payload_schema"], "typed result candidate");
+  assertAllowedKeys2(candidate, ["type", "payload", "payload_schema"], "typed result candidate");
   assertPlainObject(candidate.payload_schema, "typed result payload_schema");
   const schemaFindings = scanText(candidate.payload_schema, context.policy, {
     enforceMeasurementValues: false
@@ -66670,9 +73480,9 @@ function validateTypedResult(candidate, context) {
     sourceForkId: context.sourceForkId,
     validatedAt: context.validatedAt,
     body: {
-      payload: cloneJson(candidate.payload),
+      payload: cloneJson2(candidate.payload),
       payload_hash: sha256Ref(candidate.payload),
-      payload_schema: cloneJson(candidate.payload_schema),
+      payload_schema: cloneJson2(candidate.payload_schema),
       payload_schema_hash: schemaHash,
       payload_bytes: payloadBytes
     },
@@ -66694,15 +73504,15 @@ function normalizeTestEvidence(value, field = "test_evidence") {
   }
   return (value ?? []).map((item, index) => {
     const itemField = `${field}[${index}]`;
-    assertAllowedKeys(
+    assertAllowedKeys2(
       item,
       ["name", "status", "evidence_ref", "evidence_hash", "duration_ms"],
       itemField
     );
     return {
-      name: requireOpaqueRef(item.name, `${itemField}.name`, { maxLength: 200 }),
-      status: requireEnum(item.status, ["passed", "failed"], `${itemField}.status`),
-      evidence_ref: requireOpaqueRef(item.evidence_ref, `${itemField}.evidence_ref`),
+      name: requireOpaqueRef2(item.name, `${itemField}.name`, { maxLength: 200 }),
+      status: requireEnum2(item.status, ["passed", "failed"], `${itemField}.status`),
+      evidence_ref: requireOpaqueRef2(item.evidence_ref, `${itemField}.evidence_ref`),
       evidence_hash: requireSha256Ref(item.evidence_hash, `${itemField}.evidence_hash`),
       duration_ms: boundedInteger(
         item.duration_ms,
@@ -66713,7 +73523,7 @@ function normalizeTestEvidence(value, field = "test_evidence") {
   });
 }
 function validateWorkspaceDiff(candidate, context) {
-  assertAllowedKeys(candidate, ["type", "files", "test_evidence"], "workspace diff candidate");
+  assertAllowedKeys2(candidate, ["type", "files", "test_evidence"], "workspace diff candidate");
   if (!Array.isArray(candidate.files) || candidate.files.length > context.policy.max_files) {
     throw new Error(`Workspace diff exceeds ${context.policy.max_files} files`);
   }
@@ -66722,7 +73532,7 @@ function validateWorkspaceDiff(candidate, context) {
   }
   const seenPaths = /* @__PURE__ */ new Map();
   const files = candidate.files.map((file, index) => {
-    assertAllowedKeys(file, [
+    assertAllowedKeys2(file, [
       "path",
       "operation",
       "before_hash",
@@ -66746,7 +73556,7 @@ function validateWorkspaceDiff(candidate, context) {
     if (!context.structuralOnly && !isPathAllowed(relativePath, context.policy.path_allowlist)) {
       throw new Error(`Workspace diff path is not allowlisted: ${relativePath}`);
     }
-    const operation = requireEnum(
+    const operation = requireEnum2(
       file.operation,
       ["create", "modify", "delete"],
       `workspace diff files[${index}].operation`
@@ -66812,7 +73622,7 @@ function validateWorkspaceDiff(candidate, context) {
       file_count: files.length,
       total_after_bytes: totalBytes,
       diff_hash: sha256Ref(files),
-      test_evidence: cloneJson(testEvidence)
+      test_evidence: cloneJson2(testEvidence)
     },
     validation: {
       schema_valid: true,
@@ -66824,9 +73634,9 @@ function validateWorkspaceDiff(candidate, context) {
   });
 }
 function validateProposal(candidate, context) {
-  assertAllowedKeys(candidate, ["type", "action"], "action proposal candidate");
+  assertAllowedKeys2(candidate, ["type", "action"], "action proposal candidate");
   assertPlainObject(candidate.action, "action proposal action");
-  assertAllowedKeys(candidate.action, [
+  assertAllowedKeys2(candidate.action, [
     "operation",
     "target_ref",
     "provider_ref",
@@ -66843,13 +73653,13 @@ function validateProposal(candidate, context) {
   const rawArguments = candidate.action.arguments ?? {};
   sha256Ref(rawArguments);
   const normalizedAction = {
-    operation: requireEnum(candidate.action.operation, ACTION_OPERATIONS, "action.operation"),
-    target_ref: candidate.action.target_ref == null ? null : requireOpaqueRef(candidate.action.target_ref, "action.target_ref"),
-    provider_ref: requireOpaqueRef(candidate.action.provider_ref, "action.provider_ref"),
-    arguments: cloneJson(rawArguments),
-    amount: candidate.action.amount == null ? null : requireString(candidate.action.amount, "action.amount", { maxLength: 100 }),
-    currency: candidate.action.currency == null ? null : requireString(candidate.action.currency, "action.currency", { maxLength: 30 }),
-    payment_rail: candidate.action.payment_rail == null ? null : requireOpaqueRef(candidate.action.payment_rail, "action.payment_rail")
+    operation: requireEnum2(candidate.action.operation, ACTION_OPERATIONS, "action.operation"),
+    target_ref: candidate.action.target_ref == null ? null : requireOpaqueRef2(candidate.action.target_ref, "action.target_ref"),
+    provider_ref: requireOpaqueRef2(candidate.action.provider_ref, "action.provider_ref"),
+    arguments: cloneJson2(rawArguments),
+    amount: candidate.action.amount == null ? null : requireString2(candidate.action.amount, "action.amount", { maxLength: 100 }),
+    currency: candidate.action.currency == null ? null : requireString2(candidate.action.currency, "action.currency", { maxLength: 30 }),
+    payment_rail: candidate.action.payment_rail == null ? null : requireOpaqueRef2(candidate.action.payment_rail, "action.payment_rail")
   };
   assertPlainObject(normalizedAction.arguments, "action.arguments");
   const actionComparisons = {
@@ -66878,7 +73688,7 @@ function validateProposal(candidate, context) {
       action: normalizedAction,
       action_hash: actionHash,
       effective_arguments_hash: argumentsHash,
-      execution_binding: cloneJson(binding),
+      execution_binding: cloneJson2(binding),
       execution_binding_hash: binding.binding_hash
     },
     validation: {
@@ -66891,7 +73701,7 @@ function validateProposal(candidate, context) {
   });
 }
 function validateCommitCandidate(input = {}) {
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "candidate",
     "source_fork_id",
     "policy",
@@ -66901,9 +73711,9 @@ function validateCommitCandidate(input = {}) {
   ], "taint gate input");
   assertCanonicalJson(input.candidate);
   assertPlainObject(input.candidate, "candidate");
-  const type = requireEnum(input.candidate.type, COMMIT_TYPES, "candidate.type");
+  const type = requireEnum2(input.candidate.type, COMMIT_TYPES, "candidate.type");
   const context = {
-    sourceForkId: requireOpaqueRef(input.source_fork_id, "source_fork_id", { maxLength: 4096 }),
+    sourceForkId: requireOpaqueRef2(input.source_fork_id, "source_fork_id", { maxLength: 4096 }),
     policy: normalizePolicy(input.policy),
     expectedBinding: input.expected_binding ?? {},
     executionBinding: input.execution_binding ?? null,
@@ -66919,8 +73729,8 @@ function candidateFromArtifact(artifact) {
     return {
       candidate: {
         type: "TYPED_RESULT",
-        payload: cloneJson(artifact.body?.payload),
-        payload_schema: cloneJson(artifact.body?.payload_schema)
+        payload: cloneJson2(artifact.body?.payload),
+        payload_schema: cloneJson2(artifact.body?.payload_schema)
       },
       executionBinding: null
     };
@@ -66936,7 +73746,7 @@ function candidateFromArtifact(artifact) {
           after_hash: file.after_hash,
           after_content: file.after_content
         })) : artifact.body?.files,
-        test_evidence: cloneJson(artifact.body?.test_evidence)
+        test_evidence: cloneJson2(artifact.body?.test_evidence)
       },
       executionBinding: null
     };
@@ -66944,9 +73754,9 @@ function candidateFromArtifact(artifact) {
   return {
     candidate: {
       type: "CONSEQUENTIAL_ACTION_PROPOSAL",
-      action: cloneJson(artifact.body?.action)
+      action: cloneJson2(artifact.body?.action)
     },
-    executionBinding: cloneJson(artifact.body?.execution_binding)
+    executionBinding: cloneJson2(artifact.body?.execution_binding)
   };
 }
 function assertSameCanonicalJson(actual, expected, message) {
@@ -66988,7 +73798,7 @@ function normalizedPolicyHash(policy) {
 }
 function verifyRequiredTestProof(proof, artifact, policy, options = {}) {
   assertCanonicalJson(proof);
-  assertAllowedKeys(proof, [
+  assertAllowedKeys2(proof, [
     "schema",
     "status",
     "artifact_hash",
@@ -67021,7 +73831,7 @@ function verifyRequiredTestProof(proof, artifact, policy, options = {}) {
   }
   const tests = proof.tests.map((entry, index) => {
     const field = `required-test verification.tests[${index}]`;
-    assertAllowedKeys(entry, [
+    assertAllowedKeys2(entry, [
       "name",
       "method",
       "request_hash",
@@ -67029,10 +73839,10 @@ function verifyRequiredTestProof(proof, artifact, policy, options = {}) {
       "evidence_hash"
     ], field);
     return {
-      name: requireOpaqueRef(entry.name, `${field}.name`, { maxLength: 200 }),
-      method: requireEnum(entry.method, REQUIRED_TEST_METHODS, `${field}.method`),
+      name: requireOpaqueRef2(entry.name, `${field}.name`, { maxLength: 200 }),
+      method: requireEnum2(entry.method, REQUIRED_TEST_METHODS, `${field}.method`),
       request_hash: requireSha256Ref(entry.request_hash, `${field}.request_hash`),
-      evidence_ref: requireOpaqueRef(entry.evidence_ref, `${field}.evidence_ref`),
+      evidence_ref: requireOpaqueRef2(entry.evidence_ref, `${field}.evidence_ref`),
       evidence_hash: requireSha256Ref(entry.evidence_hash, `${field}.evidence_hash`)
     };
   });
@@ -67061,7 +73871,7 @@ async function verifyWorkspaceRequiredTests(artifact, input = {}) {
   if (artifact.commit_type !== "WORKSPACE_DIFF") {
     throw new Error("Required workspace tests can only verify a WORKSPACE_DIFF artifact");
   }
-  assertAllowedKeys(input, ["policy", "verifyTestEvidence", "now"], "required-test verifier input");
+  assertAllowedKeys2(input, ["policy", "verifyTestEvidence", "now"], "required-test verifier input");
   const policy = normalizePolicy(input.policy ?? {});
   const policyHash = sha256Ref(policy);
   const now = requireIsoDate(input.now ?? /* @__PURE__ */ new Date(), "required-test verifier now");
@@ -67070,7 +73880,7 @@ async function verifyWorkspaceRequiredTests(artifact, input = {}) {
   }
   const tests = [];
   for (const testName of policy.required_tests) {
-    const childClaims = artifact.body.test_evidence.filter((item) => item.name === testName).map((item) => cloneJson(item));
+    const childClaims = artifact.body.test_evidence.filter((item) => item.name === testName).map((item) => cloneJson2(item));
     const request = {
       schema: "agoragentic.risk-fork.required-test-verification-request.v1",
       test_name: testName,
@@ -67078,7 +73888,7 @@ async function verifyWorkspaceRequiredTests(artifact, input = {}) {
       source_fork_id: artifact.source_fork_id,
       diff_hash: artifact.body.diff_hash,
       policy_hash: policyHash,
-      workspace_diff: cloneJson(artifact.body.files),
+      workspace_diff: cloneJson2(artifact.body.files),
       child_evidence_claims: childClaims,
       requested_at: now,
       authority_flags: {
@@ -67088,10 +73898,10 @@ async function verifyWorkspaceRequiredTests(artifact, input = {}) {
       request_hash: null
     };
     request.request_hash = sha256Ref({ ...request, request_hash: null });
-    const attestation = await input.verifyTestEvidence(deepFreeze(cloneJson(request)));
+    const attestation = await input.verifyTestEvidence(deepFreeze2(cloneJson2(request)));
     assertCanonicalJson(attestation);
     const field = `clean required-test attestation for ${testName}`;
-    assertAllowedKeys(attestation, [
+    assertAllowedKeys2(attestation, [
       "schema",
       "status",
       "request_hash",
@@ -67120,9 +73930,9 @@ async function verifyWorkspaceRequiredTests(artifact, input = {}) {
     }
     tests.push({
       name: testName,
-      method: requireEnum(attestation.method, REQUIRED_TEST_METHODS, `${field}.method`),
+      method: requireEnum2(attestation.method, REQUIRED_TEST_METHODS, `${field}.method`),
       request_hash: requireSha256Ref(attestation.request_hash, `${field}.request_hash`),
-      evidence_ref: requireOpaqueRef(attestation.evidence_ref, `${field}.evidence_ref`),
+      evidence_ref: requireOpaqueRef2(attestation.evidence_ref, `${field}.evidence_ref`),
       evidence_hash: requireSha256Ref(attestation.evidence_hash, `${field}.evidence_hash`)
     });
   }
@@ -67138,13 +73948,13 @@ async function verifyWorkspaceRequiredTests(artifact, input = {}) {
   };
   proof.verification_hash = sha256Ref({ ...proof, verification_hash: null });
   verifyRequiredTestProof(proof, artifact, policy, { now });
-  const trustedProof = deepFreeze(proof);
+  const trustedProof = deepFreeze2(proof);
   CLEAN_REQUIRED_TEST_PROOFS.add(trustedProof);
   return trustedProof;
 }
 function revalidateCommitArtifact(artifact, input = {}) {
   verifyCommitArtifact(artifact);
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "policy",
     "expected_binding",
     "required_test_verification",
@@ -67176,7 +73986,7 @@ function revalidateCommitArtifact(artifact, input = {}) {
   }
   const reconstructed = candidateFromArtifact(artifact);
   const policyWithoutChildTestAuthority = {
-    ...cloneJson(input.policy ?? {}),
+    ...cloneJson2(input.policy ?? {}),
     required_tests: []
   };
   const rebuilt = validateCommitCandidate({
@@ -67200,7 +74010,7 @@ function revalidateCommitArtifact(artifact, input = {}) {
 function verifyCommitArtifact(artifact) {
   assertCanonicalJson(artifact);
   assertPlainObject(artifact, "commit artifact");
-  assertAllowedKeys(artifact, [
+  assertAllowedKeys2(artifact, [
     "schema",
     "commit_type",
     "source_fork_id",
@@ -67214,8 +74024,8 @@ function verifyCommitArtifact(artifact) {
   if (artifact.schema !== "agoragentic.risk-fork.commit-artifact.v1") {
     throw new TypeError("commit artifact schema is invalid");
   }
-  requireEnum(artifact.commit_type, COMMIT_TYPES, "commit artifact.commit_type");
-  requireOpaqueRef(
+  requireEnum2(artifact.commit_type, COMMIT_TYPES, "commit artifact.commit_type");
+  requireOpaqueRef2(
     artifact.source_fork_id,
     "commit artifact.source_fork_id",
     { maxLength: 4096 }
@@ -67224,7 +74034,7 @@ function verifyCommitArtifact(artifact) {
   if (artifact.taint_status !== "TAINTED_SOURCE_VALIDATED") {
     throw new Error("Commit artifact must preserve its tainted-source provenance");
   }
-  assertAllowedKeys(artifact.authority_flags, [
+  assertAllowedKeys2(artifact.authority_flags, [
     "artifact_grants_authority",
     "child_can_commit",
     "clean_commit_required"
@@ -67266,7 +74076,7 @@ function internalCommitAmbiguity(message, evidence) {
   for (const field of ["parent_ref", "transaction_ref", "authorization_id", "operation_ref", "effect_key"]) {
     if (typeof evidence[field] !== "string") continue;
     try {
-      recovery[field] = requireOpaqueRef(evidence[field], `internal recovery ${field}`);
+      recovery[field] = requireOpaqueRef2(evidence[field], `internal recovery ${field}`);
     } catch {
     }
   }
@@ -67296,12 +74106,12 @@ function internalCommitAmbiguity(message, evidence) {
   } else if (pending !== void 0 && typeof pending.transaction_ref === "string") {
     try {
       recovery.pending_transaction = {
-        transaction_ref: requireOpaqueRef(pending.transaction_ref, "internal recovery pending transaction_ref")
+        transaction_ref: requireOpaqueRef2(pending.transaction_ref, "internal recovery pending transaction_ref")
       };
     } catch {
     }
   }
-  INTERNAL_COMMIT_RECOVERY_EVIDENCE.set(error, deepFreeze(recovery));
+  INTERNAL_COMMIT_RECOVERY_EVIDENCE.set(error, deepFreeze2(recovery));
   return error;
 }
 var FILE_PARENT_HEAD_TRANSACTIONS = /* @__PURE__ */ new WeakMap();
@@ -67312,7 +74122,7 @@ function systemErrorIs(error, expected) {
   return descriptor !== void 0 && Object.hasOwn(descriptor, "value") && descriptor.value === expected;
 }
 async function atomicWriteJson(file, value) {
-  const temporary = `${file}.${randomUUID3()}.tmp`;
+  const temporary = `${file}.${randomUUID6()}.tmp`;
   const handle = await open(temporary, "wx", 384);
   try {
     await handle.writeFile(`${JSON.stringify(value, null, 2)}
@@ -67325,7 +74135,7 @@ async function atomicWriteJson(file, value) {
 }
 async function readJsonOrNull(file) {
   try {
-    return JSON.parse(await readFile2(file, "utf8"));
+    return JSON.parse(await readFile5(file, "utf8"));
   } catch (error) {
     if (systemErrorIs(error, "ENOENT")) return null;
     throw error;
@@ -67353,7 +74163,7 @@ async function tryAcquireFileLock(file) {
 async function inspectFileLock(file) {
   let value;
   try {
-    value = (await readFile2(file, "utf8")).trim();
+    value = (await readFile5(file, "utf8")).trim();
   } catch (error) {
     if (systemErrorIs(error, "ENOENT")) {
       return { owner_status: "missing", owner_pid: null };
@@ -67379,7 +74189,7 @@ async function inspectFileLock(file) {
 function codedTransactionError(message, code, evidence) {
   const error = new Error(message);
   error.code = code;
-  error.evidence = cloneJson(evidence);
+  error.evidence = cloneJson2(evidence);
   return error;
 }
 function fileLockConflict({ kind, stateEvidence, lock }) {
@@ -67491,7 +74301,7 @@ function assertAuthorizationActive(current, authorizationId) {
   return current;
 }
 function parentTransactionPaths(directory, parentRef) {
-  const name = sha256Ref(requireOpaqueRef(parentRef, "parent_ref")).slice(7);
+  const name = sha256Ref(requireOpaqueRef2(parentRef, "parent_ref")).slice(7);
   return {
     state: path2.join(directory, `${name}.parent-head.json`),
     authority: path2.join(directory, `${name}.commit-authority.json`),
@@ -67501,8 +74311,8 @@ function parentTransactionPaths(directory, parentRef) {
 function deriveParentAuthorityRef({ agent_id: agentId, session_id: sessionId } = {}) {
   return sha256Ref({
     schema: "agoragentic.risk-fork.parent-authority-identity.v1",
-    agent_id: requireOpaqueRef(agentId, "parent agent_id"),
-    session_id: requireOpaqueRef(sessionId, "parent session_id")
+    agent_id: requireOpaqueRef2(agentId, "parent agent_id"),
+    session_id: requireOpaqueRef2(sessionId, "parent session_id")
   });
 }
 function assertParentActiveWithoutExpectedHead(current, parentRef) {
@@ -67533,7 +74343,7 @@ function emptyParentAuthority(parentRef, now) {
 }
 function normalizeStoredApproval(value, label = "stored commit approval") {
   assertPlainObject(value, label);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "status",
     "artifact_hash",
     "capsule_hash",
@@ -67557,15 +74367,15 @@ function normalizeStoredApproval(value, label = "stored commit approval") {
     artifact_hash: requireSha256Ref(value.artifact_hash, `${label}.artifact_hash`),
     capsule_hash: requireSha256Ref(value.capsule_hash, `${label}.capsule_hash`),
     parent_state_hash: requireSha256Ref(value.parent_state_hash, `${label}.parent_state_hash`),
-    commit_type: requireOpaqueRef(value.commit_type, `${label}.commit_type`),
+    commit_type: requireOpaqueRef2(value.commit_type, `${label}.commit_type`),
     governance_hash: requireSha256Ref(value.governance_hash, `${label}.governance_hash`),
-    evidence_ref: requireOpaqueRef(value.evidence_ref, `${label}.evidence_ref`),
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, `${label}.evidence_ref`),
     evidence_hash: requireSha256Ref(value.evidence_hash, `${label}.evidence_hash`),
     registered_at: requireIsoDate(value.registered_at, `${label}.registered_at`),
     updated_at: requireIsoDate(value.updated_at, `${label}.updated_at`),
-    transaction_ref: value.transaction_ref == null ? null : requireOpaqueRef(value.transaction_ref, `${label}.transaction_ref`),
+    transaction_ref: value.transaction_ref == null ? null : requireOpaqueRef2(value.transaction_ref, `${label}.transaction_ref`),
     consumed_at: value.consumed_at == null ? null : requireIsoDate(value.consumed_at, `${label}.consumed_at`),
-    revocation_evidence_ref: value.revocation_evidence_ref == null ? null : requireOpaqueRef(value.revocation_evidence_ref, `${label}.revocation_evidence_ref`),
+    revocation_evidence_ref: value.revocation_evidence_ref == null ? null : requireOpaqueRef2(value.revocation_evidence_ref, `${label}.revocation_evidence_ref`),
     revocation_evidence_hash: value.revocation_evidence_hash == null ? null : requireSha256Ref(value.revocation_evidence_hash, `${label}.revocation_evidence_hash`)
   };
   const hasTransaction = normalized.transaction_ref !== null;
@@ -67589,7 +74399,7 @@ function assertClockNotBeforePersisted(now, persistedAt, label, evidence = {}) {
 function normalizeParentAuthority(value, parentRef, now) {
   if (value == null) return emptyParentAuthority(parentRef, now);
   assertPlainObject(value, "file parent commit authority");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "parent_ref",
     "current_governance",
@@ -67681,7 +74491,7 @@ function buildInternalFinalCommitAuthorityProof({
     authority_evidence_ref: evidenceRef,
     authority_evidence_hash: evidenceHash
   });
-  return deepFreeze({
+  return deepFreeze2({
     schema: "agoragentic.risk-fork.final-commit-authority-verification.v1",
     status: "verified",
     atomicity_status: "verified",
@@ -67689,7 +74499,7 @@ function buildInternalFinalCommitAuthorityProof({
     linearized_at: linearizedAt,
     linearization_ref: linearizationRef,
     linearization_hash: linearizationHash,
-    governance: cloneJson(governance),
+    governance: cloneJson2(governance),
     governance_hash: governanceHash,
     approval: {
       schema: "agoragentic.risk-fork.final-commit-approval.v1",
@@ -67726,7 +74536,7 @@ function createFileParentHeadInternals(directory, clock) {
     await mkdir(directory, { recursive: true });
   };
   const seedParentHead = async ({ parentRef, headHash }) => {
-    const parent = requireOpaqueRef(parentRef, "parentRef");
+    const parent = requireOpaqueRef2(parentRef, "parentRef");
     const files = parentTransactionPaths(directory, parent);
     const normalizedHead = requireSha256Ref(headHash, "headHash");
     try {
@@ -67756,18 +74566,18 @@ function createFileParentHeadInternals(directory, clock) {
   };
   const getParentHead = async (parentRef) => {
     const record = await readJsonOrNull(parentTransactionPaths(directory, parentRef).state);
-    return record == null ? null : cloneJson(record);
+    return record == null ? null : cloneJson2(record);
   };
   const getCommitAuthority = async (parentRef) => {
-    const parent = requireOpaqueRef(parentRef, "parent_ref");
+    const parent = requireOpaqueRef2(parentRef, "parent_ref");
     const files = parentTransactionPaths(directory, parent);
     const value = await readJsonOrNull(files.authority);
-    return value == null ? null : cloneJson(value);
+    return value == null ? null : cloneJson2(value);
   };
   const setCurrentGovernance = async (input) => {
     assertPlainObject(input, "current governance authority update");
-    assertAllowedKeys(input, ["parent_ref", "governance"], "current governance authority update");
-    const parentRef = requireOpaqueRef(input.parent_ref, "parent_ref");
+    assertAllowedKeys2(input, ["parent_ref", "governance"], "current governance authority update");
+    const parentRef = requireOpaqueRef2(input.parent_ref, "parent_ref");
     const governance = normalizeCurrentGovernance(input.governance);
     const { files, lock } = await acquireParentAuthorityLock(directory, parentRef);
     try {
@@ -67787,14 +74597,14 @@ function createFileParentHeadInternals(directory, clock) {
         updated_at: now
       };
       await atomicWriteJson(files.authority, next);
-      return cloneJson(next);
+      return cloneJson2(next);
     } finally {
       await releaseFileLock(lock, files.lock);
     }
   };
   const registerCommitApproval = async (input) => {
     assertPlainObject(input, "commit approval registration");
-    assertAllowedKeys(input, [
+    assertAllowedKeys2(input, [
       "parent_ref",
       "artifact_hash",
       "capsule_hash",
@@ -67804,7 +74614,7 @@ function createFileParentHeadInternals(directory, clock) {
       "evidence_ref",
       "evidence_hash"
     ], "commit approval registration");
-    const parentRef = requireOpaqueRef(input.parent_ref, "parent_ref");
+    const parentRef = requireOpaqueRef2(input.parent_ref, "parent_ref");
     const parentStateHash = requireSha256Ref(input.parent_state_hash, "parent_state_hash");
     const { files, lock } = await acquireParentAuthorityLock(directory, parentRef, parentStateHash);
     try {
@@ -67831,7 +74641,7 @@ function createFileParentHeadInternals(directory, clock) {
           { parent_ref: parentRef, governance_hash: governanceHash }
         );
       }
-      const evidenceRef = requireOpaqueRef(input.evidence_ref, "evidence_ref");
+      const evidenceRef = requireOpaqueRef2(input.evidence_ref, "evidence_ref");
       const evidenceHash = requireSha256Ref(input.evidence_hash, "evidence_hash");
       if (current.approvals.some((approval) => approval.evidence_ref === evidenceRef)) {
         throw new Error("Commit approval evidence_ref is already registered");
@@ -67841,7 +74651,7 @@ function createFileParentHeadInternals(directory, clock) {
         artifact_hash: requireSha256Ref(input.artifact_hash, "artifact_hash"),
         capsule_hash: requireSha256Ref(input.capsule_hash, "capsule_hash"),
         parent_state_hash: parentStateHash,
-        commit_type: requireOpaqueRef(input.commit_type, "commit_type"),
+        commit_type: requireOpaqueRef2(input.commit_type, "commit_type"),
         governance_hash: governanceHash,
         evidence_ref: evidenceRef,
         evidence_hash: evidenceHash,
@@ -67854,22 +74664,22 @@ function createFileParentHeadInternals(directory, clock) {
       };
       const next = { ...current, approvals: [...current.approvals, record], updated_at: now };
       await atomicWriteJson(files.authority, next);
-      return cloneJson(record);
+      return cloneJson2(record);
     } finally {
       await releaseFileLock(lock, files.lock);
     }
   };
   const revokeCommitApproval = async (input) => {
     assertPlainObject(input, "commit approval revocation");
-    assertAllowedKeys(input, [
+    assertAllowedKeys2(input, [
       "parent_ref",
       "approval_evidence_ref",
       "approval_evidence_hash",
       "evidence_ref",
       "evidence_hash"
     ], "commit approval revocation");
-    const parentRef = requireOpaqueRef(input.parent_ref, "parent_ref");
-    const approvalEvidenceRef = requireOpaqueRef(
+    const parentRef = requireOpaqueRef2(input.parent_ref, "parent_ref");
+    const approvalEvidenceRef = requireOpaqueRef2(
       input.approval_evidence_ref,
       "approval_evidence_ref"
     );
@@ -67899,20 +74709,20 @@ function createFileParentHeadInternals(directory, clock) {
         ...current.approvals[index],
         status: "revoked",
         updated_at: now,
-        revocation_evidence_ref: requireOpaqueRef(input.evidence_ref, "evidence_ref"),
+        revocation_evidence_ref: requireOpaqueRef2(input.evidence_ref, "evidence_ref"),
         revocation_evidence_hash: requireSha256Ref(input.evidence_hash, "evidence_hash")
       };
       const approvals = [...current.approvals];
       approvals[index] = revoked;
       await atomicWriteJson(files.authority, { ...current, approvals, updated_at: now });
-      return cloneJson(revoked);
+      return cloneJson2(revoked);
     } finally {
       await releaseFileLock(lock, files.lock);
     }
   };
   const runCommit2 = async (request, prepareUnderReservation, performCommitEffect) => {
     assertPlainObject(request, "parent head transaction request");
-    assertAllowedKeys(request, [
+    assertAllowedKeys2(request, [
       "parent_ref",
       "expected_parent_head_hash",
       "artifact_hash",
@@ -67922,14 +74732,14 @@ function createFileParentHeadInternals(directory, clock) {
     if (typeof prepareUnderReservation !== "function" || typeof performCommitEffect !== "function") {
       throw new TypeError("Internal parent authority callbacks are required");
     }
-    const parentRef = requireOpaqueRef(request.parent_ref, "parent_ref");
+    const parentRef = requireOpaqueRef2(request.parent_ref, "parent_ref");
     const expectedHead = requireSha256Ref(
       request.expected_parent_head_hash,
       "expected_parent_head_hash"
     );
     const artifactHash = requireSha256Ref(request.artifact_hash, "artifact_hash");
     const capsuleHash = requireSha256Ref(request.capsule_hash, "capsule_hash");
-    const commitType = requireOpaqueRef(request.commit_type, "commit_type");
+    const commitType = requireOpaqueRef2(request.commit_type, "commit_type");
     const { files, lock } = await acquireParentAuthorityLock(directory, parentRef, expectedHead);
     let externalEffectStarted = false;
     let externalEffectCalls = 0;
@@ -67957,7 +74767,7 @@ function createFileParentHeadInternals(directory, clock) {
           { parent_ref: parentRef }
         );
       }
-      const transactionRef = `parent-transaction:${randomUUID3()}`;
+      const transactionRef = `parent-transaction:${randomUUID6()}`;
       intent = {
         transaction_ref: transactionRef,
         previous_head_hash: expectedHead,
@@ -67979,7 +74789,7 @@ function createFileParentHeadInternals(directory, clock) {
       let proof;
       try {
         authorityRequest = await prepareUnderReservation(
-          deepFreeze(cloneJson(authorityBefore.current_governance)),
+          deepFreeze2(cloneJson2(authorityBefore.current_governance)),
           startedAt
         );
         assertCanonicalJson(authorityRequest);
@@ -68065,7 +74875,7 @@ function createFileParentHeadInternals(directory, clock) {
           throw new Error("Internal clean commit returned without exactly one external effect");
         }
         assertPlainObject(outcome, "internal clean commit effect outcome");
-        assertAllowedKeys(outcome, ["result", "observed_at"], "internal clean commit effect outcome");
+        assertAllowedKeys2(outcome, ["result", "observed_at"], "internal clean commit effect outcome");
         const observedAt = requireIsoDate(outcome.observed_at, "internal clean commit observed_at");
         if (Date.parse(observedAt) < Date.parse(proof.linearized_at)) {
           throw codedTransactionError(
@@ -68077,8 +74887,8 @@ function createFileParentHeadInternals(directory, clock) {
             }
           );
         }
-        result = cloneJson(outcome.result ?? null);
-        proof = deepFreeze({ ...cloneJson(proof), observed_at: observedAt });
+        result = cloneJson2(outcome.result ?? null);
+        proof = deepFreeze2({ ...cloneJson2(proof), observed_at: observedAt });
       } catch (error) {
         if (!externalEffectStarted && !isCommitAmbiguousError(error)) {
           await restoreParentReservation(files, current, authorityBefore, {
@@ -68087,12 +74897,12 @@ function createFileParentHeadInternals(directory, clock) {
           });
           throw error;
         }
-        const failure2 = "parent_effect_unconfirmed";
+        const failure3 = "parent_effect_unconfirmed";
         await atomicWriteJson(files.state, {
           ...current,
           status: "ambiguous",
           updated_at: requireIsoDate(clock(), "clock result"),
-          pending_transaction: { ...intent, failure: failure2 }
+          pending_transaction: { ...intent, failure: failure3 }
         });
         throw internalCommitAmbiguity(
           "Parent commit effect began or nested authority became ambiguous; automatic retry is forbidden",
@@ -68100,7 +74910,7 @@ function createFileParentHeadInternals(directory, clock) {
             ...INTERNAL_COMMIT_RECOVERY_EVIDENCE.get(error),
             parent_ref: parentRef,
             transaction_ref: intent.transaction_ref,
-            cause: failure2
+            cause: failure3
           }
         );
       }
@@ -68163,7 +74973,7 @@ function createFileParentHeadInternals(directory, clock) {
         status: "committed",
         previous_head_hash: expectedHead,
         next_head_hash: nextHead,
-        result: cloneJson(result ?? null),
+        result: cloneJson2(result ?? null),
         result_hash: resultHash,
         transaction_ref: intent.transaction_ref,
         transaction_hash: transactionHash
@@ -68189,7 +74999,7 @@ var FileParentHeadTransaction = class _FileParentHeadTransaction {
       throw new TypeError("FileParentHeadTransaction cannot be subclassed");
     }
     if (typeof clock !== "function") throw new TypeError("parent transaction clock must be a function");
-    const resolvedDirectory = path2.resolve(requireString(directory, "parent transaction directory"));
+    const resolvedDirectory = path2.resolve(requireString2(directory, "parent transaction directory"));
     FILE_PARENT_HEAD_TRANSACTIONS.set(
       this,
       createFileParentHeadInternals(resolvedDirectory, clock)
@@ -68239,8 +75049,8 @@ async function verifyExecutionAuthorizationIntegrity(verifyAuthorizationIntegrit
     expires_at: current.expires_at,
     registration_evidence_ref: current.evidence_ref,
     registration_evidence_hash: current.evidence_hash,
-    binding: cloneJson(request.binding),
-    governance_evidence_ref: requireOpaqueRef(
+    binding: cloneJson2(request.binding),
+    governance_evidence_ref: requireOpaqueRef2(
       request.governance_evidence_ref,
       "governance_evidence_ref"
     ),
@@ -68258,11 +75068,11 @@ async function verifyExecutionAuthorizationIntegrity(verifyAuthorizationIntegrit
   };
   verifierRequest.request_hash = sha256Ref({ ...verifierRequest, request_hash: null });
   const verification = await verifyAuthorizationIntegrity(
-    deepFreeze(cloneJson(verifierRequest))
+    deepFreeze2(cloneJson2(verifierRequest))
   );
   assertCanonicalJson(verification);
   assertPlainObject(verification, "execution authorization verification");
-  assertAllowedKeys(verification, [
+  assertAllowedKeys2(verification, [
     "schema",
     "status",
     "request_hash",
@@ -68295,7 +75105,7 @@ async function verifyExecutionAuthorizationIntegrity(verifyAuthorizationIntegrit
     );
   }
   return {
-    evidence_ref: requireOpaqueRef(
+    evidence_ref: requireOpaqueRef2(
       verification.evidence_ref,
       "execution authorization verification.evidence_ref"
     ),
@@ -68327,7 +75137,7 @@ function verifyCurrentExecutionAuthorizationBinding(current, request, now) {
   }, { now });
 }
 function executionAuthorizationPaths(directory, authorizationId) {
-  const name = sha256Ref(requireOpaqueRef(authorizationId, "authorization id")).slice(7);
+  const name = sha256Ref(requireOpaqueRef2(authorizationId, "authorization id")).slice(7);
   return {
     state: path2.join(directory, `${name}.execution-authorization.json`),
     lock: path2.join(directory, `${name}.execution-authorization.lock`)
@@ -68339,7 +75149,7 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
   };
   const register = async (input) => {
     assertPlainObject(input, "execution authorization registration");
-    assertAllowedKeys(input, [
+    assertAllowedKeys2(input, [
       "authorization_id",
       "authorization_ref",
       "authorization_hash",
@@ -68348,7 +75158,7 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
       "evidence_ref",
       "evidence_hash"
     ], "execution authorization registration");
-    const authorizationId = requireOpaqueRef(input.authorization_id, "authorization_id");
+    const authorizationId = requireOpaqueRef2(input.authorization_id, "authorization_id");
     const files = executionAuthorizationPaths(directory, authorizationId);
     const lock = await acquireInterpretedFileLock({
       file: files.lock,
@@ -68366,24 +75176,24 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
         schema: "agoragentic.risk-fork.execution-authorization-state.v1",
         status: "active",
         authorization_id: authorizationId,
-        authorization_ref: requireOpaqueRef(input.authorization_ref, "authorization_ref"),
+        authorization_ref: requireOpaqueRef2(input.authorization_ref, "authorization_ref"),
         authorization_hash: requireSha256Ref(input.authorization_hash, "authorization_hash"),
         binding_hash: requireSha256Ref(input.binding_hash, "binding_hash"),
         expires_at: requireIsoDate(input.expires_at, "expires_at"),
-        evidence_ref: requireOpaqueRef(input.evidence_ref, "evidence_ref"),
+        evidence_ref: requireOpaqueRef2(input.evidence_ref, "evidence_ref"),
         evidence_hash: requireSha256Ref(input.evidence_hash, "evidence_hash"),
         updated_at: requireIsoDate(clock(), "clock result"),
         result_hash: null,
         failure: null
       };
       await atomicWriteJson(files.state, record);
-      return cloneJson(record);
+      return cloneJson2(record);
     } finally {
       await releaseFileLock(lock, files.lock);
     }
   };
   const revoke = async ({ authorization_id: authorizationId, evidence_ref: evidenceRef, evidence_hash: evidenceHash }) => {
-    const normalizedAuthorizationId = requireOpaqueRef(authorizationId, "authorization_id");
+    const normalizedAuthorizationId = requireOpaqueRef2(authorizationId, "authorization_id");
     const files = executionAuthorizationPaths(directory, normalizedAuthorizationId);
     const lock = await acquireInterpretedFileLock({
       file: files.lock,
@@ -68409,18 +75219,18 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
         ...current,
         status: "revoked",
         updated_at: now,
-        evidence_ref: requireOpaqueRef(evidenceRef, "evidence_ref"),
+        evidence_ref: requireOpaqueRef2(evidenceRef, "evidence_ref"),
         evidence_hash: requireSha256Ref(evidenceHash, "evidence_hash")
       };
       await atomicWriteJson(files.state, revoked);
-      return cloneJson(revoked);
+      return cloneJson2(revoked);
     } finally {
       await releaseFileLock(lock, files.lock);
     }
   };
   const runConsumption = async (request, sampleParentAuthorityClock, prepareAndExecute) => {
     assertPlainObject(request, "execution authorization transaction request");
-    assertAllowedKeys(request, [
+    assertAllowedKeys2(request, [
       "authorization_id",
       "authorization_ref",
       "authorization_hash",
@@ -68440,7 +75250,7 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
     if (typeof sampleParentAuthorityClock !== "function" || typeof prepareAndExecute !== "function") {
       throw new TypeError("Internal authorization transaction callbacks are required");
     }
-    const authorizationId = requireOpaqueRef(request.authorization_id, "authorization_id");
+    const authorizationId = requireOpaqueRef2(request.authorization_id, "authorization_id");
     const files = executionAuthorizationPaths(directory, authorizationId);
     const lock = await acquireInterpretedFileLock({
       file: files.lock,
@@ -68537,12 +75347,12 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
           }
           throw error;
         }
-        const failure2 = "authorized_effect_unconfirmed";
+        const failure3 = "authorized_effect_unconfirmed";
         await atomicWriteJson(files.state, {
           ...current,
           status: "ambiguous",
           updated_at: executionNow ?? initialNow,
-          failure: failure2
+          failure: failure3
         });
         throw internalCommitAmbiguity(
           "Authorized execution began; automatic retry is forbidden",
@@ -68550,7 +75360,7 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
             ...INTERNAL_COMMIT_RECOVERY_EVIDENCE.get(error),
             authorization_id: authorizationId,
             binding_hash: current.binding_hash,
-            cause: failure2
+            cause: failure3
           }
         );
       }
@@ -68568,7 +75378,7 @@ function createFileExecutionAuthorizationInternals(directory, clock, verifyAutho
         authorization_ref: current.authorization_ref,
         authorization_hash: current.authorization_hash,
         binding_hash: current.binding_hash,
-        result: cloneJson(result ?? null),
+        result: cloneJson2(result ?? null),
         result_hash: resultHash,
         evidence_ref: authorizationVerification.evidence_ref,
         evidence_hash: authorizationVerification.evidence_hash,
@@ -68589,7 +75399,7 @@ var FileExecutionAuthorizationTransaction = class _FileExecutionAuthorizationTra
     if (verifyAuthorizationIntegrity !== void 0 && typeof verifyAuthorizationIntegrity !== "function") {
       throw new TypeError("verifyAuthorizationIntegrity must be a function when supplied");
     }
-    const resolvedDirectory = path2.resolve(requireString(
+    const resolvedDirectory = path2.resolve(requireString2(
       directory,
       "authorization transaction directory"
     ));
@@ -68618,30 +75428,30 @@ Object.freeze(FileExecutionAuthorizationTransaction.prototype);
 Object.freeze(FileExecutionAuthorizationTransaction);
 function verifyDestructionEvidence(value) {
   assertPlainObject(value, "destruction evidence");
-  assertAllowedKeys(value, ["status", "provider_ref", "fork_ref", "evidence_ref", "evidence_hash"], "destruction evidence");
+  assertAllowedKeys2(value, ["status", "provider_ref", "fork_ref", "evidence_ref", "evidence_hash"], "destruction evidence");
   if (value.status !== "verified") throw new Error("Clean commit requires verified fork destruction evidence");
   return {
     status: "verified",
-    provider_ref: requireOpaqueRef(value.provider_ref, "destruction evidence.provider_ref"),
-    fork_ref: requireOpaqueRef(value.fork_ref, "destruction evidence.fork_ref"),
-    evidence_ref: requireOpaqueRef(value.evidence_ref, "destruction evidence.evidence_ref"),
+    provider_ref: requireOpaqueRef2(value.provider_ref, "destruction evidence.provider_ref"),
+    fork_ref: requireOpaqueRef2(value.fork_ref, "destruction evidence.fork_ref"),
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, "destruction evidence.evidence_ref"),
     evidence_hash: requireSha256Ref(value.evidence_hash, "destruction evidence.evidence_hash")
   };
 }
 function normalizeGovernanceRecord2(value, label, { nullable = false, budget = false } = {}) {
   if (value == null && nullable) return null;
   assertPlainObject(value, label);
-  assertAllowedKeys(value, budget ? ["ref", "version", "hash", "usage_hash", "available_amount", "currency", "payment_rail"] : ["ref", "version", "hash"], label);
+  assertAllowedKeys2(value, budget ? ["ref", "version", "hash", "usage_hash", "available_amount", "currency", "payment_rail"] : ["ref", "version", "hash"], label);
   const normalized = {
-    ref: requireOpaqueRef(value.ref, `${label}.ref`),
-    version: requireOpaqueRef(value.version, `${label}.version`),
+    ref: requireOpaqueRef2(value.ref, `${label}.ref`),
+    version: requireOpaqueRef2(value.version, `${label}.version`),
     hash: requireSha256Ref(value.hash, `${label}.hash`)
   };
   if (budget) {
     normalized.usage_hash = requireSha256Ref(value.usage_hash, `${label}.usage_hash`);
-    normalized.available_amount = value.available_amount == null ? null : requireString(value.available_amount, `${label}.available_amount`, { maxLength: 100 });
-    normalized.currency = value.currency == null ? null : requireString(value.currency, `${label}.currency`, { maxLength: 30 });
-    normalized.payment_rail = value.payment_rail == null ? null : requireOpaqueRef(value.payment_rail, `${label}.payment_rail`);
+    normalized.available_amount = value.available_amount == null ? null : requireString2(value.available_amount, `${label}.available_amount`, { maxLength: 100 });
+    normalized.currency = value.currency == null ? null : requireString2(value.currency, `${label}.currency`, { maxLength: 30 });
+    normalized.payment_rail = value.payment_rail == null ? null : requireOpaqueRef2(value.payment_rail, `${label}.payment_rail`);
     if ((/* @__PURE__ */ new Set([
       normalized.available_amount === null,
       normalized.currency === null,
@@ -68658,7 +75468,7 @@ function normalizeGovernanceRecord2(value, label, { nullable = false, budget = f
 function normalizeCurrentGovernance(value) {
   assertCanonicalJson(value);
   assertPlainObject(value, "current governance result");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "policy",
     "mandate",
     "budget_policy",
@@ -68676,9 +75486,9 @@ function normalizeCurrentGovernance(value) {
       "current governance.budget_policy",
       { nullable: true, budget: true }
     ),
-    epoch: requireOpaqueRef(value.epoch, "current governance.epoch"),
-    commit_policy: cloneJson(value.commit_policy),
-    evidence_ref: requireOpaqueRef(value.evidence_ref, "current governance.evidence_ref"),
+    epoch: requireOpaqueRef2(value.epoch, "current governance.epoch"),
+    commit_policy: cloneJson2(value.commit_policy),
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, "current governance.evidence_ref"),
     evidence_hash: requireSha256Ref(value.evidence_hash, "current governance.evidence_hash")
   };
 }
@@ -68725,7 +75535,7 @@ async function resolveGovernance(input, capsule, artifact, now) {
     capsule_hash: capsule.capsule_hash,
     artifact_hash: artifact.artifact_hash,
     commit_type: artifact.commit_type,
-    governance: cloneJson(capsule.governance),
+    governance: cloneJson2(capsule.governance),
     now
   }));
   assertGovernanceCurrent(capsule, current);
@@ -68740,7 +75550,7 @@ async function verifyCleanApproval({ artifact, capsule, parentStateHash, governa
     source_fork_id: artifact.source_fork_id,
     capsule_hash: capsule.capsule_hash,
     parent_state_hash: parentStateHash,
-    governance: cloneJson(governance),
+    governance: cloneJson2(governance),
     governance_hash: sha256Ref(governance),
     governance_evidence_ref: governance.evidence_ref,
     governance_evidence_hash: governance.evidence_hash,
@@ -68750,10 +75560,10 @@ async function verifyCleanApproval({ artifact, capsule, parentStateHash, governa
     ...requestBody,
     request_hash: sha256Ref(requestBody)
   };
-  const result = await verifyCommitApproval(cloneJson(request));
+  const result = await verifyCommitApproval(cloneJson2(request));
   assertCanonicalJson(result);
   assertPlainObject(result, "commit approval result");
-  assertAllowedKeys(result, [
+  assertAllowedKeys2(result, [
     "schema",
     "status",
     "request_hash",
@@ -68782,7 +75592,7 @@ async function verifyCleanApproval({ artifact, capsule, parentStateHash, governa
   }
   return {
     status: "verified",
-    evidence_ref: requireOpaqueRef(result.evidence_ref, "commit approval evidence_ref"),
+    evidence_ref: requireOpaqueRef2(result.evidence_ref, "commit approval evidence_ref"),
     evidence_hash: requireSha256Ref(result.evidence_hash, "commit approval evidence_hash")
   };
 }
@@ -68812,16 +75622,16 @@ function createFinalCommitAuthorityRequest({
     source_fork_id: artifact.source_fork_id,
     capsule_hash: capsule.capsule_hash,
     parent_state_hash: parentStateHash,
-    capsule_governance: cloneJson(capsule.governance),
-    candidate_governance: cloneJson(candidateGovernance),
+    capsule_governance: cloneJson2(capsule.governance),
+    candidate_governance: cloneJson2(candidateGovernance),
     candidate_governance_hash: sha256Ref(candidateGovernance),
-    preflight_approval: cloneJson(preflightApproval),
+    preflight_approval: cloneJson2(preflightApproval),
     required_test_verification_hash: requiredTestVerification == null ? null : sha256Ref(requiredTestVerification),
     authorization_binding: authorizationBinding,
     authorization_binding_hash: authorizationBinding == null ? null : sha256Ref(authorizationBinding),
     requested_at: normalizedRequestedAt
   };
-  return deepFreeze({
+  return deepFreeze2({
     ...requestBody,
     request_hash: sha256Ref(requestBody)
   });
@@ -68836,7 +75646,7 @@ function verifyAtomicFinalCommitAuthority({
 }) {
   assertCanonicalJson(result);
   assertPlainObject(result, "final commit-authority result");
-  assertAllowedKeys(result, [
+  assertAllowedKeys2(result, [
     "schema",
     "status",
     "atomicity_status",
@@ -68874,7 +75684,7 @@ function verifyAtomicFinalCommitAuthority({
     );
   }
   assertPlainObject(result.approval, "final commit-authority approval");
-  assertAllowedKeys(result.approval, [
+  assertAllowedKeys2(result.approval, [
     "schema",
     "status",
     "authority_request_hash",
@@ -68885,7 +75695,7 @@ function verifyAtomicFinalCommitAuthority({
     "evidence_ref",
     "evidence_hash"
   ], "final commit-authority approval");
-  const approvalEvidenceRef = requireOpaqueRef(
+  const approvalEvidenceRef = requireOpaqueRef2(
     result.approval.evidence_ref,
     "final commit-authority approval.evidence_ref"
   );
@@ -68926,11 +75736,11 @@ function verifyAtomicFinalCommitAuthority({
       }
     );
   }
-  const linearizationRef = requireOpaqueRef(
+  const linearizationRef = requireOpaqueRef2(
     result.linearization_ref,
     "final commit-authority linearization_ref"
   );
-  const authorityEvidenceRef = requireOpaqueRef(
+  const authorityEvidenceRef = requireOpaqueRef2(
     result.evidence_ref,
     "final commit-authority evidence_ref"
   );
@@ -68981,12 +75791,12 @@ function verifyAtomicFinalCommitAuthority({
   };
 }
 function compareCanonicalDecimal(left, right) {
-  const normalize = (value) => {
+  const normalize2 = (value) => {
     const [whole, fractional = ""] = value.split(".");
     return { digits: `${whole}${fractional}`, scale: fractional.length };
   };
-  const a = normalize(left);
-  const b = normalize(right);
+  const a = normalize2(left);
+  const b = normalize2(right);
   const scale = Math.max(a.scale, b.scale);
   const aValue = BigInt(a.digits.padEnd(a.digits.length + scale - a.scale, "0"));
   const bValue = BigInt(b.digits.padEnd(b.digits.length + scale - b.scale, "0"));
@@ -69026,7 +75836,7 @@ function verifyConsequentialBinding({ artifact, capsule, forkIdentity, destructi
 }
 function normalizeAuthorizationConsumption(value, binding, expectedResult) {
   assertPlainObject(value, "execution authorization transaction result");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "status",
     "authorization_id",
     "authorization_ref",
@@ -69046,7 +75856,7 @@ function normalizeAuthorizationConsumption(value, binding, expectedResult) {
     status: "verified_and_consumed",
     authorization_id: binding.one_use_authorization_id,
     binding_hash: binding.binding_hash,
-    evidence_ref: requireOpaqueRef(value.evidence_ref, "authorization evidence_ref"),
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, "authorization evidence_ref"),
     evidence_hash: requireSha256Ref(value.evidence_hash, "authorization evidence_hash"),
     observed_at: requireIsoDate(value.observed_at, "authorization observed_at")
   };
@@ -69066,15 +75876,15 @@ async function consumeAuthorizationAndExecute(input, context) {
     authorization_ref: binding.authorization_ref,
     authorization_hash: binding.authorization_hash,
     binding_hash: binding.binding_hash,
-    binding: cloneJson(binding),
+    binding: cloneJson2(binding),
     principal_ref: binding.principal_ref,
     action_operation: binding.action_operation,
     provider_ref: binding.provider_ref,
     target_ref: binding.target_ref,
-    mcp: cloneJson(binding.mcp),
-    commercial: cloneJson(binding.commercial),
-    governance: cloneJson(binding.governance),
-    validity: cloneJson(binding.validity),
+    mcp: cloneJson2(binding.mcp),
+    commercial: cloneJson2(binding.commercial),
+    governance: cloneJson2(binding.governance),
+    validity: cloneJson2(binding.validity),
     governance_evidence_ref: context.governance.evidence_ref,
     governance_evidence_hash: context.governance.evidence_hash
   }, context.sampleParentAuthorityClock, (executionNow, invokeAuthorizedExecution) => {
@@ -69094,8 +75904,8 @@ async function consumeAuthorizationAndExecute(input, context) {
       now: executionNow
     });
     return invokeAuthorizedExecution(() => context.invokeParentEffect(() => {
-      result = input.executeAction(cloneJson(context.artifact.body.action), {
-        binding: cloneJson(binding),
+      result = input.executeAction(cloneJson2(context.artifact.body.action), {
+        binding: cloneJson2(binding),
         governance_evidence_ref: context.governance.evidence_ref
       });
       return result;
@@ -69122,7 +75932,7 @@ async function consumeAuthorizationAndExecute(input, context) {
 }
 function normalizeParentTransaction(value, expectedHead, expectedResult) {
   assertPlainObject(value, "parent head transaction result");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "status",
     "previous_head_hash",
     "next_head_hash",
@@ -69138,9 +75948,9 @@ function normalizeParentTransaction(value, expectedHead, expectedResult) {
   return {
     previous_head_hash: requireSha256Ref(value.previous_head_hash, "previous_head_hash"),
     next_head_hash: requireSha256Ref(value.next_head_hash, "next_head_hash"),
-    result: cloneJson(value.result ?? null),
+    result: cloneJson2(value.result ?? null),
     result_hash: resultHash,
-    transaction_ref: requireOpaqueRef(value.transaction_ref, "transaction_ref"),
+    transaction_ref: requireOpaqueRef2(value.transaction_ref, "transaction_ref"),
     transaction_hash: requireSha256Ref(value.transaction_hash, "transaction_hash")
   };
 }
@@ -69152,9 +75962,9 @@ function normalizeDistributedParentTransaction(value, expectedHead) {
   return {
     previous_head_hash: requireSha256Ref(value.previous_head_hash, "previous_head_hash"),
     next_head_hash: requireSha256Ref(value.next_head_hash, "next_head_hash"),
-    result: cloneJson(value.result ?? null),
+    result: cloneJson2(value.result ?? null),
     result_hash: requireSha256Ref(value.result_hash, "result_hash"),
-    transaction_ref: requireOpaqueRef(value.operation_ref, "operation_ref"),
+    transaction_ref: requireOpaqueRef2(value.operation_ref, "operation_ref"),
     transaction_hash: requireSha256Ref(value.transaction_hash, "transaction_hash"),
     prepared_at: requireIsoDate(value.prepared_at, "prepared_at"),
     completed_at: requireIsoDate(value.completed_at, "completed_at"),
@@ -69163,7 +75973,7 @@ function normalizeDistributedParentTransaction(value, expectedHead) {
       "authority_request_hash"
     ),
     governance_hash: requireSha256Ref(value.governance_hash, "governance_hash"),
-    approval_evidence_ref: requireOpaqueRef(
+    approval_evidence_ref: requireOpaqueRef2(
       value.approval_evidence_ref,
       "approval_evidence_ref"
     ),
@@ -69171,7 +75981,7 @@ function normalizeDistributedParentTransaction(value, expectedHead) {
       value.approval_evidence_hash,
       "approval_evidence_hash"
     ),
-    authorization_id: value.authorization_id == null ? null : requireOpaqueRef(value.authorization_id, "authorization_id"),
+    authorization_id: value.authorization_id == null ? null : requireOpaqueRef2(value.authorization_id, "authorization_id"),
     authorization_binding_hash: value.authorization_binding_hash == null ? null : requireSha256Ref(value.authorization_binding_hash, "authorization_binding_hash"),
     idempotent: value.idempotent === true
   };
@@ -69200,7 +76010,7 @@ function createDistributedFinalAuthorityProof({ operation, authorityRequest, gov
     linearized_at: operation.prepared_at,
     linearization_ref: operation.transaction_ref,
     linearization_hash: linearizationHash,
-    governance: cloneJson(governance),
+    governance: cloneJson2(governance),
     governance_hash: operation.governance_hash,
     approval: {
       schema: "agoragentic.risk-fork.final-commit-approval.v1",
@@ -69219,11 +76029,11 @@ function createDistributedFinalAuthorityProof({ operation, authorityRequest, gov
   };
 }
 async function commitPreparedArtifact(input = {}, options = {}) {
-  assertAllowedKeys(options, ["clock", "mode"], "clean commit options");
+  assertAllowedKeys2(options, ["clock", "mode"], "clean commit options");
   if (options.clock !== void 0 && typeof options.clock !== "function") {
     throw new TypeError("clean commit clock must be a function when supplied");
   }
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "capsule",
     "fork_identity",
     "lifecycle",
@@ -69242,7 +76052,7 @@ async function commitPreparedArtifact(input = {}, options = {}) {
     "executeAction"
   ], "clean commit input");
   const clock = options.clock ?? (() => /* @__PURE__ */ new Date());
-  const mode = requireEnum(
+  const mode = requireEnum2(
     options.mode ?? "demonstration",
     ["demonstration", "production"],
     "clean commit mode"
@@ -69430,7 +76240,7 @@ async function commitPreparedArtifact(input = {}, options = {}) {
     return finalAuthority;
   };
   if (distributedAuthority) {
-    const claimantRef = requireOpaqueRef(
+    const claimantRef = requireOpaqueRef2(
       input.distributedClaimantRef,
       "distributedClaimantRef"
     );
@@ -69460,7 +76270,7 @@ async function commitPreparedArtifact(input = {}, options = {}) {
         authorization_ref: binding.authorization_ref,
         authorization_hash: binding.authorization_hash,
         binding_hash: binding.binding_hash,
-        binding: cloneJson(binding),
+        binding: cloneJson2(binding),
         governance_evidence_ref: governance.evidence_ref,
         governance_evidence_hash: governance.evidence_hash
       }
@@ -69471,7 +76281,7 @@ async function commitPreparedArtifact(input = {}, options = {}) {
         claimant_ref: claimantRef,
         verifyUnderReservation: async (gate) => {
           assertPlainObject(gate, "distributed final gate request");
-          assertAllowedKeys(gate, [
+          assertAllowedKeys2(gate, [
             "schema",
             "request_hash",
             "authority_request_hash",
@@ -69541,23 +76351,23 @@ async function commitPreparedArtifact(input = {}, options = {}) {
         },
         performEffect: async (effect) => {
           const effectContext = {
-            effect_key: requireOpaqueRef(effect.effect_key, "distributed effect_key"),
-            idempotency_key: requireOpaqueRef(
+            effect_key: requireOpaqueRef2(effect.effect_key, "distributed effect_key"),
+            idempotency_key: requireOpaqueRef2(
               effect.idempotency_key,
               "distributed idempotency_key"
             ),
-            operation_ref: requireOpaqueRef(effect.operation_ref, "distributed operation_ref"),
+            operation_ref: requireOpaqueRef2(effect.operation_ref, "distributed operation_ref"),
             authority_request_hash: authorityRequest.request_hash,
             automatic_retry_allowed: false
           };
           if (artifact.commit_type === "TYPED_RESULT") {
-            return input.acceptTypedResult(cloneJson(artifact.body.payload), effectContext);
+            return input.acceptTypedResult(cloneJson2(artifact.body.payload), effectContext);
           }
           if (artifact.commit_type === "WORKSPACE_DIFF") {
-            return input.applyWorkspaceDiff(cloneJson(artifact.body.files), effectContext);
+            return input.applyWorkspaceDiff(cloneJson2(artifact.body.files), effectContext);
           }
-          return input.executeAction(cloneJson(artifact.body.action), {
-            binding: cloneJson(binding),
+          return input.executeAction(cloneJson2(artifact.body.action), {
+            binding: cloneJson2(binding),
             governance_evidence_ref: governance.evidence_ref,
             ...effectContext
           });
@@ -69568,7 +76378,7 @@ async function commitPreparedArtifact(input = {}, options = {}) {
       if (ambiguityEvidence !== null) {
         throw internalCommitAmbiguity(
           "Distributed commit effect is unresolved; automatic retry is forbidden",
-          cloneJson(ambiguityEvidence)
+          cloneJson2(ambiguityEvidence)
         );
       }
       throw error;
@@ -69715,7 +76525,7 @@ async function commitPreparedArtifact(input = {}, options = {}) {
       });
     }
     finalizeAuthority(proof, proof.linearized_at);
-    const operation = artifact.commit_type === "TYPED_RESULT" ? () => input.acceptTypedResult(cloneJson(artifact.body.payload)) : () => input.applyWorkspaceDiff(cloneJson(artifact.body.files));
+    const operation = artifact.commit_type === "TYPED_RESULT" ? () => input.acceptTypedResult(cloneJson2(artifact.body.payload)) : () => input.applyWorkspaceDiff(cloneJson2(artifact.body.files));
     const effectPromise = invokeParentEffect(operation);
     return Promise.resolve(effectPromise).then((value) => {
       mutationResult = value;
@@ -69764,354 +76574,12 @@ async function commitPreparedArtifact(input = {}, options = {}) {
   };
 }
 
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/provider.mjs
-var CLEANUP_VERIFICATION_REQUEST_SCHEMA = "agoragentic.risk-fork.cleanup-verification-request.v1";
-var CLEANUP_VERIFICATION_EVIDENCE_SCHEMA = "agoragentic.risk-fork.cleanup-verification-evidence.v1";
-var RESOURCE_METHODS = Object.freeze({
-  fork: Object.freeze({ destroy: "destroyFork", verify: "verifyDestroyed" }),
-  savepoint: Object.freeze({ destroy: "destroySavepoint", verify: "verifySavepointDestroyed" })
-});
-var CLEANUP_EVIDENCE_KEYS = Object.freeze([
-  "schema",
-  "status",
-  "outcome",
-  "provider_id",
-  "resource_kind",
-  "resource_ref",
-  "destroy_method",
-  "verify_method",
-  "cleanup_request_hash",
-  "requested_at",
-  "observed_at",
-  "evidence_ref",
-  "observation_hash",
-  "evidence_hash"
-]);
-function verifyCleanupVerificationRequest(value, expected = {}) {
-  assertPlainObject(value, "cleanup verification request");
-  assertAllowedKeys(value, [
-    "schema",
-    "provider_id",
-    "resource_kind",
-    "resource_ref",
-    "destroy_method",
-    "verify_method",
-    "requested_at",
-    "request_nonce",
-    "request_hash"
-  ], "cleanup verification request");
-  if (value.schema !== CLEANUP_VERIFICATION_REQUEST_SCHEMA) {
-    throw new Error("Cleanup verification request schema is invalid");
-  }
-  const resourceKind = requireEnum(
-    value.resource_kind,
-    Object.keys(RESOURCE_METHODS),
-    "cleanup verification request.resource_kind"
-  );
-  const normalized = {
-    schema: CLEANUP_VERIFICATION_REQUEST_SCHEMA,
-    provider_id: requireOpaqueRef(value.provider_id, "cleanup verification request.provider_id"),
-    resource_kind: resourceKind,
-    resource_ref: requireOpaqueRef(value.resource_ref, "cleanup verification request.resource_ref"),
-    destroy_method: requireEnum(
-      value.destroy_method,
-      [RESOURCE_METHODS[resourceKind].destroy],
-      "cleanup verification request.destroy_method"
-    ),
-    verify_method: requireEnum(
-      value.verify_method,
-      [RESOURCE_METHODS[resourceKind].verify],
-      "cleanup verification request.verify_method"
-    ),
-    requested_at: requireIsoDate(
-      value.requested_at,
-      "cleanup verification request.requested_at"
-    ),
-    request_nonce: requireOpaqueRef(
-      value.request_nonce,
-      "cleanup verification request.request_nonce"
-    ),
-    request_hash: requireSha256Ref(
-      value.request_hash,
-      "cleanup verification request.request_hash"
-    )
-  };
-  const expectedHash = sha256Ref({ ...normalized, request_hash: null });
-  if (!safeEqual(normalized.request_hash, expectedHash)) {
-    throw new Error("Cleanup verification request hash mismatch");
-  }
-  for (const [field, expectedValue] of Object.entries(expected)) {
-    if (expectedValue !== void 0 && normalized[field] !== expectedValue) {
-      throw new Error(`Cleanup verification request binding mismatch: ${field}`);
-    }
-  }
-  return deepFreeze(normalized);
-}
-function createCleanupVerificationRequest(input = {}) {
-  const resourceKind = requireEnum(
-    input.resource_kind,
-    Object.keys(RESOURCE_METHODS),
-    "cleanup verification request.resource_kind"
-  );
-  const request = {
-    schema: CLEANUP_VERIFICATION_REQUEST_SCHEMA,
-    provider_id: requireOpaqueRef(input.provider_id, "cleanup verification request.provider_id"),
-    resource_kind: resourceKind,
-    resource_ref: requireOpaqueRef(input.resource_ref, "cleanup verification request.resource_ref"),
-    destroy_method: RESOURCE_METHODS[resourceKind].destroy,
-    verify_method: RESOURCE_METHODS[resourceKind].verify,
-    requested_at: requireIsoDate(input.requested_at, "cleanup verification request.requested_at"),
-    request_nonce: requireOpaqueRef(input.request_nonce, "cleanup verification request.request_nonce"),
-    request_hash: null
-  };
-  request.request_hash = sha256Ref(request);
-  return verifyCleanupVerificationRequest(request);
-}
-function createCleanupVerificationEvidence(requestValue, input = {}) {
-  const request = verifyCleanupVerificationRequest(requestValue);
-  const status = requireEnum(
-    input.status,
-    ["verified", "failed", "unknown"],
-    "cleanup verification evidence.status"
-  );
-  const expectedOutcome = status === "verified" ? "success" : status === "failed" ? "failure" : "unknown";
-  const outcome = requireEnum(
-    input.outcome ?? expectedOutcome,
-    [expectedOutcome],
-    "cleanup verification evidence.outcome"
-  );
-  const evidenceRef = input.evidence_ref == null ? null : requireOpaqueRef(input.evidence_ref, "cleanup verification evidence.evidence_ref");
-  if (status === "verified" && evidenceRef === null) {
-    throw new Error("Verified cleanup evidence requires evidence_ref");
-  }
-  const evidence = {
-    schema: CLEANUP_VERIFICATION_EVIDENCE_SCHEMA,
-    status,
-    outcome,
-    provider_id: request.provider_id,
-    resource_kind: request.resource_kind,
-    resource_ref: request.resource_ref,
-    destroy_method: request.destroy_method,
-    verify_method: request.verify_method,
-    cleanup_request_hash: request.request_hash,
-    requested_at: request.requested_at,
-    observed_at: requireIsoDate(
-      input.observed_at ?? request.requested_at,
-      "cleanup verification evidence.observed_at"
-    ),
-    evidence_ref: evidenceRef,
-    observation_hash: requireSha256Ref(
-      input.observation_hash,
-      "cleanup verification evidence.observation_hash"
-    ),
-    evidence_hash: null
-  };
-  evidence.evidence_hash = sha256Ref(evidence);
-  return deepFreeze(evidence);
-}
-function verifyCleanupVerificationEvidence(value, requestValue, options = {}) {
-  const request = verifyCleanupVerificationRequest(requestValue);
-  assertPlainObject(value, "cleanup verification evidence");
-  assertAllowedKeys(value, CLEANUP_EVIDENCE_KEYS, "cleanup verification evidence");
-  if (value.schema !== CLEANUP_VERIFICATION_EVIDENCE_SCHEMA) {
-    throw new Error("Cleanup verification evidence schema is invalid");
-  }
-  const status = requireEnum(
-    value.status,
-    ["verified", "failed", "unknown"],
-    "cleanup verification evidence.status"
-  );
-  const expectedOutcome = status === "verified" ? "success" : status === "failed" ? "failure" : "unknown";
-  const normalized = {
-    schema: CLEANUP_VERIFICATION_EVIDENCE_SCHEMA,
-    status,
-    outcome: requireEnum(
-      value.outcome,
-      [expectedOutcome],
-      "cleanup verification evidence.outcome"
-    ),
-    provider_id: requireOpaqueRef(value.provider_id, "cleanup verification evidence.provider_id"),
-    resource_kind: requireEnum(
-      value.resource_kind,
-      [request.resource_kind],
-      "cleanup verification evidence.resource_kind"
-    ),
-    resource_ref: requireOpaqueRef(value.resource_ref, "cleanup verification evidence.resource_ref"),
-    destroy_method: requireEnum(
-      value.destroy_method,
-      [request.destroy_method],
-      "cleanup verification evidence.destroy_method"
-    ),
-    verify_method: requireEnum(
-      value.verify_method,
-      [request.verify_method],
-      "cleanup verification evidence.verify_method"
-    ),
-    cleanup_request_hash: requireSha256Ref(
-      value.cleanup_request_hash,
-      "cleanup verification evidence.cleanup_request_hash"
-    ),
-    requested_at: requireIsoDate(value.requested_at, "cleanup verification evidence.requested_at"),
-    observed_at: requireIsoDate(value.observed_at, "cleanup verification evidence.observed_at"),
-    evidence_ref: value.evidence_ref == null ? null : requireOpaqueRef(value.evidence_ref, "cleanup verification evidence.evidence_ref"),
-    observation_hash: requireSha256Ref(
-      value.observation_hash,
-      "cleanup verification evidence.observation_hash"
-    ),
-    evidence_hash: requireSha256Ref(
-      value.evidence_hash,
-      "cleanup verification evidence.evidence_hash"
-    )
-  };
-  for (const field of ["provider_id", "resource_kind", "resource_ref"]) {
-    if (normalized[field] !== request[field]) {
-      throw new Error(`Cleanup verification evidence binding mismatch: ${field}`);
-    }
-  }
-  if (!safeEqual(normalized.cleanup_request_hash, request.request_hash) || normalized.requested_at !== request.requested_at) {
-    throw new Error("Cleanup verification evidence request binding mismatch");
-  }
-  if (status === "verified" && normalized.evidence_ref === null) {
-    throw new Error("Verified cleanup evidence requires evidence_ref");
-  }
-  const expectedHash = sha256Ref({ ...normalized, evidence_hash: null });
-  if (!safeEqual(normalized.evidence_hash, expectedHash)) {
-    throw new Error("Cleanup verification evidence hash mismatch");
-  }
-  const requestedAt = Date.parse(request.requested_at);
-  const observedAt = Date.parse(normalized.observed_at);
-  const now = Date.parse(requireIsoDate(options.now ?? /* @__PURE__ */ new Date(), "cleanup verification now"));
-  const maxAgeMs = boundedInteger(
-    options.max_age_ms ?? 5 * 60 * 1e3,
-    "cleanup verification max_age_ms",
-    { min: 1, max: 24 * 60 * 60 * 1e3 }
-  );
-  if (observedAt < requestedAt || observedAt > now + 1e3 || now - observedAt > maxAgeMs) {
-    throw new Error("Cleanup verification evidence is stale or outside the request window");
-  }
-  return deepFreeze(normalized);
-}
-var REQUIRED_PROVIDER_METHODS = Object.freeze([
-  "createSavepoint",
-  "createFork",
-  "getForkStatus",
-  "executeInFork",
-  "collectEvidence",
-  "collectDiff",
-  "suspendFork",
-  "destroyFork",
-  "verifyDestroyed",
-  "destroySavepoint",
-  "verifySavepointDestroyed"
-]);
-var RiskForkProvider = class {
-  constructor({ id, capabilities }) {
-    this.id = requireString(id, "provider id", { maxLength: 200 });
-    this.capabilities = deepFreeze({
-      supports_memory_snapshot: capabilities?.supports_memory_snapshot === true,
-      supports_filesystem_snapshot: capabilities?.supports_filesystem_snapshot === true,
-      supports_live_fork: capabilities?.supports_live_fork === true,
-      supports_network_policy: capabilities?.supports_network_policy === true,
-      supports_egress_allowlist: capabilities?.supports_egress_allowlist === true,
-      supports_runtime_attestation: capabilities?.supports_runtime_attestation === true,
-      supports_suspend_resume: capabilities?.supports_suspend_resume === true,
-      supports_verified_destruction: capabilities?.supports_verified_destruction === true,
-      supports_hard_ttl: capabilities?.supports_hard_ttl === true,
-      supports_idle_ttl: capabilities?.supports_idle_ttl === true,
-      supports_max_execution_time: capabilities?.supports_max_execution_time === true,
-      supports_automatic_credential_expiry: capabilities?.supports_automatic_credential_expiry === true,
-      child_credentials_mode: requireEnum(
-        capabilities?.child_credentials_mode ?? "unknown",
-        ["prohibited", "scoped_expiring", "unknown"],
-        "capabilities.child_credentials_mode"
-      ),
-      isolation_class: requireString(
-        capabilities?.isolation_class ?? "unknown",
-        "capabilities.isolation_class",
-        { maxLength: 100 }
-      ),
-      adapter_implementation: requireString(
-        capabilities?.adapter_implementation ?? "unknown",
-        "capabilities.adapter_implementation",
-        { maxLength: 100 }
-      ),
-      mock_conformance: requireString(
-        capabilities?.mock_conformance ?? "unknown",
-        "capabilities.mock_conformance",
-        { maxLength: 100 }
-      ),
-      credentialed_provider_validation: requireString(
-        capabilities?.credentialed_provider_validation ?? "not_run",
-        "capabilities.credentialed_provider_validation",
-        { maxLength: 100 }
-      ),
-      containment_claim: requireString(
-        capabilities?.containment_claim ?? "not_verified",
-        "capabilities.containment_claim",
-        { maxLength: 100 }
-      )
-    });
-  }
-  async createSavepoint() {
-    throw new Error(`${this.id}.createSavepoint is not implemented`);
-  }
-  async createFork() {
-    throw new Error(`${this.id}.createFork is not implemented`);
-  }
-  async getForkStatus() {
-    throw new Error(`${this.id}.getForkStatus is not implemented`);
-  }
-  async executeInFork() {
-    throw new Error(`${this.id}.executeInFork is not implemented`);
-  }
-  async collectEvidence() {
-    throw new Error(`${this.id}.collectEvidence is not implemented`);
-  }
-  async collectDiff() {
-    throw new Error(`${this.id}.collectDiff is not implemented`);
-  }
-  async suspendFork() {
-    throw new Error(`${this.id}.suspendFork is not implemented`);
-  }
-  async destroyFork() {
-    throw new Error(`${this.id}.destroyFork is not implemented`);
-  }
-  async verifyDestroyed() {
-    throw new Error(`${this.id}.verifyDestroyed is not implemented`);
-  }
-  async destroySavepoint() {
-    throw new Error(`${this.id}.destroySavepoint is not implemented`);
-  }
-  async verifySavepointDestroyed() {
-    throw new Error(`${this.id}.verifySavepointDestroyed is not implemented`);
-  }
-};
-function assertRiskForkProvider(provider) {
-  if (!provider || typeof provider !== "object") throw new TypeError("provider must be an object");
-  requireString(provider.id, "provider.id");
-  if (!provider.capabilities || typeof provider.capabilities !== "object") {
-    throw new TypeError("provider.capabilities is required");
-  }
-  for (const method of REQUIRED_PROVIDER_METHODS) {
-    if (typeof provider[method] !== "function") {
-      throw new TypeError(`provider.${method} must be a function`);
-    }
-  }
-  return provider;
-}
-function requireProviderCapability(provider, capability) {
-  assertRiskForkProvider(provider);
-  if (provider.capabilities[capability] !== true) {
-    throw new Error(`Provider ${provider.id} does not support ${capability}`);
-  }
-}
-
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/host-boundary.mjs
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID7 } from "node:crypto";
 import { types as utilTypes3 } from "node:util";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/skillspector-admission.mjs
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash5 } from "node:crypto";
 var SKILLSPECTOR_ADMISSION_EVIDENCE_SCHEMA = "agoragentic.risk-fork.skillspector-admission-evidence.v1";
 var SKILLSPECTOR_REVIEWED_VERSION = "2.11.2";
 var SKILLSPECTOR_REVIEWED_SOURCE_REVISION = "git:69dcdfb74487d361ba4c811d088cfdea2ff3a9dc";
@@ -70311,8 +76779,8 @@ var SkillSpectorAdmissionError = class extends Error {
 function admissionError(code, message) {
   return new SkillSpectorAdmissionError(code, message);
 }
-function requireFields(value, fields, label) {
-  for (const field of fields) {
+function requireFields(value, fields2, label) {
+  for (const field of fields2) {
     if (!Object.hasOwn(value, field)) {
       throw admissionError(
         SKILLSPECTOR_ADMISSION_DIAGNOSTIC_CODES.INVALID_INPUT,
@@ -70338,18 +76806,18 @@ function requireBoundedNumber(value, field, { min = 0, max = 100 } = {}) {
   return value;
 }
 function rawSha256Ref2(value) {
-  return `sha256:${createHash3("sha256").update(value, "utf8").digest("hex")}`;
+  return `sha256:${createHash5("sha256").update(value, "utf8").digest("hex")}`;
 }
 function normalizeInvocation(value) {
-  assertAllowedKeys(value, INVOCATION_KEYS, "SkillSpector invocation");
+  assertAllowedKeys2(value, INVOCATION_KEYS, "SkillSpector invocation");
   requireFields(value, INVOCATION_KEYS, "SkillSpector invocation");
   const normalized = {
-    input_mode: requireEnum(
+    input_mode: requireEnum2(
       value.input_mode,
       ["local_snapshot"],
       "SkillSpector invocation.input_mode"
     ),
-    format: requireEnum(value.format, ["json"], "SkillSpector invocation.format"),
+    format: requireEnum2(value.format, ["json"], "SkillSpector invocation.format"),
     no_llm: requireBoolean2(value.no_llm, "SkillSpector invocation.no_llm"),
     fail_on_incomplete: requireBoolean2(
       value.fail_on_incomplete,
@@ -70377,7 +76845,7 @@ function normalizeInvocation(value) {
   return normalized;
 }
 function normalizeNetworkEnforcement(value) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "mode",
     "osv_mode",
     "evidence_ref",
@@ -70389,17 +76857,17 @@ function normalizeNetworkEnforcement(value) {
     "evidence_ref",
     "evidence_hash"
   ], "SkillSpector network enforcement");
-  const mode = requireEnum(
+  const mode = requireEnum2(
     value.mode,
     ["deny_all", "unknown"],
     "SkillSpector network enforcement.mode"
   );
-  const osvMode = requireEnum(
+  const osvMode = requireEnum2(
     value.osv_mode,
     ["bundled_fallback_only", "unknown"],
     "SkillSpector network enforcement.osv_mode"
   );
-  const evidenceRef = value.evidence_ref === null ? null : requireOpaqueRef(value.evidence_ref, "SkillSpector network enforcement.evidence_ref");
+  const evidenceRef = value.evidence_ref === null ? null : requireOpaqueRef2(value.evidence_ref, "SkillSpector network enforcement.evidence_ref");
   const evidenceHash = value.evidence_hash === null ? null : requireSha256Ref(value.evidence_hash, "SkillSpector network enforcement.evidence_hash");
   if (mode === "deny_all" !== (evidenceRef !== null && evidenceHash !== null) || mode === "deny_all" !== (osvMode === "bundled_fallback_only")) {
     throw new TypeError("SkillSpector network enforcement evidence is inconsistent");
@@ -70416,12 +76884,12 @@ function normalizeComponentManifest(value) {
   const normalized = components.map((component, index) => {
     const field = `SkillSpector components[${index}]`;
     assertPlainObject(component, field);
-    assertAllowedKeys(component, COMPONENT_KEYS, field);
+    assertAllowedKeys2(component, COMPONENT_KEYS, field);
     requireFields(component, COMPONENT_KEYS, field);
-    const nullableString = (child, childField, maxLength = 4096) => child === null ? null : requireString(child, childField, { maxLength });
+    const nullableString = (child, childField, maxLength = 4096) => child === null ? null : requireString2(child, childField, { maxLength });
     return {
-      path: requireString(component.path, `${field}.path`, { maxLength: 4096 }),
-      type: requireString(component.type, `${field}.type`, { maxLength: 200 }),
+      path: requireString2(component.path, `${field}.path`, { maxLength: 4096 }),
+      type: requireString2(component.type, `${field}.type`, { maxLength: 200 }),
       lines: boundedInteger(component.lines, `${field}.lines`),
       executable: requireBoolean2(component.executable, `${field}.executable`),
       size_bytes: boundedInteger(component.size_bytes, `${field}.size_bytes`),
@@ -70462,12 +76930,12 @@ function hashSkillSpectorComponentManifest(value) {
 function hashSkillSpectorRulesManifest(value) {
   try {
     assertCanonicalJson(value);
-    assertAllowedKeys(value, ["schema", "root_artifact_hash", "files"], "SkillSpector rules manifest");
+    assertAllowedKeys2(value, ["schema", "root_artifact_hash", "files"], "SkillSpector rules manifest");
     requireFields(value, ["schema", "root_artifact_hash", "files"], "SkillSpector rules manifest");
     if (value.schema !== SKILLSPECTOR_RULES_MANIFEST_SCHEMA) {
       throw new TypeError("SkillSpector rules manifest schema is invalid");
     }
-    const rootArtifactHash = requireEnum(
+    const rootArtifactHash = requireEnum2(
       value.root_artifact_hash,
       [SKILLSPECTOR_REVIEWED_ARTIFACT_HASH],
       "SkillSpector rules manifest.root_artifact_hash"
@@ -70475,9 +76943,9 @@ function hashSkillSpectorRulesManifest(value) {
     const files = requireArray(value.files, "SkillSpector rules manifest.files").map((entry, index) => {
       const field = `SkillSpector rules manifest.files[${index}]`;
       assertPlainObject(entry, field);
-      assertAllowedKeys(entry, ["path", "hash"], field);
+      assertAllowedKeys2(entry, ["path", "hash"], field);
       requireFields(entry, ["path", "hash"], field);
-      const path9 = requireString(entry.path, `${field}.path`, { maxLength: 500 });
+      const path9 = requireString2(entry.path, `${field}.path`, { maxLength: 500 });
       if (!/^skillspector\/(?:nodes\/analyzers\/static_[A-Za-z0-9_.-]+\.py|yara_rules\/[A-Za-z0-9_.-]+)$/.test(path9)) {
         throw new TypeError("SkillSpector rules manifest path is outside the reviewed rule surfaces");
       }
@@ -70505,7 +76973,7 @@ function hashSkillSpectorRulesManifest(value) {
 function hashSkillSpectorRuntimeClosure(value) {
   try {
     assertCanonicalJson(value);
-    assertAllowedKeys(value, [
+    assertAllowedKeys2(value, [
       "schema",
       "python_implementation",
       "python_version",
@@ -70525,16 +76993,16 @@ function hashSkillSpectorRuntimeClosure(value) {
     const packages = requireArray(value.packages, "SkillSpector runtime closure.packages").map((entry, index) => {
       const field = `SkillSpector runtime closure.packages[${index}]`;
       assertPlainObject(entry, field);
-      assertAllowedKeys(entry, ["name", "version", "artifact_hash"], field);
+      assertAllowedKeys2(entry, ["name", "version", "artifact_hash"], field);
       requireFields(entry, ["name", "version", "artifact_hash"], field);
-      const rawName = requireString(entry.name, `${field}.name`, {
+      const rawName = requireString2(entry.name, `${field}.name`, {
         maxLength: 200,
         pattern: /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,198}[A-Za-z0-9])?$/
       });
       const name = rawName.toLowerCase().replace(/[-_.]+/g, "-");
       return {
         name,
-        version: requireString(entry.version, `${field}.version`, { maxLength: 200 }),
+        version: requireString2(entry.version, `${field}.version`, { maxLength: 200 }),
         artifact_hash: requireSha256Ref(entry.artifact_hash, `${field}.artifact_hash`)
       };
     }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
@@ -70547,17 +77015,17 @@ function hashSkillSpectorRuntimeClosure(value) {
     }
     return sha256Ref({
       schema: SKILLSPECTOR_RUNTIME_CLOSURE_SCHEMA,
-      python_implementation: requireString(
+      python_implementation: requireString2(
         value.python_implementation,
         "SkillSpector runtime closure.python_implementation",
         { maxLength: 100, pattern: /^[a-z0-9_-]+$/ }
       ),
-      python_version: requireString(
+      python_version: requireString2(
         value.python_version,
         "SkillSpector runtime closure.python_version",
         { maxLength: 100, pattern: /^\d+\.\d+\.\d+(?:[A-Za-z0-9.+-]*)?$/ }
       ),
-      platform_tag: requireString(
+      platform_tag: requireString2(
         value.platform_tag,
         "SkillSpector runtime closure.platform_tag",
         { maxLength: 300, pattern: /^\S+$/ }
@@ -70573,7 +77041,7 @@ function hashSkillSpectorRuntimeClosure(value) {
   }
 }
 function normalizeCoverage(value, { componentCount, findingCount, suppressedCount }) {
-  assertAllowedKeys(value, COMPLETENESS_KEYS, "SkillSpector analysis_completeness");
+  assertAllowedKeys2(value, COMPLETENESS_KEYS, "SkillSpector analysis_completeness");
   requireFields(value, [
     "total_components",
     "scanned_components",
@@ -70620,7 +77088,7 @@ function normalizeCoverage(value, { componentCount, findingCount, suppressedCoun
     value.coverage_percent,
     "SkillSpector coverage.coverage_percent"
   );
-  const status = requireEnum(
+  const status = requireEnum2(
     value.status,
     ["complete", "partial", "failed"],
     "SkillSpector coverage.status"
@@ -70649,7 +77117,7 @@ function normalizeCoverage(value, { componentCount, findingCount, suppressedCoun
   for (let index = 0; index < analyzerStatuses.length; index += 1) {
     const status2 = analyzerStatuses[index];
     assertPlainObject(status2, `SkillSpector coverage.analyzer_statuses[${index}]`);
-    assertAllowedKeys(
+    assertAllowedKeys2(
       status2,
       ANALYZER_STATUS_KEYS,
       `SkillSpector coverage.analyzer_statuses[${index}]`
@@ -70659,7 +77127,7 @@ function normalizeCoverage(value, { componentCount, findingCount, suppressedCoun
       ANALYZER_STATUS_REQUIRED_KEYS,
       `SkillSpector coverage.analyzer_statuses[${index}]`
     );
-    const analyzerId = requireString(
+    const analyzerId = requireString2(
       status2.analyzer_id,
       `SkillSpector coverage.analyzer_statuses[${index}].analyzer_id`,
       { maxLength: 200 }
@@ -70668,7 +77136,7 @@ function normalizeCoverage(value, { componentCount, findingCount, suppressedCoun
       throw new TypeError("SkillSpector analyzer status identifiers must be unique");
     }
     analyzerIds.add(analyzerId);
-    const statusName = requireEnum(
+    const statusName = requireEnum2(
       status2.status,
       ["completed", "not_applicable", "disabled", "unavailable", "degraded", "failed"],
       `SkillSpector coverage.analyzer_statuses[${index}].status`
@@ -70683,14 +77151,14 @@ function normalizeCoverage(value, { componentCount, findingCount, suppressedCoun
     }
     const [plannedWork, completedWork, partialWork, skippedWork, failedWork, unaccountedWork] = counts;
     if (status2.reason_code !== void 0) {
-      requireString(
+      requireString2(
         status2.reason_code,
         `SkillSpector coverage.analyzer_statuses[${index}].reason_code`,
         { maxLength: 200 }
       );
     }
     if (status2.message !== void 0) {
-      requireString(
+      requireString2(
         status2.message,
         `SkillSpector coverage.analyzer_statuses[${index}].message`,
         { maxLength: 2e3 }
@@ -70765,7 +77233,7 @@ function validateRiskBand({ score, severity, recommendation }) {
   }
 }
 function normalizeRiskAssessment(value, issues) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "score",
     "severity",
     "recommendation",
@@ -70778,17 +77246,17 @@ function normalizeRiskAssessment(value, issues) {
     "max_issue_severity"
   ], "SkillSpector risk_assessment");
   const score = boundedInteger(value.score, "SkillSpector risk_assessment.score", { max: 100 });
-  const severity = requireEnum(
+  const severity = requireEnum2(
     value.severity,
     SEVERITIES.filter((item) => item !== "NONE"),
     "SkillSpector risk_assessment.severity"
   );
-  const recommendation = requireEnum(
+  const recommendation = requireEnum2(
     value.recommendation,
     RECOMMENDATIONS,
     "SkillSpector risk_assessment.recommendation"
   );
-  const maxIssueSeverity = requireEnum(
+  const maxIssueSeverity = requireEnum2(
     value.max_issue_severity,
     SEVERITIES,
     "SkillSpector risk_assessment.max_issue_severity"
@@ -70797,14 +77265,14 @@ function normalizeRiskAssessment(value, issues) {
   const findingSeverities = /* @__PURE__ */ new Map();
   for (let index = 0; index < issues.length; index += 1) {
     const issue = issues[index];
-    assertAllowedKeys(issue, ISSUE_KEYS, `SkillSpector issues[${index}]`);
-    requireString(issue.id, `SkillSpector issues[${index}].id`, { maxLength: 200 });
-    const findingId = requireString(
+    assertAllowedKeys2(issue, ISSUE_KEYS, `SkillSpector issues[${index}]`);
+    requireString2(issue.id, `SkillSpector issues[${index}].id`, { maxLength: 200 });
+    const findingId = requireString2(
       issue.finding_id,
       `SkillSpector issues[${index}].finding_id`,
       { maxLength: 500 }
     );
-    const issueSeverity = requireEnum(
+    const issueSeverity = requireEnum2(
       issue.severity,
       SEVERITIES.filter((item) => item !== "NONE"),
       `SkillSpector issues[${index}].severity`
@@ -70912,12 +77380,12 @@ function normalizedReportProjection({ riskAssessment, coverage, executionSuccess
 }
 function normalizeEvidence2(value) {
   assertCanonicalJson(value);
-  assertAllowedKeys(value, EVIDENCE_KEYS, "SkillSpector admission evidence");
+  assertAllowedKeys2(value, EVIDENCE_KEYS, "SkillSpector admission evidence");
   requireFields(value, EVIDENCE_KEYS, "SkillSpector admission evidence");
   if (value.schema !== SKILLSPECTOR_ADMISSION_EVIDENCE_SCHEMA) {
     throw new TypeError("SkillSpector admission evidence schema is invalid");
   }
-  assertAllowedKeys(value.subject, [
+  assertAllowedKeys2(value.subject, [
     "package_ref",
     "package_hash",
     "source_revision",
@@ -70930,9 +77398,9 @@ function normalizeEvidence2(value) {
     "prepared_artifact_hash"
   ], "SkillSpector admission evidence.subject");
   const subject = {
-    package_ref: requireOpaqueRef(value.subject.package_ref, "SkillSpector subject.package_ref"),
+    package_ref: requireOpaqueRef2(value.subject.package_ref, "SkillSpector subject.package_ref"),
     package_hash: requireSha256Ref(value.subject.package_hash, "SkillSpector subject.package_hash"),
-    source_revision: requireOpaqueRef(
+    source_revision: requireOpaqueRef2(
       value.subject.source_revision,
       "SkillSpector subject.source_revision",
       { maxLength: 200 }
@@ -70945,7 +77413,7 @@ function normalizeEvidence2(value) {
   if (!safeEqual(subject.package_hash, subject.prepared_artifact_hash)) {
     throw new TypeError("SkillSpector evidence is not bound to the resulting package bytes");
   }
-  assertAllowedKeys(value.binding, [
+  assertAllowedKeys2(value.binding, [
     "descriptor_request_hash",
     "operation_hash",
     "configuration_hash"
@@ -70969,7 +77437,7 @@ function normalizeEvidence2(value) {
       "SkillSpector binding.configuration_hash"
     )
   };
-  assertAllowedKeys(value.scanner, [
+  assertAllowedKeys2(value.scanner, [
     "id",
     "version",
     "source_revision",
@@ -70986,18 +77454,18 @@ function normalizeEvidence2(value) {
     "rules_hash"
   ], "SkillSpector admission evidence.scanner");
   const scanner = {
-    id: requireEnum(value.scanner.id, ["skillspector"], "SkillSpector scanner.id"),
-    version: requireEnum(
+    id: requireEnum2(value.scanner.id, ["skillspector"], "SkillSpector scanner.id"),
+    version: requireEnum2(
       value.scanner.version,
       [SKILLSPECTOR_REVIEWED_VERSION],
       "SkillSpector scanner.version"
     ),
-    source_revision: requireEnum(
+    source_revision: requireEnum2(
       value.scanner.source_revision,
       [SKILLSPECTOR_REVIEWED_SOURCE_REVISION],
       "SkillSpector scanner.source_revision"
     ),
-    artifact_hash: requireEnum(
+    artifact_hash: requireEnum2(
       value.scanner.artifact_hash,
       [SKILLSPECTOR_REVIEWED_ARTIFACT_HASH],
       "SkillSpector scanner.artifact_hash"
@@ -71010,7 +77478,7 @@ function normalizeEvidence2(value) {
   };
   const invocation = normalizeInvocation(value.invocation);
   const networkEnforcement = normalizeNetworkEnforcement(value.network_enforcement);
-  assertAllowedKeys(value.report, [
+  assertAllowedKeys2(value.report, [
     "ref",
     "raw_hash",
     "normalized_hash",
@@ -71025,7 +77493,7 @@ function normalizeEvidence2(value) {
     "valid_until"
   ], "SkillSpector admission evidence.report");
   const report = {
-    ref: requireOpaqueRef(value.report.ref, "SkillSpector report.ref"),
+    ref: requireOpaqueRef2(value.report.ref, "SkillSpector report.ref"),
     raw_hash: requireSha256Ref(value.report.raw_hash, "SkillSpector report.raw_hash"),
     normalized_hash: requireSha256Ref(
       value.report.normalized_hash,
@@ -71039,7 +77507,7 @@ function normalizeEvidence2(value) {
   if (validUntil <= scannedAt || validUntil - scannedAt > MAX_VALIDITY_MS) {
     throw new TypeError("SkillSpector evidence validity window is invalid");
   }
-  assertAllowedKeys(value.coverage, [
+  assertAllowedKeys2(value.coverage, [
     "status",
     "is_complete",
     "execution_successful",
@@ -71088,7 +77556,7 @@ function normalizeEvidence2(value) {
     "findings_after_filtering"
   ], "SkillSpector admission evidence.coverage");
   const coverage = {
-    status: requireEnum(value.coverage.status, ["complete", "partial", "failed"], "coverage.status"),
+    status: requireEnum2(value.coverage.status, ["complete", "partial", "failed"], "coverage.status"),
     is_complete: requireBoolean2(value.coverage.is_complete, "coverage.is_complete"),
     execution_successful: requireBoolean2(
       value.coverage.execution_successful,
@@ -71109,7 +77577,7 @@ function normalizeEvidence2(value) {
       value.coverage.missing_static_analyzer_ids,
       "coverage.missing_static_analyzer_ids",
       { maxItems: REVIEWED_STATIC_ANALYZER_IDS.size }
-    ).map((analyzerId) => requireEnum(
+    ).map((analyzerId) => requireEnum2(
       analyzerId,
       [...REVIEWED_STATIC_ANALYZER_IDS],
       "coverage.missing_static_analyzer_ids"
@@ -71129,7 +77597,7 @@ function normalizeEvidence2(value) {
   if (coverage.total_components !== coverage.fully_inspected_files + coverage.partially_inspected_files + coverage.entirely_uninspected_files || coverage.scanned_components !== coverage.fully_inspected_files || new Set(coverage.missing_static_analyzer_ids).size !== coverage.missing_static_analyzer_ids.length || canonicalize(coverage.missing_static_analyzer_ids) !== canonicalize([...coverage.missing_static_analyzer_ids].sort()) || coverage.analyzer_status_count < REVIEWED_STATIC_ANALYZER_IDS.size - coverage.missing_static_analyzer_ids.length || coverage.analyzer_incomplete_count + coverage.applicable_static_analyzer_count > coverage.analyzer_status_count || coverage.applicable_static_analyzer_count > REVIEWED_STATIC_ANALYZER_IDS.size - coverage.missing_static_analyzer_ids.length || coverage.static_completed_work < coverage.applicable_static_analyzer_count || coverage.static_completed_work > coverage.applicable_static_analyzer_count * MAX_REPORT_ITEMS || coverage.output_limit_reached !== (coverage.emitted_output_records === SKILLSPECTOR_FINDING_OUTPUT_RECORD_LIMIT) || coverage.findings_after_filtering > coverage.findings_before_filtering || Math.abs(coverage.coverage_percent - expectedCoverage) > 0.05 || coverage.is_complete !== (coverage.status === "complete")) {
     throw new TypeError("SkillSpector evidence coverage accounting is inconsistent");
   }
-  assertAllowedKeys(value.result, [
+  assertAllowedKeys2(value.result, [
     "execution_successful",
     "score",
     "severity",
@@ -71153,7 +77621,7 @@ function normalizeEvidence2(value) {
     "outcome",
     "reason_codes"
   ], "SkillSpector admission evidence.result");
-  assertAllowedKeys(value.result.severity_counts, SEVERITIES, "SkillSpector severity_counts");
+  assertAllowedKeys2(value.result.severity_counts, SEVERITIES, "SkillSpector severity_counts");
   requireFields(value.result.severity_counts, SEVERITIES, "SkillSpector severity_counts");
   const severityCounts = Object.fromEntries(SEVERITIES.map((severity) => [
     severity,
@@ -71169,17 +77637,17 @@ function normalizeEvidence2(value) {
       "SkillSpector result.execution_successful"
     ),
     score: boundedInteger(value.result.score, "SkillSpector result.score", { max: 100 }),
-    severity: requireEnum(
+    severity: requireEnum2(
       value.result.severity,
       SEVERITIES.filter((item) => item !== "NONE"),
       "SkillSpector result.severity"
     ),
-    recommendation: requireEnum(
+    recommendation: requireEnum2(
       value.result.recommendation,
       RECOMMENDATIONS,
       "SkillSpector result.recommendation"
     ),
-    max_issue_severity: requireEnum(
+    max_issue_severity: requireEnum2(
       value.result.max_issue_severity,
       SEVERITIES,
       "SkillSpector result.max_issue_severity"
@@ -71187,8 +77655,8 @@ function normalizeEvidence2(value) {
     severity_counts: severityCounts,
     finding_count: boundedInteger(value.result.finding_count, "SkillSpector result.finding_count", { max: MAX_REPORT_ITEMS }),
     suppressed_count: boundedInteger(value.result.suppressed_count, "SkillSpector result.suppressed_count", { max: MAX_REPORT_ITEMS }),
-    outcome: requireEnum(value.result.outcome, OUTCOMES, "SkillSpector result.outcome"),
-    reason_codes: requireArray(value.result.reason_codes, "SkillSpector result.reason_codes", { maxItems: REASON_CODES.length }).map((code, index) => requireEnum(code, REASON_CODES, `SkillSpector result.reason_codes[${index}]`))
+    outcome: requireEnum2(value.result.outcome, OUTCOMES, "SkillSpector result.outcome"),
+    reason_codes: requireArray(value.result.reason_codes, "SkillSpector result.reason_codes", { maxItems: REASON_CODES.length }).map((code, index) => requireEnum2(code, REASON_CODES, `SkillSpector result.reason_codes[${index}]`))
   };
   validateRiskBand(result);
   const derivedMaxIssueSeverity = [...SEVERITIES].reverse().find((severity) => severityCounts[severity] > 0) ?? "NONE";
@@ -71198,7 +77666,7 @@ function normalizeEvidence2(value) {
   if (result.finding_count + result.suppressed_count > coverage.findings_after_filtering) {
     throw new TypeError("SkillSpector finding coverage accounting is inconsistent");
   }
-  assertAllowedKeys(value.authority_flags, [
+  assertAllowedKeys2(value.authority_flags, [
     "advisory_only",
     "grants_trust",
     "grants_execution",
@@ -71286,12 +77754,12 @@ function normalizeEvidence2(value) {
       "SkillSpector admission evidence hash mismatch"
     );
   }
-  return deepFreeze(JSON.parse(canonicalize(normalized)));
+  return deepFreeze2(JSON.parse(canonicalize(normalized)));
 }
 function adaptSkillSpectorReport(input = {}) {
   try {
     assertCanonicalJson(input);
-    assertAllowedKeys(input, [
+    assertAllowedKeys2(input, [
       "report_bytes",
       "report_ref",
       "package_ref",
@@ -71336,11 +77804,11 @@ function adaptSkillSpectorReport(input = {}) {
       );
     }
     assertCanonicalJson(rawReport);
-    assertAllowedKeys(rawReport, REPORT_TOP_LEVEL_KEYS, "SkillSpector JSON report");
+    assertAllowedKeys2(rawReport, REPORT_TOP_LEVEL_KEYS, "SkillSpector JSON report");
     requireFields(rawReport, REPORT_TOP_LEVEL_KEYS, "SkillSpector JSON report");
-    assertAllowedKeys(rawReport.skill, ["name", "source", "scanned_at"], "SkillSpector report.skill");
+    assertAllowedKeys2(rawReport.skill, ["name", "source", "scanned_at"], "SkillSpector report.skill");
     requireFields(rawReport.skill, ["name", "source", "scanned_at"], "SkillSpector report.skill");
-    requireString(rawReport.skill.name, "SkillSpector report.skill.name", { maxLength: 500 });
+    requireString2(rawReport.skill.name, "SkillSpector report.skill.name", { maxLength: 500 });
     if (typeof rawReport.skill.source !== "string" || rawReport.skill.source.length > 4096) {
       throw new TypeError("SkillSpector report.skill.source is invalid");
     }
@@ -71388,7 +77856,7 @@ function adaptSkillSpectorReport(input = {}) {
     if (emittedOutputRecords > SKILLSPECTOR_FINDING_OUTPUT_RECORD_LIMIT) {
       throw new TypeError("SkillSpector report exceeds the reviewed output-record limit");
     }
-    assertAllowedKeys(rawReport.metadata, METADATA_KEYS, "SkillSpector report.metadata");
+    assertAllowedKeys2(rawReport.metadata, METADATA_KEYS, "SkillSpector report.metadata");
     requireFields(rawReport.metadata, [
       "has_executable_scripts",
       "skillspector_version",
@@ -71466,9 +77934,9 @@ function adaptSkillSpectorReport(input = {}) {
     const evidence = {
       schema: SKILLSPECTOR_ADMISSION_EVIDENCE_SCHEMA,
       subject: {
-        package_ref: requireOpaqueRef(input.package_ref, "SkillSpector package_ref"),
+        package_ref: requireOpaqueRef2(input.package_ref, "SkillSpector package_ref"),
         package_hash: requireSha256Ref(input.package_hash, "SkillSpector package_hash"),
-        source_revision: requireOpaqueRef(
+        source_revision: requireOpaqueRef2(
           input.source_revision,
           "SkillSpector source_revision",
           { maxLength: 200 }
@@ -71497,7 +77965,7 @@ function adaptSkillSpectorReport(input = {}) {
       invocation,
       network_enforcement: networkEnforcement,
       report: {
-        ref: requireOpaqueRef(input.report_ref, "SkillSpector report_ref"),
+        ref: requireOpaqueRef2(input.report_ref, "SkillSpector report_ref"),
         raw_hash: rawSha256Ref2(input.report_bytes),
         normalized_hash: sha256Ref(normalizedReportProjection({
           riskAssessment,
@@ -71538,7 +78006,7 @@ function adaptSkillSpectorReport(input = {}) {
 }
 function verifySkillSpectorAdmissionEvidence(value, expected = {}) {
   try {
-    assertAllowedKeys(expected, [
+    assertAllowedKeys2(expected, [
       "descriptor_request_hash",
       "operation_hash",
       "configuration_hash",
@@ -71560,20 +78028,20 @@ function verifySkillSpectorAdmissionEvidence(value, expected = {}) {
       ["descriptor_request_hash", normalized.binding.descriptor_request_hash, requireSha256Ref],
       ["operation_hash", normalized.binding.operation_hash, requireSha256Ref],
       ["configuration_hash", normalized.binding.configuration_hash, requireSha256Ref],
-      ["package_ref", normalized.subject.package_ref, requireOpaqueRef],
+      ["package_ref", normalized.subject.package_ref, requireOpaqueRef2],
       ["package_hash", normalized.subject.package_hash, requireSha256Ref],
       ["prepared_artifact_hash", normalized.subject.prepared_artifact_hash, requireSha256Ref],
-      ["source_revision", normalized.subject.source_revision, requireOpaqueRef],
+      ["source_revision", normalized.subject.source_revision, requireOpaqueRef2],
       ["rules_hash", normalized.scanner.rules_hash, requireSha256Ref],
       ["runtime_closure_hash", normalized.scanner.runtime_closure_hash, requireSha256Ref],
       ["component_manifest_hash", normalized.coverage.component_manifest_hash, requireSha256Ref],
-      ["report_ref", normalized.report.ref, requireOpaqueRef],
+      ["report_ref", normalized.report.ref, requireOpaqueRef2],
       ["report_hash", normalized.report.raw_hash, requireSha256Ref],
       ["normalized_report_hash", normalized.report.normalized_hash, requireSha256Ref]
     ];
-    for (const [key, actual, normalize] of comparisons) {
+    for (const [key, actual, normalize2] of comparisons) {
       if (expected[key] === void 0) continue;
-      const required = normalize(expected[key], `SkillSpector expected.${key}`);
+      const required = normalize2(expected[key], `SkillSpector expected.${key}`);
       if (!safeEqual(actual, required)) {
         throw admissionError(
           SKILLSPECTOR_ADMISSION_DIAGNOSTIC_CODES.EXPECTED_BINDING_MISMATCH,
@@ -71990,7 +78458,7 @@ function assertBoundedCanonicalJson(value, {
 }
 function normalizeImportCandidate(candidate, expectedType) {
   assertPlainObject(candidate, "Risk Fork import candidate");
-  const type = requireEnum(candidate.type, COMMIT_TYPES, "Risk Fork import candidate.type");
+  const type = requireEnum2(candidate.type, COMMIT_TYPES, "Risk Fork import candidate.type");
   if (expectedType && type !== expectedType) {
     throw boundaryError(
       RISK_FORK_HOST_DIAGNOSTIC_CODES.IMPORT_TYPE_MISMATCH,
@@ -71998,10 +78466,10 @@ function normalizeImportCandidate(candidate, expectedType) {
     );
   }
   if (type === "TYPED_RESULT") {
-    assertAllowedKeys(candidate, ["type", "payload", "payload_schema"], "typed-result import candidate");
+    assertAllowedKeys2(candidate, ["type", "payload", "payload_schema"], "typed-result import candidate");
     assertPlainObject(candidate.payload_schema, "typed-result import candidate.payload_schema");
   } else if (type === "WORKSPACE_DIFF") {
-    assertAllowedKeys(candidate, ["type", "files", "test_evidence"], "workspace-diff import candidate");
+    assertAllowedKeys2(candidate, ["type", "files", "test_evidence"], "workspace-diff import candidate");
     if (!Array.isArray(candidate.files) || candidate.files.length > MAX_IMPORT_FILES) {
       throw boundaryError(
         RISK_FORK_HOST_DIAGNOSTIC_CODES.IMPORT_TOO_LARGE,
@@ -72010,13 +78478,13 @@ function normalizeImportCandidate(candidate, expectedType) {
     }
     candidate.files.forEach((file, index) => {
       const field = `workspace-diff import candidate.files[${index}]`;
-      assertAllowedKeys(
+      assertAllowedKeys2(
         file,
         ["path", "operation", "before_hash", "after_hash", "after_content"],
         field
       );
       normalizeRelativePath(file.path, `${field}.path`);
-      requireEnum(file.operation, ["create", "modify", "delete"], `${field}.operation`);
+      requireEnum2(file.operation, ["create", "modify", "delete"], `${field}.operation`);
       if (file.before_hash != null) requireSha256Ref(file.before_hash, `${field}.before_hash`);
       if (file.after_hash != null) requireSha256Ref(file.after_hash, `${field}.after_hash`);
       if (file.after_content != null && typeof file.after_content !== "string") {
@@ -72031,7 +78499,7 @@ function normalizeImportCandidate(candidate, expectedType) {
     }
     candidate.test_evidence?.forEach((evidence, index) => {
       const field = `workspace-diff import candidate.test_evidence[${index}]`;
-      assertAllowedKeys(evidence, TEST_EVIDENCE_KEYS, field);
+      assertAllowedKeys2(evidence, TEST_EVIDENCE_KEYS, field);
       for (const key of TEST_EVIDENCE_KEYS) {
         if (!Object.hasOwn(evidence, key)) {
           throw boundaryError(
@@ -72040,9 +78508,9 @@ function normalizeImportCandidate(candidate, expectedType) {
           );
         }
       }
-      requireOpaqueRef(evidence.name, `${field}.name`, { maxLength: 200 });
-      requireEnum(evidence.status, ["passed", "failed"], `${field}.status`);
-      requireOpaqueRef(evidence.evidence_ref, `${field}.evidence_ref`);
+      requireOpaqueRef2(evidence.name, `${field}.name`, { maxLength: 200 });
+      requireEnum2(evidence.status, ["passed", "failed"], `${field}.status`);
+      requireOpaqueRef2(evidence.evidence_ref, `${field}.evidence_ref`);
       requireSha256Ref(evidence.evidence_hash, `${field}.evidence_hash`);
       if (!Number.isSafeInteger(evidence.duration_ms) || evidence.duration_ms < 0 || evidence.duration_ms > 864e5) {
         throw boundaryError(
@@ -72052,8 +78520,8 @@ function normalizeImportCandidate(candidate, expectedType) {
       }
     });
   } else {
-    assertAllowedKeys(candidate, ["type", "action"], "action-proposal import candidate");
-    assertAllowedKeys(candidate.action, [
+    assertAllowedKeys2(candidate, ["type", "action"], "action-proposal import candidate");
+    assertAllowedKeys2(candidate.action, [
       "operation",
       "target_ref",
       "provider_ref",
@@ -72067,7 +78535,7 @@ function normalizeImportCandidate(candidate, expectedType) {
   return candidate;
 }
 function normalizeImportEnvelope(value, options = {}) {
-  assertAllowedKeys(options, [
+  assertAllowedKeys2(options, [
     "expected_type",
     "expected_source_fork_ref",
     "expected_result_hash"
@@ -72081,7 +78549,7 @@ function normalizeImportEnvelope(value, options = {}) {
     dlp: true,
     dlpSchemaPath: ["candidate", "payload_schema"]
   });
-  assertAllowedKeys(clone, [
+  assertAllowedKeys2(clone, [
     "schema",
     "import_type",
     "source_fork_ref",
@@ -72092,12 +78560,12 @@ function normalizeImportEnvelope(value, options = {}) {
   if (clone.schema !== RISK_FORK_IMPORT_ENVELOPE_SCHEMA) {
     throw new TypeError("Risk Fork import envelope schema is invalid");
   }
-  const importType = requireEnum(clone.import_type, COMMIT_TYPES, "Risk Fork import_type");
+  const importType = requireEnum2(clone.import_type, COMMIT_TYPES, "Risk Fork import_type");
   normalizeImportCandidate(clone.candidate, importType);
   const normalized = {
     schema: RISK_FORK_IMPORT_ENVELOPE_SCHEMA,
     import_type: importType,
-    source_fork_ref: requireOpaqueRef(
+    source_fork_ref: requireOpaqueRef2(
       clone.source_fork_ref,
       "Risk Fork import source_fork_ref",
       { maxLength: 4096 }
@@ -72122,11 +78590,11 @@ function normalizeImportEnvelope(value, options = {}) {
   if (!safeEqual(normalized.envelope_hash, expectedHash)) {
     throw new Error("Risk Fork import envelope hash mismatch");
   }
-  return deepFreeze(normalized);
+  return deepFreeze2(normalized);
 }
 function createRiskForkImportEnvelope(input = {}) {
   try {
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["source_fork_ref", "result_hash", "candidate"],
       "Risk Fork import envelope input"
@@ -72140,12 +78608,12 @@ function createRiskForkImportEnvelope(input = {}) {
       dlp: true,
       dlpSchemaPath: ["payload_schema"]
     });
-    const importType = requireEnum(candidate.type, COMMIT_TYPES, "Risk Fork import candidate.type");
+    const importType = requireEnum2(candidate.type, COMMIT_TYPES, "Risk Fork import candidate.type");
     normalizeImportCandidate(candidate, importType);
     const envelope = {
       schema: RISK_FORK_IMPORT_ENVELOPE_SCHEMA,
       import_type: importType,
-      source_fork_ref: requireOpaqueRef(
+      source_fork_ref: requireOpaqueRef2(
         input.source_fork_ref,
         "Risk Fork import source_fork_ref",
         { maxLength: 4096 }
@@ -72177,7 +78645,7 @@ function verifyRiskForkImportEnvelope(value, options = {}) {
 }
 function importRiskForkProviderResult(value, input = {}) {
   try {
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["source_fork_ref", "expected_type", "candidate"],
       "Risk Fork provider import input"
@@ -72199,7 +78667,7 @@ function importRiskForkProviderResult(value, input = {}) {
       maxStringBytes: MAX_IMPORT_STRING_BYTES,
       dlp: true
     });
-    assertAllowedKeys(result, PROVIDER_RESULT_KEYS, "Risk Fork provider result");
+    assertAllowedKeys2(result, PROVIDER_RESULT_KEYS, "Risk Fork provider result");
     if (result.status !== void 0 && result.status !== "completed") {
       throw new Error("Risk Fork provider result status is not completed");
     }
@@ -72209,7 +78677,7 @@ function importRiskForkProviderResult(value, input = {}) {
     if (declaredAuthority !== void 0 && declaredAuthority !== false) {
       throw new Error("Risk Fork provider result cannot grant authority");
     }
-    const expectedType = requireEnum(
+    const expectedType = requireEnum2(
       input.expected_type,
       COMMIT_TYPES,
       "Risk Fork provider import expected_type"
@@ -72236,7 +78704,7 @@ function importRiskForkProviderResult(value, input = {}) {
 }
 function verifyDescriptorRequest(value) {
   assertPlainObject(value, "trusted descriptor request");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "request_id",
     "descriptor_ref",
@@ -72249,8 +78717,8 @@ function verifyDescriptorRequest(value) {
   }
   const normalized = {
     schema: RISK_FORK_TRUSTED_DESCRIPTOR_REQUEST_SCHEMA,
-    request_id: requireOpaqueRef(value.request_id, "trusted descriptor request.request_id"),
-    descriptor_ref: requireOpaqueRef(
+    request_id: requireOpaqueRef2(value.request_id, "trusted descriptor request.request_id"),
+    descriptor_ref: requireOpaqueRef2(
       value.descriptor_ref,
       "trusted descriptor request.descriptor_ref"
     ),
@@ -72268,11 +78736,11 @@ function verifyDescriptorRequest(value) {
   if (!safeEqual(normalized.request_hash, expectedHash)) {
     throw new Error("Trusted descriptor request hash mismatch");
   }
-  return deepFreeze(normalized);
+  return deepFreeze2(normalized);
 }
 function normalizeCompleteBooleanRecord(value, keys, field) {
   try {
-    assertAllowedKeys(value, keys, field);
+    assertAllowedKeys2(value, keys, field);
   } catch {
     throw boundaryError(
       RISK_FORK_HOST_DIAGNOSTIC_CODES.UNKNOWN_METADATA,
@@ -72294,7 +78762,7 @@ function normalizeTrustedDescriptor(value, request) {
     field: "trusted descriptor",
     maxBytes: MAX_OPERATION_BYTES2
   });
-  assertAllowedKeys(clone, [
+  assertAllowedKeys2(clone, [
     "schema",
     "request_hash",
     "descriptor_ref",
@@ -72321,7 +78789,7 @@ function normalizeTrustedDescriptor(value, request) {
       "Trusted descriptor does not bind the exact host request"
     );
   }
-  const phase = requireEnum(clone.mcp_phase, MCP_PHASES, "trusted descriptor.mcp_phase");
+  const phase = requireEnum2(clone.mcp_phase, MCP_PHASES, "trusted descriptor.mcp_phase");
   if (phase === "UNKNOWN") {
     throw boundaryError(
       RISK_FORK_HOST_DIAGNOSTIC_CODES.UNKNOWN_METADATA,
@@ -72348,19 +78816,19 @@ function normalizeTrustedDescriptor(value, request) {
     ANNOTATION_KEYS,
     "trusted descriptor.tool_annotations"
   );
-  const trust = requireEnum(
+  const trust = requireEnum2(
     clone.mcp_server_trust,
     ["verified", "reachable", "failed", "untrusted"],
     "trusted descriptor.mcp_server_trust"
   );
-  const toolName = clone.tool_name == null ? null : requireOpaqueRef(clone.tool_name, "trusted descriptor.tool_name", { maxLength: 300 });
+  const toolName = clone.tool_name == null ? null : requireOpaqueRef2(clone.tool_name, "trusted descriptor.tool_name", { maxLength: 300 });
   if (phase === "tools/call" && !toolName) {
     throw boundaryError(
       RISK_FORK_HOST_DIAGNOSTIC_CODES.UNKNOWN_METADATA,
       "A tools/call descriptor requires an exact tool name"
     );
   }
-  assertAllowedKeys(clone.owner_policy, OWNER_POLICY_KEYS, "trusted descriptor.owner_policy");
+  assertAllowedKeys2(clone.owner_policy, OWNER_POLICY_KEYS, "trusted descriptor.owner_policy");
   for (const key of OWNER_POLICY_KEYS) {
     if (!Object.hasOwn(clone.owner_policy, key)) {
       throw boundaryError(
@@ -72372,10 +78840,10 @@ function normalizeTrustedDescriptor(value, request) {
   const normalized = {
     schema: RISK_FORK_TRUSTED_DESCRIPTOR_SCHEMA,
     request_hash: request.request_hash,
-    descriptor_ref: requireOpaqueRef(clone.descriptor_ref, "trusted descriptor.descriptor_ref"),
+    descriptor_ref: requireOpaqueRef2(clone.descriptor_ref, "trusted descriptor.descriptor_ref"),
     mcp_phase: phase,
     raw_method: null,
-    mcp_server_ref: requireOpaqueRef(
+    mcp_server_ref: requireOpaqueRef2(
       clone.mcp_server_ref,
       "trusted descriptor.mcp_server_ref"
     ),
@@ -72416,12 +78884,12 @@ function normalizeTrustedDescriptor(value, request) {
       "Trusted descriptor hash mismatch"
     );
   }
-  return deepFreeze(JSON.parse(canonicalize(normalized)));
+  return deepFreeze2(JSON.parse(canonicalize(normalized)));
 }
 function createTrustedRiskDescriptor(requestValue, input = {}) {
   const request = verifyDescriptorRequest(requestValue);
   try {
-    assertAllowedKeys(input, [
+    assertAllowedKeys2(input, [
       "mcp_phase",
       "raw_method",
       "mcp_server_ref",
@@ -72435,7 +78903,7 @@ function createTrustedRiskDescriptor(requestValue, input = {}) {
       "skillspector_admission",
       "owner_policy"
     ], "trusted descriptor input");
-    const phase = requireEnum(input.mcp_phase, MCP_PHASES, "trusted descriptor.mcp_phase");
+    const phase = requireEnum2(input.mcp_phase, MCP_PHASES, "trusted descriptor.mcp_phase");
     if (phase === "UNKNOWN") {
       throw boundaryError(
         RISK_FORK_HOST_DIAGNOSTIC_CODES.UNKNOWN_METADATA,
@@ -72461,14 +78929,14 @@ function createTrustedRiskDescriptor(requestValue, input = {}) {
         "Unknown or unclassified effect metadata cannot pass the host boundary"
       );
     }
-    const toolName = input.tool_name == null ? null : requireOpaqueRef(input.tool_name, "trusted descriptor.tool_name", { maxLength: 300 });
+    const toolName = input.tool_name == null ? null : requireOpaqueRef2(input.tool_name, "trusted descriptor.tool_name", { maxLength: 300 });
     if (phase === "tools/call" && !toolName) {
       throw boundaryError(
         RISK_FORK_HOST_DIAGNOSTIC_CODES.UNKNOWN_METADATA,
         "A tools/call descriptor requires an exact tool name"
       );
     }
-    assertAllowedKeys(input.owner_policy, OWNER_POLICY_KEYS, "trusted descriptor.owner_policy");
+    assertAllowedKeys2(input.owner_policy, OWNER_POLICY_KEYS, "trusted descriptor.owner_policy");
     for (const key of OWNER_POLICY_KEYS) {
       if (!Object.hasOwn(input.owner_policy, key)) {
         throw boundaryError(
@@ -72499,7 +78967,7 @@ function createTrustedRiskDescriptor(requestValue, input = {}) {
       descriptor_ref: request.descriptor_ref,
       mcp_phase: phase,
       raw_method: null,
-      mcp_server_ref: requireOpaqueRef(
+      mcp_server_ref: requireOpaqueRef2(
         input.mcp_server_ref,
         "trusted descriptor.mcp_server_ref"
       ),
@@ -72507,7 +78975,7 @@ function createTrustedRiskDescriptor(requestValue, input = {}) {
         input.mcp_server_origin,
         "trusted descriptor.mcp_server_origin"
       ),
-      mcp_server_trust: requireEnum(
+      mcp_server_trust: requireEnum2(
         input.mcp_server_trust,
         ["verified", "reachable", "failed", "untrusted"],
         "trusted descriptor.mcp_server_trust"
@@ -72560,7 +79028,7 @@ function createTrustedSkillSpectorAdmissionVerifier(resolveHostReport) {
 function normalizeSkillSpectorHostReport(value, request) {
   assertCanonicalJson(value);
   assertPlainObject(value, "trusted SkillSpector host report");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     value,
     SKILLSPECTOR_HOST_REPORT_KEYS,
     "trusted SkillSpector host report"
@@ -72584,20 +79052,20 @@ function normalizePrepareInput(value, { skillspectorAdmissionEnabled = false } =
     field: "Risk Fork host operation input",
     maxBytes: MAX_OPERATION_BYTES2
   });
-  assertAllowedKeys(clone, PREPARE_INPUT_KEYS, "Risk Fork host operation input");
+  assertAllowedKeys2(clone, PREPARE_INPUT_KEYS, "Risk Fork host operation input");
   assertNoCallerRiskLabels(clone.operation, "Risk Fork child operation", {
     rejectAdmissionEvidence: skillspectorAdmissionEnabled
   });
   clone.operation = validateChildOperation(clone.operation, "Risk Fork child operation");
-  clone.expected_commit_type = requireEnum(
+  clone.expected_commit_type = requireEnum2(
     clone.expected_commit_type,
     COMMIT_TYPES,
     "Risk Fork host expected_commit_type"
   );
-  return deepFreeze(clone);
+  return deepFreeze2(clone);
 }
 function riskInputFromDescriptor(descriptor, requestId) {
-  return deepFreeze({
+  return deepFreeze2({
     request_id: requestId,
     mcp_phase: descriptor.mcp_phase,
     ...descriptor.raw_method === null ? {} : { raw_method: descriptor.raw_method },
@@ -72614,7 +79082,7 @@ function riskInputFromDescriptor(descriptor, requestId) {
   });
 }
 function createRiskForkHostBoundary(input = {}) {
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "controller",
     "trusted_descriptor_source",
     "create_execution_binding",
@@ -72662,7 +79130,7 @@ function createRiskForkHostBoundary(input = {}) {
     idle_ttl_ms: 6e4,
     max_execution_ms: 6e4
   };
-  assertAllowedKeys(trustedLimits, [
+  assertAllowedKeys2(trustedLimits, [
     "fork_ttl_ms",
     "idle_ttl_ms",
     "max_execution_ms"
@@ -72679,12 +79147,12 @@ function createRiskForkHostBoundary(input = {}) {
       const record = hostBoundaryRecords.get(boundary);
       try {
         assertCanonicalJson(request);
-        assertAllowedKeys(
+        assertAllowedKeys2(
           request,
           ["descriptor_ref", "operation_input"],
           "Risk Fork host preEffect request"
         );
-        const descriptorRef = requireOpaqueRef(
+        const descriptorRef = requireOpaqueRef2(
           request.descriptor_ref,
           "Risk Fork host descriptor_ref"
         );
@@ -72694,7 +79162,7 @@ function createRiskForkHostBoundary(input = {}) {
         const requestedAt = requireIsoDate(record.clock(), "Risk Fork host boundary clock result");
         const descriptorRequest = {
           schema: RISK_FORK_TRUSTED_DESCRIPTOR_REQUEST_SCHEMA,
-          request_id: `risk-fork-host:${randomUUID4()}`,
+          request_id: `risk-fork-host:${randomUUID7()}`,
           descriptor_ref: descriptorRef,
           operation_hash: sha256Ref(operationInput),
           requested_at: requestedAt,
@@ -72744,7 +79212,7 @@ function createRiskForkHostBoundary(input = {}) {
         if (record.skillspectorAdmissionEnabled) {
           try {
             const hostEvidence = normalizeSkillSpectorHostReport(
-              await record.verifySkillSpectorBindings(deepFreeze({
+              await record.verifySkillSpectorBindings(deepFreeze2({
                 schema: "agoragentic.risk-fork.skillspector-admission-verification-request.v2",
                 descriptor_request_hash: frozenRequest.request_hash,
                 operation_hash: frozenRequest.operation_hash,
@@ -72783,7 +79251,7 @@ function createRiskForkHostBoundary(input = {}) {
           field: "Risk Fork prepared result",
           maxBytes: MAX_OPERATION_BYTES2
         });
-        const result = deepFreeze({
+        const result = deepFreeze2({
           schema: "agoragentic.risk-fork.host-pre-effect-result.v1",
           descriptor_ref: descriptor.descriptor_ref,
           descriptor_hash: descriptor.descriptor_hash,
@@ -72823,7 +79291,7 @@ function createRiskForkHostBoundary(input = {}) {
     skillspectorAdmissionEnabled,
     verifySkillSpectorBindings: verifySkillSpectorBindings ?? null,
     clock,
-    trustedLimits: deepFreeze({ ...trustedLimits })
+    trustedLimits: deepFreeze2({ ...trustedLimits })
   }));
   return boundary;
 }
@@ -72886,14 +79354,14 @@ function authoritativeClockTime(clock) {
 function normalizeCapabilities(value = {}) {
   const incomplete = value === null || CAPABILITY_KEYS2.some((key) => !Object.hasOwn(value, key));
   const capabilities = value ?? {};
-  assertAllowedKeys(capabilities, CAPABILITY_KEYS2, "capabilities");
+  assertAllowedKeys2(capabilities, CAPABILITY_KEYS2, "capabilities");
   return Object.fromEntries(CAPABILITY_KEYS2.map((key) => [
     key,
     key === "unknown_or_unclassified" ? optionalBoolean(capabilities[key], `capabilities.${key}`, incomplete) || incomplete : optionalBoolean(capabilities[key], `capabilities.${key}`, false)
   ]));
 }
 function normalizeAnnotations(value = {}) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "readOnlyHint",
     "destructiveHint",
     "idempotentHint",
@@ -72916,7 +79384,7 @@ function normalizeAnnotations(value = {}) {
 }
 function normalizeServerAttestation(value) {
   if (value === void 0 || value === null) return null;
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "status",
     "server_ref",
@@ -72935,12 +79403,12 @@ function normalizeServerAttestation(value) {
   }
   return {
     schema: value.schema,
-    status: requireEnum(
+    status: requireEnum2(
       value.status,
       ["verified"],
       "mcp_server_attestation.status"
     ),
-    server_ref: requireOpaqueRef(
+    server_ref: requireOpaqueRef2(
       value.server_ref,
       "mcp_server_attestation.server_ref"
     ),
@@ -72948,7 +79416,7 @@ function normalizeServerAttestation(value) {
       value.server_origin,
       "mcp_server_attestation.server_origin"
     ),
-    attestor_ref: requireOpaqueRef(
+    attestor_ref: requireOpaqueRef2(
       value.attestor_ref,
       "mcp_server_attestation.attestor_ref"
     ),
@@ -72958,11 +79426,11 @@ function normalizeServerAttestation(value) {
     ),
     issued_at: requireIsoDate(value.issued_at, "mcp_server_attestation.issued_at"),
     expires_at: requireIsoDate(value.expires_at, "mcp_server_attestation.expires_at"),
-    trust_registry_version: requireOpaqueRef(
+    trust_registry_version: requireOpaqueRef2(
       value.trust_registry_version,
       "mcp_server_attestation.trust_registry_version"
     ),
-    signature_ref: requireOpaqueRef(
+    signature_ref: requireOpaqueRef2(
       value.signature_ref,
       "mcp_server_attestation.signature_ref"
     ),
@@ -72977,7 +79445,7 @@ function normalizeServerAttestation(value) {
   };
 }
 function normalizeOwnerPolicy(value = {}) {
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "minimum_level",
     "force_risk_fork",
     "deny_irreversible",
@@ -72988,7 +79456,7 @@ function normalizeOwnerPolicy(value = {}) {
     "allowed_egress"
   ], "owner_policy");
   return {
-    minimum_level: value.minimum_level === void 0 ? "LOW" : requireEnum(value.minimum_level, RISK_LEVELS, "owner_policy.minimum_level"),
+    minimum_level: value.minimum_level === void 0 ? "LOW" : requireEnum2(value.minimum_level, RISK_LEVELS, "owner_policy.minimum_level"),
     force_risk_fork: optionalBoolean(
       value.force_risk_fork,
       "owner_policy.force_risk_fork",
@@ -73002,14 +79470,14 @@ function normalizeOwnerPolicy(value = {}) {
     trusted_server_refs: uniqueStrings(
       value.trusted_server_refs,
       "owner_policy.trusted_server_refs"
-    ).map((item, index) => requireOpaqueRef(
+    ).map((item, index) => requireOpaqueRef2(
       item,
       `owner_policy.trusted_server_refs[${index}]`
     )).sort(),
     trusted_attestor_refs: uniqueStrings(
       value.trusted_attestor_refs,
       "owner_policy.trusted_attestor_refs"
-    ).map((item, index) => requireOpaqueRef(
+    ).map((item, index) => requireOpaqueRef2(
       item,
       `owner_policy.trusted_attestor_refs[${index}]`
     )).sort(),
@@ -73020,7 +79488,7 @@ function normalizeOwnerPolicy(value = {}) {
       item,
       `owner_policy.trusted_attestation_hashes[${index}]`
     )).sort(),
-    trust_registry_version: value.trust_registry_version == null ? null : requireOpaqueRef(
+    trust_registry_version: value.trust_registry_version == null ? null : requireOpaqueRef2(
       value.trust_registry_version,
       "owner_policy.trust_registry_version"
     ),
@@ -73046,7 +79514,7 @@ function createTrustedMcpServerVerifier(verifyServerTrust) {
 }
 function normalizeTrustedServerVerification(value, request) {
   assertPlainObject(value, "trusted MCP server verification");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "status",
     "request_hash",
@@ -73060,7 +79528,7 @@ function normalizeTrustedServerVerification(value, request) {
     schema: value.schema,
     status: "verified",
     request_hash: value.request_hash,
-    evidence_ref: requireOpaqueRef(value.evidence_ref, "trusted verification.evidence_ref"),
+    evidence_ref: requireOpaqueRef2(value.evidence_ref, "trusted verification.evidence_ref"),
     evidence_hash: requireSha256Ref(value.evidence_hash, "trusted verification.evidence_hash")
   };
 }
@@ -73143,7 +79611,7 @@ function assessTrustedServer(normalized, { trustedServerVerifier = null } = {}) 
       detail: "The MCP server attestation is not valid at the deterministic evaluation time"
     };
   }
-  const verificationRequest = deepFreeze({
+  const verificationRequest = deepFreeze2({
     schema: "agoragentic.risk-fork.trusted-mcp-server-verification-request.v1",
     server_ref: attestation.server_ref,
     server_origin: attestation.server_origin,
@@ -73197,7 +79665,7 @@ function classifyRiskInternal(input = {}, options = {}) {
     options.evaluatedAt,
     options.evaluationMode === INTERNAL_EVALUATION_MODES.AUTHORITATIVE_CLOCK ? "risk classifier clock result" : "recorded risk decision evaluation time"
   );
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "request_id",
     "mcp_phase",
     "raw_method",
@@ -73213,26 +79681,26 @@ function classifyRiskInternal(input = {}, options = {}) {
     "owner_policy"
   ], "risk input");
   const normalized = {
-    request_id: input.request_id == null ? null : requireOpaqueRef(input.request_id, "request_id", { maxLength: 200 }),
+    request_id: input.request_id == null ? null : requireOpaqueRef2(input.request_id, "request_id", { maxLength: 200 }),
     evaluated_at: evaluatedAt,
-    mcp_phase: input.mcp_phase === void 0 ? null : requireEnum(input.mcp_phase, MCP_PHASES, "mcp_phase"),
+    mcp_phase: input.mcp_phase === void 0 ? null : requireEnum2(input.mcp_phase, MCP_PHASES, "mcp_phase"),
     raw_method: input.raw_method == null ? null : requireMcpMethodName(input.raw_method, "raw_method"),
-    mcp_server_ref: input.mcp_server_ref == null ? null : requireOpaqueRef(input.mcp_server_ref, "mcp_server_ref"),
+    mcp_server_ref: input.mcp_server_ref == null ? null : requireOpaqueRef2(input.mcp_server_ref, "mcp_server_ref"),
     mcp_server_origin: input.mcp_server_origin == null ? null : requireExternalEndpoint(input.mcp_server_origin, "mcp_server_origin"),
-    mcp_server_trust: requireEnum(
+    mcp_server_trust: requireEnum2(
       input.mcp_server_trust ?? "unknown",
       TRUST_STATES,
       "mcp_server_trust"
     ),
     mcp_server_attestation: normalizeServerAttestation(input.mcp_server_attestation),
-    tool_name: input.tool_name === void 0 ? null : requireOpaqueRef(input.tool_name, "tool_name", { maxLength: 300 }),
+    tool_name: input.tool_name === void 0 ? null : requireOpaqueRef2(input.tool_name, "tool_name", { maxLength: 300 }),
     tool_annotations: normalizeAnnotations(input.tool_annotations),
     capabilities: normalizeCapabilities(input.capabilities),
     prompt_injection_indicators: uniqueStrings(
       input.prompt_injection_indicators,
       "prompt_injection_indicators",
       { maxItems: 50, maxLength: 500 }
-    ).map((item, index) => requireOpaqueRef(
+    ).map((item, index) => requireOpaqueRef2(
       item,
       `prompt_injection_indicators[${index}]`,
       { maxLength: 500 }
@@ -73406,10 +79874,10 @@ function classifyRiskInternal(input = {}, options = {}) {
     }
   };
   decision.decision_hash = sha256Ref({ ...decision, decision_hash: null });
-  return deepFreeze(decision);
+  return deepFreeze2(decision);
 }
 function classifyRisk(input = {}, options = {}) {
-  assertAllowedKeys(options, ["trusted_server_verifier", "clock"], "risk classifier options");
+  assertAllowedKeys2(options, ["trusted_server_verifier", "clock"], "risk classifier options");
   return classifyRiskInternal(input, {
     trustedServerVerifier: options.trusted_server_verifier ?? null,
     evaluatedAt: authoritativeClockTime(options.clock),
@@ -73421,10 +79889,10 @@ function riskDecisionCanonicalBytes(decision) {
   return canonicalize({ ...decision, decision_hash: null });
 }
 function verifyRiskDecision(decision, options = {}) {
-  assertAllowedKeys(options, ["trusted_server_verifier"], "risk decision verifier options");
+  assertAllowedKeys2(options, ["trusted_server_verifier"], "risk decision verifier options");
   assertCanonicalJson(decision);
   assertPlainObject(decision, "risk decision");
-  assertAllowedKeys(decision, [
+  assertAllowedKeys2(decision, [
     "schema",
     "level",
     "action",
@@ -73535,13 +80003,13 @@ function expectedBindingForCapsule(capsule, value = {}) {
     }
   }
   return {
-    ...cloneJson(value),
+    ...cloneJson2(value),
     ...capsuleGovernance
   };
 }
 function normalizeProviderVerification(result, provider, capabilitiesHash) {
   assertPlainObject(result, "provider profile verification");
-  assertAllowedKeys(result, [
+  assertAllowedKeys2(result, [
     "status",
     "provider_id",
     "capabilities_hash",
@@ -73553,7 +80021,7 @@ function normalizeProviderVerification(result, provider, capabilitiesHash) {
   }
   return {
     status: "verified",
-    evidence_ref: requireOpaqueRef(result.evidence_ref, "provider profile evidence_ref"),
+    evidence_ref: requireOpaqueRef2(result.evidence_ref, "provider profile evidence_ref"),
     evidence_hash: requireSha256Ref(result.evidence_hash, "provider profile evidence_hash")
   };
 }
@@ -73591,17 +80059,17 @@ function markPreparationStageFailed(lifecycle, at) {
   if (["REQUESTED", "SAVEPOINT_READY", "FORK_READY", "TAINTED", "COMMIT_READY"].includes(
     lifecycle.state
   )) {
-    let failed = advance(lifecycle, "ABORTING", {
+    let failed3 = advance(lifecycle, "ABORTING", {
       at,
       evidence: lifecycleEvidence("preparation_aborting_after_failure", "failed", {
         failed_state: lifecycle.state
       })
     });
-    failed = advance(failed, "ABORTED", {
+    failed3 = advance(failed3, "ABORTED", {
       at,
       evidence: lifecycleEvidence("preparation_aborted_after_failure", "failed")
     });
-    return failed;
+    return failed3;
   }
   return lifecycle;
 }
@@ -73644,7 +80112,7 @@ var RiskForkCommitError = class extends Error {
 };
 var RiskForkController = class {
   constructor(options = {}) {
-    assertAllowedKeys(options, [
+    assertAllowedKeys2(options, [
       "provider",
       "mode",
       "clock",
@@ -73655,7 +80123,7 @@ var RiskForkController = class {
     ], "Risk Fork controller options");
     this.provider = assertRiskForkProvider(options.provider);
     Object.defineProperty(this, "mode", {
-      value: requireEnum(options.mode ?? "demonstration", CONTROLLER_MODES, "controller mode"),
+      value: requireEnum2(options.mode ?? "demonstration", CONTROLLER_MODES, "controller mode"),
       enumerable: true,
       writable: false,
       configurable: false
@@ -73680,7 +80148,7 @@ var RiskForkController = class {
     }
     CONTROLLER_DISTRIBUTED_AUTHORITIES.set(this, Object.freeze({
       authority: options.distributedCommitAuthority ?? null,
-      claimantRef: options.distributedClaimantRef == null ? null : requireOpaqueRef(options.distributedClaimantRef, "distributedClaimantRef")
+      claimantRef: options.distributedClaimantRef == null ? null : requireOpaqueRef2(options.distributedClaimantRef, "distributedClaimantRef")
     }));
   }
   async #assertProviderAllowed(decision) {
@@ -73719,7 +80187,7 @@ var RiskForkController = class {
       ...normalizeProviderVerification(
         await this.verifyProviderProfile({
           provider_id: this.provider.id,
-          capabilities: cloneJson(capabilities),
+          capabilities: cloneJson2(capabilities),
           capabilities_hash: capabilitiesHash,
           risk_level: decision.level
         }),
@@ -73744,7 +80212,7 @@ var RiskForkController = class {
         resource_kind: "fork",
         resource_ref: forkRef,
         requested_at: requireIsoDate(this.clock(), "clock result"),
-        request_nonce: randomUUID5()
+        request_nonce: randomUUID8()
       });
       try {
         result.fork_request = await this.provider.destroyFork({
@@ -73774,7 +80242,7 @@ var RiskForkController = class {
         resource_kind: "savepoint",
         resource_ref: savepointRef,
         requested_at: requireIsoDate(this.clock(), "clock result"),
-        request_nonce: randomUUID5()
+        request_nonce: randomUUID8()
       });
       try {
         result.savepoint_request = await this.provider.destroySavepoint({
@@ -73800,7 +80268,7 @@ var RiskForkController = class {
     return result;
   }
   async prepare(input = {}) {
-    assertAllowedKeys(input, [
+    assertAllowedKeys2(input, [
       "risk_input",
       "capsule",
       "savepoint_input",
@@ -73824,10 +80292,10 @@ var RiskForkController = class {
       clock: this.clock
     });
     if (decision.blocked) {
-      return deepFreeze({ mode: "denied", risk_decision: decision, authority_granted: false });
+      return deepFreeze2({ mode: "denied", risk_decision: decision, authority_granted: false });
     }
     if (decision.level === "LOW" || decision.level === "ELEVATED" && input.force_optional_fork !== true) {
-      return deepFreeze({
+      return deepFreeze2({
         mode: decision.level === "LOW" ? "direct_permitted" : "fork_optional",
         risk_decision: decision,
         authority_granted: false
@@ -73843,7 +80311,7 @@ var RiskForkController = class {
     )) {
       throw new Error("Effective arguments do not match the Savepoint Capsule");
     }
-    const expectedCommitType = requireEnum(input.expected_commit_type, [
+    const expectedCommitType = requireEnum2(input.expected_commit_type, [
       "TYPED_RESULT",
       "WORKSPACE_DIFF",
       "CONSEQUENTIAL_ACTION_PROPOSAL"
@@ -73852,7 +80320,7 @@ var RiskForkController = class {
       throw new Error("Requested commit type is not authorized by the Savepoint Capsule");
     }
     assertPlainObject(input.commit_policy ?? {}, "commit_policy");
-    const effectiveCommitPolicy = cloneJson(input.commit_policy ?? {});
+    const effectiveCommitPolicy = cloneJson2(input.commit_policy ?? {});
     if (expectedCommitType === "TYPED_RESULT") {
       if (!input.commit_policy || !Object.hasOwn(input.commit_policy, "typed_result_schema_hash")) {
         throw new Error(
@@ -73902,7 +80370,7 @@ var RiskForkController = class {
     }
     const providerVerification = await this.#assertProviderAllowed(decision);
     let lifecycle = createLifecycle({
-      run_id: `risk-fork-${randomUUID5()}`,
+      run_id: `risk-fork-${randomUUID8()}`,
       requested_at: now,
       reason: "risk_fork_requested",
       actor: "clean_controller",
@@ -73924,11 +80392,11 @@ var RiskForkController = class {
       const savepointStarted = performance.now();
       savepointCreationAttempted = true;
       const savepoint = await this.provider.createSavepoint({
-        ...cloneJson(input.savepoint_input),
+        ...cloneJson2(input.savepoint_input),
         capsule: input.capsule
       });
       measurements.savepoint_ms = elapsedMs(savepointStarted);
-      savepointRef = requireOpaqueRef(savepoint.savepoint_ref, "provider savepoint_ref");
+      savepointRef = requireOpaqueRef2(savepoint.savepoint_ref, "provider savepoint_ref");
       lifecycle = advance(lifecycle, "SAVEPOINT_READY", {
         at: requireIsoDate(this.clock(), "clock result"),
         evidence: lifecycleEvidence("savepoint_ready", "observed", {
@@ -73953,7 +80421,7 @@ var RiskForkController = class {
         ...this.provider.capabilities.supports_idle_ttl ? { idle_ttl_ms: idleTtlMs } : {}
       });
       measurements.fork_start_ms = elapsedMs(forkStarted);
-      forkRef = requireOpaqueRef(fork.fork_ref, "provider fork_ref");
+      forkRef = requireOpaqueRef2(fork.fork_ref, "provider fork_ref");
       lifecycle = advance(lifecycle, "FORK_READY", {
         at: requireIsoDate(this.clock(), "clock result"),
         fork_resource_state: "ACTIVE",
@@ -73992,7 +80460,7 @@ var RiskForkController = class {
       const executionStarted = performance.now();
       const execution = await this.provider.executeInFork({
         fork_ref: forkRef,
-        operation: cloneJson(operation),
+        operation: cloneJson2(operation),
         execution_mode: decision.level === "IRREVERSIBLE" ? "prepare_only" : "isolated_execution",
         timeout_ms: maxExecutionMs
       });
@@ -74060,13 +80528,13 @@ var RiskForkController = class {
       );
       const cleanupVerified = forkClaim.status === "verified" && forkClaim.outcome === "success" && savepointClaim.status === "verified" && savepointClaim.outcome === "success";
       if (!cleanupVerified) {
-        const failed = [forkClaim.status, savepointClaim.status].includes("failed");
-        lifecycle = advance(lifecycle, failed ? "DESTRUCTION_FAILED" : "DESTRUCTION_UNKNOWN", {
+        const failed3 = [forkClaim.status, savepointClaim.status].includes("failed");
+        lifecycle = advance(lifecycle, failed3 ? "DESTRUCTION_FAILED" : "DESTRUCTION_UNKNOWN", {
           at: requireIsoDate(this.clock(), "clock result"),
           fork_resource_state: "DESTROY_UNKNOWN",
           evidence: lifecycleEvidence(
-            failed ? "precommit_cleanup_failed" : "precommit_cleanup_unknown",
-            failed ? "failed" : "unknown",
+            failed3 ? "precommit_cleanup_failed" : "precommit_cleanup_unknown",
+            failed3 ? "failed" : "unknown",
             {
               fork_status: forkClaim.status,
               savepoint_status: savepointClaim.status
@@ -74107,7 +80575,7 @@ var RiskForkController = class {
         evidence_ref: cleanupLifecycleEvidence.ref,
         evidence_hash: cleanupLifecycleEvidence.hash
       };
-      const prepared = deepFreeze({
+      const prepared = deepFreeze2({
         mode: "prepared_for_clean_commit",
         risk_decision: decision,
         capsule: input.capsule,
@@ -74281,7 +80749,7 @@ var RiskForkController = class {
           detail: "clean_commit_returned_success"
         }
       });
-      return deepFreeze({ ...result, lifecycle });
+      return deepFreeze2({ ...result, lifecycle });
     } catch (error) {
       const ambiguous = isCommitAmbiguousError(error);
       lifecycle = advance(
@@ -74314,6 +80782,1889 @@ function assertPreparedForCleanCommit(prepared) {
   return true;
 }
 
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker-delivery.mjs
+import { createCipheriv, createDecipheriv, randomBytes as randomBytes3 } from "node:crypto";
+import { isProxy as isProxy3 } from "node:util/types";
+var journals = /* @__PURE__ */ new WeakMap();
+var METHODS = Object.freeze({ execution: "claimExecution", cleanup: "claimCleanup", recovery: "claimRecovery" });
+var SCHEMA = "agoragentic.risk-fork.worker-delivery.v1";
+var failure = () => managedError("Worker delivery evidence is unavailable or invalid", "WORKER_DELIVERY_INVALID", 409);
+function createManagedWorkerDeliveryJournal(options = {}) {
+  assertPlainRecord(options, "delivery options");
+  assertAllowedKeys(options, [
+    "store",
+    "encryptionKey",
+    "keyId",
+    "retiredDecryptionKeys",
+    "namespace",
+    "workerId",
+    "controlPlane",
+    "executionPrincipal",
+    "cleanupPrincipal",
+    "recoveryPrincipal",
+    "maxAttempts"
+  ], "delivery options");
+  const { store, controlPlane: control } = options;
+  for (const method of ["insert", "get", "acknowledge", "listPending"]) {
+    if (typeof store?.[method] !== "function") throw new TypeError(`delivery store.${method} is required`);
+  }
+  if (control?.config?.environment !== "local_test" || control.config.enabled !== true) {
+    throw managedError("Delivery source is local_test only", "WORKER_NOT_QUALIFIED", 503);
+  }
+  const keyId = requireOpaqueRef(options.keyId, "keyId");
+  const requireKey = (value) => {
+    if (isProxy3(value) || !Buffer.isBuffer(value) || value.length !== 32) {
+      throw new TypeError("A host-owned 32-byte encryption key is required");
+    }
+    return value;
+  };
+  const keyInputs = /* @__PURE__ */ new Map([[keyId, requireKey(options.encryptionKey)]]);
+  const retired = options.retiredDecryptionKeys === void 0 ? [] : options.retiredDecryptionKeys;
+  assertDataArray(retired, "retiredDecryptionKeys", { maxLength: 8 });
+  for (const entry of retired) {
+    assertPlainRecord(entry, "retired decryption key");
+    assertAllowedKeys(entry, ["keyId", "encryptionKey"], "retired decryption key");
+    const retiredId = requireOpaqueRef(entry.keyId, "retired keyId");
+    if (keyInputs.has(retiredId)) throw new TypeError("Delivery key IDs must be unique");
+    keyInputs.set(retiredId, requireKey(entry.encryptionKey));
+  }
+  const namespace = requireOpaqueRef(options.namespace, "namespace");
+  const workerId = requireOpaqueRef(options.workerId, "workerId");
+  const maxAttempts = requireInteger(options.maxAttempts ?? 1e3, "maxAttempts", { min: 1, max: 1e4 });
+  const principals = assertManagedWorkerPrincipals({
+    execution: options.executionPrincipal,
+    cleanup: options.cleanupPrincipal,
+    recovery: options.recoveryPrincipal
+  });
+  const decryptionKeys = new Map([...keyInputs].map(([id, value]) => [id, Buffer.from(value)]));
+  keyInputs.clear();
+  const key = decryptionKeys.get(keyId);
+  let closed2 = false;
+  const running = /* @__PURE__ */ new Map();
+  const assertOpen = () => {
+    if (closed2) throw failure();
+  };
+  const aad = (ref2, recordKeyId = keyId) => Buffer.from(canonicalize({ schema: SCHEMA, namespace, worker_id: workerId, key_id: recordKeyId, attempt_ref: ref2 }));
+  function validatePacket(value) {
+    const packet = cloneJson(value, "delivery packet");
+    assertPlainRecord(packet, "delivery packet");
+    assertAllowedKeys(packet, ["kind", "method", "principal_key_id", "tenant_id", "input"], "delivery packet");
+    requireEnum(packet.kind, Object.keys(METHODS), "delivery kind");
+    if (packet.method !== METHODS[packet.kind] && !(packet.method === "recordResources" && ["execution", "recovery"].includes(packet.kind))) throw failure();
+    const principal = principals[packet.kind];
+    if (packet.principal_key_id !== principal.key_id || packet.tenant_id !== principal.tenant_id) throw failure();
+    assertPlainRecord(packet.input, "delivery input");
+    const claim = packet.method !== "recordResources";
+    assertAllowedKeys(packet.input, claim ? ["invocation_ref", "worker_id", "lease_ms", "lease_token"] : ["invocation_ref", "lease_token", "savepoint_ref", "fork_ref", "absent_resource_kinds"], "delivery input");
+    requireInvocationRef(packet.input.invocation_ref);
+    if (claim && packet.input.worker_id !== workerId) throw failure();
+    if (typeof packet.input.lease_token !== "string" || !/^[A-Za-z0-9._~-]{32,512}$/.test(packet.input.lease_token)) throw failure();
+    return packet;
+  }
+  function seal(ref2, packet) {
+    const bytes = Buffer.from(canonicalize(packet));
+    if (bytes.length > 65536) throw failure();
+    const iv = randomBytes3(12);
+    const cipher = createCipheriv("aes-256-gcm", key, iv);
+    cipher.setAAD(aad(ref2));
+    const ciphertext = Buffer.concat([cipher.update(bytes), cipher.final()]);
+    bytes.fill(0);
+    return deepFreeze({
+      schema: SCHEMA,
+      namespace,
+      attempt_ref: ref2,
+      key_id: keyId,
+      iv: iv.toString("base64url"),
+      ciphertext: ciphertext.toString("base64url"),
+      tag: cipher.getAuthTag().toString("base64url")
+    });
+  }
+  function unseal(ref2, value) {
+    assertOpen();
+    try {
+      const record = cloneJson(value, "delivery record");
+      assertPlainRecord(record, "delivery record");
+      assertAllowedKeys(record, ["schema", "namespace", "attempt_ref", "key_id", "iv", "ciphertext", "tag"], "delivery record");
+      if (record.schema !== SCHEMA || record.namespace !== namespace || record.attempt_ref !== ref2) throw failure();
+      const recordKey = decryptionKeys.get(record.key_id);
+      if (!recordKey) throw failure();
+      const decode = (text, max) => {
+        if (typeof text !== "string" || text.length > max || !/^[A-Za-z0-9_-]+$/.test(text)) throw failure();
+        const bytes2 = Buffer.from(text, "base64url");
+        if (bytes2.toString("base64url") !== text) throw failure();
+        return bytes2;
+      };
+      const iv = decode(record.iv, 16), tag = decode(record.tag, 22), ciphertext = decode(record.ciphertext, 87384);
+      if (iv.length !== 12 || tag.length !== 16 || ciphertext.length > 65536) throw failure();
+      const decipher = createDecipheriv("aes-256-gcm", recordKey, iv);
+      decipher.setAAD(aad(ref2, record.key_id));
+      decipher.setAuthTag(tag);
+      const bytes = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+      try {
+        return validatePacket(JSON.parse(bytes.toString("utf8")));
+      } finally {
+        bytes.fill(0);
+      }
+    } catch {
+      throw failure();
+    }
+  }
+  async function send(ref2, packet) {
+    assertOpen();
+    const input = packet.method === "recordResources" ? { ...packet.input, expected_lease_kind: packet.kind } : packet.input;
+    const response = await control[packet.method](principals[packet.kind], input);
+    assertOpen();
+    await store.acknowledge(namespace, ref2, sha256Ref(response));
+    assertOpen();
+    return response;
+  }
+  const journal = Object.freeze({
+    async deliver(kind, method, input) {
+      assertOpen();
+      const principal = principals[kind];
+      const packet = validatePacket({ kind, method, input, principal_key_id: principal?.key_id, tenant_id: principal?.tenant_id });
+      const ref2 = sha256Ref({
+        namespace,
+        worker_id: workerId,
+        kind,
+        invocation_ref: input.invocation_ref,
+        stage: method === "recordResources" ? sha256Ref(packet) : "claim"
+      });
+      if (!await store.insert(seal(ref2, packet), maxAttempts)) {
+        throw managedError("Delivery already recorded; use delivery-only recovery", "WORKER_DELIVERY_ALREADY_RECORDED", 409);
+      }
+      return send(ref2, packet);
+    },
+    resumeDelivery(ref2) {
+      assertOpen();
+      if (typeof ref2 !== "string" || !/^sha256:[a-f0-9]{64}$/.test(ref2)) throw failure();
+      if (running.has(ref2)) return running.get(ref2);
+      if (running.size >= maxAttempts) throw managedError("Recovery capacity exhausted", "WORKER_CAPACITY", 503);
+      const promise = Promise.resolve().then(async () => {
+        const row = await store.get(namespace, ref2);
+        assertOpen();
+        if (!row) throw failure();
+        const packet = unseal(ref2, row.record);
+        if (!row.acknowledged) await send(ref2, packet);
+        return Object.freeze({
+          attempt_ref: ref2,
+          method: packet.method,
+          delivery_acknowledged: true,
+          original_operation_resumed: false,
+          production_qualified: false
+        });
+      });
+      const tracked = promise.finally(() => running.delete(ref2));
+      running.set(ref2, tracked);
+      return tracked;
+    },
+    async listPending(limit = 100) {
+      assertOpen();
+      requireInteger(limit, "limit", { min: 1, max: 1e3 });
+      const refs = cloneJson(await store.listPending(namespace, limit));
+      if (!Array.isArray(refs) || refs.length > limit || new Set(refs).size !== refs.length || refs.some((ref2) => typeof ref2 !== "string" || !/^sha256:[a-f0-9]{64}$/.test(ref2))) throw failure();
+      return deepFreeze(refs);
+    },
+    close() {
+      closed2 = true;
+      for (const value of decryptionKeys.values()) value.fill(0);
+      decryptionKeys.clear();
+    },
+    production_qualified: false
+  });
+  journals.set(journal, { control, workerId, principals });
+  return journal;
+}
+function assertManagedWorkerDeliveryJournal(value, control, workerId, principals) {
+  const binding = journals.get(value);
+  if (!binding || binding.control !== control || binding.workerId !== workerId || Object.keys(binding.principals).some((kind) => binding.principals[kind] !== principals[kind])) {
+    throw new TypeError("Delivery journal must be factory-bound to this worker and current principals");
+  }
+  return value;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/telemetry-event.mjs
+var TELEMETRY_ROUTES = Object.freeze(["admission", "execution", "cleanup", "recovery", "read"]);
+var EVENTS = Object.freeze([
+  "control_denied",
+  "rate_denied",
+  "policy_error",
+  "policy_allowed",
+  "policy_candidate",
+  "invocation_budget_denied",
+  "daily_budget_denied"
+]);
+var OUTCOMES2 = Object.freeze(["allowed", "disabled", "rate_limited", "failed_closed", "timeout", "candidate", "budget_limited"]);
+var FIELDS2 = Object.freeze(["event_ref", "event", "route_class", "status", "outcome", "duration_ms", "tenant_hash", "key_hash"]);
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/deadline.mjs
+function createManagedDeadline(timeoutMs, options = {}) {
+  requireInteger(timeoutMs, "deadline timeoutMs", { min: 50, max: 3e4 });
+  assertPlainRecord(options, "deadline options");
+  assertAllowedKeys(options, ["signal", "referenced"], "deadline options");
+  const { signal: parent, referenced = true } = options;
+  if (parent !== void 0 && !(parent instanceof AbortSignal)) throw new TypeError("deadline signal is invalid");
+  if (typeof referenced !== "boolean") throw new TypeError("deadline referenced must be boolean");
+  const controller = new AbortController();
+  let timer, onParentAbort, resolveAborted;
+  const aborted = new Promise((resolve) => {
+    resolveAborted = resolve;
+  });
+  function dispose() {
+    if (timer !== void 0) {
+      clearTimeout(timer);
+      timer = void 0;
+    }
+    if (onParentAbort !== void 0) {
+      parent.removeEventListener("abort", onParentAbort);
+      onParentAbort = void 0;
+    }
+  }
+  function abort(reason2) {
+    dispose();
+    resolveAborted(null);
+    controller.abort(reason2);
+  }
+  if (parent?.aborted) abort(parent.reason);
+  else {
+    timer = setTimeout(() => abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), timeoutMs);
+    if (!referenced) timer.unref();
+    if (parent !== void 0) {
+      onParentAbort = () => abort(parent.reason);
+      parent.addEventListener("abort", onParentAbort, { once: true });
+    }
+  }
+  return Object.freeze({ signal: controller.signal, aborted, dispose });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/request-policy.mjs
+var ROUTES = Object.freeze(["admission", "execution", "cleanup", "recovery", "read"]);
+var EVENTS2 = Object.freeze([
+  "control_denied",
+  "rate_denied",
+  "policy_error",
+  "policy_allowed",
+  "policy_candidate",
+  "invocation_budget_denied",
+  "daily_budget_denied"
+]);
+var OUTCOMES3 = Object.freeze(["allowed", "disabled", "rate_limited", "failed_closed", "timeout", "candidate", "budget_limited"]);
+var POLICIES = /* @__PURE__ */ new WeakSet();
+function assertManagedRequestPolicy(value) {
+  if (!POLICIES.has(value)) throw new TypeError("An original managed request policy is required");
+  return value;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/lifecycle-event.mjs
+var LIFECYCLE_SOURCE_EVENT_TYPES = Object.freeze([
+  "invocation_admitted",
+  "stale_admission_expired",
+  ...["execution", "cleanup", "recovery"].flatMap((kind) => ["claimed", "renewed", "expired"].map((action) => `${kind}_lease_${action}`)),
+  "provider_resource_journaled",
+  "provider_resources_recorded",
+  "provider_resources_recovered",
+  "execution_outcome_recorded",
+  "execution_failure_observed",
+  "cleanup_verified",
+  "cleanup_incomplete",
+  "recovery_absence_verified",
+  "cancellation_requested"
+]);
+var lifecycleTenantHash = (tenant) => sha256Ref({ domain: "risk-fork-lifecycle-tenant-v1", tenant });
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker-diagnostic-event.mjs
+var WORKER_DIAGNOSTIC_BOUNDARIES = Object.freeze([
+  "lease_fence",
+  "cancellation_read",
+  "provider_call",
+  "broker_contract",
+  "resource_journal",
+  "cleanup_completion",
+  "cleanup_incomplete_append",
+  "recovery_lookup",
+  "recovery_absence_completion",
+  "preparation_read",
+  "cost_read",
+  "execution_outcome"
+]);
+var WORKER_DIAGNOSTIC_RULE_IDS = Object.freeze(WORKER_DIAGNOSTIC_BOUNDARIES.map((name) => "worker_" + name + "_unconfirmed"));
+function closed(value, keys, label) {
+  assertPlainRecord(value, label);
+  assertAllowedKeys(value, keys, label);
+  if (keys.some((key) => !Object.hasOwn(value, key))) throw new TypeError(label + " requires own fields");
+}
+function normalizeWorkerDiagnosticSettings(value) {
+  closed(value, ["bucket_ms", "max_age_ms", "max_future_ms", "rules"], "worker diagnostic settings");
+  const bucket_ms = requireInteger(value.bucket_ms, "bucket_ms", { min: 1e3, max: 6e4 });
+  const max_age_ms = requireInteger(value.max_age_ms, "max_age_ms", { min: bucket_ms, max: 864e5 });
+  const max_future_ms = requireInteger(value.max_future_ms, "max_future_ms", { max: 3e4 });
+  const source = assertDataArray(value.rules, "worker diagnostic rules", { maxLength: WORKER_DIAGNOSTIC_RULE_IDS.length }), ids = /* @__PURE__ */ new Set();
+  if (!source.length) throw new TypeError("Worker diagnostic rules must not be empty");
+  const rules = source.map((rule) => {
+    closed(rule, ["rule_id", "threshold", "window_ms"], "worker diagnostic rule");
+    const rule_id = requireEnum(rule.rule_id, WORKER_DIAGNOSTIC_RULE_IDS, "rule_id");
+    if (ids.has(rule_id)) throw new TypeError("Duplicate worker diagnostic rule");
+    ids.add(rule_id);
+    const window_ms = requireInteger(rule.window_ms, "window_ms", { min: bucket_ms, max: 864e5 });
+    if (window_ms % bucket_ms) throw new TypeError("Worker diagnostic window must contain whole buckets");
+    return { rule_id, threshold: requireInteger(rule.threshold, "threshold", { min: 1, max: 1e6 }), window_ms };
+  }).sort((a, b) => a.rule_id < b.rule_id ? -1 : a.rule_id > b.rule_id ? 1 : 0);
+  return deepFreeze({ bucket_ms, max_age_ms, max_future_ms, rules });
+}
+var workerDiagnosticSettingsHash = (settings) => sha256Ref({ domain: "risk-fork-worker-diagnostic-settings-v1", settings: normalizeWorkerDiagnosticSettings(settings) });
+function fields(value, settings) {
+  const bucket_start_ms = requireInteger(value.bucket_start_ms, "bucket_start_ms");
+  if (bucket_start_ms % settings.bucket_ms) throw new TypeError("Worker diagnostic bucket is not aligned");
+  requireInteger(bucket_start_ms + settings.bucket_ms, "bucket end");
+  return {
+    event: "worker_boundary_unconfirmed",
+    tenant_hash: requireSha256(value.tenant_hash, "tenant_hash"),
+    worker_hash: requireSha256(value.worker_hash, "worker_hash"),
+    boundary: requireEnum(value.boundary, WORKER_DIAGNOSTIC_BOUNDARIES, "boundary"),
+    bucket_start_ms,
+    bucket_ms: settings.bucket_ms,
+    settings_hash: workerDiagnosticSettingsHash(settings),
+    evidence_class: "host_worker_self_attested",
+    coverage: "ingested_unconfirmed_buckets_only",
+    production_qualified: false
+  };
+}
+var ref = (value) => "evt_" + sha256Ref({ domain: "risk-fork-worker-diagnostic-observation-v1", value }).slice(7, 55);
+function createManagedWorkerDiagnosticObservation(value, settings) {
+  closed(value, ["tenant_hash", "worker_hash", "boundary", "observed_ms"], "worker diagnostic observation fields");
+  const configured = normalizeWorkerDiagnosticSettings(settings), now = requireInteger(value.observed_ms, "observed_ms");
+  const packet = fields({ ...value, bucket_start_ms: Math.floor(now / configured.bucket_ms) * configured.bucket_ms }, configured);
+  return Object.freeze({ event_ref: ref(packet), ...packet });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker-diagnostic.mjs
+var bump = (value) => Math.min(2147483647, value + 1);
+function createWorkerDiagnostic(options, tenantHash, workerHash, signal) {
+  const enabled = options.workerDiagnosticSettings !== void 0;
+  if (!enabled && ["workerDiagnosticStore", "workerDiagnosticClock", "workerDiagnosticTimeoutMs"].some((key) => options[key] !== void 0)) {
+    throw new TypeError("Worker diagnostic options require workerDiagnosticSettings");
+  }
+  const settings = enabled ? normalizeWorkerDiagnosticSettings(options.workerDiagnosticSettings) : void 0;
+  if (enabled && typeof options.workerDiagnosticStore?.appendWorkerDiagnosticObservation !== "function") throw new TypeError("Worker diagnostic store method is required");
+  const append = enabled ? options.workerDiagnosticStore.appendWorkerDiagnosticObservation.bind(options.workerDiagnosticStore) : void 0;
+  const clock = options.workerDiagnosticClock ?? Date.now;
+  if (typeof clock !== "function") throw new TypeError("Worker diagnostic clock must be a function");
+  const timeout = requireInteger(options.workerDiagnosticTimeoutMs ?? 1e3, "workerDiagnosticTimeoutMs", { min: 50, max: 3e4 });
+  const pending = /* @__PURE__ */ new Map(), counts = Object.fromEntries(WORKER_DIAGNOSTIC_BOUNDARIES.map((name) => [name, 0]));
+  let lastSeen = 0, recorded = 0, failed3 = 0, timedOut = 0, dropped = 0;
+  const health = () => Object.freeze({
+    enabled,
+    recorded,
+    failed: failed3,
+    timed_out: timedOut,
+    dropped,
+    in_flight: pending.size,
+    failure_counts: Object.freeze({ ...counts })
+  });
+  function record(boundary) {
+    requireEnum(boundary, WORKER_DIAGNOSTIC_BOUNDARIES, "worker boundary");
+    if (signal.aborted) return;
+    counts[boundary] = bump(counts[boundary]);
+    if (!enabled) return;
+    if (pending.has(boundary)) {
+      dropped = bump(dropped);
+      return;
+    }
+    let event;
+    try {
+      const now = requireInteger(clock(), "worker diagnostic clock");
+      if (now < lastSeen) throw new TypeError("Worker diagnostic clock regressed");
+      lastSeen = now;
+      event = createManagedWorkerDiagnosticObservation({ tenant_hash: tenantHash, worker_hash: workerHash, boundary, observed_ms: now }, settings);
+    } catch {
+      failed3 = bump(failed3);
+      return;
+    }
+    const deadline = createManagedDeadline(timeout, { signal, referenced: false }), ownSignal = deadline.signal;
+    const work = Promise.resolve().then(async () => {
+      if (ownSignal.aborted) return false;
+      const ack = await append(event, { signal: ownSignal });
+      if (ownSignal.aborted) return false;
+      assertPlainRecord(ack, "worker diagnostic acknowledgement");
+      assertAllowedKeys(ack, ["event_ref", "persisted"], "worker diagnostic acknowledgement");
+      return ack.persisted === true && ack.event_ref === event.event_ref;
+    }).catch(() => false);
+    pending.set(boundary, work);
+    void work.finally(() => {
+      if (pending.get(boundary) === work) pending.delete(boundary);
+    });
+    void (async () => {
+      try {
+        const result = await Promise.race([work, deadline.aborted]);
+        if (signal.aborted) return;
+        if (ownSignal.aborted) {
+          timedOut = bump(timedOut);
+          failed3 = bump(failed3);
+        } else if (result === true) recorded = bump(recorded);
+        else failed3 = bump(failed3);
+      } finally {
+        deadline.dispose();
+      }
+    })();
+  }
+  async function flush(options2 = {}) {
+    assertPlainRecord(options2, "worker diagnostic flush options");
+    assertAllowedKeys(options2, ["timeoutMs"], "worker diagnostic flush options");
+    const timeoutMs = requireInteger(options2.timeoutMs ?? 1e3, "timeoutMs", { min: 50, max: 3e4 });
+    if (pending.size) {
+      const deadline = createManagedDeadline(timeoutMs);
+      try {
+        await Promise.race([Promise.allSettled([...pending.values()]), deadline.aborted]);
+      } finally {
+        deadline.dispose();
+      }
+    }
+    return Object.freeze({ ...health(), settled: pending.size === 0, termination_proven: false });
+  }
+  return Object.freeze({ record, health, flush });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker.mjs
+function createManagedRiskForkWorker(options = {}) {
+  assertAllowedKeys(options, [
+    "controlPlane",
+    "providerRegistry",
+    "executionPrincipal",
+    "cleanupPrincipal",
+    "recoveryPrincipal",
+    "workerId",
+    "leaseMs",
+    "maxAttempts",
+    "clock",
+    "loadPrepareInput",
+    "invokeProvider",
+    "lookupResources",
+    "measureCostMicros",
+    "deliveryJournal",
+    "requestPolicy",
+    "requestPolicyTimeoutMs",
+    "cancellationPollMs",
+    "workerDiagnosticSettings",
+    "workerDiagnosticStore",
+    "workerDiagnosticClock",
+    "workerDiagnosticTimeoutMs"
+  ], "worker options");
+  const control = options.controlPlane;
+  if (control?.config?.environment !== "local_test" || control.config.enabled !== true) {
+    throw managedError("Worker source is restricted to enabled local_test control planes", "WORKER_NOT_QUALIFIED", 503);
+  }
+  for (const name of [
+    "claimExecution",
+    "claimCleanup",
+    "claimRecovery",
+    "renewLease",
+    "recordResources",
+    "recordExecutionOutcome",
+    "completeCleanup",
+    "recordCleanupIncomplete",
+    "completeRecoveryAbsence",
+    "observeExecutionCancellation"
+  ]) {
+    if (typeof control[name] !== "function") throw new TypeError(`controlPlane.${name} is required`);
+  }
+  if (typeof options.providerRegistry?.requireBound !== "function") throw new TypeError("providerRegistry is required");
+  for (const name of ["loadPrepareInput", "invokeProvider", "lookupResources", "measureCostMicros"]) {
+    if (typeof options[name] !== "function") throw new TypeError(`${name} is required`);
+  }
+  const registry = options.providerRegistry;
+  const loadPrepareInput = options.loadPrepareInput;
+  const invokeProvider = options.invokeProvider;
+  const lookupResources = options.lookupResources;
+  const measureCost = options.measureCostMicros;
+  const requestPolicy = options.requestPolicy === void 0 ? null : assertManagedRequestPolicy(options.requestPolicy);
+  const policyTimeoutMs = requireInteger(options.requestPolicyTimeoutMs ?? 3e4, "requestPolicyTimeoutMs", { min: 100, max: 3e4 });
+  const principals = assertManagedWorkerPrincipals({
+    execution: options.executionPrincipal,
+    cleanup: options.cleanupPrincipal,
+    recovery: options.recoveryPrincipal
+  });
+  const workerId = requireOpaqueRef(options.workerId, "workerId");
+  const delivery = options.deliveryJournal == null ? null : assertManagedWorkerDeliveryJournal(options.deliveryJournal, control, workerId, principals);
+  const leaseMs = requireInteger(
+    options.leaseMs ?? 3e4,
+    "leaseMs",
+    { min: control.config.limits.min_lease_ms, max: control.config.limits.max_lease_ms }
+  );
+  const maxAttempts = requireInteger(options.maxAttempts ?? 1e3, "maxAttempts", { min: 1, max: 1e4 });
+  const cancellationPollMs = requireInteger(options.cancellationPollMs ?? 100, "cancellationPollMs", { min: 20, max: 5e3 });
+  const clock = options.clock ?? (() => /* @__PURE__ */ new Date());
+  if (typeof clock !== "function") throw new TypeError("clock is required");
+  const attempts = /* @__PURE__ */ new Map();
+  const preEffectDenials = /* @__PURE__ */ new WeakSet();
+  const brokerFenceErrors = /* @__PURE__ */ new WeakSet();
+  const shutdown = new AbortController();
+  const diagnostics = createWorkerDiagnostic(
+    options,
+    lifecycleTenantHash(principals.execution.tenant_id),
+    sha256Ref({ domain: "risk-fork-worker-diagnostic-identity-v1", worker_id: workerId }),
+    shutdown.signal
+  );
+  const activeAttempts = /* @__PURE__ */ new Set();
+  const pendingAttempts = /* @__PURE__ */ new Set();
+  const pendingProviderCalls = /* @__PURE__ */ new Set();
+  let closed2 = false;
+  let executionStopped = false;
+  const assertOpen = (kind) => {
+    if (closed2) throw managedError("Worker is closed; unfinished work requires recovery", "WORKER_CLOSED", 503);
+    if (kind === "execution" && executionStopped) {
+      throw managedError("Worker execution is stopped; cleanup and recovery remain available", "WORKER_EXECUTION_STOPPED", 503);
+    }
+  };
+  const token = () => randomBytes4(32).toString("base64url");
+  const unconfirmed = (boundary, attempt) => {
+    if (!closed2 && !attempt.abort.signal.aborted) diagnostics.record(boundary);
+  };
+  async function observe(boundary, attempt, operation) {
+    try {
+      return await operation();
+    } catch (error) {
+      unconfirmed(boundary, attempt);
+      throw error;
+    }
+  }
+  function once(kind, refValue, operation) {
+    assertOpen(kind);
+    const ref2 = requireInvocationRef(refValue, "invocation_ref");
+    const key = `${kind}:${ref2}`;
+    if (attempts.has(key)) return attempts.get(key);
+    if (attempts.size >= maxAttempts) throw managedError("Worker attempt capacity exhausted", "WORKER_CAPACITY", 503);
+    const promise = Promise.resolve().then(() => operation(ref2));
+    pendingAttempts.add(key);
+    promise.then(() => pendingAttempts.delete(key), () => pendingAttempts.delete(key));
+    attempts.set(key, promise);
+    return promise;
+  }
+  async function claim(kind, ref2) {
+    const leaseToken = token();
+    const method = { execution: "claimExecution", cleanup: "claimCleanup", recovery: "claimRecovery" }[kind];
+    const input = {
+      invocation_ref: ref2,
+      worker_id: workerId,
+      lease_ms: leaseMs,
+      lease_token: leaseToken
+    };
+    const response = delivery ? await delivery.deliver(kind, method, input) : await control[method](principals[kind], input);
+    if (response.lease_token !== leaseToken || response.claim_replayed !== false || response.invocation.invocation_ref !== ref2 || response.invocation.tenant_id !== principals[kind].tenant_id) {
+      throw managedError("Unexpected claim replay or binding", "WORKER_CLAIM_AMBIGUOUS", 409);
+    }
+    const abort = new AbortController();
+    const onShutdown = () => abort.abort();
+    shutdown.signal.addEventListener("abort", onShutdown, { once: true });
+    if (shutdown.signal.aborted || kind === "execution" && executionStopped) abort.abort();
+    const attempt = {
+      kind,
+      leaseToken,
+      invocation: response.invocation,
+      uncertain: false,
+      claimGeneration: requireInteger(response.invocation.lease_generation, "claim generation", { min: 1, max: 2147483647 }),
+      watchingCancellation: false,
+      abort,
+      done: false,
+      timer: null,
+      onShutdown,
+      providerCalls: /* @__PURE__ */ new Set()
+    };
+    activeAttempts.add(attempt);
+    return attempt;
+  }
+  function releaseAttemptLinkage(attempt) {
+    if (!attempt.done || attempt.providerCalls.size !== 0) return;
+    shutdown.signal.removeEventListener("abort", attempt.onShutdown);
+    activeAttempts.delete(attempt);
+  }
+  function finishAttempt(attempt) {
+    if (!attempt.done) {
+      attempt.done = true;
+      attempt.watchingCancellation = false;
+      clearTimeout(attempt.timer);
+      if (attempt.providerCalls.size !== 0) attempt.abort.abort();
+    }
+    releaseAttemptLinkage(attempt);
+  }
+  function watchCancellation(attempt) {
+    attempt.watchingCancellation = true;
+    const observe2 = async () => {
+      if (attempt.done || !attempt.watchingCancellation || closed2 || attempt.abort.signal.aborted) return;
+      try {
+        const current = await control.observeExecutionCancellation(principals.execution, {
+          invocation_ref: attempt.invocation.invocation_ref,
+          lease_token: attempt.leaseToken,
+          lease_generation: attempt.claimGeneration
+        });
+        if (attempt.done || !attempt.watchingCancellation) return;
+        if (current.tenant_id !== attempt.invocation.tenant_id || current.invocation_ref !== attempt.invocation.invocation_ref || current.provider_binding_hash !== attempt.invocation.provider_binding_hash || current.provider_recovery_key !== attempt.invocation.provider_recovery_key || current.lease_generation !== attempt.claimGeneration || typeof current.cancel_requested !== "boolean") throw new Error("Cancellation observation binding changed");
+        if (current.cancel_requested) attempt.abort.abort();
+      } catch {
+        if (attempt.done || !attempt.watchingCancellation) return;
+        unconfirmed("cancellation_read", attempt);
+        attempt.uncertain = true;
+        attempt.abort.abort();
+      }
+      if (!attempt.done && attempt.watchingCancellation && !closed2 && !attempt.abort.signal.aborted) schedule();
+    };
+    const schedule = () => {
+      attempt.timer = setTimeout(observe2, cancellationPollMs);
+      attempt.timer.unref?.();
+    };
+    schedule();
+  }
+  function assertAttemptOpen(attempt) {
+    assertOpen(attempt.kind);
+    if (attempt.abort.signal.aborted) {
+      throw managedError("Worker attempt was interrupted; resource disposition requires reconciliation", "WORKER_ATTEMPT_ABORTED", 409);
+    }
+  }
+  async function fence(attempt) {
+    assertAttemptOpen(attempt);
+    if (attempt.uncertain) throw managedError("Provider or journal delivery is uncertain; recovery required", "WORKER_RECOVERY_REQUIRED", 409);
+    try {
+      const invocation = await control.renewLease(principals[attempt.kind], {
+        invocation_ref: attempt.invocation.invocation_ref,
+        lease_token: attempt.leaseToken,
+        lease_ms: leaseMs
+      });
+      assertAttemptOpen(attempt);
+      if (invocation.invocation_ref !== attempt.invocation.invocation_ref || invocation.tenant_id !== principals[attempt.kind].tenant_id || invocation.lease_generation !== attempt.claimGeneration || invocation.provider_binding_hash !== attempt.invocation.provider_binding_hash || invocation.provider_recovery_key !== attempt.invocation.provider_recovery_key) {
+        throw new Error("Lease renewal binding changed");
+      }
+      attempt.invocation = invocation;
+      const provider = registry.requireBound(
+        invocation.provider_id,
+        invocation.tenant_id,
+        invocation.provider_binding_hash,
+        { allowDisabled: attempt.kind !== "execution" }
+      );
+      return { provider, context: deepFreeze({
+        invocation_ref: invocation.invocation_ref,
+        tenant_id: invocation.tenant_id,
+        provider_binding_hash: invocation.provider_binding_hash,
+        provider_recovery_key: invocation.provider_recovery_key,
+        lease_kind: attempt.kind,
+        lease_generation: invocation.lease_generation,
+        lease_expires_at: invocation.lease_expires_at
+      }) };
+    } catch {
+      unconfirmed("lease_fence", attempt);
+      attempt.uncertain = true;
+      throw managedError("Current worker lease or provider binding is unavailable", "WORKER_FENCE_FAILED", 409);
+    }
+  }
+  async function effectPreflight(attempt, method) {
+    const { provider, context } = await fence(attempt);
+    if (attempt.policyFence && ["createSavepoint", "createFork", "executeInFork"].includes(method)) {
+      try {
+        await attempt.policyFence({ invocationRef: context.invocation_ref, signal: attempt.abort.signal });
+      } catch (error) {
+        preEffectDenials.add(error);
+        throw error;
+      }
+    }
+    assertAttemptOpen(attempt);
+    return { provider, context };
+  }
+  async function invoke(attempt, method, input) {
+    const { provider, context } = await effectPreflight(attempt, method);
+    assertAttemptOpen(attempt);
+    const boundInput = deepFreeze(cloneJson(input, "bound provider operation"));
+    const inputHash = sha256Ref(boundInput);
+    let used = false;
+    let authorized = false;
+    let finished = false;
+    const preflightFailures = /* @__PURE__ */ new Set();
+    const hasObjectIdentity = (value) => value !== null && (typeof value === "object" || typeof value === "function");
+    const retirement = new AbortController();
+    const invalidFence = () => {
+      const error = managedError("Broker effect fence is no longer usable", "WORKER_BROKER_FENCE_INVALID", 409);
+      brokerFenceErrors.add(error);
+      return error;
+    };
+    const effectFence = async () => {
+      if (used || retirement.signal.aborted) throw invalidFence();
+      used = true;
+      let fresh;
+      try {
+        fresh = await effectPreflight(attempt, method);
+      } catch (error) {
+        preflightFailures.add(error);
+        throw error;
+      }
+      if (finished) throw invalidFence();
+      if (retirement.signal.aborted) throw invalidFence();
+      assertAttemptOpen(attempt);
+      authorized = true;
+      return fresh.context;
+    };
+    let dispatched = false;
+    let providerEntered = false;
+    let providerUnconfirmed = false;
+    let providerFailure;
+    let settled = false;
+    let actualResult;
+    let actualHash;
+    const boundProvider = Object.freeze(Object.assign(/* @__PURE__ */ Object.create(null), {
+      id: provider.id,
+      capabilities: provider.capabilities,
+      [method]: (suppliedInput) => {
+        const call = (async () => {
+          if (!authorized || dispatched || retirement.signal.aborted || sha256Ref(cloneJson(suppliedInput, "broker operation")) !== inputHash) {
+            throw invalidFence();
+          }
+          dispatched = true;
+          let fresh;
+          try {
+            fresh = await effectPreflight(attempt, method);
+          } catch (error) {
+            if (finished) throw invalidFence();
+            preflightFailures.add(error);
+            if (retirement.signal.aborted) throw invalidFence();
+            throw error;
+          }
+          if (retirement.signal.aborted) throw invalidFence();
+          assertAttemptOpen(attempt);
+          providerEntered = true;
+          try {
+            actualResult = await observe("provider_call", attempt, async () => {
+              const returned = await fresh.provider[method](boundInput, fresh.context);
+              return returned === void 0 ? void 0 : deepFreeze(cloneJson(returned, "provider result"));
+            });
+          } catch (error) {
+            providerUnconfirmed = true;
+            providerFailure = error;
+            throw error;
+          }
+          actualHash = actualResult === void 0 ? null : sha256Ref(actualResult);
+          settled = true;
+          return actualResult;
+        })();
+        pendingProviderCalls.add(call);
+        attempt.providerCalls.add(call);
+        const releaseCall = () => {
+          pendingProviderCalls.delete(call);
+          attempt.providerCalls.delete(call);
+          releaseAttemptLinkage(attempt);
+        };
+        call.then(releaseCall, releaseCall);
+        return call;
+      }
+    }));
+    let result;
+    let brokerReturned = false;
+    try {
+      result = await invokeProvider({ provider: boundProvider, method, input: boundInput, context, effectFence, signal: attempt.abort.signal });
+      brokerReturned = true;
+      if (!authorized || !dispatched || !settled || (result === void 0 ? null : sha256Ref(cloneJson(result, "broker result"))) !== actualHash) {
+        attempt.uncertain = true;
+        throw managedError("Broker did not await its effect fence; recovery is required", "WORKER_BROKER_FENCE_REQUIRED", 409);
+      }
+    } catch (error) {
+      const propagatedPreflight = !brokerReturned && hasObjectIdentity(error) && preflightFailures.has(error) && !brokerFenceErrors.has(error);
+      const propagatedProvider = !brokerReturned && providerEntered && providerUnconfirmed && hasObjectIdentity(error) && Object.is(error, providerFailure);
+      if (!propagatedPreflight && !propagatedProvider) {
+        unconfirmed("broker_contract", attempt);
+      }
+      if (!authorized || brokerFenceErrors.has(error) || dispatched && !settled) attempt.uncertain = true;
+      throw error;
+    } finally {
+      retirement.abort();
+    }
+    await fence(attempt);
+    return result;
+  }
+  async function journal(attempt, references) {
+    try {
+      const input = {
+        invocation_ref: attempt.invocation.invocation_ref,
+        lease_token: attempt.leaseToken,
+        ...references
+      };
+      attempt.invocation = delivery ? await delivery.deliver(attempt.kind, "recordResources", input) : await control.recordResources(principals[attempt.kind], input);
+    } catch {
+      unconfirmed("resource_journal", attempt);
+      attempt.uncertain = true;
+      throw managedError("Resource journal acknowledgement is unavailable; no further effects allowed", "WORKER_JOURNAL_AMBIGUOUS", 409);
+    }
+  }
+  async function cleanup(ref2, { verifyOnly = false } = {}) {
+    const attempt = await claim("cleanup", ref2);
+    try {
+      const evidence = [];
+      let failed3 = false;
+      const incomplete = () => managedError("Cleanup is incomplete; retained work requires recovery", "WORKER_CLEANUP_FAILED", 409);
+      for (const request of verifyManagedCleanupPlan(attempt.invocation)) {
+        const fork = request.resource_kind === "fork";
+        const input = { [fork ? "fork_ref" : "savepoint_ref"]: request.resource_ref, cleanup_request: request };
+        try {
+          if (!verifyOnly) await invoke(attempt, fork ? "destroyFork" : "destroySavepoint", input);
+          evidence.push(await invoke(attempt, fork ? "verifyDestroyed" : "verifySavepointDestroyed", input));
+        } catch {
+          assertAttemptOpen(attempt);
+          if (attempt.uncertain) throw incomplete();
+          failed3 = true;
+        }
+      }
+      if (failed3) throw incomplete();
+      await fence(attempt);
+      return await observe("cleanup_completion", attempt, () => control.completeCleanup(principals.cleanup, {
+        invocation_ref: ref2,
+        lease_token: attempt.leaseToken,
+        cleanup_evidence: evidence
+      }));
+    } catch (error) {
+      if (!closed2 && !attempt.abort.signal.aborted) {
+        try {
+          await observe("cleanup_incomplete_append", attempt, () => control.recordCleanupIncomplete(principals.cleanup, {
+            invocation_ref: ref2,
+            lease_token: attempt.leaseToken,
+            lease_generation: attempt.claimGeneration
+          }));
+        } catch {
+        }
+      }
+      throw error;
+    } finally {
+      finishAttempt(attempt);
+    }
+  }
+  async function execute(ref2, policyFence) {
+    const attempt = await claim("execution", ref2);
+    watchCancellation(attempt);
+    try {
+      assertAttemptOpen(attempt);
+      attempt.policyFence = policyFence;
+      const admission = attempt.invocation;
+      const input = await observe("preparation_read", attempt, async () => {
+        const preparedInput = await loadPrepareInput(admission);
+        if (!preparedInput || sha256Ref(preparedInput.operation) !== admission.operation_hash) {
+          throw managedError("Host preparation changed the admitted operation", "WORKER_OPERATION_MISMATCH", 409);
+        }
+        return preparedInput;
+      });
+      const { provider } = await fence(attempt);
+      const facade = { id: provider.id, capabilities: provider.capabilities };
+      for (const method of REQUIRED_PROVIDER_METHODS) {
+        facade[method] = async (providerInput) => {
+          if (method === "executeInFork" && (!attempt.invocation.savepoint_ref || !attempt.invocation.fork_ref)) {
+            throw managedError("Both resources must be durably journaled before execution", "WORKER_RESOURCES_REQUIRED", 409);
+          }
+          let result;
+          try {
+            result = await invoke(attempt, method, providerInput);
+          } catch (error) {
+            if (["createSavepoint", "createFork"].includes(method) && !preEffectDenials.has(error)) attempt.uncertain = true;
+            throw error;
+          }
+          if (method === "createSavepoint" || method === "createFork") {
+            try {
+              const kind = method === "createSavepoint" ? "savepoint_ref" : "fork_ref";
+              const resourceRef = requireOpaqueRef(result?.[kind], kind);
+              await journal(attempt, { [kind]: resourceRef });
+            } catch (error) {
+              attempt.uncertain = true;
+              throw error;
+            }
+          }
+          return result;
+        };
+      }
+      const controller = new RiskForkController({ provider: Object.freeze(facade), mode: "demonstration", clock });
+      let prepared;
+      try {
+        prepared = await controller.prepare(input);
+      } catch {
+        throw managedError("Preparation did not reach verified clean authority; reconcile the durable invocation", "WORKER_PREPARATION_FAILED", 409);
+      }
+      if (attempt.uncertain || prepared.mode !== "prepared_for_clean_commit") {
+        throw managedError("Worker requires an actual cleaned, validated fork", "WORKER_PREPARATION_FAILED", 409);
+      }
+      await fence(attempt);
+      const actualCost = await observe("cost_read", attempt, async () => requireInteger(
+        await measureCost(admission, prepared),
+        "actual_cost_micros",
+        { min: 0, max: admission.estimated_cost_micros }
+      ));
+      await fence(attempt);
+      await observe("execution_outcome", attempt, () => control.recordExecutionOutcome(principals.execution, {
+        invocation_ref: ref2,
+        lease_token: attempt.leaseToken,
+        outcome: "succeeded",
+        actual_cost_micros: actualCost,
+        execution_evidence_hash: prepared.lifecycle.chain_head,
+        result_hash: prepared.artifact.artifact_hash
+      }));
+      attempt.watchingCancellation = false;
+      clearTimeout(attempt.timer);
+      const terminal = await once("cleanup", ref2, (invocationRef) => cleanup(invocationRef, { verifyOnly: true }));
+      assertAttemptOpen(attempt);
+      if (terminal.state !== "completed") throw managedError("Managed cleanup did not complete", "WORKER_CLEANUP_FAILED", 409);
+      return Object.freeze({
+        controller,
+        prepared,
+        invocation: terminal,
+        production_qualified: false,
+        live_traffic_protected: false
+      });
+    } finally {
+      finishAttempt(attempt);
+    }
+  }
+  async function recover(ref2) {
+    const attempt = await claim("recovery", ref2);
+    try {
+      const { provider, context } = await fence(attempt);
+      assertAttemptOpen(attempt);
+      const lookupProvider = Object.freeze(Object.assign(/* @__PURE__ */ Object.create(null), {
+        id: provider.id,
+        capabilities: provider.capabilities
+      }));
+      const found = await observe("recovery_lookup", attempt, async () => {
+        const result = cloneJson(await lookupResources({
+          provider: lookupProvider,
+          context,
+          invocation: attempt.invocation,
+          signal: attempt.abort.signal
+        }), "recovery lookup");
+        assertAllowedKeys(result, ["savepoint_ref", "fork_ref", "absent_resource_kinds", "absence_evidence"], "recovery lookup");
+        return result;
+      });
+      await fence(attempt);
+      if (found.savepoint_ref == null && found.fork_ref == null) {
+        return await observe("recovery_absence_completion", attempt, () => control.completeRecoveryAbsence(principals.recovery, {
+          invocation_ref: ref2,
+          lease_token: attempt.leaseToken,
+          recovery_evidence: found.absence_evidence
+        }));
+      }
+      await journal(attempt, {
+        savepoint_ref: found.savepoint_ref ?? null,
+        fork_ref: found.fork_ref ?? null,
+        absent_resource_kinds: found.absent_resource_kinds ?? []
+      });
+      return once("cleanup", ref2, cleanup);
+    } finally {
+      finishAttempt(attempt);
+    }
+  }
+  return Object.freeze({
+    execute(ref2, decision) {
+      assertOpen("execution");
+      const invocationRef = requireInvocationRef(ref2, "invocation_ref");
+      const policyFence = requestPolicy ? requestPolicy.createDispatchFence(decision, {
+        principal: principals.execution,
+        invocationRef,
+        timeoutMs: policyTimeoutMs
+      }) : void 0;
+      if (!requestPolicy && decision !== void 0) throw new TypeError("A policy decision requires its original worker policy");
+      return once("execution", invocationRef, (value) => execute(value, policyFence));
+    },
+    cleanup: (ref2) => once("cleanup", ref2, cleanup),
+    recover: (ref2) => once("recovery", ref2, recover),
+    stopExecution() {
+      executionStopped = true;
+      for (const attempt of activeAttempts) if (attempt.kind === "execution") attempt.abort.abort();
+      return Object.freeze({
+        execution_stopped: true,
+        pending_attempts: pendingAttempts.size,
+        pending_provider_callbacks: pendingProviderCalls.size,
+        termination_proven: false,
+        cleanup_recovery_available: !closed2
+      });
+    },
+    status: () => Object.freeze({
+      closed: closed2,
+      execution_stopped: executionStopped,
+      pending_attempts: pendingAttempts.size,
+      pending_provider_callbacks: pendingProviderCalls.size,
+      retained_attempts: attempts.size,
+      termination_proven: false,
+      diagnostics: diagnostics.health()
+    }),
+    flushDiagnostics: diagnostics.flush,
+    close() {
+      closed2 = true;
+      shutdown.abort();
+      for (const attempt of activeAttempts) clearTimeout(attempt.timer);
+      return Object.freeze({
+        closed: true,
+        pending_attempts: pendingAttempts.size,
+        pending_provider_callbacks: pendingProviderCalls.size,
+        termination_proven: false,
+        recovery_requires_fresh_worker: true
+      });
+    },
+    production_qualified: false,
+    live_traffic_protected: false
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/reaper.mjs
+function createManagedRiskForkReaper({
+  controlPlane,
+  batchSize = 100,
+  intervalMs = 5e3,
+  schedule = setTimeout,
+  cancel = clearTimeout
+} = {}) {
+  if (controlPlane?.config?.environment !== "local_test" || controlPlane.config.enabled !== true || typeof controlPlane.sweepExpiredLeases !== "function") throw new TypeError("Enabled local_test control plane is required");
+  requireInteger(batchSize, "batchSize", { min: 1, max: 1e3 });
+  requireInteger(intervalMs, "intervalMs", { min: 100, max: 6e4 });
+  if (typeof schedule !== "function" || typeof cancel !== "function") throw new TypeError("Scheduler callbacks are required");
+  let inFlight = null, timer = null, active = false, failure3 = false;
+  function runOnce() {
+    if (inFlight) return inFlight;
+    const attempt = Promise.resolve().then(() => controlPlane.sweepExpiredLeases({ limit: batchSize })).then((outcomes) => {
+      failure3 = false;
+      return Object.freeze({
+        reaped_count: outcomes.length,
+        provider_cleanup_performed: false,
+        production_qualified: false
+      });
+    }, () => {
+      failure3 = true;
+      throw managedError("Reaper sweep failed", "REAPER_FAILED", 503);
+    });
+    inFlight = attempt;
+    attempt.then(() => {
+      inFlight = null;
+    }, () => {
+      inFlight = null;
+    });
+    return attempt;
+  }
+  function tick() {
+    if (!active) return;
+    timer = schedule(async () => {
+      timer = null;
+      try {
+        await runOnce();
+      } catch {
+      }
+      tick();
+    }, intervalMs);
+    timer?.unref?.();
+  }
+  return Object.freeze({
+    runOnce,
+    start() {
+      if (!active) {
+        active = true;
+        tick();
+      }
+    },
+    stop() {
+      active = false;
+      if (timer !== null) cancel(timer);
+      timer = null;
+    },
+    health() {
+      return Object.freeze({
+        healthy: !failure3,
+        scheduled: active,
+        running: inFlight !== null,
+        production_qualified: false,
+        live_traffic_protected: false
+      });
+    }
+  });
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-worker-delivery-attestation.mjs
+import { readFile as readFile6 } from "node:fs/promises";
+var DEFAULT_SCHEMA = "risk_fork_worker_delivery";
+var TABLES2 = Object.freeze([
+  "managed_worker_delivery_attempts",
+  "managed_worker_delivery_namespaces",
+  "managed_worker_delivery_schema_migrations"
+]);
+var FUNCTIONS = Object.freeze([
+  "protect_managed_worker_delivery_namespace",
+  "protect_managed_worker_delivery_record",
+  "reject_managed_worker_delivery_delete",
+  "reject_managed_worker_delivery_truncate"
+]);
+var PRIMARY_KEYS = Object.freeze([
+  "managed_worker_delivery_attempts_pkey",
+  "managed_worker_delivery_namespaces_pkey",
+  "managed_worker_delivery_schema_migrations_pkey"
+]);
+var TRIGGERS = Object.freeze([
+  "managed_worker_delivery_namespace_no_delete",
+  "managed_worker_delivery_namespace_no_truncate",
+  "managed_worker_delivery_no_delete",
+  "managed_worker_delivery_no_truncate",
+  "managed_worker_delivery_protect_namespace",
+  "managed_worker_delivery_protect_record"
+]);
+var COLUMNS = Object.freeze({
+  managed_worker_delivery_schema_migrations: [
+    ["version", "integer", true, ""],
+    ["migration_hash", "text", true, ""],
+    ["applied_at", "timestamp with time zone", true, "clock_timestamp()"]
+  ],
+  managed_worker_delivery_namespaces: [
+    ["namespace", "text", true, ""],
+    ["max_attempts", "integer", true, ""],
+    ["created_at", "timestamp with time zone", true, "clock_timestamp()"]
+  ],
+  managed_worker_delivery_attempts: [
+    ["namespace", "text", true, ""],
+    ["attempt_ref", "text", true, ""],
+    ["key_id", "text", true, ""],
+    ["iv", "text", true, ""],
+    ["ciphertext", "text", true, ""],
+    ["tag", "text", true, ""],
+    ["acknowledged", "boolean", true, "false"],
+    ["response_hash", "text", false, ""],
+    ["created_at", "timestamp with time zone", true, "clock_timestamp()"],
+    ["acknowledged_at", "timestamp with time zone", false, ""]
+  ]
+});
+var REQUIRED_TABLE_PRIVILEGES = Object.freeze({
+  managed_worker_delivery_schema_migrations: ["SELECT"],
+  managed_worker_delivery_namespaces: ["SELECT", "INSERT"],
+  managed_worker_delivery_attempts: ["SELECT", "INSERT"]
+});
+var FORBIDDEN_TABLE_PRIVILEGES = Object.freeze([
+  "UPDATE",
+  "DELETE",
+  "TRUNCATE",
+  "REFERENCES",
+  "TRIGGER"
+]);
+var FORBIDDEN_TABLE_PRIVILEGES_BY_TABLE = Object.freeze({
+  managed_worker_delivery_schema_migrations: ["INSERT", ...FORBIDDEN_TABLE_PRIVILEGES],
+  managed_worker_delivery_namespaces: FORBIDDEN_TABLE_PRIVILEGES,
+  managed_worker_delivery_attempts: FORBIDDEN_TABLE_PRIVILEGES
+});
+function failed2(scope) {
+  const error = new Error("Worker delivery PostgreSQL attestation failed");
+  error.code = "WORKER_DELIVERY_POSTGRES_ATTESTATION_FAILED";
+  error.evidence = Object.freeze({ scope });
+  return error;
+}
+function expect2(condition, scope) {
+  if (!condition) throw failed2(scope);
+}
+function equal(actual, expected, scope) {
+  if (canonicalize(actual) !== canonicalize(expected)) throw failed2(scope);
+}
+async function exactlyOne(client, sql, params, scope) {
+  const result = await client.query(sql, params);
+  expect2(result.rowCount === 1, scope);
+  return result.rows[0];
+}
+function validateIdentifier(value, scope) {
+  try {
+    quotePostgresAuthorityIdentifier(value);
+  } catch {
+    throw failed2(scope);
+  }
+  return value;
+}
+function normalizeDefinition(definition, schemaName) {
+  return definition.replaceAll(`"${schemaName}".`, "__schema__.").replaceAll(`${schemaName}.`, "__schema__.");
+}
+function tableRef(schemaName, tableName2) {
+  return `"${schemaName}"."${tableName2}"`;
+}
+async function verifyCatalog2(client, schemaName, migrationSource, migrationHash) {
+  const version = await client.query("SELECT pg_catalog.current_setting('server_version_num') AS version");
+  expect2(version.rowCount === 1 && Number(version.rows[0].version) >= 16e4 && Number(version.rows[0].version) < 17e4, "postgres_version");
+  const relations = await client.query(
+    `SELECT c.relname AS name,c.relkind AS kind,c.relpersistence AS persistence,
+            c.relrowsecurity AS row_security,c.relforcerowsecurity AS force_row_security,
+            c.reloptions,c.relispartition,c.relpartbound
+       FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname=$1 AND c.relkind NOT IN ('i','I') ORDER BY c.relname`,
+    [schemaName]
+  );
+  equal(relations.rows, TABLES2.map((name) => ({
+    name,
+    kind: "r",
+    persistence: "p",
+    row_security: false,
+    force_row_security: false,
+    reloptions: null,
+    relispartition: false,
+    relpartbound: null
+  })), "relations");
+  const columns = await client.query(
+    `SELECT c.relname AS relation,a.attname AS name,a.attnum,
+            pg_catalog.format_type(a.atttypid,a.atttypmod) AS type_name,
+            a.attnotnull AS not_null,COALESCE(pg_catalog.pg_get_expr(d.adbin,d.adrelid),'') AS default_expr
+       FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+       JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+       LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+      WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) ORDER BY c.relname,a.attnum`,
+    [schemaName, TABLES2]
+  );
+  const expectedColumns = TABLES2.flatMap((table2) => (COLUMNS[table2] ?? []).map(
+    ([name, type_name, not_null, default_expr], index) => ({
+      relation: table2,
+      name,
+      attnum: index + 1,
+      type_name,
+      not_null,
+      default_expr
+    })
+  ));
+  equal(columns.rows, expectedColumns, "columns");
+  const constraints = await client.query(
+    `SELECT c.relname AS relation,con.conname,con.contype,con.convalidated,
+            con.condeferrable,con.condeferred,
+            pg_catalog.pg_get_constraintdef(con.oid,true) AS definition
+       FROM pg_catalog.pg_constraint con JOIN pg_catalog.pg_class c ON c.oid=con.conrelid
+       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) ORDER BY c.relname,con.conname`,
+    [schemaName, TABLES2]
+  );
+  const expectedConstraints = [
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_attempt_ref_check", "c", "CHECK (attempt_ref ~ '^sha256:[a-f0-9]{64}$'::text)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_check", "c", "CHECK (acknowledged = false AND response_hash IS NULL AND acknowledged_at IS NULL OR acknowledged = true AND response_hash IS NOT NULL AND acknowledged_at IS NOT NULL)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_ciphertext_check", "c", "CHECK (ciphertext ~ '^[A-Za-z0-9_-]+$'::text)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_iv_check", "c", "CHECK (iv ~ '^[A-Za-z0-9_-]+$'::text)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_key_id_check", "c", "CHECK (key_id ~ '^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$'::text)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_namespace_check", "c", "CHECK (namespace ~ '^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$'::text)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_namespace_fkey", "f", "FOREIGN KEY (namespace) REFERENCES __schema__.managed_worker_delivery_namespaces(namespace)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_pkey", "p", "PRIMARY KEY (namespace, attempt_ref)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_response_hash_check", "c", "CHECK (response_hash IS NULL OR response_hash ~ '^sha256:[a-f0-9]{64}$'::text)"],
+    ["managed_worker_delivery_attempts", "managed_worker_delivery_attempts_tag_check", "c", "CHECK (tag ~ '^[A-Za-z0-9_-]+$'::text)"],
+    ["managed_worker_delivery_namespaces", "managed_worker_delivery_namespaces_max_attempts_check", "c", "CHECK (max_attempts >= 1 AND max_attempts <= 10000)"],
+    ["managed_worker_delivery_namespaces", "managed_worker_delivery_namespaces_namespace_check", "c", "CHECK (namespace ~ '^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$'::text)"],
+    ["managed_worker_delivery_namespaces", "managed_worker_delivery_namespaces_pkey", "p", "PRIMARY KEY (namespace)"],
+    ["managed_worker_delivery_schema_migrations", "managed_worker_delivery_schema_migrations_migration_hash_check", "c", "CHECK (migration_hash ~ '^sha256:[a-f0-9]{64}$'::text)"],
+    ["managed_worker_delivery_schema_migrations", "managed_worker_delivery_schema_migrations_pkey", "p", "PRIMARY KEY (version)"],
+    ["managed_worker_delivery_schema_migrations", "managed_worker_delivery_schema_migrations_version_check", "c", "CHECK (version >= 1)"]
+  ];
+  const actualConstraints = constraints.rows.map((row) => [
+    row.relation,
+    row.conname,
+    row.contype,
+    normalizeDefinition(row.definition, schemaName)
+  ]);
+  equal(actualConstraints, expectedConstraints, "constraints");
+  expect2(constraints.rows.every((row) => row.convalidated && !row.condeferrable && !row.condeferred), "constraint_flags");
+  const indexes = await client.query(
+    `SELECT i.relname AS name,ix.indisunique AS unique_index,ix.indisprimary AS primary_index,
+            ix.indisvalid AS valid_index,ix.indisready AS ready_index,
+            pg_catalog.pg_get_indexdef(i.oid) AS definition
+       FROM pg_catalog.pg_index ix JOIN pg_catalog.pg_class i ON i.oid=ix.indexrelid
+       JOIN pg_catalog.pg_class c ON c.oid=ix.indrelid
+       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) ORDER BY i.relname`,
+    [schemaName, TABLES2]
+  );
+  equal(indexes.rows.map((row) => row.name), PRIMARY_KEYS, "indexes");
+  expect2(indexes.rows.every((row) => row.unique_index && row.primary_index && row.valid_index && row.ready_index), "index_flags");
+  equal(
+    indexes.rows.map((row) => normalizeDefinition(row.definition, schemaName)),
+    [
+      "CREATE UNIQUE INDEX managed_worker_delivery_attempts_pkey ON __schema__.managed_worker_delivery_attempts USING btree (namespace, attempt_ref)",
+      "CREATE UNIQUE INDEX managed_worker_delivery_namespaces_pkey ON __schema__.managed_worker_delivery_namespaces USING btree (namespace)",
+      "CREATE UNIQUE INDEX managed_worker_delivery_schema_migrations_pkey ON __schema__.managed_worker_delivery_schema_migrations USING btree (version)"
+    ],
+    "index_definitions"
+  );
+  const schemaIndexes = await client.query(
+    `SELECT i.relname AS name,pg_catalog.pg_get_indexdef(i.oid) AS definition,
+            ix.indisunique AS unique_index,ix.indisprimary AS primary_index,
+            ix.indisvalid AS valid_index,ix.indisready AS ready_index
+       FROM pg_catalog.pg_class i JOIN pg_catalog.pg_namespace n ON n.oid=i.relnamespace
+       LEFT JOIN pg_catalog.pg_index ix ON ix.indexrelid=i.oid
+      WHERE n.nspname=$1 AND i.relkind IN ('i','I') ORDER BY i.relname`,
+    [schemaName]
+  );
+  equal(schemaIndexes.rows.map((row) => row.name), PRIMARY_KEYS, "schema_indexes");
+  expect2(schemaIndexes.rows.every((row) => row.unique_index && row.primary_index && row.valid_index && row.ready_index), "schema_index_flags");
+  const triggers = await client.query(
+    `SELECT t.tgname AS name,t.tgenabled AS enabled,
+            pg_catalog.pg_get_triggerdef(t.oid,true) AS definition
+       FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname=$1 AND NOT t.tgisinternal ORDER BY t.tgname`,
+    [schemaName]
+  );
+  equal(triggers.rows.map((row) => row.name), TRIGGERS, "triggers");
+  expect2(triggers.rows.every((row) => row.enabled === "O"), "trigger_flags");
+  const triggerDefs = [
+    ["managed_worker_delivery_namespace_no_delete", "CREATE TRIGGER managed_worker_delivery_namespace_no_delete BEFORE DELETE ON __schema__.managed_worker_delivery_namespaces FOR EACH ROW EXECUTE FUNCTION __schema__.reject_managed_worker_delivery_delete()"],
+    ["managed_worker_delivery_namespace_no_truncate", "CREATE TRIGGER managed_worker_delivery_namespace_no_truncate BEFORE TRUNCATE ON __schema__.managed_worker_delivery_namespaces FOR EACH STATEMENT EXECUTE FUNCTION __schema__.reject_managed_worker_delivery_truncate()"],
+    ["managed_worker_delivery_no_delete", "CREATE TRIGGER managed_worker_delivery_no_delete BEFORE DELETE ON __schema__.managed_worker_delivery_attempts FOR EACH ROW EXECUTE FUNCTION __schema__.reject_managed_worker_delivery_delete()"],
+    ["managed_worker_delivery_no_truncate", "CREATE TRIGGER managed_worker_delivery_no_truncate BEFORE TRUNCATE ON __schema__.managed_worker_delivery_attempts FOR EACH STATEMENT EXECUTE FUNCTION __schema__.reject_managed_worker_delivery_truncate()"],
+    ["managed_worker_delivery_protect_namespace", "CREATE TRIGGER managed_worker_delivery_protect_namespace BEFORE UPDATE ON __schema__.managed_worker_delivery_namespaces FOR EACH ROW EXECUTE FUNCTION __schema__.protect_managed_worker_delivery_namespace()"],
+    ["managed_worker_delivery_protect_record", "CREATE TRIGGER managed_worker_delivery_protect_record BEFORE UPDATE ON __schema__.managed_worker_delivery_attempts FOR EACH ROW EXECUTE FUNCTION __schema__.protect_managed_worker_delivery_record()"]
+  ];
+  equal(triggers.rows.map((row) => [row.name, normalizeDefinition(row.definition, schemaName)]), triggerDefs, "trigger_definitions");
+  const functions = await client.query(
+    `SELECT p.proname AS name,pg_catalog.pg_get_function_identity_arguments(p.oid) AS args,
+            pg_catalog.format_type(p.prorettype,NULL) AS returns,p.prosrc AS body,p.prosecdef,
+            p.proconfig,p.provolatile,p.proparallel,p.proleakproof,p.proisstrict,
+            p.prokind,l.lanname AS language
+       FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+       JOIN pg_catalog.pg_language l ON l.oid=p.prolang
+      WHERE n.nspname=$1 ORDER BY p.proname`,
+    [schemaName]
+  );
+  equal(functions.rows.map((row) => [row.name, row.args, row.returns]), FUNCTIONS.map((name) => [name, "", "trigger"]), "functions");
+  for (const row of functions.rows) {
+    const body = migrationSource.split(`CREATE FUNCTION __RISK_FORK_MANAGED_SCHEMA__.${row.name}()`)[1]?.split("AS $$")[1]?.split("$$;")[0];
+    expect2(body && row.body === body && !row.prosecdef && row.proconfig === null && row.provolatile === "v" && row.proparallel === "u" && !row.proleakproof && !row.proisstrict && row.prokind === "f" && row.language === "plpgsql", `function_${row.name}`);
+  }
+  for (const [scope, sql] of [
+    ["inheritance", `SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent IN (SELECT c.oid FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2::text[])) OR i.inhrelid IN (SELECT c.oid FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2::text[])) LIMIT 1`],
+    ["policies", `SELECT 1 FROM pg_catalog.pg_policy p JOIN pg_catalog.pg_class c ON c.oid=p.polrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) LIMIT 1`],
+    ["rewrites", `SELECT 1 FROM pg_catalog.pg_rewrite r JOIN pg_catalog.pg_class c ON c.oid=r.ev_class JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND r.rulename<>'_RETURN' LIMIT 1`],
+    ["generated_columns", `SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND a.attgenerated<>'' LIMIT 1`],
+    ["identity_or_dropped_columns", `SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND (a.attidentity<>'' OR a.attisdropped) LIMIT 1`],
+    ["nondefault_collations", `SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace JOIN pg_catalog.pg_type t ON t.oid=a.atttypid WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND a.attnum>0 AND NOT a.attisdropped AND a.attcollation<>t.typcollation LIMIT 1`]
+  ]) {
+    const result = await client.query(sql, [schemaName, TABLES2]);
+    expect2(result.rowCount === 0, scope);
+  }
+  const ledger = await client.query(
+    `SELECT version, migration_hash, applied_at FROM ${tableRef(schemaName, "managed_worker_delivery_schema_migrations")} ORDER BY version`
+  );
+  equal(
+    ledger.rows.map((row) => ({ version: row.version, migration_hash: row.migration_hash, applied_at: row.applied_at !== null })),
+    [{ version: 1, migration_hash: migrationHash, applied_at: true }],
+    "migration_ledger"
+  );
+}
+async function verifyPrivileges2(client, schemaName, expectedOwner) {
+  const role = await exactlyOne(client, `SELECT current_user AS current_role,session_user AS session_role,
+    r.rolcanlogin AS can_login,r.rolinherit AS inherit,r.rolsuper AS superuser,r.rolcreatedb AS createdb,
+    r.rolcreaterole AS createrole,r.rolreplication AS replication,r.rolbypassrls AS bypassrls,
+    pg_catalog.current_setting('fsync') AS fsync,pg_catalog.current_setting('synchronous_commit') AS synchronous_commit,
+    pg_catalog.current_setting('session_replication_role') AS replication_role
+    FROM pg_catalog.pg_roles r WHERE r.rolname=current_user`, [], "role");
+  expect2(role.current_role === role.session_role && role.can_login && !role.inherit && !role.superuser && !role.createdb && !role.createrole && !role.replication && !role.bypassrls && role.fsync === "on" && role.synchronous_commit === "on" && role.replication_role === "origin", "role");
+  const memberships = await client.query(`WITH RECURSIVE m(roleid) AS (
+    SELECT am.roleid FROM pg_catalog.pg_auth_members am WHERE am.member=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
+    UNION SELECT am.roleid FROM pg_catalog.pg_auth_members am JOIN m ON m.roleid=am.member) SELECT 1 FROM m LIMIT 1`);
+  expect2(memberships.rowCount === 0, "membership");
+  const db = await exactlyOne(client, `SELECT pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'CONNECT') AS connect,
+    pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'CREATE') AS create_db,
+    pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'TEMPORARY') AS temporary,
+    pg_catalog.has_database_privilege(current_user,pg_catalog.current_database(),'CONNECT WITH GRANT OPTION') AS connect_grant`, [], "database");
+  expect2(db.connect && !db.create_db && !db.temporary && !db.connect_grant, "database");
+  const schema = await exactlyOne(client, `SELECT pg_catalog.has_schema_privilege(current_user,$1,'USAGE') AS usage,
+    pg_catalog.has_schema_privilege(current_user,$1,'CREATE') AS create_schema,
+    pg_catalog.has_schema_privilege(current_user,$1,'USAGE WITH GRANT OPTION') AS usage_grant`, [schemaName], "schema");
+  expect2(schema.usage && !schema.create_schema && !schema.usage_grant, "schema");
+  const objectAcl = await client.query(`/* delivery_object_acl_boundary */
+    WITH roles AS (
+      SELECT (SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user) AS runtime,
+             (SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$2) AS migrator
+    )
+    SELECT 'database' AS object_kind,x.privilege_type FROM pg_catalog.pg_database d
+    CROSS JOIN roles r
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(d.datacl,pg_catalog.acldefault('d',d.datdba))) x
+    WHERE d.datname=pg_catalog.current_database() AND NOT (
+      x.grantee=d.datdba OR
+      (x.grantee=r.migrator AND x.privilege_type IN ('CONNECT','CREATE') AND NOT x.is_grantable) OR
+      (x.grantee=r.runtime AND x.privilege_type='CONNECT' AND NOT x.is_grantable))
+    UNION ALL
+    SELECT 'schema',x.privilege_type FROM pg_catalog.pg_namespace n
+    CROSS JOIN roles r
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(n.nspacl,pg_catalog.acldefault('n',n.nspowner))) x
+    WHERE n.nspname=$1 AND NOT (x.grantee=n.nspowner OR
+      (x.grantee=r.runtime AND x.privilege_type='USAGE' AND NOT x.is_grantable))
+    UNION ALL
+    SELECT 'table',x.privilege_type FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace CROSS JOIN roles r
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(c.relacl,pg_catalog.acldefault('r',c.relowner))) x
+    WHERE n.nspname=$1 AND c.relname=ANY($3::text[]) AND NOT (x.grantee=c.relowner OR
+      (x.grantee=r.runtime AND NOT x.is_grantable AND (x.privilege_type='SELECT' OR
+        (x.privilege_type='INSERT' AND c.relname<>'managed_worker_delivery_schema_migrations'))))
+    UNION ALL
+    SELECT 'function',x.privilege_type FROM pg_catalog.pg_proc p
+    JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(p.proacl,pg_catalog.acldefault('f',p.proowner))) x
+    WHERE n.nspname=$1 AND x.grantee<>p.proowner`, [schemaName, expectedOwner, TABLES2]);
+  expect2(objectAcl.rowCount === 0, "object_acls");
+  for (const table2 of TABLES2) {
+    const required = REQUIRED_TABLE_PRIVILEGES[table2] ?? [];
+    for (const privilege of required) {
+      const row = await exactlyOne(
+        client,
+        "SELECT pg_catalog.has_table_privilege(current_user,$1,$2) AS allowed, pg_catalog.has_table_privilege(current_user,$1,$3) AS grantable",
+        [tableRef(schemaName, table2), privilege, `${privilege} WITH GRANT OPTION`],
+        `table_${table2}_${privilege}`
+      );
+      expect2(row.allowed && !row.grantable, `table_${table2}_${privilege}`);
+    }
+    for (const privilege of FORBIDDEN_TABLE_PRIVILEGES_BY_TABLE[table2]) {
+      const row = await exactlyOne(client, "SELECT pg_catalog.has_table_privilege(current_user,$1,$2) AS allowed", [tableRef(schemaName, table2), privilege], `table_${table2}_${privilege}`);
+      expect2(!row.allowed, `table_${table2}_${privilege}`);
+    }
+    const columns = await client.query(
+      `SELECT a.attname AS name,
+      pg_catalog.has_column_privilege(current_user,a.attrelid,a.attname,'UPDATE') AS update_allowed,
+      pg_catalog.has_column_privilege(current_user,a.attrelid,a.attname,'UPDATE WITH GRANT OPTION') AS update_grant
+      FROM pg_catalog.pg_attribute a WHERE a.attrelid=$1::regclass AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum`,
+      [tableRef(schemaName, table2)]
+    );
+    const allowedUpdates = table2 === "managed_worker_delivery_attempts" ? ["acknowledged", "response_hash", "acknowledged_at"] : [];
+    equal(
+      columns.rows.map((row) => ({ name: row.name, update_allowed: row.update_allowed, update_grant: row.update_grant })),
+      (COLUMNS[table2] ?? []).map(([name]) => ({ name, update_allowed: allowedUpdates.includes(name), update_grant: false })),
+      `columns_${table2}`
+    );
+  }
+  const columnGrants = await client.query(`SELECT c.relname AS relation,a.attname AS column_name,
+      r.rolname AS grantee,current_user AS current_role,x.privilege_type,x.is_grantable
+    FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+    JOIN LATERAL pg_catalog.aclexplode(a.attacl) x ON true
+    LEFT JOIN pg_catalog.pg_roles r ON r.oid=x.grantee
+    WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND a.attacl IS NOT NULL
+    ORDER BY c.relname,a.attnum,x.privilege_type,r.rolname`, [schemaName, TABLES2]);
+  equal(columnGrants.rows, columnGrants.rows.length === 0 ? [] : columnGrants.rows.filter((row) => row.relation === "managed_worker_delivery_attempts" && ["acknowledged", "response_hash", "acknowledged_at"].includes(row.column_name) && row.grantee === row.current_role && row.privilege_type === "UPDATE" && !row.is_grantable), "column_grants");
+  const owners = await client.query(`SELECT object_kind,object_name,owner FROM (
+    SELECT 'schema' AS object_kind,n.nspname AS object_name,r.rolname AS owner FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_roles r ON r.oid=n.nspowner WHERE n.nspname=$1
+    UNION ALL SELECT 'relation',c.relname,r.rolname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace JOIN pg_catalog.pg_roles r ON r.oid=c.relowner WHERE n.nspname=$1 AND c.relname=ANY($2::text[])
+    UNION ALL SELECT 'index',i.relname,r.rolname FROM pg_catalog.pg_index x JOIN pg_catalog.pg_class i ON i.oid=x.indexrelid JOIN pg_catalog.pg_class c ON c.oid=x.indrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace JOIN pg_catalog.pg_roles r ON r.oid=i.relowner WHERE n.nspname=$1 AND c.relname=ANY($2::text[])
+    UNION ALL SELECT 'function',p.proname,r.rolname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace JOIN pg_catalog.pg_roles r ON r.oid=p.proowner WHERE n.nspname=$1 AND p.proname=ANY($3::text[])
+  ) q WHERE owner<>$4 OR owner=current_user`, [schemaName, TABLES2, FUNCTIONS, expectedOwner]);
+  expect2(owners.rowCount === 0, "ownership");
+  const functionExecute = await client.query(`SELECT p.proname,
+      pg_catalog.has_function_privilege(current_user,p.oid,'EXECUTE') AS allowed,
+      pg_catalog.has_function_privilege(current_user,p.oid,'EXECUTE WITH GRANT OPTION') AS grantable
+    FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname=$1 AND p.proname=ANY($2::text[]) ORDER BY p.proname`, [schemaName, FUNCTIONS]);
+  equal(
+    functionExecute.rows.map((row) => [row.proname, row.allowed, row.grantable]),
+    FUNCTIONS.map((name) => [name, false, false]),
+    "function_execute"
+  );
+  const defaultAcl = await client.query(`/* delivery_default_acl_boundary */ SELECT d.defaclobjtype,x.privilege_type,x.is_grantable,
+      x.grantee,r.rolname AS grantee_name
+    FROM pg_catalog.pg_default_acl d
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(d.defaclacl,'{}'::pg_catalog.aclitem[])) x
+    LEFT JOIN pg_catalog.pg_roles r ON r.oid=x.grantee
+    WHERE d.defaclnamespace=(SELECT oid FROM pg_catalog.pg_namespace WHERE nspname=$1)
+      AND d.defaclrole=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$2)
+      AND x.grantee<>d.defaclrole`, [schemaName, expectedOwner]);
+  expect2(defaultAcl.rowCount === 0, "default_privileges");
+  const globalDefaults = await client.query(`/* delivery_global_acl_boundary */ SELECT k.kind,x.privilege_type
+    FROM pg_catalog.pg_roles o CROSS JOIN (VALUES ('r'),('S'),('f')) k(kind)
+    LEFT JOIN pg_catalog.pg_default_acl d ON d.defaclrole=o.oid
+      AND d.defaclnamespace=0 AND d.defaclobjtype=k.kind::"char"
+    CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(d.defaclacl,
+      pg_catalog.acldefault(k.kind::"char",o.oid))) x
+    WHERE o.rolname=$1 AND x.grantee<>o.oid`, [expectedOwner]);
+  expect2(globalDefaults.rowCount === 0, "global_default_privileges");
+  const grantable = await client.query(`SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace,
+    LATERAL pg_catalog.aclexplode(COALESCE(c.relacl,pg_catalog.acldefault('r',c.relowner))) x
+    WHERE n.nspname=$1 AND c.relname=ANY($2::text[]) AND x.grantee=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user) AND x.is_grantable`, [schemaName, TABLES2]);
+  expect2(grantable.rowCount === 0, "grant_options");
+}
+async function verifyPostgresWorkerDeliveryAttestation(client, options = {}) {
+  try {
+    assertPlainRecord(options, "worker delivery attestation options");
+    assertAllowedKeys(options, ["schemaName", "expectedOwner"], "worker delivery attestation options");
+    expect2(client && typeof client.query === "function", "client");
+    const schemaName = validateIdentifier(options.schemaName ?? DEFAULT_SCHEMA, "schema_name");
+    const expectedOwner = options.expectedOwner === void 0 ? void 0 : validateIdentifier(options.expectedOwner, "expected_owner");
+    const source = (await readFile6(new URL("../migrations/002_worker_delivery.pg.sql", import.meta.url), "utf8")).replace(/\r\n?/g, "\n");
+    const migrationHash = sha256Ref(source);
+    await verifyCatalog2(client, schemaName, source, migrationHash);
+    if (expectedOwner !== void 0) await verifyPrivileges2(client, schemaName, expectedOwner);
+    return Object.freeze({
+      schema_name: schemaName,
+      catalog_verified: true,
+      runtime_privileges_verified: expectedOwner !== void 0,
+      production_qualified: false
+    });
+  } catch (error) {
+    if (error?.code === "WORKER_DELIVERY_POSTGRES_ATTESTATION_FAILED") throw error;
+    throw failed2(error?.message === "worker delivery attestation options must be a plain object" ? "options" : "query");
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-worker-delivery-store.mjs
+var SCHEMA2 = "agoragentic.risk-fork.worker-delivery.v1";
+var trustedPools = /* @__PURE__ */ new WeakSet();
+var MAX_RECORD_BYTES = 65536;
+function invalid(message = "Worker delivery store is unavailable") {
+  throw managedError(message, "WORKER_DELIVERY_STORE_INVALID", 503);
+}
+function normalizeRecord(value, namespace, attemptRef) {
+  const record = cloneJson(value, "worker delivery record");
+  assertPlainRecord(record, "worker delivery record");
+  assertAllowedKeys(record, ["schema", "namespace", "attempt_ref", "key_id", "iv", "ciphertext", "tag"], "worker delivery record");
+  if (record.schema !== SCHEMA2 || record.namespace !== namespace || record.attempt_ref !== attemptRef) invalid();
+  requireOpaqueRef(record.key_id, "worker delivery key_id");
+  const encoded = (value2, label, max) => {
+    if (typeof value2 !== "string" || value2.length === 0 || value2.length > max || !/^[A-Za-z0-9_-]+$/.test(value2)) invalid();
+    const bytes = Buffer.from(value2, "base64url");
+    if (bytes.toString("base64url") !== value2) invalid();
+    return value2;
+  };
+  encoded(record.iv, "iv", 16);
+  encoded(record.ciphertext, "ciphertext", Math.ceil(MAX_RECORD_BYTES * 4 / 3) + 8);
+  encoded(record.tag, "tag", 22);
+  if (Buffer.from(record.iv, "base64url").length !== 12 || Buffer.from(record.tag, "base64url").length !== 16 || Buffer.from(record.ciphertext, "base64url").length > MAX_RECORD_BYTES) invalid();
+  if (Buffer.byteLength(JSON.stringify(record), "utf8") > MAX_RECORD_BYTES * 2) invalid();
+  return deepFreeze(record);
+}
+var PostgresWorkerDeliveryStore = class {
+  #pool;
+  #schema;
+  #schemaName;
+  #expectedOwner;
+  #verifiedClients = /* @__PURE__ */ new WeakSet();
+  #ownsPool;
+  #requireTls;
+  #statementTimeoutMs;
+  #closed = false;
+  constructor({
+    pool,
+    schemaName = "risk_fork_worker_delivery",
+    ownsPool = false,
+    requireTls = true,
+    disposableDb = false,
+    controlPlane,
+    expectedOwner,
+    statementTimeoutMs = 3e4
+  } = {}) {
+    if (!pool || typeof pool.connect !== "function") throw new TypeError("Worker delivery store requires pool.connect()");
+    if (controlPlane?.config?.environment !== "local_test" || controlPlane.config.enabled !== true) {
+      throw managedError("Worker delivery store is local_test only", "WORKER_NOT_QUALIFIED", 503);
+    }
+    if (typeof requireTls !== "boolean") throw new TypeError("requireTls must be boolean");
+    if (!requireTls && disposableDb !== true) throw managedError("TLS bypass requires explicit disposableDb=true", "WORKER_TLS_REQUIRED", 503);
+    if (requireTls && !trustedPools.has(pool)) throw managedError("CA-pinned transport requires a factory-owned pool", "WORKER_POSTGRES_TLS_POOL_UNTRUSTED", 503);
+    this.#pool = pool;
+    this.#schemaName = schemaName;
+    this.#schema = quotePostgresAuthorityIdentifier(schemaName, "managed PostgreSQL schema name");
+    if (expectedOwner !== void 0) quotePostgresAuthorityIdentifier(expectedOwner, "worker delivery expected owner");
+    this.#expectedOwner = expectedOwner;
+    this.#ownsPool = ownsPool;
+    this.#requireTls = requireTls;
+    this.#statementTimeoutMs = requireInteger(statementTimeoutMs, "statementTimeoutMs", { min: 100, max: 3e5 });
+  }
+  async #withClient(callback) {
+    if (this.#closed) invalid("Worker delivery store is closed");
+    const client = await acquirePostgresAuthorityClient(this.#pool, {
+      requireTls: this.#requireTls,
+      verifiedClients: this.#verifiedClients
+    });
+    try {
+      return await callback(client);
+    } finally {
+      client.release();
+    }
+  }
+  async #assertSchema(client) {
+    return verifyPostgresWorkerDeliveryAttestation(client, {
+      schemaName: this.#schemaName,
+      expectedOwner: this.#expectedOwner
+    });
+  }
+  async initialize() {
+    return this.#transaction(async (client, attestation) => attestation);
+  }
+  async #transaction(callback) {
+    try {
+      return await this.#withClient(async (client) => {
+        await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+        try {
+          await client.query("SET LOCAL synchronous_commit = on");
+          await client.query(`SET LOCAL statement_timeout = ${this.#statementTimeoutMs}`);
+          await client.query(`SET LOCAL lock_timeout = ${this.#statementTimeoutMs}`);
+          await client.query(`SET LOCAL idle_in_transaction_session_timeout = ${this.#statementTimeoutMs}`);
+          const attestation = await this.#assertSchema(client);
+          const result = await callback(client, attestation);
+          await client.query("COMMIT");
+          return result;
+        } catch (error) {
+          await client.query("ROLLBACK").catch(() => {
+          });
+          throw error;
+        }
+      });
+    } catch (error) {
+      if (error?.code === "40001" || error?.code === "40P01") {
+        throw managedError("Worker delivery transaction was not serialized; recovery is required", "WORKER_TRANSACTION_CONFLICT", 503);
+      }
+      throw error;
+    }
+  }
+  async insert(recordValue, maxAttemptsValue) {
+    const maxAttempts = requireInteger(maxAttemptsValue, "maxAttempts", { min: 1, max: 1e4 });
+    assertPlainRecord(recordValue, "worker delivery record");
+    const namespace = requireOpaqueRef(recordValue.namespace, "worker delivery namespace");
+    const attemptRef = requireSha256(recordValue.attempt_ref, "worker delivery attempt_ref");
+    const record = normalizeRecord(recordValue, namespace, attemptRef);
+    return this.#transaction(async (client) => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, $2))", [namespace, 1380338246]);
+      const namespacePolicy = await client.query(
+        `INSERT INTO ${this.#schema}.managed_worker_delivery_namespaces (namespace, max_attempts)
+         VALUES ($1, $2) ON CONFLICT (namespace) DO NOTHING RETURNING max_attempts`,
+        [namespace, maxAttempts]
+      );
+      const policy = namespacePolicy.rowCount === 1 ? maxAttempts : Number((await client.query(
+        `SELECT max_attempts FROM ${this.#schema}.managed_worker_delivery_namespaces WHERE namespace = $1`,
+        [namespace]
+      )).rows[0]?.max_attempts);
+      if (policy !== maxAttempts) {
+        throw managedError("Worker delivery capacity policy cannot change", "WORKER_CAPACITY_POLICY_MISMATCH", 409);
+      }
+      const existing = await client.query(
+        `SELECT 1 FROM ${this.#schema}.managed_worker_delivery_attempts WHERE namespace = $1 AND attempt_ref = $2`,
+        [namespace, attemptRef]
+      );
+      if (existing.rowCount !== 0) return false;
+      const count = await client.query(
+        `SELECT count(*)::integer AS count FROM ${this.#schema}.managed_worker_delivery_attempts WHERE namespace = $1`,
+        [namespace]
+      );
+      if (Number(count.rows[0]?.count) >= maxAttempts) {
+        throw managedError("Worker delivery capacity exhausted", "WORKER_CAPACITY", 503);
+      }
+      const inserted = await client.query(
+        `INSERT INTO ${this.#schema}.managed_worker_delivery_attempts
+          (namespace, attempt_ref, key_id, iv, ciphertext, tag)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (namespace, attempt_ref) DO NOTHING`,
+        [namespace, attemptRef, record.key_id, record.iv, record.ciphertext, record.tag]
+      );
+      return inserted.rowCount === 1;
+    });
+  }
+  async get(namespaceValue, attemptRefValue) {
+    const namespace = requireOpaqueRef(namespaceValue, "worker delivery namespace");
+    const attemptRef = requireSha256(attemptRefValue, "worker delivery attempt_ref");
+    return this.#transaction(async (client) => {
+      const result = await client.query(
+        `SELECT namespace, attempt_ref, key_id, iv, ciphertext, tag, acknowledged, response_hash
+           FROM ${this.#schema}.managed_worker_delivery_attempts
+          WHERE namespace = $1 AND attempt_ref = $2`,
+        [namespace, attemptRef]
+      );
+      if (result.rowCount === 0) return null;
+      if (result.rowCount !== 1) invalid("Worker delivery record lookup was ambiguous");
+      const row = result.rows[0];
+      const record = normalizeRecord({
+        schema: SCHEMA2,
+        namespace: row.namespace,
+        attempt_ref: row.attempt_ref,
+        key_id: row.key_id,
+        iv: row.iv,
+        ciphertext: row.ciphertext,
+        tag: row.tag
+      }, namespace, attemptRef);
+      const acknowledged = row.acknowledged === true;
+      const responseHash = row.response_hash == null ? null : requireSha256(row.response_hash, "response_hash");
+      if (acknowledged !== (responseHash !== null)) invalid("Worker delivery acknowledgement state is inconsistent");
+      return deepFreeze({ record, acknowledged });
+    });
+  }
+  async acknowledge(namespaceValue, attemptRefValue, responseHashValue) {
+    const namespace = requireOpaqueRef(namespaceValue, "worker delivery namespace");
+    const attemptRef = requireSha256(attemptRefValue, "worker delivery attempt_ref");
+    const responseHash = requireSha256(responseHashValue, "worker delivery response_hash");
+    return this.#transaction(async (client) => {
+      const updated = await client.query(
+        `UPDATE ${this.#schema}.managed_worker_delivery_attempts
+            SET acknowledged = true, response_hash = $3, acknowledged_at = clock_timestamp()
+          WHERE namespace = $1 AND attempt_ref = $2 AND acknowledged = false
+          RETURNING attempt_ref`,
+        [namespace, attemptRef, responseHash]
+      );
+      if (updated.rowCount === 1) return true;
+      const existing = await client.query(
+        `SELECT acknowledged, response_hash FROM ${this.#schema}.managed_worker_delivery_attempts
+          WHERE namespace = $1 AND attempt_ref = $2`,
+        [namespace, attemptRef]
+      );
+      if (existing.rowCount !== 1 || existing.rows[0].acknowledged !== true || existing.rows[0].response_hash !== responseHash) {
+        throw managedError("Worker delivery acknowledgement replay differs", "WORKER_DELIVERY_ACK_REPLAY_MISMATCH", 409);
+      }
+      return false;
+    });
+  }
+  async listPending(namespaceValue, limitValue) {
+    const namespace = requireOpaqueRef(namespaceValue, "worker delivery namespace");
+    const limit = requireInteger(limitValue, "worker delivery pending limit", { min: 1, max: 1e3 });
+    return this.#transaction(async (client) => {
+      const result = await client.query(
+        `SELECT attempt_ref FROM ${this.#schema}.managed_worker_delivery_attempts
+          WHERE namespace = $1 AND acknowledged = false
+          ORDER BY created_at, attempt_ref LIMIT $2`,
+        [namespace, limit]
+      );
+      if (result.rows.length > limit) invalid("Worker delivery pending query exceeded limit");
+      return deepFreeze(result.rows.map((row) => requireSha256(row.attempt_ref, "attempt_ref")));
+    });
+  }
+  async close() {
+    if (this.#closed) return false;
+    this.#closed = true;
+    if (this.#ownsPool) await this.#pool.end();
+    return true;
+  }
+};
+async function createPostgresWorkerDeliveryStore(options = {}) {
+  assertPlainRecord(options, "worker delivery PostgreSQL store options");
+  assertAllowedKeys(options, ["pool", "connectionString", "schemaName", "tls", "maxConnections", "connectionTimeoutMs", "statementTimeoutMs", "controlPlane", "requireTls", "disposableDb", "expectedOwner"], "worker delivery PostgreSQL store options");
+  if (options.controlPlane?.config?.environment !== "local_test" || options.controlPlane.config.enabled !== true) {
+    throw managedError("Worker delivery store is local_test only", "WORKER_NOT_QUALIFIED", 503);
+  }
+  if (options.pool && options.connectionString) throw new TypeError("Provide either pool or connectionString, not both");
+  const requireTls = options.requireTls ?? true;
+  if (typeof requireTls !== "boolean") throw new TypeError("requireTls must be boolean");
+  if (!requireTls && options.disposableDb !== true) throw managedError("TLS bypass requires explicit disposableDb=true", "WORKER_TLS_REQUIRED", 503);
+  if (requireTls && options.pool) throw managedError("CA-pinned transport requires a factory-owned pool", "WORKER_POSTGRES_TLS_POOL_UNTRUSTED", 503);
+  const ownsPool = !options.pool;
+  const pool = options.pool ?? await createPostgresAuthorityPool({
+    connectionString: options.connectionString,
+    requireTls,
+    tls: options.tls,
+    maxConnections: options.maxConnections,
+    connectionTimeoutMs: options.connectionTimeoutMs,
+    statementTimeoutMs: options.statementTimeoutMs,
+    applicationName: "agoragentic-risk-fork-worker-delivery"
+  });
+  if (ownsPool) trustedPools.add(pool);
+  try {
+    const store = new PostgresWorkerDeliveryStore({
+      pool,
+      schemaName: options.schemaName,
+      ownsPool,
+      requireTls,
+      disposableDb: options.disposableDb,
+      controlPlane: options.controlPlane,
+      expectedOwner: options.expectedOwner,
+      statementTimeoutMs: options.statementTimeoutMs ?? 3e4
+    });
+    await store.initialize();
+    return store;
+  } catch (error) {
+    if (ownsPool) await pool.end().catch(() => {
+    });
+    throw error;
+  }
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-worker-delivery-migrator.mjs
+import { readFile as readFile7 } from "node:fs/promises";
+var VERSION = 1;
+async function loadMigration(schemaName) {
+  const source = (await readFile7(
+    new URL("../migrations/002_worker_delivery.pg.sql", import.meta.url),
+    "utf8"
+  )).replace(/\r\n?/g, "\n");
+  return {
+    version: VERSION,
+    migration_hash: sha256Ref(source),
+    sql: source.replaceAll("__RISK_FORK_MANAGED_SCHEMA__", quotePostgresAuthorityIdentifier(schemaName))
+  };
+}
+async function migratePostgresWorkerDelivery(options = {}) {
+  assertPlainRecord(options, "worker delivery migration options");
+  assertAllowedKeys(options, [
+    "pool",
+    "connectionString",
+    "schemaName",
+    "tls",
+    "requireTls",
+    "maxConnections",
+    "connectionTimeoutMs",
+    "statementTimeoutMs",
+    "deploymentMode",
+    "disposableDb"
+  ], "worker delivery migration options");
+  const schemaName = options.schemaName ?? "risk_fork_worker_delivery";
+  const requireTls = options.requireTls ?? true;
+  if (typeof requireTls !== "boolean") throw new TypeError("requireTls must be boolean");
+  const deploymentMode = options.deploymentMode ?? "local_test";
+  if (deploymentMode !== "local_test") throw managedError("Worker delivery is local_test only", "WORKER_NOT_QUALIFIED", 503);
+  if (options.pool && options.connectionString) throw new TypeError("Provide either pool or connectionString, not both");
+  if (!requireTls && (deploymentMode !== "local_test" || options.disposableDb !== true)) throw managedError("TLS bypass requires explicit disposableDb=true", "WORKER_TLS_REQUIRED", 503);
+  if (options.pool && requireTls) throw managedError("CA-pinned transport requires a factory-owned pool", "WORKER_POSTGRES_TLS_POOL_UNTRUSTED", 503);
+  const statementTimeoutMs = requireInteger(options.statementTimeoutMs ?? 3e4, "statementTimeoutMs", { min: 100, max: 3e5 });
+  const ownsPool = !options.pool;
+  const pool = options.pool ?? await createPostgresAuthorityPool({
+    connectionString: options.connectionString,
+    requireTls,
+    tls: options.tls,
+    maxConnections: options.maxConnections ?? 2,
+    connectionTimeoutMs: options.connectionTimeoutMs,
+    statementTimeoutMs,
+    applicationName: "agoragentic-risk-fork-worker-delivery-migrator"
+  });
+  const migration = await loadMigration(schemaName);
+  const quotedSchema = quotePostgresAuthorityIdentifier(schemaName, "managed PostgreSQL schema name");
+  const verifiedClients = /* @__PURE__ */ new WeakSet();
+  try {
+    const client = await acquirePostgresAuthorityClient(pool, { requireTls, verifiedClients });
+    try {
+      await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+      try {
+        await client.query("SET LOCAL synchronous_commit = on");
+        await client.query(`SET LOCAL statement_timeout = ${statementTimeoutMs}`);
+        await client.query(`SET LOCAL lock_timeout = ${statementTimeoutMs}`);
+        await client.query(`SET LOCAL idle_in_transaction_session_timeout = ${statementTimeoutMs}`);
+        await client.query("SELECT pg_advisory_xact_lock(1380338246, 307)");
+        await client.query(`CREATE SCHEMA IF NOT EXISTS ${quotedSchema}`);
+        const ledgerRelation = await client.query(
+          "SELECT to_regclass($1) AS ledger",
+          [`${schemaName}.managed_worker_delivery_schema_migrations`]
+        );
+        const applied = ledgerRelation.rows[0]?.ledger ? await client.query(
+          `SELECT migration_hash FROM ${quotedSchema}.managed_worker_delivery_schema_migrations WHERE version = $1`,
+          [1]
+        ) : { rowCount: 0, rows: [] };
+        if (applied.rowCount === 0) {
+          const ledgerProbe = await client.query(
+            `SELECT to_regclass($1) AS attempts, to_regclass($2) AS namespaces, to_regclass($3) AS ledger`,
+            [`${schemaName}.managed_worker_delivery_attempts`, `${schemaName}.managed_worker_delivery_namespaces`, `${schemaName}.managed_worker_delivery_schema_migrations`]
+          );
+          if (ledgerProbe.rows[0]?.attempts || ledgerProbe.rows[0]?.namespaces || ledgerProbe.rows[0]?.ledger) {
+            throw managedError("Worker delivery objects exist without the owner migration ledger", "WORKER_MIGRATION_PARTIAL", 503);
+          }
+          await client.query(migration.sql);
+          await client.query(
+            `INSERT INTO ${quotedSchema}.managed_worker_delivery_schema_migrations (version, migration_hash) VALUES ($1, $2)`,
+            [1, migration.migration_hash]
+          );
+        } else if (applied.rowCount !== 1 || applied.rows[0].migration_hash !== migration.migration_hash) {
+          throw managedError("Worker delivery migration hash differs from reviewed source", "WORKER_MIGRATION_HASH_MISMATCH", 503);
+        }
+        const ledger = await client.query(
+          `SELECT version, migration_hash FROM ${quotedSchema}.managed_worker_delivery_schema_migrations ORDER BY version`,
+          []
+        );
+        if (ledger.rowCount !== 1 || Number(ledger.rows[0].version) !== 1 || ledger.rows[0].migration_hash !== migration.migration_hash) {
+          throw managedError("Worker delivery owner ledger hash is not exact", "WORKER_MIGRATION_LEDGER_MISMATCH", 503);
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {
+        });
+        throw error;
+      }
+      return deepFreeze({
+        schema_name: schemaName,
+        migration_version: migration.version,
+        migration_hash: migration.migration_hash,
+        production_qualified: false
+      });
+    } finally {
+      client.release();
+    }
+  } finally {
+    if (ownsPool) await pool.end().catch(() => {
+    });
+  }
+}
+
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/interception.mjs
 function requiredHostCapabilities(decision) {
   if (decision.isolation_boundary === "before_remote_connect") {
@@ -74325,8 +82676,8 @@ function requiredHostCapabilities(decision) {
   return [];
 }
 function createMcpInterceptionPlan(input = {}, options = {}) {
-  assertAllowedKeys(input, ["risk_input", "trusted_server_verifier"], "MCP interception input");
-  assertAllowedKeys(options, ["clock"], "MCP interception options");
+  assertAllowedKeys2(input, ["risk_input", "trusted_server_verifier"], "MCP interception input");
+  assertAllowedKeys2(options, ["clock"], "MCP interception options");
   assertPlainObject(input.risk_input, "risk_input");
   const decision = classifyRisk(input.risk_input, {
     trusted_server_verifier: input.trusted_server_verifier ?? null,
@@ -74353,7 +82704,7 @@ function createMcpInterceptionPlan(input = {}, options = {}) {
     plan_hash: null
   };
   plan.plan_hash = sha256Ref({ ...plan, plan_hash: null });
-  return deepFreeze(plan);
+  return deepFreeze2(plan);
 }
 function assertHostCanEnforce(plan, hostCapabilities = {}) {
   assertPlainObject(plan, "interception plan");
@@ -74388,7 +82739,7 @@ var RiskForkMcpBoundary = class {
     this.clock = clock;
   }
   async route(input = {}) {
-    assertAllowedKeys(input, ["risk_input", "prepare_input"], "MCP boundary route input");
+    assertAllowedKeys2(input, ["risk_input", "prepare_input"], "MCP boundary route input");
     const plan = createMcpInterceptionPlan(
       {
         risk_input: input.risk_input,
@@ -74398,7 +82749,7 @@ var RiskForkMcpBoundary = class {
     );
     assertHostCanEnforce(plan, this.hostCapabilities);
     if (["DENY", "ALLOW_DIRECT", "OWNER_POLICY_DECIDES_FORK"].includes(plan.directive)) {
-      return deepFreeze({
+      return deepFreeze2({
         plan,
         routed: false,
         remote_result: null,
@@ -74410,7 +82761,7 @@ var RiskForkMcpBoundary = class {
       ...input.prepare_input,
       risk_input: input.risk_input
     });
-    return deepFreeze({
+    return deepFreeze2({
       plan,
       routed: true,
       prepared,
@@ -74421,10 +82772,10 @@ var RiskForkMcpBoundary = class {
 };
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-host-adapter.mjs
-import { randomUUID as randomUUID7 } from "node:crypto";
+import { randomUUID as randomUUID10 } from "node:crypto";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-portable-handle-boundary.mjs
-import { createHmac, randomBytes as randomBytes3, randomUUID as randomUUID6 } from "node:crypto";
+import { createHmac, randomBytes as randomBytes5, randomUUID as randomUUID9 } from "node:crypto";
 var RISK_FORK_MCP_PORTABLE_HANDLE_REGISTRY_SCHEMA = "agoragentic.risk-fork.mcp-portable-handle-registry.v1";
 var RISK_FORK_MCP_PORTABLE_HANDLE_BINDING_SCHEMA = "agoragentic.risk-fork.mcp-portable-handle-binding.v1";
 var RISK_FORK_MCP_PORTABLE_HANDLE_AUTHORIZATION_SCHEMA = "agoragentic.risk-fork.mcp-portable-handle-authorization.v1";
@@ -74508,7 +82859,7 @@ function exactCanonicalInput(value, keys, field) {
   try {
     clone = JSON.parse(canonicalize(value));
     assertPlainObject(clone, field);
-    assertAllowedKeys(clone, keys, field);
+    assertAllowedKeys2(clone, keys, field);
     if (keys.some((key) => !Object.hasOwn(clone, key))) {
       throw new TypeError(`${field} is missing required fields`);
     }
@@ -74528,7 +82879,7 @@ function canonicalHttpsUrl(value, field, { originOnly = false } = {}) {
       `${field} must not contain serialized credential material`
     );
   }
-  const exact = requireString(value, field, { maxLength: 4096 });
+  const exact = requireString2(value, field, { maxLength: 4096 });
   if (exact !== value || exact !== exact.normalize("NFC")) {
     throw new TypeError(`${field} must already be canonical`);
   }
@@ -74559,7 +82910,7 @@ function canonicalHttpsUrl(value, field, { originOnly = false } = {}) {
   return exact;
 }
 function normalizeMethod(value, field) {
-  const method = requireString(value, field, {
+  const method = requireString2(value, field, {
     maxLength: 300,
     pattern: /^[A-Za-z0-9][A-Za-z0-9._/-]{0,299}$/
   });
@@ -74578,7 +82929,7 @@ function normalizeHandleValue(value) {
       "Portable handle_value must not contain serialized credential material"
     );
   }
-  const handle = requireOpaqueRef(value, "portable handle_value", { maxLength: 4096 });
+  const handle = requireOpaqueRef2(value, "portable handle_value", { maxLength: 4096 });
   if (handle !== value || !handle.isWellFormed()) {
     throw new TypeError(
       "Portable handle_value must be an exact, unpadded, well-formed Unicode string"
@@ -74658,7 +83009,7 @@ function normalizePresentedBinding(value) {
       "Portable-handle binding schema is invalid"
     );
   }
-  requireOpaqueRef(binding.binding_id, "portable-handle binding.binding_id", { maxLength: 256 });
+  requireOpaqueRef2(binding.binding_id, "portable-handle binding.binding_id", { maxLength: 256 });
   requireSha256Ref(binding.handle_hash, "portable-handle binding.handle_hash");
   requireSha256Ref(binding.principal_hash, "portable-handle binding.principal_hash");
   canonicalHttpsUrl(binding.issuer, "portable-handle binding.issuer");
@@ -74701,7 +83052,7 @@ function normalizePresentedBinding(value) {
       "Portable-handle binding hash mismatch"
     );
   }
-  return deepFreeze(binding);
+  return deepFreeze2(binding);
 }
 function assertRegistryOpen(record) {
   if (record.closed) {
@@ -74712,7 +83063,7 @@ function assertRegistryOpen(record) {
   }
 }
 function createMcpPortableHandleRegistry(options = {}) {
-  assertAllowedKeys(options, ["clock", "max_entries", "max_ttl_ms"], "portable-handle registry options");
+  assertAllowedKeys2(options, ["clock", "max_entries", "max_ttl_ms"], "portable-handle registry options");
   const clock = options.clock ?? (() => /* @__PURE__ */ new Date());
   if (typeof clock !== "function") {
     throw handleError(
@@ -74734,7 +83085,7 @@ function createMcpPortableHandleRegistry(options = {}) {
     clock,
     maxEntries,
     maxTtlMs,
-    key: randomBytes3(32),
+    key: randomBytes5(32),
     bindings: /* @__PURE__ */ new Map(),
     closed: false,
     lastObservedTime: null
@@ -74802,7 +83153,7 @@ function createMcpPortableHandleRegistry(options = {}) {
     const expiresAt = new Date(now.milliseconds + ttlMs).toISOString();
     const binding = {
       schema: RISK_FORK_MCP_PORTABLE_HANDLE_BINDING_SCHEMA,
-      binding_id: `mcp-portable-handle:${randomUUID6()}`,
+      binding_id: `mcp-portable-handle:${randomUUID9()}`,
       handle_hash: handleHash,
       principal_hash: keyedRef(record.key, "principal-ref", context.principalRef),
       issuer: context.issuer,
@@ -74818,7 +83169,7 @@ function createMcpPortableHandleRegistry(options = {}) {
       binding_hash: null
     };
     binding.binding_hash = sha256Ref(binding);
-    const frozenBinding = deepFreeze(binding);
+    const frozenBinding = deepFreeze2(binding);
     record.bindings.set(handleHash, {
       binding: frozenBinding,
       consumed: false,
@@ -74935,7 +83286,7 @@ function createMcpPortableHandleRegistry(options = {}) {
       authorization_hash: null
     };
     authorization.authorization_hash = sha256Ref(authorization);
-    return deepFreeze(authorization);
+    return deepFreeze2(authorization);
   }
   function close() {
     if (record.closed) return;
@@ -74956,7 +83307,7 @@ function isMcpPortableHandleRegistry(value) {
   return registryRecords.has(value);
 }
 function createDurableMcpPortableHandleRegistry(options = {}) {
-  assertAllowedKeys(options, [
+  assertAllowedKeys2(options, [
     "store",
     "tenant_ref",
     "key_id",
@@ -74964,8 +83315,8 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
     "max_entries",
     "max_ttl_ms"
   ], "durable portable-handle registry options");
-  const tenantRef = requireOpaqueRef(options.tenant_ref, "portable-handle tenant_ref");
-  const keyId = requireOpaqueRef(options.key_id, "portable-handle key_id");
+  const tenantRef = requireOpaqueRef2(options.tenant_ref, "portable-handle tenant_ref");
+  const keyId = requireOpaqueRef2(options.key_id, "portable-handle key_id");
   if (containsSerializedCredentialMaterial(tenantRef) || containsSerializedCredentialMaterial(keyId) || !Buffer.isBuffer(options.hash_key) || options.hash_key.length !== 32) {
     throw handleError(
       RISK_FORK_MCP_PORTABLE_HANDLE_DIAGNOSTIC_CODES.INVALID_CONFIGURATION,
@@ -75030,7 +83381,7 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
       const now = requireIsoDate(nowValue, "portable-handle database time");
       const binding2 = {
         schema: RISK_FORK_MCP_PORTABLE_HANDLE_BINDING_SCHEMA,
-        binding_id: `mcp-portable-handle:${randomUUID6()}`,
+        binding_id: `mcp-portable-handle:${randomUUID9()}`,
         handle_hash: handleHash,
         principal_hash: principalHash,
         issuer: context.issuer,
@@ -75121,7 +83472,7 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
         authorization_hash: null
       };
       receipt.authorization_hash = sha256Ref(receipt);
-      expectedReceipt = deepFreeze(receipt);
+      expectedReceipt = deepFreeze2(receipt);
       return expectedReceipt;
     });
     assertRegistryOpen(record);
@@ -75180,7 +83531,7 @@ function ownPath(value, path9) {
   return current;
 }
 function createMcpPortableHandlePreEffectBoundary(options = {}) {
-  assertAllowedKeys(
+  assertAllowedKeys2(
     options,
     ["authenticate", "registry_for_context", "contracts", "clock"],
     "portable-handle pre-effect boundary options"
@@ -75216,7 +83567,7 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
     if (contract.handle_path === null !== (contract.binding_path === null)) {
       throw new TypeError("A portable-handle contract requires both field paths or neither");
     }
-    return deepFreeze(contract);
+    return deepFreeze2(contract);
   });
   const contractKey = (item) => canonicalize([item.phase, item.tool_name, item.mcp_server_origin]);
   if (new Set(contracts.map(contractKey)).size !== contracts.length) {
@@ -75233,7 +83584,7 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
         "mcp_server_origin",
         "expires_at"
       ], "authenticated MCP identity");
-      requireOpaqueRef(identity.tenant_ref, "authenticated tenant_ref");
+      requireOpaqueRef2(identity.tenant_ref, "authenticated tenant_ref");
       const normalized = normalizeBindingContext(
         {
           ...identity,
@@ -75251,7 +83602,7 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
         "Current MCP request authentication is unavailable, expired or mismatched"
       );
     }
-    return deepFreeze(identity);
+    return deepFreeze2(identity);
   }
   async function authorize(request, context) {
     const identity = await currentIdentity(request, context);
@@ -75505,7 +83856,7 @@ var TRANSPORT_MEASUREMENT_KEYS = Object.freeze([
   "access_challenge_received"
 ]);
 function exactKeys(value, keys, field) {
-  assertAllowedKeys(value, keys, field);
+  assertAllowedKeys2(value, keys, field);
   const missing = keys.filter((key) => !Object.hasOwn(value, key));
   if (missing.length > 0) throw new TypeError(`${field} is missing required fields`);
 }
@@ -75564,7 +83915,7 @@ function validateMcpWireResultRejectionEvidence(value, phaseValue) {
       "MCP input_required rejection evidence lacks an inputRequests or requestState binding"
     );
   }
-  return deepFreeze(JSON.parse(canonicalize(evidence)));
+  return deepFreeze2(JSON.parse(canonicalize(evidence)));
 }
 function mcpWireResultRejectionCode(value, phaseValue) {
   const evidence = validateMcpWireResultRejectionEvidence(value, phaseValue);
@@ -75673,7 +84024,7 @@ function createMcpWireHeaders(operationValue) {
     principalName = operation.params.uri;
   }
   if (principalName !== null) {
-    requireOpaqueRef(principalName, `MCP ${operation.phase} principal name`, { maxLength: 4096 });
+    requireOpaqueRef2(principalName, `MCP ${operation.phase} principal name`, { maxLength: 4096 });
     headers["Mcp-Name"] = encodeMcpHeaderValue(principalName);
   }
   if (operation.phase === "tools/call") {
@@ -75693,7 +84044,7 @@ function createMcpWireHeaders(operationValue) {
       headers[spec.header] = encodeMcpHeaderValue(extracted.value);
     }
   }
-  return deepFreeze(JSON.parse(canonicalize(headers)));
+  return deepFreeze2(JSON.parse(canonicalize(headers)));
 }
 function canonicalMcpDnsName(value, field = "MCP DNS name") {
   if (typeof value !== "string" || value !== value.toLowerCase() || value.endsWith(".")) {
@@ -75723,7 +84074,7 @@ function publicMcpEndpoint(value, field = "MCP endpoint") {
   return href;
 }
 function createMcpDestinationPolicy(target) {
-  assertAllowedKeys(target, ["href", "origin"], "MCP destination");
+  assertAllowedKeys2(target, ["href", "origin"], "MCP destination");
   const href = publicMcpEndpoint(target.href, "MCP destination URL");
   const parsed = new URL(href);
   if (href !== target.href || target.origin !== parsed.origin) {
@@ -75747,7 +84098,7 @@ function createMcpDestinationPolicy(target) {
     policy_hash: null
   };
   policy.policy_hash = sha256Ref(policy);
-  return deepFreeze(policy);
+  return deepFreeze2(policy);
 }
 function validateMcpDestinationPolicy(value) {
   const policy = assertPlainObject(value, "MCP destination policy");
@@ -75820,7 +84171,7 @@ function isolateMcpResultSchemaResource(schema) {
 }
 function createMcpTransportResultSchema(mcpResultSchema) {
   assertPlainObject(mcpResultSchema, "MCP result schema");
-  return deepFreeze({
+  return deepFreeze2({
     $schema: mcpResultSchemaDialect(mcpResultSchema),
     type: "object",
     additionalProperties: false,
@@ -76015,12 +84366,12 @@ function validateMcpHttpPhaseOperation(value) {
     }
   }
   if (["prompts/get", "tools/call"].includes(operation.phase)) {
-    requireOpaqueRef(operation.params.name, `MCP ${operation.phase} params.name`, {
+    requireOpaqueRef2(operation.params.name, `MCP ${operation.phase} params.name`, {
       maxLength: 4096
     });
   }
   if (operation.phase === "resources/read") {
-    requireOpaqueRef(operation.params.uri, "MCP resources/read params.uri", { maxLength: 4096 });
+    requireOpaqueRef2(operation.params.uri, "MCP resources/read params.uri", { maxLength: 4096 });
   }
   const destination = validateMcpDestinationPolicy(operation.destination_policy);
   const expectedDestination = createMcpDestinationPolicy({
@@ -76031,7 +84382,7 @@ function validateMcpHttpPhaseOperation(value) {
     throw new TypeError("MCP HTTP phase destination policy binding is invalid");
   }
   if (operation.phase === "tools/call") {
-    requireOpaqueRef(operation.tool_name, "MCP HTTP phase tool name", { maxLength: 500 });
+    requireOpaqueRef2(operation.tool_name, "MCP HTTP phase tool name", { maxLength: 500 });
     requireSha256Ref(operation.tool_descriptor_hash, "MCP HTTP phase tool descriptor hash");
     assertPlainObject(operation.tool_input_schema, "MCP HTTP phase tool input schema");
     requireSha256Ref(operation.tool_input_schema_hash, "MCP HTTP phase tool input schema hash");
@@ -76071,7 +84422,7 @@ function validateMcpHttpPhaseOperation(value) {
     min: 100,
     max: RISK_FORK_MCP_MAX_TIMEOUT_MS
   });
-  return deepFreeze(JSON.parse(canonicalize(operation)));
+  return deepFreeze2(JSON.parse(canonicalize(operation)));
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-host-adapter.mjs
@@ -76209,7 +84560,7 @@ function adapterError(code, message) {
   return new RiskForkMcpHostAdapterError(code, message);
 }
 function exactKeys2(value, keys, field) {
-  assertAllowedKeys(value, keys, field);
+  assertAllowedKeys2(value, keys, field);
   const missing = keys.filter((key) => !Object.hasOwn(value, key));
   if (missing.length > 0) throw new TypeError(`${field} is missing required fields`);
 }
@@ -76218,7 +84569,7 @@ function validateAdvertisedCapabilities(value) {
   if (SERVER_CAPABILITY_KEYS.some((key) => typeof value[key] !== "boolean")) {
     throw new TypeError("Risk Fork MCP discovery capabilities must be booleans");
   }
-  return deepFreeze({
+  return deepFreeze2({
     tools: value.tools,
     resources: value.resources,
     prompts: value.prompts
@@ -76237,7 +84588,7 @@ function boundedCanonicalClone(value, field, maxBytes = MAX_PLAN_BYTES) {
       `${field} exceeds the configured byte limit`
     );
   }
-  return deepFreeze(JSON.parse(serialized));
+  return deepFreeze2(JSON.parse(serialized));
 }
 function scanSecretValues(value, field) {
   function walk(current) {
@@ -76316,7 +84667,7 @@ function normalizeEnforcementRequest(value, {
     if (request.schema !== expectedSchema || !allowedPhases.includes(request.phase)) {
       throw new TypeError("MCP enforcement request schema or phase is invalid");
     }
-    requireOpaqueRef(request.request_id, "MCP enforcement request.request_id");
+    requireOpaqueRef2(request.request_id, "MCP enforcement request.request_id");
     requireSha256Ref(request.request_hash, "MCP enforcement request.request_hash");
     const expectedHash = sha256Ref({ ...request, request_hash: null });
     if (!safeEqual(request.request_hash, expectedHash)) {
@@ -76351,7 +84702,7 @@ function normalizeEnforcementRequest(value, {
         request.tool_descriptor.inputSchema,
         "MCP enforcement request.tool_descriptor.inputSchema"
       );
-      requireOpaqueRef(request.tool_name, "MCP enforcement request.tool_name", { maxLength: 500 });
+      requireOpaqueRef2(request.tool_name, "MCP enforcement request.tool_name", { maxLength: 500 });
       if (request.tool_descriptor.name !== request.tool_name) {
         throw new TypeError("tools/call tool name does not match its bound descriptor");
       }
@@ -76379,7 +84730,7 @@ function normalizeEnforcementRequest(value, {
       let annotationsComplete = false;
       if (request.tool_annotations !== null) {
         assertPlainObject(request.tool_annotations, "MCP enforcement request.tool_annotations");
-        assertAllowedKeys(
+        assertAllowedKeys2(
           request.tool_annotations,
           TOOL_ANNOTATION_KEYS,
           "MCP enforcement request.tool_annotations"
@@ -76429,7 +84780,7 @@ function normalizeEnforcementRequest(value, {
 function createPlanRequest(request, clock) {
   const value = {
     schema: RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA,
-    plan_request_id: `risk-fork-mcp-plan:${randomUUID7()}`,
+    plan_request_id: `risk-fork-mcp-plan:${randomUUID10()}`,
     mcp_request_hash: request.request_hash,
     phase: request.phase,
     mcp_server_ref: request.mcp_server_ref,
@@ -76447,7 +84798,7 @@ function createPlanRequest(request, clock) {
     plan_request_hash: null
   };
   value.plan_request_hash = sha256Ref(value);
-  return deepFreeze(value);
+  return deepFreeze2(value);
 }
 function normalizePhasePlanRequest(planRequestValue) {
   const planRequest = boundedCanonicalClone(
@@ -76483,7 +84834,7 @@ function normalizePhasePlanRequest(planRequestValue) {
 }
 function createRiskForkMcpChildOperation(planRequestValue, input = {}) {
   const planRequest = normalizePhasePlanRequest(planRequestValue);
-  assertAllowedKeys(
+  assertAllowedKeys2(
     input,
     ["response_schema", "max_response_bytes", "timeout_ms"],
     "Risk Fork MCP child operation input"
@@ -76545,12 +84896,12 @@ function createRiskForkMcpChildOperation(planRequestValue, input = {}) {
 }
 function createRiskForkMcpPhasePlan(planRequestValue, input = {}) {
   const planRequest = normalizePhasePlanRequest(planRequestValue);
-  assertAllowedKeys(input, ["descriptor_ref", "operation_input"], "Risk Fork MCP phase plan input");
+  assertAllowedKeys2(input, ["descriptor_ref", "operation_input"], "Risk Fork MCP phase plan input");
   const plan = {
     schema: RISK_FORK_MCP_PHASE_PLAN_SCHEMA,
     plan_request_hash: planRequest.plan_request_hash,
     mcp_request_hash: planRequest.mcp_request_hash,
-    descriptor_ref: requireOpaqueRef(input.descriptor_ref, "Risk Fork MCP phase plan descriptor_ref"),
+    descriptor_ref: requireOpaqueRef2(input.descriptor_ref, "Risk Fork MCP phase plan descriptor_ref"),
     operation_input: boundedCanonicalClone(
       input.operation_input,
       "Risk Fork MCP phase plan operation_input"
@@ -76558,7 +84909,7 @@ function createRiskForkMcpPhasePlan(planRequestValue, input = {}) {
     plan_hash: null
   };
   plan.plan_hash = sha256Ref(plan);
-  return deepFreeze(plan);
+  return deepFreeze2(plan);
 }
 function createTrustedRiskForkMcpPhasePlanSource(resolvePlan) {
   if (typeof resolvePlan !== "function") {
@@ -76658,7 +85009,7 @@ function assertPlanMatchesRequest(planValue, planRequest, request, maxBytes, syn
         "Risk Fork MCP phase plan does not bind the exact request"
       );
     }
-    requireOpaqueRef(plan.descriptor_ref, "Risk Fork MCP phase plan.descriptor_ref");
+    requireOpaqueRef2(plan.descriptor_ref, "Risk Fork MCP phase plan.descriptor_ref");
     exactKeys2(plan.operation_input, OPERATION_INPUT_KEYS, "Risk Fork MCP phase operation input");
     const operationInput = plan.operation_input;
     if (operationInput.expected_commit_type !== "TYPED_RESULT") {
@@ -76804,7 +85155,7 @@ function cleanImportedEnvelope(request, validatedPlan, preparedResult) {
       }),
       result
     };
-    return deepFreeze(envelope);
+    return deepFreeze2(envelope);
   } catch {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PREPARED_RESULT_INVALID,
@@ -76918,7 +85269,7 @@ function startBoundedPhase(record, request, context, configuredTimeoutMs) {
   });
 }
 function normalizeTimeouts(value = {}) {
-  assertAllowedKeys(value, Object.keys(DEFAULT_TIMEOUTS), "Risk Fork MCP host timeouts");
+  assertAllowedKeys2(value, Object.keys(DEFAULT_TIMEOUTS), "Risk Fork MCP host timeouts");
   return Object.freeze(Object.fromEntries(Object.entries(DEFAULT_TIMEOUTS).map(([key, fallback]) => {
     const candidate = value[key] ?? fallback;
     if (!Number.isSafeInteger(candidate) || candidate < MIN_TIMEOUT_MS || candidate > RISK_FORK_MCP_MAX_TIMEOUT_MS) {
@@ -76928,7 +85279,7 @@ function normalizeTimeouts(value = {}) {
   })));
 }
 function createRiskForkMcpHostAdapter(input = {}) {
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "host_boundary",
     "trusted_phase_plan_source",
     "clock",
@@ -77184,14 +85535,14 @@ function assertE2BNodeRuntime() {
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/e2b-qualification.mjs
 import {
   KeyObject,
-  createHash as createHash5,
+  createHash as createHash7,
   createPublicKey,
   verify as verifySignature
 } from "node:crypto";
 import {
   lstat,
   open as open2,
-  readFile as readFile3,
+  readFile as readFile8,
   readdir,
   realpath
 } from "node:fs/promises";
@@ -77199,11 +85550,11 @@ import { constants } from "node:fs";
 import { createRequire } from "node:module";
 import path4 from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { isProxy } from "node:util/types";
+import { isProxy as isProxy4 } from "node:util/types";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/e2b-sdk-process.mjs
 import { spawn } from "node:child_process";
-import { createHash as createHash4, randomUUID as randomUUID8 } from "node:crypto";
+import { createHash as createHash6, randomUUID as randomUUID11 } from "node:crypto";
 import path3 from "node:path";
 var BOUNDARIES = /* @__PURE__ */ new WeakSet();
 var FRAME_BYTES = 2 * 1024 * 1024;
@@ -77222,7 +85573,7 @@ function isE2BRuntimeSdkProcessPreEntryFailure(error, SandboxClass) {
   const association = error && typeof error === "object" ? PROCESS_PRE_ENTRY_FAILURES.get(error) : null;
   return Boolean(scope && association?.scope === scope && association.operation === "create");
 }
-function failure(code = "E2B_SDK_PROCESS_OUTCOME_UNKNOWN") {
+function failure2(code = "E2B_SDK_PROCESS_OUTCOME_UNKNOWN") {
   const error = new Error("E2B SDK process boundary failed; provider outcome is not established");
   error.name = "E2BSdkProcessBoundaryError";
   error.code = code;
@@ -77302,10 +85653,10 @@ async function checkReadonlyCustody(config, runtimeFiles = []) {
     throw new Error("privilege custody");
   }
   const mounts = (await fs.readFile("/proc/self/mountinfo", "utf8")).trim().split("\n").map((line) => {
-    const fields = line.split(" ");
-    if (fields.length < 10 || !fields.includes("-")) throw new Error("mount observation");
-    const mount = fields[4].replace(/\\([0-7]{3})/g, (_, value) => String.fromCharCode(parseInt(value, 8)));
-    return { mount, readonly: fields[5].split(",").includes("ro") };
+    const fields2 = line.split(" ");
+    if (fields2.length < 10 || !fields2.includes("-")) throw new Error("mount observation");
+    const mount = fields2[4].replace(/\\([0-7]{3})/g, (_, value) => String.fromCharCode(parseInt(value, 8)));
+    return { mount, readonly: fields2[5].split(",").includes("ro") };
   });
   for (const entry of [config.runtimeArtifactPath, config.packageDirectory, config.nodePath, ...runtimeFiles]) {
     if (!posix.isAbsolute(entry) || await fs.realpath(entry) !== entry) throw new Error("canonical custody");
@@ -77382,7 +85733,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
     if (bytes.length > LIMIT) throw new Error("output bound");
     process.stdout.write(bytes);
   };
-  const closed = (value, keys) => {
+  const closed2 = (value, keys) => {
     if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key) => !keys.includes(key))) throw new Error("closed wire");
   };
   const string = (value, max = 500) => {
@@ -77445,7 +85796,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
     const result = info(value);
     const id = result.sandboxId ?? result.sandboxID;
     if (expectedId != null && id !== expectedId || result.sandboxID != null && result.sandboxID !== id || (result.templateId ?? result.templateID) !== cleanupScope.template_id || result.templateID != null && result.templateID !== cleanupScope.template_id) throw new Error("cleanup identity mismatch");
-    closed(result.metadata, Object.keys(cleanupScope.metadata));
+    closed2(result.metadata, Object.keys(cleanupScope.metadata));
     if (Object.keys(result.metadata).length !== 2 || Object.entries(cleanupScope.metadata).some(([key, value2]) => result.metadata[key] !== value2)) throw new Error("cleanup metadata mismatch");
     return result;
   };
@@ -77492,7 +85843,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       if (++cleanupRequests > 128 || performance.now() >= cleanupExpires) throw new Error("cleanup budget exhausted");
     }
     if (operation === "load") {
-      closed(args, ["expected"]);
+      closed2(args, ["expected"]);
       if (sdk) {
         if (JSON.stringify(args.expected) !== JSON.stringify(binding)) throw new Error("loaded binding");
       } else {
@@ -77505,7 +85856,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
     }
     if (!sdk) throw new Error("SDK not loaded");
     if (cleanupScope && operation === "list_exact") {
-      closed(args, ["requestTimeoutMs"]);
+      closed2(args, ["requestTimeoutMs"]);
       enter();
       const paginator = Sandbox.list({ query: { state: ["running", "paused"], metadata: { ...cleanupScope.metadata } }, ...cleanupTransport(args) });
       if (typeof paginator?.nextItems !== "function" || typeof paginator.hasNext !== "boolean") throw new Error("cleanup list contract");
@@ -77530,9 +85881,9 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { items: [...found.values()] };
     }
     if (operation === "create") {
-      closed(args, ["template", "options", "requestTimeoutMs"]);
+      closed2(args, ["template", "options", "requestTimeoutMs"]);
       string(args.template);
-      closed(args.options, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
+      closed2(args.options, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
       if (children.size + creating >= 32) throw new Error("child capacity");
       plain(args.options);
       const transport = requestOptions(args);
@@ -77550,7 +85901,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { handle, sandboxId };
     }
     if (operation === "get_info" || operation === "kill") {
-      closed(args, ["sandboxId", "requestTimeoutMs"]);
+      closed2(args, ["sandboxId", "requestTimeoutMs"]);
       string(args.sandboxId);
       if (cleanupScope) {
         if (!cleanupKnown.has(args.sandboxId)) throw new Error("cleanup unknown sandbox");
@@ -77575,9 +85926,9 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { acknowledged };
     }
     if (operation === "list_open") {
-      closed(args, ["options", "requestTimeoutMs"]);
-      closed(args.options, ["query"]);
-      closed(args.options.query, ["state", "metadata"]);
+      closed2(args, ["options", "requestTimeoutMs"]);
+      closed2(args.options, ["query"]);
+      closed2(args.options.query, ["state", "metadata"]);
       plain(args.options);
       if (lists.size >= 32) throw new Error("list capacity");
       const paginator = Sandbox.list({ ...args.options, ...requestOptions(args) });
@@ -77587,14 +85938,14 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { handle, hasNext: paginator.hasNext };
     }
     if (operation === "list_close") {
-      closed(args, ["handle", "requestTimeoutMs"]);
+      closed2(args, ["handle", "requestTimeoutMs"]);
       requestOptions(args);
       string(args.handle);
       lists.delete(args.handle);
       return { completed: true };
     }
     if (operation === "list_next") {
-      closed(args, ["handle", "requestTimeoutMs"]);
+      closed2(args, ["handle", "requestTimeoutMs"]);
       const transport = requestOptions(args);
       const entry = lists.get(string(args.handle));
       if (!entry || entry.busy || ++entry.pages > 100) throw new Error("list state");
@@ -77612,7 +85963,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       }
     }
     if (operation === "write_begin") {
-      closed(args, ["handle", "path", "size", "hash"]);
+      closed2(args, ["handle", "path", "size", "hash"]);
       child(args.handle);
       string(args.path, 4096);
       integer(args.size, WRITE_LIMIT);
@@ -77623,7 +85974,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { handle };
     }
     if (operation === "write_chunk") {
-      closed(args, ["handle", "offset", "bytes"]);
+      closed2(args, ["handle", "offset", "bytes"]);
       const entry = writes.get(string(args.handle));
       const bytes = base64(args.bytes);
       if (!entry || args.offset !== entry.used || bytes.length > entry.bytes.length - entry.used) throw new Error("write state");
@@ -77632,7 +85983,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { accepted: bytes.length };
     }
     if (operation === "write_abort") {
-      closed(args, ["handle"]);
+      closed2(args, ["handle"]);
       const entry = writes.get(string(args.handle));
       if (entry) {
         writes.delete(args.handle);
@@ -77641,7 +85992,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { completed: true };
     }
     if (operation === "write_commit") {
-      closed(args, ["handle"]);
+      closed2(args, ["handle"]);
       const entry = writes.get(string(args.handle));
       if (!entry || entry.used !== entry.bytes.length || `sha256:${crypto2.createHash("sha256").update(entry.bytes).digest("hex")}` !== entry.hash) throw new Error("write integrity");
       return mutate(entry.child, enter, async () => {
@@ -77656,7 +86007,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
     }
     if (operation === "file_remove" || operation === "child_kill" || operation === "set_timeout" || operation === "command_run") {
       const keys = { file_remove: ["handle", "path"], child_kill: ["handle", "requestTimeoutMs"], set_timeout: ["handle", "timeoutMs", "requestTimeoutMs"], command_run: ["handle", "command", "timeoutMs"] };
-      closed(args, keys[operation]);
+      closed2(args, keys[operation]);
       const value = child(args.handle);
       if (operation === "file_remove") {
         const target = string(args.path, 4096);
@@ -77690,7 +86041,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       });
     }
     if (operation === "read_open") {
-      closed(args, ["handle", "path", "timeoutMs", "idleTimeoutMs"]);
+      closed2(args, ["handle", "path", "timeoutMs", "idleTimeoutMs"]);
       if (reads.size + openingReads >= 8) throw new Error("reader capacity");
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
       integer(args.idleTimeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
@@ -77721,7 +86072,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { handle };
     }
     if (operation === "read_next" || operation === "read_cancel") {
-      closed(args, ["handle"]);
+      closed2(args, ["handle"]);
       const entry = reads.get(string(args.handle));
       if (!entry) {
         if (operation === "read_cancel") return { completed: true };
@@ -77768,9 +86119,9 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
   const accept = async (message) => {
     if (!initialized) {
       initialized = true;
-      closed(message, ["config", "nonce"]);
+      closed2(message, ["config", "nonce"]);
       const config = message.config;
-      closed(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "workerSourceHash", "lifetimeMs", "cleanupScope"]);
+      closed2(config, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodePath", "nodeArtifactHash", "workerSourceHash", "lifetimeMs", "cleanupScope"]);
       let cleanupScopeHash = null;
       if (Object.hasOwn(config, "cleanupScope")) {
         cleanupScope = cleanupSnapshot(config.cleanupScope);
@@ -77799,7 +86150,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       send({ id: 0, result: { binding, pid: process.pid, nonce: message.nonce, custody, workerSourceHash, cleanupScopeHash } });
       return;
     }
-    closed(message, ["id", "operation", "args"]);
+    closed2(message, ["id", "operation", "args"]);
     if (!verifier || message.id !== ++sequence || inflight >= 4) throw new Error("request state");
     string(message.operation, 64);
     inflight += 1;
@@ -77841,17 +86192,17 @@ function sdkWorkerSource() {
 function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, "SDK process options");
-  assertAllowedKeys(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "workerSourceHash", "providerApiKey", "deadlineMs", "lifetimeMs", "cleanupScope"], "SDK process options");
+  assertAllowedKeys2(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "workerSourceHash", "providerApiKey", "deadlineMs", "lifetimeMs", "cleanupScope"], "SDK process options");
   const cleanupScope = Object.hasOwn(options, "cleanupScope") ? snapshotCleanupScope(options.cleanupScope) : null;
   if (cleanupScope && !Object.hasOwn(options, "workerSourceHash")) throw new TypeError("cleanup requires explicit worker source pin");
-  const cleanupScopeHash = cleanupScope ? `sha256:${createHash4("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}` : null;
+  const cleanupScopeHash = cleanupScope ? `sha256:${createHash6("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}` : null;
   const source = sdkWorkerSource();
-  const workerSourceHash = `sha256:${createHash4("sha256").update(source, "utf8").digest("hex")}`;
+  const workerSourceHash = `sha256:${createHash6("sha256").update(source, "utf8").digest("hex")}`;
   if (Object.hasOwn(options, "workerSourceHash") && requireSha256Ref(options.workerSourceHash, "workerSourceHash") !== workerSourceHash) {
-    throw failure("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
+    throw failure2("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
   }
   const absolute = (value, field) => {
-    const result = requireString(value, field);
+    const result = requireString2(value, field);
     if (!path3.isAbsolute(result) || result !== path3.resolve(result)) throw new TypeError(`${field} must be canonical absolute`);
     return result;
   };
@@ -77867,20 +86218,20 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   });
   const deadlineMs = boundedInteger(options.deadlineMs ?? 3e4, "deadlineMs", { min: 100, max: 6e5 });
   const env = /* @__PURE__ */ Object.create(null);
-  if (options.providerApiKey != null) env["E2B_API_KEY"] = requireString(options.providerApiKey, "providerApiKey", {
+  if (options.providerApiKey != null) env["E2B_API_KEY"] = requireString2(options.providerApiKey, "providerApiKey", {
     maxLength: 8192,
     pattern: /^[\x21-\x7e]+$/
   });
   class SandboxNotFoundError extends Error {
     constructor() {
       super("E2B SDK process boundary reported sandbox absence; cleanup is not established");
-      Object.assign(this, failure(), { name: "SandboxNotFoundError", code: "SANDBOX_NOT_FOUND" });
+      Object.assign(this, failure2(), { name: "SandboxNotFoundError", code: "SANDBOX_NOT_FOUND" });
     }
   }
   class FileNotFoundError extends Error {
     constructor() {
       super("E2B SDK process boundary reported file absence; cleanup is not established");
-      Object.assign(this, failure(), { name: "FileNotFoundError", code: "ENOENT" });
+      Object.assign(this, failure2(), { name: "FileNotFoundError", code: "ENOENT" });
     }
   }
   for (const ErrorClass of [SandboxNotFoundError, FileNotFoundError]) {
@@ -77911,7 +86262,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       clearTimeout(entry.timer);
       entry.detach?.();
       if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
-      entry.reject(failure());
+      entry.reject(failure2());
     }
     pending.clear();
     if (child && !exited && child.exitCode === null && child.signalCode === null) {
@@ -77926,19 +86277,19 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     }
   };
   const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null) => {
-    if (signal?.aborted) return Promise.reject(failure());
-    if (retired || !child || exited || pending.size >= 4) return Promise.reject(failure());
+    if (signal?.aborted) return Promise.reject(failure2());
+    if (retired || !child || exited || pending.size >= 4) return Promise.reject(failure2());
     const id = sequence + 1;
     const bytes2 = Buffer.from(`${canonicalize({ id, operation, args })}
 `);
-    if (bytes2.length > FRAME_BYTES) return Promise.reject(failure());
+    if (bytes2.length > FRAME_BYTES) return Promise.reject(failure2());
     sequence = id;
     metrics.requests_started += 1;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         metrics.request_deadlines_exceeded += 1;
         terminate();
-        reject(failure());
+        reject(failure2());
       }, timeoutMs);
       const abort = () => {
         terminate();
@@ -77957,7 +86308,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   };
   const splitRequestOptions = (value, providerKeys = []) => {
     assertPlainObject(value, "SDK request options");
-    assertAllowedKeys(value, [...providerKeys, "signal", "requestTimeoutMs"], "SDK request options");
+    assertAllowedKeys2(value, [...providerKeys, "signal", "requestTimeoutMs"], "SDK request options");
     for (const key of Reflect.ownKeys(value)) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (typeof key !== "string" || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
@@ -77975,15 +86326,15 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   };
   const call = (operation, args, transport, scope = null, remainingMs = transport.timeoutMs) => request(operation, { ...args, requestTimeoutMs: transport.timeoutMs }, remainingMs, scope, transport.signal);
   const start = async () => {
-    if (retired) throw failure();
+    if (retired) throw failure2();
     if (startup) return startup;
     startup = (async () => {
       try {
         await checkReadonlyCustody(config);
       } catch {
-        throw failure("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
+        throw failure2("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
       }
-      if (retired || retainedProcesses >= MAX_PROCESSES) throw failure();
+      if (retired || retainedProcesses >= MAX_PROCESSES) throw failure2();
       retainedProcesses += 1;
       try {
         child = spawn(config.nodePath, ["--max-old-space-size=256", "--input-type=module", "--eval", source], {
@@ -77996,7 +86347,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         });
       } catch {
         retainedProcesses -= 1;
-        throw failure();
+        throw failure2();
       }
       child.once("spawn", () => {
         metrics.process_starts += 1;
@@ -78019,16 +86370,16 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         try {
           for (const byte of chunk) {
             if (byte !== 10) {
-              if (used >= FRAME_BYTES) throw failure();
+              if (used >= FRAME_BYTES) throw failure2();
               frame[used++] = byte;
               continue;
             }
             const value = JSON.parse(frame.subarray(0, used).toString("utf8"));
             used = 0;
             assertPlainObject(value, "SDK response");
-            assertAllowedKeys(value, ["id", "result", "error"], "SDK response");
+            assertAllowedKeys2(value, ["id", "result", "error"], "SDK response");
             const entry = pending.get(value.id);
-            if (!entry || Object.hasOwn(value, "result") === Object.hasOwn(value, "error")) throw failure();
+            if (!entry || Object.hasOwn(value, "result") === Object.hasOwn(value, "error")) throw failure2();
             pending.delete(value.id);
             clearTimeout(entry.timer);
             entry.detach?.();
@@ -78039,7 +86390,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
                 entry.reject(new FileNotFoundError());
               } else if (value.error === "not_entered") {
                 metrics.requests_rejected_before_sdk += 1;
-                const error = failure("E2B_SDK_PROCESS_NOT_ENTERED");
+                const error = failure2("E2B_SDK_PROCESS_NOT_ENTERED");
                 if (entry.operation === "create" && entry.preEntryScope) {
                   PROCESS_PRE_ENTRY_FAILURES.set(error, Object.freeze({
                     scope: entry.preEntryScope,
@@ -78047,10 +86398,10 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
                   }));
                 }
                 entry.reject(error);
-              } else if (value.error === "read_retired" && entry.operation === "read_next") entry.reject(failure("E2B_SDK_PROCESS_READ_RETIRED"));
+              } else if (value.error === "read_retired" && entry.operation === "read_next") entry.reject(failure2("E2B_SDK_PROCESS_READ_RETIRED"));
               else {
                 if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
-                entry.reject(failure());
+                entry.reject(failure2());
                 if (EFFECTFUL_OPERATIONS.has(entry.operation) || entry.operation === "load") terminate();
               }
             } else {
@@ -78069,22 +86420,22 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       const ready = new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           terminate();
-          reject(failure());
+          reject(failure2());
         }, deadlineMs);
         pending.set(0, { resolve, reject, timer, operation: "inspect" });
       });
-      const nonce = randomUUID8();
+      const nonce = randomUUID11();
       child.stdin.write(`${canonicalize({ config, nonce })}
 `);
       const observed = await ready;
       assertPlainObject(observed, "SDK startup");
-      assertAllowedKeys(observed, ["binding", "pid", "nonce", "custody", "workerSourceHash", "cleanupScopeHash"], "SDK startup");
-      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.workerSourceHash !== workerSourceHash || observed.cleanupScopeHash !== cleanupScopeHash || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure();
+      assertAllowedKeys2(observed, ["binding", "pid", "nonce", "custody", "workerSourceHash", "cleanupScopeHash"], "SDK startup");
+      if (observed.pid !== child.pid || observed.nonce !== nonce || observed.custody?.readonly !== true || observed.workerSourceHash !== workerSourceHash || observed.cleanupScopeHash !== cleanupScopeHash || observed.custody.uid !== process.getuid() || observed.custody.gid !== process.getgid()) throw failure2();
       assertPlainObject(observed.binding, "SDK binding");
-      assertAllowedKeys(observed.binding, ["package", "version", "integrity_hash"], "SDK binding");
-      if (observed.binding.package !== "e2b" || observed.binding.version !== "2.64.0") throw failure();
+      assertAllowedKeys2(observed.binding, ["package", "version", "integrity_hash"], "SDK binding");
+      if (observed.binding.package !== "e2b" || observed.binding.version !== "2.64.0") throw failure2();
       requireSha256Ref(observed.binding.integrity_hash, "SDK integrity hash");
-      if (cleanupScope && observed.binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw failure();
+      if (cleanupScope && observed.binding.integrity_hash !== cleanupScope.sdk_integrity_hash) throw failure2();
       pin = Object.freeze({ ...observed.binding });
       return pin;
     })().catch((error) => {
@@ -78093,43 +86444,43 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     });
     return startup;
   };
-  const expect = (value, keys) => {
+  const expect3 = (value, keys) => {
     assertPlainObject(value, "SDK result");
-    assertAllowedKeys(value, keys, "SDK result");
+    assertAllowedKeys2(value, keys, "SDK result");
     return value;
   };
-  const handle = (value) => requireString(value, "SDK handle", { maxLength: 100, pattern: /^[a-f0-9-]{36}$/ });
+  const handle = (value) => requireString2(value, "SDK handle", { maxLength: 100, pattern: /^[a-f0-9-]{36}$/ });
   const bytes = (value) => {
-    if (typeof value !== "string" || value.length > 4 * Math.ceil(CHUNK_BYTES / 3)) throw failure();
+    if (typeof value !== "string" || value.length > 4 * Math.ceil(CHUNK_BYTES / 3)) throw failure2();
     const result = Buffer.from(value, "base64");
-    if (result.length > CHUNK_BYTES || result.toString("base64") !== value) throw failure();
+    if (result.length > CHUNK_BYTES || result.toString("base64") !== value) throw failure2();
     return result;
   };
   const sandboxFacade = (record) => {
-    expect(record, ["handle", "sandboxId"]);
+    expect3(record, ["handle", "sandboxId"]);
     const owned = handle(record.handle);
-    const sandboxId = requireString(record.sandboxId, "sandboxId", { maxLength: 500 });
+    const sandboxId = requireString2(record.sandboxId, "sandboxId", { maxLength: 500 });
     const files = Object.freeze({
       async write(target, content) {
-        requireString(target, "file path");
+        requireString2(target, "file path");
         if (typeof content !== "string" && !(content instanceof Uint8Array)) throw new TypeError("SDK write requires text or bytes");
         const data = Buffer.from(content);
         if (data.length > 32 * 1024 * 1024) throw new TypeError("SDK file write exceeds 32 MiB");
-        const begun = expect(await request("write_begin", { handle: owned, path: target, size: data.length, hash: `sha256:${createHash4("sha256").update(data).digest("hex")}` }), ["handle"]);
+        const begun = expect3(await request("write_begin", { handle: owned, path: target, size: data.length, hash: `sha256:${createHash6("sha256").update(data).digest("hex")}` }), ["handle"]);
         const write = handle(begun.handle);
         try {
           for (let offset = 0; offset < data.length; offset += CHUNK_BYTES) {
             const chunk = data.subarray(offset, offset + CHUNK_BYTES);
-            const accepted = expect(await request("write_chunk", { handle: write, offset, bytes: chunk.toString("base64") }), ["accepted"]);
+            const accepted = expect3(await request("write_chunk", { handle: write, offset, bytes: chunk.toString("base64") }), ["accepted"]);
             if (accepted.accepted !== chunk.length) {
               terminate();
-              throw failure();
+              throw failure2();
             }
           }
-          const result = expect(await request("write_commit", { handle: write }), ["completed"]);
+          const result = expect3(await request("write_commit", { handle: write }), ["completed"]);
           if (result.completed !== true) {
             terminate();
-            throw failure();
+            throw failure2();
           }
         } finally {
           if (!retired) await request("write_abort", { handle: write }).catch(() => {
@@ -78138,19 +86489,19 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         }
       },
       async remove(target) {
-        requireString(target, "file path");
+        requireString2(target, "file path");
         await request("file_remove", { handle: owned, path: target });
       },
       async read(target, readOptions = {}) {
-        requireString(target, "file path");
+        requireString2(target, "file path");
         assertPlainObject(readOptions, "SDK read options");
-        assertAllowedKeys(readOptions, ["format", "requestTimeoutMs", "streamIdleTimeoutMs", "signal"], "SDK read options");
+        assertAllowedKeys2(readOptions, ["format", "requestTimeoutMs", "streamIdleTimeoutMs", "signal"], "SDK read options");
         if (readOptions.format !== "stream") throw new TypeError("SDK process files.read requires stream format");
         const total = boundedInteger(readOptions.requestTimeoutMs ?? deadlineMs, "read deadline", { min: 1, max: 6e5 });
         const idle = boundedInteger(readOptions.streamIdleTimeoutMs ?? total, "read idle deadline", { min: 1, max: total });
         if (readOptions.signal != null && !(readOptions.signal instanceof AbortSignal)) throw new TypeError("SDK read signal must be an AbortSignal");
-        if (readOptions.signal?.aborted) throw failure();
-        const opened = expect(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ["handle"]);
+        if (readOptions.signal?.aborted) throw failure2();
+        const opened = expect3(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ["handle"]);
         const reader = handle(opened.handle);
         let ended = false;
         let received = 0;
@@ -78160,7 +86511,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
           if (!ended) {
             ended = true;
             detach();
-            controller.error(failure());
+            controller.error(failure2());
             void request("read_cancel", { handle: reader }).catch(() => {
             });
           }
@@ -78174,11 +86525,11 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
           async pull(value) {
             if (ended) return;
             try {
-              const next = expect(await request("read_next", { handle: reader }, idle), ["done", "bytes"]);
+              const next = expect3(await request("read_next", { handle: reader }, idle), ["done", "bytes"]);
               if (ended) return;
-              if (typeof next.done !== "boolean") throw failure();
+              if (typeof next.done !== "boolean") throw failure2();
               const data = bytes(next.bytes);
-              if (data.length > 4 * 1024 * 1024 - received || next.done && data.length) throw failure();
+              if (data.length > 4 * 1024 * 1024 - received || next.done && data.length) throw failure2();
               received += data.length;
               if (next.done) {
                 ended = true;
@@ -78210,18 +86561,18 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       sandboxId,
       files,
       commands: Object.freeze({ async run(command, commandOptions = {}) {
-        requireString(command, "SDK command", { maxLength: 8192 });
+        requireString2(command, "SDK command", { maxLength: 8192 });
         assertPlainObject(commandOptions, "SDK command options");
-        assertAllowedKeys(commandOptions, ["timeoutMs"], "SDK command options");
+        assertAllowedKeys2(commandOptions, ["timeoutMs"], "SDK command options");
         const timeoutMs = boundedInteger(commandOptions.timeoutMs, "command timeout", { min: 1, max: 6e5 });
-        return expect(await request("command_run", { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ["exitCode", "stdout", "stderr"]);
+        return expect3(await request("command_run", { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ["exitCode", "stdout", "stderr"]);
       } }),
       async setTimeout(timeoutMs, options2 = {}) {
         boundedInteger(timeoutMs, "SDK timeout", { min: 1, max: MAX_PROVIDER_TIMEOUT_MS });
         await call("set_timeout", { handle: owned, timeoutMs }, splitRequestOptions(options2));
       },
       async kill(options2 = {}) {
-        const result = expect(await call("child_kill", { handle: owned }, splitRequestOptions(options2)), ["acknowledged"]);
+        const result = expect3(await call("child_kill", { handle: owned }, splitRequestOptions(options2)), ["acknowledged"]);
         return result.acknowledged === true;
       }
     });
@@ -78241,27 +86592,27 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     },
     async load(expected) {
       const current = await start();
-      if (canonicalize(expected) !== canonicalize(current)) throw failure();
+      if (canonicalize(expected) !== canonicalize(current)) throw failure2();
       if (loaded) return loaded;
       loaded = (async () => {
-        const observed = expect(await request("load", { expected: current }), ["binding"]);
-        if (canonicalize(observed.binding) !== canonicalize(current)) throw failure();
+        const observed = expect3(await request("load", { expected: current }), ["binding"]);
+        if (canonicalize(observed.binding) !== canonicalize(current)) throw failure2();
         if (cleanupScope) {
           const Sandbox = Object.freeze({
             async getInfo(sandboxId, options2 = {}) {
-              requireString(sandboxId, "sandboxId", { maxLength: 500 });
+              requireString2(sandboxId, "sandboxId", { maxLength: 500 });
               return call("get_info", { sandboxId }, splitRequestOptions(options2));
             },
             async kill(sandboxId, options2 = {}) {
-              requireString(sandboxId, "sandboxId", { maxLength: 500 });
-              const result = expect(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
+              requireString2(sandboxId, "sandboxId", { maxLength: 500 });
+              const result = expect3(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
               return result.acknowledged === true;
             },
             async listExact(options2 = {}) {
-              const result = expect(await call("list_exact", {}, splitRequestOptions(options2)), ["items"]);
+              const result = expect3(await call("list_exact", {}, splitRequestOptions(options2)), ["items"]);
               if (!Array.isArray(result.items) || result.items.length > 1e3) {
                 terminate();
-                throw failure();
+                throw failure2();
               }
               return result.items;
             }
@@ -78273,17 +86624,17 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             throw new TypeError("SDK process sandbox instances are host-owned");
           }
           static async create(template, createOptions) {
-            requireString(template, "SDK template", { maxLength: 500 });
+            requireString2(template, "SDK template", { maxLength: 500 });
             const transport = splitRequestOptions(createOptions, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
             return sandboxFacade(await call("create", { template, options: transport.payload }, transport, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
           }
           static async getInfo(sandboxId, options2 = {}) {
-            requireString(sandboxId, "sandboxId", { maxLength: 500 });
+            requireString2(sandboxId, "sandboxId", { maxLength: 500 });
             return call("get_info", { sandboxId }, splitRequestOptions(options2));
           }
           static async kill(sandboxId, options2 = {}) {
-            requireString(sandboxId, "sandboxId", { maxLength: 500 });
-            const result = expect(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
+            requireString2(sandboxId, "sandboxId", { maxLength: 500 });
+            const result = expect3(await call("kill", { sandboxId }, splitRequestOptions(options2)), ["acknowledged"]);
             return result.acknowledged === true;
           }
           static list(listOptions) {
@@ -78292,12 +86643,12 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             let hasNext = true;
             let cursor;
             let active = false;
-            let closed = false;
+            let closed2 = false;
             return Object.freeze({ get hasNext() {
               return hasNext;
             }, async close(options2 = {}) {
               const transport = splitRequestOptions(options2);
-              closed = true;
+              closed2 = true;
               hasNext = false;
               if (cursor) await call("list_close", { handle: cursor }, transport);
             }, async nextItems(options2 = {}) {
@@ -78307,33 +86658,33 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
                 timeoutMs: Math.min(defaults2.timeoutMs, perPage.timeoutMs),
                 signal: signals.length === 2 ? AbortSignal.any(signals) : signals[0]
               };
-              if (active || !hasNext) throw failure();
+              if (active || !hasNext) throw failure2();
               active = true;
               const expires = performance.now() + transport.timeoutMs;
               const remaining = () => {
                 const value = Math.ceil(expires - performance.now());
                 if (value <= 0) {
                   terminate();
-                  throw failure();
+                  throw failure2();
                 }
                 return value;
               };
               try {
                 if (!cursor) {
-                  const opened = expect(await call("list_open", { options: snapshot }, transport, null, remaining()), ["handle", "hasNext"]);
+                  const opened = expect3(await call("list_open", { options: snapshot }, transport, null, remaining()), ["handle", "hasNext"]);
                   cursor = handle(opened.handle);
-                  if (typeof opened.hasNext !== "boolean") throw failure();
+                  if (typeof opened.hasNext !== "boolean") throw failure2();
                   hasNext = opened.hasNext;
                 }
-                if (closed) {
+                if (closed2) {
                   hasNext = false;
                   await call("list_close", { handle: cursor }, transport, null, remaining());
                   return [];
                 }
                 if (hasNext === false) return [];
-                const next = expect(await call("list_next", { handle: cursor }, transport, null, remaining()), ["items", "hasNext"]);
-                if (!Array.isArray(next.items) || typeof next.hasNext !== "boolean") throw failure();
-                hasNext = !closed && next.hasNext;
+                const next = expect3(await call("list_next", { handle: cursor }, transport, null, remaining()), ["items", "hasNext"]);
+                if (!Array.isArray(next.items) || typeof next.hasNext !== "boolean") throw failure2();
+                hasNext = !closed2 && next.hasNext;
                 return next.items;
               } finally {
                 active = false;
@@ -78575,10 +86926,10 @@ function canonicalEd25519Spki(value, field) {
 }
 function normalizedStatusMap(value, keys, field) {
   assertPlainObject(value, field);
-  assertAllowedKeys(value, keys, field);
+  assertAllowedKeys2(value, keys, field);
   const normalized = {};
   for (const key of keys) {
-    normalized[key] = requireEnum(value[key], CONTROL_STATUSES, `${field}.${key}`);
+    normalized[key] = requireEnum2(value[key], CONTROL_STATUSES, `${field}.${key}`);
   }
   return normalized;
 }
@@ -78594,7 +86945,7 @@ function normalizeEvidence3(value, {
   sdkVersion = "2.64.0"
 } = {}) {
   assertPlainObject(value, "E2B qualification evidence");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     value,
     includeComputedFields ? TOP_LEVEL_KEYS : TOP_LEVEL_KEYS.filter(
       (key) => !["schema", "status", "authority_flags", "evidence_hash"].includes(key)
@@ -78603,7 +86954,7 @@ function normalizeEvidence3(value, {
   );
   const provider = value.provider;
   assertPlainObject(provider, "E2B qualification evidence.provider");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     provider,
     ["name", "project_ref_hash", "region"],
     "E2B qualification evidence.provider"
@@ -78615,13 +86966,13 @@ function normalizeEvidence3(value, {
       provider.project_ref_hash,
       "E2B qualification provider.project_ref_hash"
     ),
-    region: requireOpaqueRef(provider.region, "E2B qualification provider.region", {
+    region: requireOpaqueRef2(provider.region, "E2B qualification provider.region", {
       maxLength: 100
     })
   };
   const sdk = value.sdk;
   assertPlainObject(sdk, "E2B qualification evidence.sdk");
-  assertAllowedKeys(sdk, ["package", "version", "integrity_hash"], "E2B qualification evidence.sdk");
+  assertAllowedKeys2(sdk, ["package", "version", "integrity_hash"], "E2B qualification evidence.sdk");
   if (sdk.package !== "e2b" || sdk.version !== sdkVersion) {
     throw new TypeError(`E2B qualification requires the exact e2b@${sdkVersion} SDK`);
   }
@@ -78635,7 +86986,7 @@ function normalizeEvidence3(value, {
   };
   const template = value.template;
   assertPlainObject(template, "E2B qualification evidence.template");
-  assertAllowedKeys(template, [
+  assertAllowedKeys2(template, [
     "template_id_hash",
     "build_id_hash",
     "template_evidence_hash",
@@ -78652,7 +87003,7 @@ function normalizeEvidence3(value, {
   ]));
   const runtime = value.runtime;
   assertPlainObject(runtime, "E2B qualification evidence.runtime");
-  assertAllowedKeys(runtime, [
+  assertAllowedKeys2(runtime, [
     "bootstrap_artifact_hash",
     "runner_artifact_hash",
     "boot_guard_artifact_hash"
@@ -78667,7 +87018,7 @@ function normalizeEvidence3(value, {
   ]));
   const run = value.run;
   assertPlainObject(run, "E2B qualification evidence.run");
-  assertAllowedKeys(run, [
+  assertAllowedKeys2(run, [
     "approval_ref_hash",
     "run_ref_hash",
     "started_at",
@@ -78699,7 +87050,7 @@ function normalizeEvidence3(value, {
   };
   const limits = value.limits;
   assertPlainObject(limits, "E2B qualification evidence.limits");
-  assertAllowedKeys(limits, [
+  assertAllowedKeys2(limits, [
     "hard_ttl_ms",
     "idle_ttl_ms",
     "max_execution_ms",
@@ -78730,7 +87081,7 @@ function normalizeEvidence3(value, {
   }
   const observations = value.observations;
   assertPlainObject(observations, "E2B qualification evidence.observations");
-  assertAllowedKeys(observations, [
+  assertAllowedKeys2(observations, [
     "fork_start_ms",
     "execution_ms",
     "cleanup_ms",
@@ -78767,12 +87118,12 @@ function normalizeEvidence3(value, {
     )
   };
   if (hasFailureStage) {
-    const failureStage = requireEnum(
+    const failureStage = requireEnum2(
       observations.failure_stage,
       E2B_QUALIFICATION_FAILURE_STAGES,
       "E2B qualification observations.failure_stage"
     );
-    const failureClass = requireEnum(
+    const failureClass = requireEnum2(
       observations.failure_class,
       E2B_QUALIFICATION_FAILURE_CLASSES,
       "E2B qualification observations.failure_class"
@@ -78815,9 +87166,9 @@ function normalizeEvidence3(value, {
   const evidenceRefs = value.evidence_refs.map((entry, index) => {
     const field = `E2B qualification evidence_refs[${index}]`;
     assertPlainObject(entry, field);
-    assertAllowedKeys(entry, ["ref", "hash"], field);
+    assertAllowedKeys2(entry, ["ref", "hash"], field);
     return {
-      ref: requireOpaqueRef(entry.ref, `${field}.ref`, { maxLength: 500 }),
+      ref: requireOpaqueRef2(entry.ref, `${field}.ref`, { maxLength: 500 }),
       hash: requireSha256Ref(entry.hash, `${field}.hash`)
     };
   });
@@ -78845,12 +87196,12 @@ function normalizeEvidence3(value, {
         "E2B qualification evidence without an observer receipt requires unknown actual sandbox cost"
       );
     }
-    for (const ref of [
+    for (const ref2 of [
       ...Object.values(EXTERNAL_QUALIFICATION_RESULT_REFS),
       ...Object.values(EXTERNAL_BIRTH_CONTROL_RESULT_REFS),
       ...Object.values(EXTERNAL_PROVIDER_CONTROL_RESULT_REFS)
     ]) {
-      if (evidenceRefs.some((entry) => entry.ref === ref)) {
+      if (evidenceRefs.some((entry) => entry.ref === ref2)) {
         throw new Error("Provisional E2B qualification evidence cannot contain observer results");
       }
     }
@@ -78876,7 +87227,7 @@ function normalizeEvidence3(value, {
       throw new Error("E2B qualification evidence status contradicts its control results");
     }
     assertPlainObject(value.authority_flags, "E2B qualification evidence.authority_flags");
-    assertAllowedKeys(
+    assertAllowedKeys2(
       value.authority_flags,
       Object.keys(authorityFlags),
       "E2B qualification evidence.authority_flags"
@@ -78907,7 +87258,7 @@ function normalizeEvidence3(value, {
 }
 function normalizeExpectedBindings(value) {
   const field = "expected E2B bindings";
-  if (!value || typeof value !== "object" || isProxy(value) || Array.isArray(value)) {
+  if (!value || typeof value !== "object" || isProxy4(value) || Array.isArray(value)) {
     throw new TypeError(`${field} must be a non-Proxy plain object`);
   }
   const prototype = Object.getPrototypeOf(value);
@@ -78929,7 +87280,7 @@ function normalizeExpectedBindings(value) {
     }
     const entry = descriptor.value;
     if (entry == null) continue;
-    const validated = key === "templateId" ? requireOpaqueRef(entry, `${field}.templateId`, { maxLength: 500 }) : requireSha256Ref(entry, `${field}.${key}`);
+    const validated = key === "templateId" ? requireOpaqueRef2(entry, `${field}.templateId`, { maxLength: 500 }) : requireSha256Ref(entry, `${field}.${key}`);
     if (validated !== entry) throw new TypeError(`${field} must use canonical pin values`);
     normalized[key] = validated;
   }
@@ -78958,7 +87309,7 @@ function assertExpectedBindings(evidence, expected) {
   }
 }
 function qualificationTrustPayload(evidence, verifierKeyHash) {
-  return deepFreeze({
+  return deepFreeze2({
     schema: E2B_QUALIFICATION_TRUST_SCHEMA,
     evidence_hash: evidence.evidence_hash,
     verifier_key_hash: requireSha256Ref(
@@ -78984,8 +87335,8 @@ function requireBoolean3(value, field) {
   if (typeof value !== "boolean") throw new TypeError(`${field} must be boolean`);
   return value;
 }
-function requireEvidenceRefHash(evidence, ref, field) {
-  const entry = evidence.evidence_refs.find((candidate) => candidate.ref === ref);
+function requireEvidenceRefHash(evidence, ref2, field) {
+  const entry = evidence.evidence_refs.find((candidate) => candidate.ref === ref2);
   if (!entry) throw new Error(`${field} is missing from provisional E2B qualification evidence`);
   return entry.hash;
 }
@@ -79007,12 +87358,12 @@ function assertExternalObservationProvisional(evidence) {
   if (evidence.observations.observed_cost_usd !== null) {
     throw new Error("E2B external observation requires provisional observed cost to be null");
   }
-  for (const ref of [
+  for (const ref2 of [
     ...Object.values(EXTERNAL_QUALIFICATION_RESULT_REFS),
     ...Object.values(EXTERNAL_BIRTH_CONTROL_RESULT_REFS),
     ...Object.values(EXTERNAL_PROVIDER_CONTROL_RESULT_REFS)
   ]) {
-    if (evidence.evidence_refs.some((entry) => entry.ref === ref)) {
+    if (evidence.evidence_refs.some((entry) => entry.ref === ref2)) {
       throw new Error("E2B external observation cannot be applied more than once");
     }
   }
@@ -79031,15 +87382,15 @@ function externalObservationBindings(evidence) {
     ["runner_artifact_hash", evidence.runtime.runner_artifact_hash],
     ["boot_guard_artifact_hash", evidence.runtime.boot_guard_artifact_hash],
     ["limits_hash", sha256Ref(evidence.limits)],
-    ...Object.entries(E2B_EXTERNAL_QUALIFICATION_EVIDENCE_REFS).map(([field, ref]) => [
+    ...Object.entries(E2B_EXTERNAL_QUALIFICATION_EVIDENCE_REFS).map(([field, ref2]) => [
       field,
-      requireEvidenceRefHash(evidence, ref, `E2B external observation ${field}`)
+      requireEvidenceRefHash(evidence, ref2, `E2B external observation ${field}`)
     ])
   ]);
 }
 function normalizeExternalProviderControls(value) {
   assertPlainObject(value, "E2B external qualification provider controls");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     value,
     E2B_EXTERNAL_PROVIDER_CONTROLS,
     "E2B external qualification provider controls"
@@ -79048,9 +87399,9 @@ function normalizeExternalProviderControls(value) {
     const field = `E2B external qualification provider controls.${control}`;
     const entry = value[control];
     assertPlainObject(entry, field);
-    assertAllowedKeys(entry, ["status", "evidence_hash"], field);
+    assertAllowedKeys2(entry, ["status", "evidence_hash"], field);
     return [control, {
-      status: requireEnum(entry.status, CONTROL_STATUSES, `${field}.status`),
+      status: requireEnum2(entry.status, CONTROL_STATUSES, `${field}.status`),
       evidence_hash: requireSha256Ref(entry.evidence_hash, `${field}.evidence_hash`)
     }];
   }));
@@ -79058,7 +87409,7 @@ function normalizeExternalProviderControls(value) {
 function normalizeObserverIdentity(value) {
   const field = "E2B external qualification observer";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "algorithm",
     "public_key_spki_base64url",
     "public_key_hash"
@@ -79096,7 +87447,7 @@ function externalObservationAudience(evidence) {
 function normalizeExternalObservationAudience(value) {
   const field = "E2B external qualification observation audience";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "profile",
     "project_ref_hash",
     "run_ref_hash",
@@ -79171,8 +87522,8 @@ function assertExternalObservationCurrent(times, policy) {
 }
 function normalizeStatusEvidence(value, field) {
   assertPlainObject(value, field);
-  assertAllowedKeys(value, ["status", "evidence_hash"], field);
-  const status = requireEnum(value.status, CONTROL_STATUSES, `${field}.status`);
+  assertAllowedKeys2(value, ["status", "evidence_hash"], field);
+  const status = requireEnum2(value.status, CONTROL_STATUSES, `${field}.status`);
   const evidenceHash = nullableSha256Ref(value.evidence_hash, `${field}.evidence_hash`);
   if (status === "verified" && evidenceHash === null) {
     throw new Error(`${field} cannot be verified without external evidence`);
@@ -79182,7 +87533,7 @@ function normalizeStatusEvidence(value, field) {
 function normalizeExternalObserverBoundary(value) {
   const field = "E2B external qualification observer boundary";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "producer_class",
     "status",
     "evidence_hash",
@@ -79190,12 +87541,12 @@ function normalizeExternalObserverBoundary(value) {
     "reusable_signing_authority_in_child"
   ], field);
   const boundary = {
-    producer_class: requireEnum(
+    producer_class: requireEnum2(
       value.producer_class,
       ["provider_control_plane", "privileged_host_supervisor"],
       `${field}.producer_class`
     ),
-    status: requireEnum(value.status, CONTROL_STATUSES, `${field}.status`),
+    status: requireEnum2(value.status, CONTROL_STATUSES, `${field}.status`),
     evidence_hash: nullableSha256Ref(value.evidence_hash, `${field}.evidence_hash`),
     child_write_access: requireBoolean3(value.child_write_access, `${field}.child_write_access`),
     reusable_signing_authority_in_child: requireBoolean3(
@@ -79214,7 +87565,7 @@ function normalizeExternalObserverBoundary(value) {
 function normalizeExternalBirthControls(value, observerBoundary) {
   const field = "E2B external qualification birth controls";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, E2B_EXTERNAL_BIRTH_CONTROLS, field);
+  assertAllowedKeys2(value, E2B_EXTERNAL_BIRTH_CONTROLS, field);
   const controls = Object.fromEntries(E2B_EXTERNAL_BIRTH_CONTROLS.map((control) => [
     control,
     normalizeStatusEvidence(value[control], `${field}.${control}`)
@@ -79228,7 +87579,7 @@ function normalizeExternalBirthControls(value, observerBoundary) {
 }
 function normalizeObservedCostLine(value, field) {
   assertPlainObject(value, field);
-  assertAllowedKeys(value, ["amount_usd", "evidence_hash"], field);
+  assertAllowedKeys2(value, ["amount_usd", "evidence_hash"], field);
   return {
     amount_usd: canonicalDecimal(value.amount_usd, `${field}.amount_usd`),
     evidence_hash: requireSha256Ref(value.evidence_hash, `${field}.evidence_hash`)
@@ -79236,8 +87587,8 @@ function normalizeObservedCostLine(value, field) {
 }
 function normalizeActualSandboxCost(value, field) {
   assertPlainObject(value, field);
-  assertAllowedKeys(value, ["status", "amount_usd", "evidence_hash"], field);
-  const status = requireEnum(value.status, ["finalized", "unknown"], `${field}.status`);
+  assertAllowedKeys2(value, ["status", "amount_usd", "evidence_hash"], field);
+  const status = requireEnum2(value.status, ["finalized", "unknown"], `${field}.status`);
   if (status === "unknown") {
     if (value.amount_usd !== null || value.evidence_hash !== null) {
       throw new Error(`${field} unknown status requires null amount and evidence`);
@@ -79256,7 +87607,7 @@ function normalizeActualSandboxCost(value, field) {
 function normalizeExternalCost(value) {
   const field = "E2B external qualification cost";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "currency",
     "provider_cap",
     "derived_estimate",
@@ -79288,7 +87639,7 @@ function normalizeExternalCost(value) {
 function normalizeExternalObservationBindings(value) {
   const field = "E2B external qualification observation bindings";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, EXTERNAL_OBSERVATION_BINDING_KEYS, field);
+  assertAllowedKeys2(value, EXTERNAL_OBSERVATION_BINDING_KEYS, field);
   return Object.fromEntries(EXTERNAL_OBSERVATION_BINDING_KEYS.map((key) => [
     key,
     requireSha256Ref(value[key], `${field}.${key}`)
@@ -79297,7 +87648,7 @@ function normalizeExternalObservationBindings(value) {
 function normalizeRequestedLimits(value) {
   const field = "E2B external qualification observation requested limits";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "hard_ttl_ms",
     "idle_ttl_ms",
     "max_execution_ms",
@@ -79326,7 +87677,7 @@ function normalizeRequestedLimits(value) {
 function normalizeExternalNetwork(value) {
   const field = "E2B external qualification observation network";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "first_instruction_ipv4_egress_denied",
     "first_instruction_ipv6_egress_denied",
     "ipv6_provider_denial"
@@ -79349,7 +87700,7 @@ function normalizeExternalNetwork(value) {
 function externalObservationPayload(evidence, input, observer, policy, assertTime = assertExternalObservationCurrent) {
   assertExternalObservationProvisional(evidence);
   assertPlainObject(input, "E2B external qualification observation input");
-  assertAllowedKeys(input, [
+  assertAllowedKeys2(input, [
     "observed_at",
     "issued_at",
     "expires_at",
@@ -79402,12 +87753,12 @@ function externalObservationPayload(evidence, input, observer, policy, assertTim
     observation_hash: null
   };
   payload.observation_hash = sha256Ref(payload);
-  return deepFreeze(payload);
+  return deepFreeze2(payload);
 }
 function normalizeExternalObservationReceipt(value) {
   const field = "E2B external qualification observation receipt";
   assertPlainObject(value, field);
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "base_evidence_hash",
     "observer",
@@ -79456,7 +87807,7 @@ function normalizeExternalObservationReceipt(value) {
   }
   const signature = value.signature;
   requireEd25519Signature(signature, `${field}.signature`);
-  return deepFreeze({ ...payload, signature });
+  return deepFreeze2({ ...payload, signature });
 }
 function requireEd25519Signature(value, field = "E2B qualification trust signature") {
   if (typeof value !== "string" || value.length < 80 || value.length > 100 || !/^[A-Za-z0-9_-]+$/.test(value)) {
@@ -79470,11 +87821,11 @@ function requireEd25519Signature(value, field = "E2B qualification trust signatu
 }
 function normalizeRuntimeSdkBinding(value, field = "E2B runtime SDK binding") {
   assertPlainObject(value, field);
-  assertAllowedKeys(value, ["package", "version", "integrity_hash"], field);
+  assertAllowedKeys2(value, ["package", "version", "integrity_hash"], field);
   if (value.package !== "e2b" || value.version !== "2.64.0") {
     throw new TypeError(`${field} requires exact e2b@2.64.0`);
   }
-  return deepFreeze({
+  return deepFreeze2({
     package: "e2b",
     version: "2.64.0",
     integrity_hash: requireSha256Ref(value.integrity_hash, `${field}.integrity_hash`)
@@ -79492,7 +87843,7 @@ async function resolveE2BPackageDirectory() {
   let directory = path4.dirname(entry);
   for (let depth = 0; depth < 8; depth += 1) {
     try {
-      const manifest = JSON.parse(await readFile3(path4.join(directory, "package.json"), "utf8"));
+      const manifest = JSON.parse(await readFile8(path4.join(directory, "package.json"), "utf8"));
       if (manifest.name === "e2b") return directory;
     } catch (error) {
       if (error?.code !== "ENOENT") throw error;
@@ -79547,21 +87898,21 @@ async function readStableRegularFile(file, root, maxBytes, limitMessage) {
   }
 }
 function canonicalPackageName(value, field) {
-  const name = requireString(value, field, { maxLength: 214 });
+  const name = requireString2(value, field, { maxLength: 214 });
   if (!/^(?:@[A-Za-z0-9._-]+\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes("..")) {
     throw new TypeError(`${field} is not a canonical package name`);
   }
   return name;
 }
 function canonicalPackageVersion(value, field) {
-  const version = requireString(value, field, { maxLength: 200 });
+  const version = requireString2(value, field, { maxLength: 200 });
   if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]*$/.test(version)) {
     throw new TypeError(`${field} is not a canonical package version`);
   }
   return version;
 }
 function canonicalDependencySpec(value, field) {
-  const spec = requireString(value, field, { maxLength: 1e3 });
+  const spec = requireString2(value, field, { maxLength: 1e3 });
   if (/[\0\r\n]/.test(spec)) throw new TypeError(`${field} is invalid`);
   return spec;
 }
@@ -79954,7 +88305,7 @@ async function inspectRuntimeSdkPackage(packageDirectory) {
     packages,
     dependency_edges: edges
   };
-  const binding = deepFreeze({
+  const binding = deepFreeze2({
     package: "e2b",
     version: "2.64.0",
     integrity_hash: sha256Ref(closure)
@@ -80053,7 +88404,7 @@ async function loadRuntimeSdkWithCacheFence(expected, inspect) {
 }
 function createE2BRuntimeSdkIntegrityVerifier(options = {}) {
   assertPlainObject(options, "E2B runtime SDK integrity verifier options");
-  assertAllowedKeys(options, ["packageDirectory", "processBoundary", "readOnlyRuntime"], "E2B runtime SDK integrity verifier options");
+  assertAllowedKeys2(options, ["packageDirectory", "processBoundary", "readOnlyRuntime"], "E2B runtime SDK integrity verifier options");
   if (options.processBoundary !== void 0) {
     if (!isE2BRuntimeSdkProcessBoundary(options.processBoundary) || options.packageDirectory !== void 0 || options.readOnlyRuntime !== void 0) {
       throw new TypeError("E2B SDK process verifier requires only an original host-owned process boundary");
@@ -80072,15 +88423,15 @@ function createE2BRuntimeSdkIntegrityVerifier(options = {}) {
     RUNTIME_SDK_PROCESS_VERIFIERS.add(verifier2);
     return verifier2;
   }
-  const packageDirectory = options.packageDirectory == null ? null : path4.resolve(requireString(
+  const packageDirectory = options.packageDirectory == null ? null : path4.resolve(requireString2(
     options.packageDirectory,
     "E2B runtime SDK packageDirectory",
     { maxLength: 4e3 }
   ));
   let readOnlyRuntime = null;
   if (options.readOnlyRuntime !== void 0) {
-    assertAllowedKeys(options.readOnlyRuntime, ["runtimeArtifactPath", "runtimeArtifactHash", "nodeArtifactHash"], "E2B read-only runtime profile");
-    const runtimeArtifactPath = requireString(options.readOnlyRuntime.runtimeArtifactPath, "runtimeArtifactPath");
+    assertAllowedKeys2(options.readOnlyRuntime, ["runtimeArtifactPath", "runtimeArtifactHash", "nodeArtifactHash"], "E2B read-only runtime profile");
+    const runtimeArtifactPath = requireString2(options.readOnlyRuntime.runtimeArtifactPath, "runtimeArtifactPath");
     if (!packageDirectory || !path4.isAbsolute(runtimeArtifactPath) || runtimeArtifactPath !== path4.resolve(runtimeArtifactPath)) {
       throw new TypeError("E2B read-only runtime requires explicit canonical artifact and package paths");
     }
@@ -80167,7 +88518,7 @@ function parseExternalObservationPublicKey(value) {
 }
 function createExternalQualificationObservationVerifier(options = {}, profile = null) {
   assertPlainObject(options, "E2B external qualification observation verifier options");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     options,
     ["publicKey", "publicKeyHash", "clock", "maxReceiptAgeMs", "audience"],
     "E2B external qualification observation verifier options"
@@ -80190,7 +88541,7 @@ function createExternalQualificationObservationVerifier(options = {}, profile = 
   if (!safeEqual(keyHash, expectedKeyHash)) {
     throw new Error("E2B external qualification observation public key hash mismatch");
   }
-  const observer = deepFreeze({
+  const observer = deepFreeze2({
     algorithm: "Ed25519",
     public_key_spki_base64url: publicKeyDer.toString("base64url"),
     public_key_hash: keyHash
@@ -80208,7 +88559,7 @@ function createExternalQualificationObservationVerifier(options = {}, profile = 
         max: MAX_EXTERNAL_OBSERVATION_LIFETIME_MS
       }
     ),
-    audience: deepFreeze(normalizeExternalObservationAudience(options.audience))
+    audience: deepFreeze2(normalizeExternalObservationAudience(options.audience))
   });
   function verifyObservation(value, observation, assertTime) {
     const evidence = validateQualificationEvidence(value, {}, null, false, profile);
@@ -80295,7 +88646,7 @@ function verifyE2BExternalQualificationObservation(value, observation, verifier)
 }
 function createQualificationTrustVerifier(options = {}, profile = null) {
   assertPlainObject(options, "E2B qualification trust verifier options");
-  assertAllowedKeys(
+  assertAllowedKeys2(
     options,
     ["publicKey", "publicKeyHash"],
     "E2B qualification trust verifier options"
@@ -80320,7 +88671,7 @@ function createQualificationTrustVerifier(options = {}, profile = null) {
   function verifyBoundTrust(evidence, trust) {
     assertDistinctQualificationTrustKey(evidence, keyHash);
     assertPlainObject(trust, "E2B qualification trust");
-    assertAllowedKeys(
+    assertAllowedKeys2(
       trust,
       ["schema", "evidence_hash", "verifier_key_hash", "signature"],
       "E2B qualification trust"
@@ -80338,7 +88689,7 @@ function createQualificationTrustVerifier(options = {}, profile = null) {
     )) {
       throw new Error("E2B qualification trust signature is invalid");
     }
-    return deepFreeze({ ...payload, signature: trust.signature });
+    return deepFreeze2({ ...payload, signature: trust.signature });
   }
   const verifier = {
     key_hash: keyHash,
@@ -80410,7 +88761,7 @@ function computedEvidence(input, profile = null) {
     ...profile ?? {}
   });
   evidence.evidence_hash = sha256Ref({ ...evidence, evidence_hash: null });
-  return deepFreeze(evidence);
+  return deepFreeze2(evidence);
 }
 function externalResultRefSet() {
   return /* @__PURE__ */ new Set([
@@ -80448,7 +88799,7 @@ function provisionalEvidenceFromFinalized(evidence, profile = null) {
         "unknown"
       ]))
     },
-    evidence_refs: evidence.evidence_refs.filter(({ ref }) => !externalRefs.has(ref)),
+    evidence_refs: evidence.evidence_refs.filter(({ ref: ref2 }) => !externalRefs.has(ref2)),
     external_observation_receipt: null
   }, profile);
 }
@@ -80611,7 +88962,7 @@ function validateQualificationEvidence(value, expected = {}, externalObservation
   if (normalized.external_observation_receipt !== null) {
     assertFinalizedEvidenceMatchesReceipt(normalized, externalObservationVerifier, cleanupOnly);
   }
-  return deepFreeze(normalized);
+  return deepFreeze2(normalized);
 }
 function validateE2BQualificationEvidence(value, expected = {}, externalObservationVerifier = null) {
   return validateQualificationEvidence(value, expected, externalObservationVerifier);
@@ -80686,7 +89037,7 @@ function isE2BQualificationEvidenceCanonical(value, expected = {}, externalObser
 }
 function sha256BytesRef(value) {
   const bytes = value instanceof Uint8Array ? value : Buffer.from(value);
-  return `sha256:${createHash5("sha256").update(bytes).digest("hex")}`;
+  return `sha256:${createHash7("sha256").update(bytes).digest("hex")}`;
 }
 async function sha256FileRef(file) {
   const nonBlock = Number.isInteger(constants.O_NONBLOCK) ? constants.O_NONBLOCK : 0;
@@ -80709,8 +89060,8 @@ async function sha256FileRef(file) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/e2b.mjs
-import { randomUUID as randomUUID10 } from "node:crypto";
-import { readFile as readFile6 } from "node:fs/promises";
+import { randomUUID as randomUUID13 } from "node:crypto";
+import { readFile as readFile11 } from "node:fs/promises";
 import path7 from "node:path";
 import { performance as performance2 } from "node:perf_hooks";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
@@ -80832,7 +89183,7 @@ function assertPlainObject2(value, field) {
   }
   return value;
 }
-function assertAllowedKeys2(value, allowed, field) {
+function assertAllowedKeys3(value, allowed, field) {
   assertPlainObject2(value, field);
   const unexpected = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unexpected.length > 0) {
@@ -80845,7 +89196,7 @@ function requireSha256Ref2(value, field) {
   }
   return value;
 }
-function requireIso(value, field) {
+function requireIso2(value, field) {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) {
     throw new TypeError(`${field} must be an ISO date-time`);
   }
@@ -80866,7 +89217,7 @@ function requireBirthNonce(value, field) {
   return value;
 }
 function normalizeAuthorityFlags(value, field) {
-  assertAllowedKeys2(value, BIRTH_AUTHORITY_FLAGS, field);
+  assertAllowedKeys3(value, BIRTH_AUTHORITY_FLAGS, field);
   const normalized = Object.fromEntries(BIRTH_AUTHORITY_FLAGS.map((key) => {
     if (value[key] !== false) throw new Error(`${field}.${key} must remain false`);
     return [key, false];
@@ -80888,15 +89239,15 @@ function e2bBirthRequestPaths(requestHash) {
 }
 function normalizeBootEvidence(value, includeComputed) {
   assertPlainObject2(value, "E2B boot evidence");
-  assertAllowedKeys2(
+  assertAllowedKeys3(
     value,
     includeComputed ? BOOT_KEYS : BOOT_KEYS.filter(
       (key) => !["schema", "status", "raw_environment_values_included", "raw_processes_included", "raw_sockets_included", "raw_mounts_included", "raw_credentials_included", "evidence_hash"].includes(key)
     ),
     "E2B boot evidence"
   );
-  const observedAt = requireIso(value.observed_at, "E2B boot evidence.observed_at");
-  const expiresAt = requireIso(value.expires_at, "E2B boot evidence.expires_at");
+  const observedAt = requireIso2(value.observed_at, "E2B boot evidence.observed_at");
+  const expiresAt = requireIso2(value.expires_at, "E2B boot evidence.expires_at");
   if (Date.parse(expiresAt) <= Date.parse(observedAt) || Date.parse(expiresAt) > Date.parse(observedAt) + 5 * 6e4) {
     throw new Error("E2B boot evidence validity window is invalid");
   }
@@ -80904,13 +89255,13 @@ function normalizeBootEvidence(value, includeComputed) {
     throw new TypeError("E2B boot evidence boot_nonce is invalid");
   }
   assertPlainObject2(value.measurements, "E2B boot evidence.measurements");
-  assertAllowedKeys2(value.measurements, MEASUREMENT_KEYS, "E2B boot evidence.measurements");
+  assertAllowedKeys3(value.measurements, MEASUREMENT_KEYS, "E2B boot evidence.measurements");
   const measurements = Object.fromEntries(MEASUREMENT_KEYS.map((key) => [
     key,
     boundedCount(value.measurements[key], `E2B boot evidence.measurements.${key}`)
   ]));
   assertPlainObject2(value.observation_hashes, "E2B boot evidence.observation_hashes");
-  assertAllowedKeys2(
+  assertAllowedKeys3(
     value.observation_hashes,
     OBSERVATION_HASH_KEYS,
     "E2B boot evidence.observation_hashes"
@@ -80920,7 +89271,7 @@ function normalizeBootEvidence(value, includeComputed) {
     requireSha256Ref2(value.observation_hashes[key], `E2B boot evidence.${key}`)
   ]));
   assertPlainObject2(value.claims, "E2B boot evidence.claims");
-  assertAllowedKeys2(value.claims, BOOT_EVIDENCE_CLAIMS, "E2B boot evidence.claims");
+  assertAllowedKeys3(value.claims, BOOT_EVIDENCE_CLAIMS, "E2B boot evidence.claims");
   const claims = Object.fromEntries(BOOT_EVIDENCE_CLAIMS.map((key) => {
     if (typeof value.claims[key] !== "boolean") {
       throw new TypeError(`E2B boot evidence.claims.${key} must be boolean`);
@@ -80990,16 +89341,16 @@ function validateBootObservationEnvelope(value, options = {}) {
 }
 function normalizeBirthRequest(value, includeComputed) {
   assertPlainObject2(value, "E2B birth request");
-  assertAllowedKeys2(
+  assertAllowedKeys3(
     value,
     includeComputed ? BIRTH_REQUEST_KEYS : BIRTH_REQUEST_KEYS.filter((key) => !["schema", "request_hash"].includes(key)),
     "E2B birth request"
   );
-  const allocationStartedAt = requireIso(
+  const allocationStartedAt = requireIso2(
     value.allocation_started_at,
     "E2B birth request.allocation_started_at"
   );
-  const expiresAt = requireIso(value.expires_at, "E2B birth request.expires_at");
+  const expiresAt = requireIso2(value.expires_at, "E2B birth request.expires_at");
   if (Date.parse(expiresAt) <= Date.parse(allocationStartedAt) || Date.parse(expiresAt) > Date.parse(allocationStartedAt) + E2B_BIRTH_MAX_VALIDITY_MS) {
     throw new Error("E2B birth request validity window is invalid");
   }
@@ -81086,24 +89437,24 @@ function validateE2BBirthRequest(value, options = {}) {
 }
 function normalizeBirthAttestation(value, includeComputed) {
   assertPlainObject2(value, "E2B birth attestation");
-  assertAllowedKeys2(
+  assertAllowedKeys3(
     value,
     includeComputed ? BIRTH_ATTESTATION_KEYS : BIRTH_ATTESTATION_KEYS.filter(
       (key) => !["schema", "status", "attestation_hash"].includes(key)
     ),
     "E2B birth attestation"
   );
-  const allocationStartedAt = requireIso(
+  const allocationStartedAt = requireIso2(
     value.allocation_started_at,
     "E2B birth attestation.allocation_started_at"
   );
-  const observedAt = requireIso(value.observed_at, "E2B birth attestation.observed_at");
-  const expiresAt = requireIso(value.expires_at, "E2B birth attestation.expires_at");
+  const observedAt = requireIso2(value.observed_at, "E2B birth attestation.observed_at");
+  const expiresAt = requireIso2(value.expires_at, "E2B birth attestation.expires_at");
   if (Date.parse(observedAt) < Date.parse(allocationStartedAt) || Date.parse(expiresAt) <= Date.parse(observedAt) || Date.parse(expiresAt) > Date.parse(allocationStartedAt) + E2B_BIRTH_MAX_VALIDITY_MS) {
     throw new Error("E2B birth attestation timing is invalid");
   }
   const claimKeys = Object.keys(BIRTH_ATTESTATION_CLAIMS);
-  assertAllowedKeys2(value.claims, claimKeys, "E2B birth attestation.claims");
+  assertAllowedKeys3(value.claims, claimKeys, "E2B birth attestation.claims");
   const claims = Object.fromEntries(claimKeys.map((key) => {
     if (value.claims[key] !== BIRTH_ATTESTATION_CLAIMS[key]) {
       throw new Error(
@@ -81219,11 +89570,11 @@ function validateE2BBirthAttestation(value, options = {}) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/e2b-cleanup-journal.mjs
-import { randomUUID as randomUUID9 } from "node:crypto";
+import { randomUUID as randomUUID12 } from "node:crypto";
 import {
   mkdir as mkdir2,
   open as open3,
-  readFile as readFile4,
+  readFile as readFile9,
   readdir as readdir2,
   rename as rename2,
   unlink as unlink2
@@ -81247,15 +89598,15 @@ var EXPORT_STATES = Object.freeze([
 ]);
 function requireNullableString(value, field, { maxLength = 1024 } = {}) {
   if (value === null) return null;
-  return requireString(value, field, { maxLength });
+  return requireString2(value, field, { maxLength });
 }
 function requireNullableSha256(value, field) {
   if (value === null) return null;
   return requireSha256Ref(value, field);
 }
-function normalizeRecord(value) {
+function normalizeRecord2(value) {
   assertPlainObject(value, "E2B cleanup journal record");
-  assertAllowedKeys(value, [
+  assertAllowedKeys2(value, [
     "schema",
     "record_id",
     "cleanup_ref",
@@ -81281,12 +89632,12 @@ function normalizeRecord(value) {
   }
   const normalized = {
     schema: JOURNAL_SCHEMA,
-    record_id: requireOpaqueRef(value.record_id, "cleanup journal record_id", { maxLength: 200 }),
-    cleanup_ref: requireOpaqueRef(value.cleanup_ref, "cleanup journal cleanup_ref", { maxLength: 200 }),
-    provider_id: requireOpaqueRef(value.provider_id, "cleanup journal provider_id", { maxLength: 200 }),
+    record_id: requireOpaqueRef2(value.record_id, "cleanup journal record_id", { maxLength: 200 }),
+    cleanup_ref: requireOpaqueRef2(value.cleanup_ref, "cleanup journal cleanup_ref", { maxLength: 200 }),
+    provider_id: requireOpaqueRef2(value.provider_id, "cleanup journal provider_id", { maxLength: 200 }),
     template_id_hash: requireSha256Ref(value.template_id_hash, "cleanup journal template_id_hash"),
     metadata_hash: requireSha256Ref(value.metadata_hash, "cleanup journal metadata_hash"),
-    export_id: requireOpaqueRef(value.export_id, "cleanup journal export_id", { maxLength: 200 }),
+    export_id: requireOpaqueRef2(value.export_id, "cleanup journal export_id", { maxLength: 200 }),
     export_manifest_hash: requireNullableSha256(
       value.export_manifest_hash,
       "cleanup journal export_manifest_hash"
@@ -81295,12 +89646,12 @@ function normalizeRecord(value) {
       value.export_workspace_digest,
       "cleanup journal export_workspace_digest"
     ),
-    export_state: requireEnum(value.export_state, EXPORT_STATES, "cleanup journal export_state"),
+    export_state: requireEnum2(value.export_state, EXPORT_STATES, "cleanup journal export_state"),
     export_absence_verified: value.export_absence_verified === true,
     sandbox_id: requireNullableString(value.sandbox_id, "cleanup journal sandbox_id", {
       maxLength: 500
     }),
-    sandbox_state: requireEnum(value.sandbox_state, SANDBOX_STATES, "cleanup journal sandbox_state"),
+    sandbox_state: requireEnum2(value.sandbox_state, SANDBOX_STATES, "cleanup journal sandbox_state"),
     sandbox_absence_verified: value.sandbox_absence_verified === true,
     last_error_code: requireNullableString(
       value.last_error_code,
@@ -81328,12 +89679,12 @@ function normalizeRecord(value) {
   if (!safeEqual(expectedHash, normalized.record_hash)) {
     throw new Error("cleanup journal record hash mismatch");
   }
-  return deepFreeze(normalized);
+  return deepFreeze2(normalized);
 }
 function withHash(value) {
-  const normalized = cloneJson({ ...value, record_hash: null });
+  const normalized = cloneJson2({ ...value, record_hash: null });
   normalized.record_hash = sha256Ref(normalized);
-  return normalizeRecord(normalized);
+  return normalizeRecord2(normalized);
 }
 async function syncDirectory(directory) {
   let handle;
@@ -81349,7 +89700,7 @@ async function syncDirectory(directory) {
 }
 var E2BCleanupJournal = class {
   constructor(options = {}) {
-    this.directory = path5.resolve(requireString(options.directory, "cleanup journal directory"));
+    this.directory = path5.resolve(requireString2(options.directory, "cleanup journal directory"));
     this.clock = options.clock ?? (() => /* @__PURE__ */ new Date());
     if (typeof this.clock !== "function") throw new TypeError("cleanup journal clock must be a function");
     this.initialized = false;
@@ -81362,27 +89713,27 @@ var E2BCleanupJournal = class {
     return this;
   }
   #path(recordId) {
-    const digest = sha256Ref(requireOpaqueRef(recordId, "cleanup journal record id")).slice(7);
+    const digest = sha256Ref(requireOpaqueRef2(recordId, "cleanup journal record id")).slice(7);
     return path5.join(this.directory, `${digest}.json`);
   }
   async #read(recordId) {
     await this.initialize();
     let parsed;
     try {
-      parsed = JSON.parse(await readFile4(this.#path(recordId), "utf8"));
+      parsed = JSON.parse(await readFile9(this.#path(recordId), "utf8"));
     } catch (error) {
       if (error?.code === "ENOENT") throw new Error(`Unknown E2B cleanup journal record: ${recordId}`);
       throw error;
     }
-    const record = normalizeRecord(parsed);
+    const record = normalizeRecord2(parsed);
     if (record.record_id !== recordId) throw new Error("cleanup journal record id/path mismatch");
     return record;
   }
   async #write(record, { create = false } = {}) {
     await this.initialize();
-    const normalized = normalizeRecord(record);
+    const normalized = normalizeRecord2(record);
     const target = this.#path(normalized.record_id);
-    const temp = path5.join(this.directory, `.${path5.basename(target)}.${randomUUID9()}.tmp`);
+    const temp = path5.join(this.directory, `.${path5.basename(target)}.${randomUUID12()}.tmp`);
     let handle;
     try {
       handle = await open3(temp, "wx", 384);
@@ -81393,7 +89744,7 @@ var E2BCleanupJournal = class {
       handle = null;
       if (create) {
         try {
-          await readFile4(target, "utf8");
+          await readFile9(target, "utf8");
           throw new Error(`E2B cleanup journal record already exists: ${normalized.record_id}`);
         } catch (error) {
           if (error?.code !== "ENOENT") throw error;
@@ -81421,12 +89772,12 @@ var E2BCleanupJournal = class {
       const now = requireIsoDate(this.clock(), "cleanup journal clock");
       const record = withHash({
         schema: JOURNAL_SCHEMA,
-        record_id: requireOpaqueRef(input.record_id, "cleanup intent record_id", { maxLength: 200 }),
-        cleanup_ref: requireOpaqueRef(input.cleanup_ref, "cleanup intent cleanup_ref", { maxLength: 200 }),
-        provider_id: requireOpaqueRef(input.provider_id, "cleanup intent provider_id", { maxLength: 200 }),
+        record_id: requireOpaqueRef2(input.record_id, "cleanup intent record_id", { maxLength: 200 }),
+        cleanup_ref: requireOpaqueRef2(input.cleanup_ref, "cleanup intent cleanup_ref", { maxLength: 200 }),
+        provider_id: requireOpaqueRef2(input.provider_id, "cleanup intent provider_id", { maxLength: 200 }),
         template_id_hash: requireSha256Ref(input.template_id_hash, "cleanup intent template_id_hash"),
         metadata_hash: requireSha256Ref(input.metadata_hash, "cleanup intent metadata_hash"),
-        export_id: requireOpaqueRef(input.export_id, "cleanup intent export_id", { maxLength: 200 }),
+        export_id: requireOpaqueRef2(input.export_id, "cleanup intent export_id", { maxLength: 200 }),
         export_manifest_hash: null,
         export_workspace_digest: null,
         export_state: "creating",
@@ -81447,8 +89798,8 @@ var E2BCleanupJournal = class {
     return this.#serialized(async () => {
       const current = await this.#read(recordId);
       const next = withHash({
-        ...cloneJson(current),
-        ...cloneJson(changes),
+        ...cloneJson2(current),
+        ...cloneJson2(changes),
         updated_at: requireIsoDate(this.clock(), "cleanup journal clock"),
         revision: current.revision + 1,
         record_hash: null
@@ -81483,7 +89834,7 @@ var E2BCleanupJournal = class {
     return this.#update(recordId, {
       export_state: "unknown",
       export_absence_verified: false,
-      last_error_code: requireString(String(code), "export cleanup error code", { maxLength: 200 })
+      last_error_code: requireString2(String(code), "export cleanup error code", { maxLength: 200 })
     });
   }
   async markAllocationRequested(recordId, metadataHash = void 0) {
@@ -81502,7 +89853,7 @@ var E2BCleanupJournal = class {
   }
   async markSandboxAllocated(recordId, sandboxId) {
     return this.#update(recordId, {
-      sandbox_id: requireString(sandboxId, "allocated sandbox id", { maxLength: 500 }),
+      sandbox_id: requireString2(sandboxId, "allocated sandbox id", { maxLength: 500 }),
       sandbox_state: "allocated",
       sandbox_absence_verified: false,
       last_error_code: null
@@ -81515,7 +89866,7 @@ var E2BCleanupJournal = class {
       last_error_code: null
     };
     if (sandboxId !== void 0) {
-      changes.sandbox_id = requireString(sandboxId, "cleanup sandbox id", { maxLength: 500 });
+      changes.sandbox_id = requireString2(sandboxId, "cleanup sandbox id", { maxLength: 500 });
     }
     return this.#update(recordId, changes);
   }
@@ -81526,7 +89877,7 @@ var E2BCleanupJournal = class {
       last_error_code: null
     };
     if (sandboxId !== void 0 && sandboxId !== null) {
-      changes.sandbox_id = requireString(sandboxId, "absent sandbox id", { maxLength: 500 });
+      changes.sandbox_id = requireString2(sandboxId, "absent sandbox id", { maxLength: 500 });
     }
     return this.#update(recordId, changes);
   }
@@ -81534,10 +89885,10 @@ var E2BCleanupJournal = class {
     const changes = {
       sandbox_state: "unknown",
       sandbox_absence_verified: false,
-      last_error_code: requireString(String(code), "sandbox cleanup error code", { maxLength: 200 })
+      last_error_code: requireString2(String(code), "sandbox cleanup error code", { maxLength: 200 })
     };
     if (sandboxId !== void 0 && sandboxId !== null) {
-      changes.sandbox_id = requireString(sandboxId, "unknown sandbox id", { maxLength: 500 });
+      changes.sandbox_id = requireString2(sandboxId, "unknown sandbox id", { maxLength: 500 });
     }
     return this.#update(recordId, changes);
   }
@@ -81549,18 +89900,18 @@ var E2BCleanupJournal = class {
     const names = (await readdir2(this.directory)).filter((name) => /^[a-f0-9]{64}\.json$/.test(name)).sort();
     const records = [];
     for (const name of names) {
-      const parsed = JSON.parse(await readFile4(path5.join(this.directory, name), "utf8"));
-      const record = normalizeRecord(parsed);
+      const parsed = JSON.parse(await readFile9(path5.join(this.directory, name), "utf8"));
+      const record = normalizeRecord2(parsed);
       if (path5.basename(this.#path(record.record_id)) !== name) {
         throw new Error("cleanup journal filename does not match record identity");
       }
       records.push(record);
     }
-    return deepFreeze(records);
+    return deepFreeze2(records);
   }
   async listPending() {
     const all = await this.listAll();
-    return deepFreeze(all.filter((record) => !record.export_absence_verified || !record.sandbox_absence_verified));
+    return deepFreeze2(all.filter((record) => !record.export_absence_verified || !record.sandbox_absence_verified));
   }
 };
 
@@ -81571,7 +89922,7 @@ import {
   lstat as lstat2,
   mkdir as mkdir3,
   open as open4,
-  readFile as readFile5,
+  readFile as readFile10,
   readdir as readdir3,
   realpath as realpath2,
   rm
@@ -82107,14 +90458,14 @@ function containsRecognizedSecretBytes(content) {
   return false;
 }
 function requireExportId(value) {
-  const exportId = requireOpaqueRef(value, "workspace export id", { maxLength: 100 });
+  const exportId = requireOpaqueRef2(value, "workspace export id", { maxLength: 100 });
   if (!/^[A-Za-z0-9_-]+$/.test(exportId)) {
     throw new TypeError("workspace export id must contain only letters, numbers, underscore, or dash");
   }
   return exportId;
 }
 function ownedExportPath(exportRoot, exportId) {
-  const root = path6.resolve(requireString(exportRoot, "workspace export root"));
+  const root = path6.resolve(requireString2(exportRoot, "workspace export root"));
   const target = path6.resolve(root, requireExportId(exportId));
   if (target === root || !target.startsWith(`${root}${path6.sep}`)) {
     throw new Error("workspace export path escapes its configured root");
@@ -82644,7 +90995,7 @@ function buildManifest(exportId, snapshot) {
     workspace_digest: snapshot.workspace_digest,
     file_count: snapshot.file_count,
     total_bytes: snapshot.total_bytes,
-    files: cloneJson(snapshot.public_records),
+    files: cloneJson2(snapshot.public_records),
     manifest_hash: null
   };
   manifest.manifest_hash = sha256Ref({ ...manifest, manifest_hash: null });
@@ -82666,7 +91017,7 @@ function validateManifest(manifest, expected = {}) {
   if (!Array.isArray(manifest.files) || manifest.files.length !== manifest.file_count) {
     throw new TypeError("workspace export manifest file list is invalid");
   }
-  const expectedHash = sha256Ref({ ...cloneJson(manifest), manifest_hash: null });
+  const expectedHash = sha256Ref({ ...cloneJson2(manifest), manifest_hash: null });
   if (!safeEqual(expectedHash, manifestHash)) throw new Error("workspace export manifest hash mismatch");
   if (expected.exportId && exportId !== expected.exportId) {
     throw new Error("workspace export id mismatch");
@@ -82680,7 +91031,7 @@ function validateManifest(manifest, expected = {}) {
   return manifest;
 }
 async function createImmutableWorkspaceExport(input = {}) {
-  const sourceWorkspace = path6.resolve(requireString(input.source_workspace, "source_workspace"));
+  const sourceWorkspace = path6.resolve(requireString2(input.source_workspace, "source_workspace"));
   const sourceInfo = await lstat2(sourceWorkspace);
   if (sourceInfo.isSymbolicLink() || !sourceInfo.isDirectory()) {
     throw new TypeError("source_workspace must be a real directory, not a symlink");
@@ -82743,7 +91094,7 @@ async function createImmutableWorkspaceExport(input = {}) {
     }
     await writeExclusive(path6.join(target, "manifest.json"), manifestBytes);
     await makeTreeReadOnly(target);
-    return deepFreeze({
+    return deepFreeze2({
       export_id: exportId,
       export_ref: `e2b-workspace-export:${exportId}`,
       export_directory: target,
@@ -82752,7 +91103,7 @@ async function createImmutableWorkspaceExport(input = {}) {
       manifest_hash: manifest.manifest_hash,
       file_count: manifest.file_count,
       total_bytes: manifest.total_bytes,
-      files: cloneJson(manifest.files)
+      files: cloneJson2(manifest.files)
     });
   } catch (error) {
     if (targetCreated) {
@@ -82771,7 +91122,7 @@ async function readImmutableWorkspaceExport(input = {}) {
   const exportId = requireExportId(input.export_id);
   const { target } = ownedExportPath(input.export_root, exportId);
   const manifest = validateManifest(
-    JSON.parse(await readFile5(path6.join(target, "manifest.json"), "utf8")),
+    JSON.parse(await readFile10(path6.join(target, "manifest.json"), "utf8")),
     {
       exportId,
       manifestHash: input.manifest_hash,
@@ -82787,8 +91138,8 @@ async function readImmutableWorkspaceExport(input = {}) {
   if (!safeEqual(current.workspace_digest, manifest.workspace_digest) || canonicalize(current.public_records) !== canonicalize(manifest.files)) {
     throw new Error("Immutable workspace export no longer matches its manifest");
   }
-  return deepFreeze({
-    manifest: cloneJson(manifest),
+  return deepFreeze2({
+    manifest: cloneJson2(manifest),
     files: current.records.map((record) => ({
       path: record.path,
       bytes: record.bytes,
@@ -82843,8 +91194,8 @@ var DEFAULT_BIRTH_ATTESTATION_TIMEOUT_MS = 1e4;
 var MAX_RESULT_STREAM_IDLE_TIMEOUT_MS = 5e3;
 var SDK_PROCESS_WRITE_LIMIT_BYTES = 32 * 1024 * 1024;
 var MIN_RESULT_STREAM_IDLE_TIMEOUT_MS = 50;
-var MAX_JSON_NODES = 2e4;
-var MAX_JSON_DEPTH = 50;
+var MAX_JSON_NODES2 = 2e4;
+var MAX_JSON_DEPTH2 = 50;
 var MAX_LIST_PAGES = 100;
 var EXECUTION_CLEANUP_MARGIN_MS = 5e3;
 var PROFILE_METADATA_SCHEMA = "agoragentic.risk-fork.e2b-clean-template.v1";
@@ -82947,7 +91298,7 @@ function buildE2BCleanSandboxCreateOptions(input = {}) {
     throw new TypeError("E2B clean sandbox metadata exceeds 32 entries");
   }
   for (const [key, value] of metadataEntries) {
-    const normalizedKey = requireString(key, "E2B clean sandbox metadata key", {
+    const normalizedKey = requireString2(key, "E2B clean sandbox metadata key", {
       maxLength: 200,
       pattern: /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/
     });
@@ -82957,7 +91308,7 @@ function buildE2BCleanSandboxCreateOptions(input = {}) {
     if (value && typeof value === "object" && utilTypes4.isProxy(value)) {
       throw new TypeError(`E2B clean sandbox metadata ${normalizedKey} must not be a Proxy`);
     }
-    const normalizedValue = requireString(value, `E2B clean sandbox metadata ${normalizedKey}`, {
+    const normalizedValue = requireString2(value, `E2B clean sandbox metadata ${normalizedKey}`, {
       maxLength: 1024
     });
     if (normalizedKey !== key || normalizedValue !== value || /[^\x20-\x7e]/.test(normalizedValue)) {
@@ -83004,7 +91355,7 @@ function buildE2BCleanSandboxCreateOptions(input = {}) {
     autoResume: false
   });
   const iam = Object.assign(/* @__PURE__ */ Object.create(null), { tokens: /* @__PURE__ */ Object.create(null) });
-  return deepFreeze(Object.assign(/* @__PURE__ */ Object.create(null), {
+  return deepFreeze2(Object.assign(/* @__PURE__ */ Object.create(null), {
     timeoutMs,
     secure: true,
     allowInternetAccess: false,
@@ -83061,7 +91412,7 @@ async function defaultSdkVersionLoader() {
   for (let depth = 0; depth < 8; depth += 1) {
     const manifestPath = path7.join(directory, "package.json");
     try {
-      const manifest = JSON.parse(await readFile6(manifestPath, "utf8"));
+      const manifest = JSON.parse(await readFile11(manifestPath, "utf8"));
       if (manifest.name === "e2b") return manifest.version;
     } catch (error) {
       if (error?.code !== "ENOENT") throw error;
@@ -83080,7 +91431,7 @@ function normalizeSandboxClass(moduleValue) {
   return Sandbox;
 }
 function requireFixedCommand(value, field) {
-  const command = requireString(value, field, { maxLength: 1e3 });
+  const command = requireString2(value, field, { maxLength: 1e3 });
   if (command.includes("\0") || command.includes("\n") || command.includes("\r")) {
     throw new TypeError(`${field} must be one fixed command line`);
   }
@@ -83159,7 +91510,7 @@ async function readBoundedResultBytes(files, target, options) {
   const retained = Buffer.alloc(maxBytes);
   let retainedBytes = 0;
   let reader;
-  let failure2;
+  let failure3;
   const remainingTotalMs = () => Math.floor(
     totalTimeoutMs - (performance2.now() - startedAt)
   );
@@ -83240,13 +91591,13 @@ async function readBoundedResultBytes(files, target, options) {
     }
     return retained.subarray(0, retainedBytes);
   } catch (error) {
-    failure2 = error;
+    failure3 = error;
     throw error;
   } finally {
-    if (failure2) {
-      controller.abort(failure2);
+    if (failure3) {
+      controller.abort(failure3);
       if (reader && typeof reader.cancel === "function") {
-        const cancellation = Promise.resolve().then(() => reader.cancel(failure2)).catch(() => {
+        const cancellation = Promise.resolve().then(() => reader.cancel(failure3)).catch(() => {
         });
         let cancellationTimer;
         await Promise.race([
@@ -83271,8 +91622,8 @@ function assertStrictSecretFreeJson(value, field, limits = {}) {
   const active = /* @__PURE__ */ new Set();
   function walk(current, currentPath, depth) {
     nodes += 1;
-    if (nodes > MAX_JSON_NODES) throw new TypeError(`${field} is too complex`);
-    if (depth > MAX_JSON_DEPTH) throw new TypeError(`${field} is too deeply nested`);
+    if (nodes > MAX_JSON_NODES2) throw new TypeError(`${field} is too complex`);
+    if (depth > MAX_JSON_DEPTH2) throw new TypeError(`${field} is too deeply nested`);
     if (current === null || typeof current === "boolean") return;
     if (typeof current === "string") {
       if (securityPatternsMatch(SECRET_VALUE_PATTERNS, current)) {
@@ -83365,13 +91716,13 @@ function assertExactMetadata(actual, expected, field) {
 function validateE2BSandboxInfo(info, expected = {}) {
   const field = expected.field ?? "E2B sandbox";
   assertPlainObject(info, field);
-  const sandboxId = requireString(
+  const sandboxId = requireString2(
     info.sandboxId ?? info.sandboxID,
     `${field}.sandboxId`,
     { maxLength: 500 }
   );
   if (sandboxId !== expected.sandboxId) throw new Error(`${field} sandbox identity mismatch`);
-  const templateId = requireString(
+  const templateId = requireString2(
     info.templateId ?? info.templateID,
     `${field}.templateId`,
     { maxLength: 500 }
@@ -83419,7 +91770,7 @@ function validateE2BSandboxInfo(info, expected = {}) {
     lifecycle_status: "provider_reported_kill_no_auto_resume_observed",
     deadline: new Date(parsedEndAt).toISOString()
   };
-  return deepFreeze({ ...observation, observation_hash: sha256Ref(observation) });
+  return deepFreeze2({ ...observation, observation_hash: sha256Ref(observation) });
 }
 function birthHandshakeError(code, message) {
   const error = new Error(message);
@@ -83491,14 +91842,14 @@ async function performE2BSandboxBirthHandshake(options = {}) {
   if (typeof files.write !== "function" || typeof files.read !== "function") {
     throw new TypeError("E2B birth handshake requires file write and read operations");
   }
-  const sandboxId = requireOpaqueRef(options.sandboxId, "E2B birth sandboxId", {
+  const sandboxId = requireOpaqueRef2(options.sandboxId, "E2B birth sandboxId", {
     maxLength: 500
   });
   if (sandbox.sandboxId != null && sandbox.sandboxId !== sandboxId) {
     throw new Error("E2B birth sandbox identity does not match the allocated handle");
   }
   assertPlainObject(options.metadata, "E2B birth provider metadata");
-  const templateId = requireOpaqueRef(options.templateId, "E2B birth templateId", {
+  const templateId = requireOpaqueRef2(options.templateId, "E2B birth templateId", {
     maxLength: 500
   });
   const templateEvidenceHash = requireSha256Ref(
@@ -83547,7 +91898,7 @@ async function performE2BSandboxBirthHandshake(options = {}) {
     expires_at: new Date(
       allocationStartedAt.getTime() + E2B_BIRTH_MAX_VALIDITY_MS
     ).toISOString(),
-    birth_nonce: randomUUID10()
+    birth_nonce: randomUUID13()
   });
   const paths = e2bBirthRequestPaths(request.request_hash);
   for (const target of [
@@ -83651,7 +92002,7 @@ async function performE2BSandboxBirthHandshake(options = {}) {
     runnerArtifactHash,
     now: verifiedAt
   });
-  return deepFreeze({
+  return deepFreeze2({
     request: verifiedRequest,
     request_path: paths.request,
     trigger_path: paths.trigger,
@@ -83661,7 +92012,7 @@ async function performE2BSandboxBirthHandshake(options = {}) {
 }
 function validateSourceAttestation(result, request, expected = {}) {
   assertPlainObject(result, "authority-free source attestation");
-  assertAllowedKeys(result, [
+  assertAllowedKeys2(result, [
     "schema",
     "status",
     "request_hash",
@@ -83688,9 +92039,9 @@ function validateSourceAttestation(result, request, expected = {}) {
       throw new Error(`Authority-free source attestation binding mismatch: ${field}`);
     }
   }
-  requireOpaqueRef(result.evidence_ref, "authority-free source attestation.evidence_ref");
+  requireOpaqueRef2(result.evidence_ref, "authority-free source attestation.evidence_ref");
   requireSha256Ref(result.evidence_hash, "authority-free source attestation.evidence_hash");
-  assertAllowedKeys(result.claims, [
+  assertAllowedKeys2(result.claims, [
     "authority_free",
     "credentials_absent",
     "wallet_material_absent",
@@ -83712,8 +92063,8 @@ function validateSourceAttestation(result, request, expected = {}) {
       throw new Error(`Authority-free source attestation must verify ${claim}`);
     }
   }
-  const normalized = cloneJson(result);
-  return deepFreeze({ ...normalized, attestation_hash: sha256Ref(normalized) });
+  const normalized = cloneJson2(result);
+  return deepFreeze2({ ...normalized, attestation_hash: sha256Ref(normalized) });
 }
 var BOOTSTRAP_CLAIMS = Object.freeze([
   "inherited_parent_processes_absent",
@@ -83742,7 +92093,7 @@ function parseBootstrapAttestation(commandResult, expected, now) {
     throw new Error("E2B trusted bootstrap returned invalid JSON");
   }
   assertPlainObject(result, "E2B child bootstrap attestation");
-  assertAllowedKeys(result, [
+  assertAllowedKeys2(result, [
     "schema",
     "phase",
     "status",
@@ -83792,7 +92143,7 @@ function parseBootstrapAttestation(commandResult, expected, now) {
     throw new Error("E2B child bootstrap attestation is missing boot evidence binding");
   }
   assertPlainObject(result.claims, "E2B child bootstrap attestation.claims");
-  assertAllowedKeys(result.claims, BOOTSTRAP_CLAIMS, "E2B child bootstrap attestation.claims");
+  assertAllowedKeys2(result.claims, BOOTSTRAP_CLAIMS, "E2B child bootstrap attestation.claims");
   for (const claim of BOOTSTRAP_CLAIMS) {
     if (result.claims[claim] !== true) {
       throw new Error(`E2B child bootstrap attestation must verify ${claim}`);
@@ -83803,8 +92154,8 @@ function parseBootstrapAttestation(commandResult, expected, now) {
   if (!Number.isFinite(attestedAt) || !Number.isFinite(expiresAt) || attestedAt > now.getTime() || now.getTime() - attestedAt > 6e4 || expiresAt <= now.getTime() || expiresAt > attestedAt + 5 * 6e4) {
     throw new Error("E2B child bootstrap attestation is stale or has an invalid validity window");
   }
-  const normalized = cloneJson(result);
-  return deepFreeze({ ...normalized, attestation_hash: sha256Ref(normalized) });
+  const normalized = cloneJson2(result);
+  return deepFreeze2({ ...normalized, attestation_hash: sha256Ref(normalized) });
 }
 function parseRunnerResult(value, expected) {
   assertPlainObject(value, "E2B runner result");
@@ -83829,7 +92180,7 @@ function parseRunnerResult(value, expected) {
     "expected_result_schema_hash"
   ];
   const rejectionResult = value.schema === RISK_FORK_MCP_RUNNER_REJECTION_SCHEMA;
-  assertAllowedKeys(value, rejectionResult ? [
+  assertAllowedKeys2(value, rejectionResult ? [
     ...bindingKeys,
     "rejection_code",
     "rejection_evidence",
@@ -83865,8 +92216,8 @@ function parseRunnerResult(value, expected) {
     if (!safeEqual(rejectionEvidenceHash, sha256Ref(rejectionEvidence))) {
       throw new Error("E2B runner rejection evidence hash mismatch");
     }
-    return deepFreeze({
-      ...cloneJson(value),
+    return deepFreeze2({
+      ...cloneJson2(value),
       rejection_evidence: rejectionEvidence
     });
   }
@@ -83889,7 +92240,7 @@ function parseRunnerResult(value, expected) {
   if (!safeEqual(candidateHash, sha256Ref(candidate))) {
     throw new Error("E2B runner commit candidate hash mismatch");
   }
-  return deepFreeze({ ...cloneJson(value), commit_candidate: candidate });
+  return deepFreeze2({ ...cloneJson2(value), commit_candidate: candidate });
 }
 function makeCapabilities(configured, qualificationEvidencePresent = false) {
   if (!configured) {
@@ -84142,7 +92493,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       options.trustedRunnerArtifactHash,
       "trustedRunnerArtifactHash"
     );
-    this.cleanTemplateId = configured ? requireOpaqueRef(options.cleanTemplateId, "cleanTemplateId", { maxLength: 500 }) : null;
+    this.cleanTemplateId = configured ? requireOpaqueRef2(options.cleanTemplateId, "cleanTemplateId", { maxLength: 500 }) : null;
     this.cleanTemplateHash = configured ? requireSha256Ref(options.cleanTemplateHash, "cleanTemplateHash") : null;
     this.cleanTemplateProvenanceHash = configured ? requireSha256Ref(templateProvenanceCandidate, "cleanTemplateProvenanceHash") : null;
     this.birthAttestationTimeoutMs = boundedInteger(
@@ -84150,7 +92501,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       "birthAttestationTimeoutMs",
       { min: 50, max: E2B_BIRTH_MAX_VALIDITY_MS }
     );
-    this.workspaceExportDirectory = configured ? path7.resolve(requireString(options.workspaceExportDirectory, "workspaceExportDirectory")) : null;
+    this.workspaceExportDirectory = configured ? path7.resolve(requireString2(options.workspaceExportDirectory, "workspaceExportDirectory")) : null;
     this.maxFiles = boundedInteger(options.maxFiles ?? 2e3, "maxFiles", {
       min: 1,
       max: 1e5
@@ -84316,14 +92667,14 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       this.initialization = null;
     }
   }
-  #savepointRecord(ref) {
-    const record = this.savepoints.get(ref);
-    if (!record) throw new Error(`Unknown E2B clean-template savepoint: ${ref}`);
+  #savepointRecord(ref2) {
+    const record = this.savepoints.get(ref2);
+    if (!record) throw new Error(`Unknown E2B clean-template savepoint: ${ref2}`);
     return record;
   }
-  #forkRecord(ref) {
-    const record = this.forks.get(ref);
-    if (!record) throw new Error(`Unknown E2B clean-template fork: ${ref}`);
+  #forkRecord(ref2) {
+    const record = this.forks.get(ref2);
+    if (!record) throw new Error(`Unknown E2B clean-template fork: ${ref2}`);
     return record;
   }
   async #armForkLease(record, requestedTimeoutMs, reason2) {
@@ -84365,7 +92716,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         deadline: observation.deadline,
         observation_hash: observation.observation_hash
       };
-      return deepFreeze(cloneJson(record.last_lease));
+      return deepFreeze2(cloneJson2(record.last_lease));
     } catch (error) {
       this.#poisonAllocationUntilReconciled(record.record_id);
       await this.cleanupJournal.markSandboxUnknown(
@@ -84418,7 +92769,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           if (metadata?.["agoragentic.risk_fork.profile"] !== PROFILE_METADATA_SCHEMA || metadata?.["agoragentic.risk_fork.cleanup_ref"] !== record.cleanup_ref || !safeEqual(sha256Ref(metadata), record.metadata_hash) || templateId !== this.#cleanupPolicy.templateId) {
             throw new Error("E2B cleanup listing returned an item outside the exact metadata binding");
           }
-          matches.push(requireString(
+          matches.push(requireString2(
             item.sandboxId ?? item.sandboxID,
             "reconciled E2B sandbox id",
             { maxLength: 500 }
@@ -84439,7 +92790,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       page_count: pages,
       sandbox_id_hashes: sandboxIds.map((sandboxId) => sha256Ref(sandboxId))
     };
-    return deepFreeze({
+    return deepFreeze2({
       sandbox_ids: sandboxIds,
       observation_hash: sha256Ref(observation)
     });
@@ -84709,7 +93060,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         unresolved.push(initial.record_id);
       }
     }
-    return deepFreeze({ reconciled, unresolved });
+    return deepFreeze2({ reconciled, unresolved });
   }
   async reconcilePendingCleanup() {
     this.#requireConfigured("reconcilePendingCleanup");
@@ -84723,12 +93074,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
   async createSavepoint(input = {}) {
     this.#requireConfigured("createSavepoint");
     this.#revalidateQualificationTrust();
-    assertAllowedKeys(input, ["capsule", "source_workspace"], "E2B createSavepoint input");
+    assertAllowedKeys2(input, ["capsule", "source_workspace"], "E2B createSavepoint input");
     verifySavepointCapsule(input.capsule, { now: this.clock() });
     await this.#initialize();
-    const recordId = `e2b_cleanup_${randomUUID10()}`;
-    const cleanupRef = `e2b_cleanup_ref_${randomUUID10()}`;
-    const exportId = `e2b_export_${randomUUID10()}`;
+    const recordId = `e2b_cleanup_${randomUUID13()}`;
+    const cleanupRef = `e2b_cleanup_ref_${randomUUID13()}`;
+    const exportId = `e2b_export_${randomUUID13()}`;
     const metadataCoreHash = sha256Ref({
       profile: PROFILE_METADATA_SCHEMA,
       cleanup_ref: cleanupRef,
@@ -84767,7 +93118,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         workspace_manifest_hash: exportRecord.manifest_hash,
         file_count: exportRecord.file_count,
         total_bytes: exportRecord.total_bytes,
-        files: cloneJson(exportRecord.files),
+        files: cloneJson2(exportRecord.files),
         clean_template_id_hash: sha256Ref(this.cleanTemplateId),
         clean_template_evidence_hash: this.cleanTemplateHash,
         trusted_bootstrap_command_hash: this.trustedBootstrapCommandHash,
@@ -84778,7 +93129,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       };
       request.request_hash = sha256Ref({ ...request, request_hash: null });
       const attestation = validateSourceAttestation(
-        await this.verifyAuthorityFreeSource(deepFreeze(cloneJson(request)), {
+        await this.verifyAuthorityFreeSource(deepFreeze2(cloneJson2(request)), {
           export_directory: exportRecord.export_directory
         }),
         request,
@@ -84787,9 +93138,9 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           trustedRunnerArtifactHash: this.trustedRunnerArtifactHash
         }
       );
-      const ref = exportRecord.export_ref;
+      const ref2 = exportRecord.export_ref;
       const record = {
-        ref,
+        ref: ref2,
         record_id: recordId,
         cleanup_ref: cleanupRef,
         capsule_hash: input.capsule.capsule_hash,
@@ -84806,16 +93157,16 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         fork_ref: null,
         allocation_attempted: false
       };
-      this.savepoints.set(ref, record);
+      this.savepoints.set(ref2, record);
       const savepointHash = sha256Ref({
-        export_ref: ref,
+        export_ref: ref2,
         capsule_hash: record.capsule_hash,
         workspace_digest: exportRecord.workspace_digest,
         workspace_manifest_hash: exportRecord.manifest_hash,
         authority_attestation_hash: attestation.attestation_hash
       });
-      return deepFreeze({
-        savepoint_ref: ref,
+      return deepFreeze2({
+        savepoint_ref: ref2,
         savepoint_hash: savepointHash,
         workspace_digest: exportRecord.workspace_digest,
         runtime_snapshot: {
@@ -84841,13 +93192,13 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     this.#requireConfigured("createFork");
     this.#requireForkRuntimeEnabled("createFork");
     this.#revalidateQualificationTrust();
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["savepoint_ref", "fork_identity", "network_policy", "ttl_ms", "idle_ttl_ms"],
       "E2B createFork input"
     );
     await this.#initialize();
-    const savepoint = this.#savepointRecord(requireString(input.savepoint_ref, "savepoint_ref"));
+    const savepoint = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"));
     if (savepoint.destroyed) throw new Error("Cannot fork a destroyed E2B workspace export");
     if (savepoint.fork_ref) throw new Error("An E2B workspace export is one-use for child allocation");
     if (savepoint.allocation_attempted) {
@@ -84917,7 +93268,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     try {
       this.#revalidateQualificationTrust();
       sandbox = await Sandbox.create(this.cleanTemplateId, createOptions);
-      sandboxId = requireString(sandbox?.sandboxId, "E2B child sandbox id", { maxLength: 500 });
+      sandboxId = requireString2(sandbox?.sandboxId, "E2B child sandbox id", { maxLength: 500 });
       await this.cleanupJournal.markSandboxAllocated(savepoint.record_id, sandboxId);
       if (!sandbox.files || typeof sandbox.files.write !== "function" || typeof sandbox.files.read !== "function" || typeof sandbox.files.remove !== "function") {
         throw new TypeError("E2B child must expose bounded file write/read/remove operations");
@@ -84976,7 +93327,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
       const commonBootstrap = {
         schema: "agoragentic.risk-fork.clean-bootstrap-request.v1",
-        fork_identity: cloneJson(input.fork_identity),
+        fork_identity: cloneJson2(input.fork_identity),
         capsule_hash: savepoint.capsule_hash,
         network_policy_hash: policy.policy_hash,
         clean_template_id_hash: sha256Ref(this.cleanTemplateId),
@@ -85001,7 +93352,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           ...commonBootstrap,
           phase,
           expected_workspace_digest: workspaceDigest,
-          bootstrap_nonce: randomUUID10(),
+          bootstrap_nonce: randomUUID13(),
           request_hash: null
         };
         payload.request_hash = sha256Ref({ ...payload, request_hash: null });
@@ -85057,9 +93408,9 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       if (this.qualified) {
         await this.#armForkLease(leaseRecord, idleTtlMs, "ready_idle");
       }
-      const ref = `e2b-sandbox:${sandboxId}`;
+      const ref2 = `e2b-sandbox:${sandboxId}`;
       const record = {
-        ref,
+        ref: ref2,
         record_id: savepoint.record_id,
         cleanup_ref: savepoint.cleanup_ref,
         sandbox_id: sandboxId,
@@ -85092,10 +93443,10 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         destruction_status: "not_requested",
         destroyed_verified: false
       };
-      this.forks.set(ref, record);
-      savepoint.fork_ref = ref;
-      return deepFreeze({
-        fork_ref: ref,
+      this.forks.set(ref2, record);
+      savepoint.fork_ref = ref2;
+      return deepFreeze2({
+        fork_ref: ref2,
         fork_hash: sha256Ref({
           sandbox_id_hash: sha256Ref(sandboxId),
           workspace_manifest_hash: savepoint.export_record.manifest_hash,
@@ -85152,10 +93503,10 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     this.#requireConfigured("getForkStatus");
     this.#requireForkRuntimeEnabled("getForkStatus");
     this.#revalidateQualificationTrust();
-    assertAllowedKeys(input, ["fork_ref"], "E2B getForkStatus input");
-    const record = this.#forkRecord(requireString(input.fork_ref, "fork_ref"));
+    assertAllowedKeys2(input, ["fork_ref"], "E2B getForkStatus input");
+    const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     if (record.destroyed_verified) {
-      return deepFreeze({
+      return deepFreeze2({
         fork_ref: record.ref,
         status: "destroyed",
         provider_state: "absent",
@@ -85178,7 +93529,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         } : {},
         field: "E2B child status"
       });
-      return deepFreeze({
+      return deepFreeze2({
         fork_ref: record.ref,
         status: record.status,
         provider_state: info.state,
@@ -85194,7 +93545,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           record.sandbox_id
         );
         if (absence.status !== "verified") {
-          return deepFreeze({
+          return deepFreeze2({
             fork_ref: record.ref,
             status: "unknown",
             provider_state: "unknown",
@@ -85205,7 +93556,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         record.destroyed_verified = true;
         record.destruction_status = "verified_absent_stable_observation";
         record.status = "destroyed";
-        return deepFreeze({
+        return deepFreeze2({
           fork_ref: record.ref,
           status: "absent",
           provider_state: "absent",
@@ -85213,7 +93564,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           evidence_status: "verified_absent"
         });
       }
-      return deepFreeze({
+      return deepFreeze2({
         fork_ref: record.ref,
         status: "unknown",
         provider_state: "unknown",
@@ -85229,12 +93580,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     this.#requireConfigured("executeInFork");
     this.#requireForkRuntimeEnabled("executeInFork");
     this.#revalidateQualificationTrust();
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["fork_ref", "operation", "execution_mode", "timeout_ms", "scoped_credentials"],
       "E2B executeInFork input"
     );
-    const record = this.#forkRecord(requireString(input.fork_ref, "fork_ref"));
+    const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     if (record.destroyed_verified || record.destruction_status !== "not_requested") {
       throw new Error("Cannot execute after E2B child destruction begins");
     }
@@ -85259,7 +93610,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     });
     const remainingMs = Date.parse(record.expires_at) - this.clock().getTime();
     if (timeoutMs > remainingMs) throw new Error("Execution timeout exceeds the child hard deadline");
-    const jobId = `rfj_${randomUUID10().replaceAll("-", "")}`;
+    const jobId = `rfj_${randomUUID13().replaceAll("-", "")}`;
     const jobPath = `${JOB_PATH}.${jobId}.json`;
     const resultPath = `${RESULT_PATH}.${jobId}.json`;
     const job = {
@@ -85388,14 +93739,14 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         await this.#armForkLease(record, record.idle_ttl_ms, "post_execution_idle");
       }
       record.status = "tainted";
-      record.last_result = cloneJson(parsed);
+      record.last_result = cloneJson2(parsed);
       record.last_execution = executionRecord;
-      return deepFreeze({
+      return deepFreeze2({
         status: "completed",
         taint_status: "TAINTED",
-        commit_candidate: cloneJson(parsed.commit_candidate),
+        commit_candidate: cloneJson2(parsed.commit_candidate),
         result_hash: executionRecord.result_hash,
-        measurements: cloneJson(executionRecord),
+        measurements: cloneJson2(executionRecord),
         authority_granted: false
       });
     } catch (error) {
@@ -85455,8 +93806,8 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     this.#requireConfigured("collectEvidence");
     this.#requireForkRuntimeEnabled("collectEvidence");
     this.#revalidateQualificationTrust();
-    assertAllowedKeys(input, ["fork_ref"], "E2B collectEvidence input");
-    const record = this.#forkRecord(requireString(input.fork_ref, "fork_ref"));
+    assertAllowedKeys2(input, ["fork_ref"], "E2B collectEvidence input");
+    const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     const evidence = {
       fork_ref_hash: sha256Ref(record.ref),
       status: record.status,
@@ -85469,7 +93820,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       post_import_attestation_hash: record.post_import_attestation.attestation_hash,
       runner_status: record.last_execution ? "observed" : "not_run",
       destruction_status: record.destruction_status,
-      last_execution: cloneJson(record.last_execution),
+      last_execution: cloneJson2(record.last_execution),
       raw_stdout_included: false,
       raw_stderr_included: false,
       credentials_included: false,
@@ -85484,19 +93835,19 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       provider_live_qualification: this.qualified ? "verified" : "not_run",
       containment_claim: this.qualified ? "verified" : "not_verified"
     };
-    return deepFreeze({ ...evidence, evidence_hash: sha256Ref(evidence) });
+    return deepFreeze2({ ...evidence, evidence_hash: sha256Ref(evidence) });
   }
   async collectDiff(input = {}) {
     this.#requireConfigured("collectDiff");
     this.#requireForkRuntimeEnabled("collectDiff");
     this.#revalidateQualificationTrust();
-    assertAllowedKeys(input, ["fork_ref"], "E2B collectDiff input");
-    const record = this.#forkRecord(requireString(input.fork_ref, "fork_ref"));
+    assertAllowedKeys2(input, ["fork_ref"], "E2B collectDiff input");
+    const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     const diff = record.last_result?.commit_candidate;
     if (!diff || diff.type !== "WORKSPACE_DIFF") {
       throw new Error("E2B runner did not produce a WORKSPACE_DIFF candidate");
     }
-    return cloneJson(diff);
+    return cloneJson2(diff);
   }
   async suspendFork() {
     this.#requireConfigured("suspendFork");
@@ -85508,12 +93859,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     this.#requireConfigured("destroyFork");
     this.#requireForkRuntimeEnabled("destroyFork");
     this.#revalidateCleanupProvenance();
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["fork_ref", "reason", "cleanup_request"],
       "E2B destroyFork input"
     );
-    const record = this.#forkRecord(requireString(input.fork_ref, "fork_ref"));
+    const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     if (input.cleanup_request) {
       verifyCleanupVerificationRequest(input.cleanup_request, {
         provider_id: this.id,
@@ -85522,7 +93873,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
     if (record.destroyed_verified) {
-      return deepFreeze({
+      return deepFreeze2({
         fork_ref: record.ref,
         status: "already_destroyed_verified",
         evidence_status: "verified"
@@ -85544,7 +93895,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         record.destroyed_verified = true;
         record.destruction_status = "verified_destroyed";
         record.status = "destroyed";
-        return deepFreeze({
+        return deepFreeze2({
           fork_ref: record.ref,
           status: "already_destroyed_verified",
           evidence_status: "verified",
@@ -85552,7 +93903,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         });
       }
       record.destruction_status = "kill_observed";
-      return deepFreeze({
+      return deepFreeze2({
         fork_ref: record.ref,
         status: "destroy_requested_observed",
         evidence_status: "observed",
@@ -85570,7 +93921,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         errorCode(error, "E2B_KILL_FAILED"),
         record.sandbox_id
       );
-      return deepFreeze({
+      return deepFreeze2({
         fork_ref: record.ref,
         status: "unknown",
         evidence_status: "unknown",
@@ -85582,12 +93933,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     this.#requireConfigured("verifyDestroyed");
     this.#requireForkRuntimeEnabled("verifyDestroyed");
     this.#revalidateCleanupProvenance();
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["fork_ref", "cleanup_request"],
       "E2B verifyDestroyed input"
     );
-    const record = this.#forkRecord(requireString(input.fork_ref, "fork_ref"));
+    const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     const cleanupRequest = input.cleanup_request ? verifyCleanupVerificationRequest(input.cleanup_request, {
       provider_id: this.id,
       resource_kind: "fork",
@@ -85597,7 +93948,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       resource_kind: "fork",
       resource_ref: record.ref,
       requested_at: this.clock(),
-      request_nonce: randomUUID10()
+      request_nonce: randomUUID13()
     });
     this.#poisonAllocationUntilReconciled(record.record_id);
     const Sandbox = await this.#sandboxClass();
@@ -85626,12 +93977,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
   async destroySavepoint(input = {}) {
     this.#requireConfigured("destroySavepoint");
     this.#revalidateCleanupProvenance();
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["savepoint_ref", "cleanup_request"],
       "E2B destroySavepoint input"
     );
-    const record = this.#savepointRecord(requireString(input.savepoint_ref, "savepoint_ref"));
+    const record = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"));
     if (input.cleanup_request) {
       verifyCleanupVerificationRequest(input.cleanup_request, {
         provider_id: this.id,
@@ -85640,7 +93991,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
     if (record.destroyed) {
-      return deepFreeze({
+      return deepFreeze2({
         savepoint_ref: record.ref,
         status: "already_destroyed_verified",
         evidence_status: "verified"
@@ -85658,7 +94009,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         export_root: this.#cleanupPolicy.exportRoot,
         export_id: record.export_record.export_id
       });
-      return deepFreeze({
+      return deepFreeze2({
         savepoint_ref: record.ref,
         status: "destroy_requested_observed",
         evidence_status: "observed",
@@ -85674,7 +94025,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         errorCode(error, "EXPORT_DELETE_FAILED")
       ).catch(() => {
       });
-      return deepFreeze({
+      return deepFreeze2({
         savepoint_ref: record.ref,
         status: "unknown",
         evidence_status: "unknown",
@@ -85685,12 +94036,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
   async verifySavepointDestroyed(input = {}) {
     this.#requireConfigured("verifySavepointDestroyed");
     this.#revalidateCleanupProvenance();
-    assertAllowedKeys(
+    assertAllowedKeys2(
       input,
       ["savepoint_ref", "cleanup_request"],
       "E2B verifySavepointDestroyed input"
     );
-    const record = this.#savepointRecord(requireString(input.savepoint_ref, "savepoint_ref"));
+    const record = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"));
     const cleanupRequest = input.cleanup_request ? verifyCleanupVerificationRequest(input.cleanup_request, {
       provider_id: this.id,
       resource_kind: "savepoint",
@@ -85700,7 +94051,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       resource_kind: "savepoint",
       resource_ref: record.ref,
       requested_at: this.clock(),
-      request_nonce: randomUUID10()
+      request_nonce: randomUUID13()
     });
     this.#poisonAllocationUntilReconciled(record.record_id);
     let absent;
@@ -86344,7 +94695,7 @@ function requireEd25519Signature2(value) {
   return bytes;
 }
 function independentAttestationPayload(request, verifierKeyHash, verifierArtifactHash) {
-  return deepFreeze({
+  return deepFreeze2({
     schema: E2B_INDEPENDENT_SOURCE_ATTESTATION_SCHEMA,
     status: "verified",
     source_request_hash: request.request_hash,
@@ -86368,11 +94719,11 @@ function independentAttestationPayload(request, verifierKeyHash, verifierArtifac
 }
 function validateRequest(value) {
   assertPlainObject(value, "E2B authority-free source request");
-  assertAllowedKeys(value, REQUEST_KEYS2, "E2B authority-free source request");
+  assertAllowedKeys2(value, REQUEST_KEYS2, "E2B authority-free source request");
   if (value.schema !== REQUEST_SCHEMA || value.provider !== "e2b-clean-template-v1") {
     throw new TypeError("E2B authority-free source request schema or provider is invalid");
   }
-  requireOpaqueRef(value.cleanup_ref, "E2B source request.cleanup_ref");
+  requireOpaqueRef2(value.cleanup_ref, "E2B source request.cleanup_ref");
   for (const field of [
     "capsule_hash",
     "workspace_digest",
@@ -86402,7 +94753,7 @@ function validateRequest(value) {
   const files = value.files.map((entry, index) => {
     const field = `E2B source request.files[${index}]`;
     assertPlainObject(entry, field);
-    assertAllowedKeys(entry, ["path", "bytes", "content_hash"], field);
+    assertAllowedKeys2(entry, ["path", "bytes", "content_hash"], field);
     const relative = normalizeRelativePath(entry.path, `${field}.path`);
     const bytes = boundedInteger(entry.bytes, `${field}.bytes`, {
       min: 0,
@@ -86418,11 +94769,11 @@ function validateRequest(value) {
   if (summedBytes !== totalBytes) throw new Error("E2B source request total_bytes mismatch");
   const uniquePaths = new Set(files.map((entry) => entry.path));
   if (uniquePaths.size !== files.length) throw new Error("E2B source request paths are not unique");
-  const expectedHash = sha256Ref({ ...cloneJson(value), request_hash: null });
+  const expectedHash = sha256Ref({ ...cloneJson2(value), request_hash: null });
   if (!safeEqual(value.request_hash, expectedHash)) {
     throw new Error("E2B authority-free source request hash mismatch");
   }
-  const normalized = { ...cloneJson(value), files };
+  const normalized = { ...cloneJson2(value), files };
   if (canonicalize(normalized) !== canonicalize(value)) {
     throw new Error("E2B authority-free source request is not canonical and closed");
   }
@@ -86473,7 +94824,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
     options.verifierArtifactHash,
     "E2B source verifierArtifactHash"
   );
-  const evidenceDirectory = path8.resolve(requireString(
+  const evidenceDirectory = path8.resolve(requireString2(
     options.evidenceDirectory,
     "E2B source evidenceDirectory"
   ));
@@ -86514,8 +94865,8 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
   return async function verifyAuthorityFreeSource(requestValue, context = {}) {
     const request = validateRequest(requestValue);
     assertPlainObject(context, "E2B source verifier context");
-    assertAllowedKeys(context, ["export_directory"], "E2B source verifier context");
-    const exportDirectory = path8.resolve(requireString(
+    assertAllowedKeys2(context, ["export_directory"], "E2B source verifier context");
+    const exportDirectory = path8.resolve(requireString2(
       context.export_directory,
       "E2B source verifier export_directory"
     ));
@@ -86550,7 +94901,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
       { export_directory: exportDirectory }
     );
     assertPlainObject(independentAttestation, "E2B independent source attestation");
-    assertAllowedKeys(
+    assertAllowedKeys2(
       independentAttestation,
       [...Object.keys(independentPayload), "signature"],
       "E2B independent source attestation"
@@ -86601,7 +94952,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
       evidence_hash: sha256Ref(evidenceCore)
     };
     await persistEvidence(evidenceDirectory, evidence);
-    return deepFreeze({
+    return deepFreeze2({
       schema: ATTESTATION_SCHEMA,
       status: "verified",
       request_hash: request.request_hash,
@@ -86625,12 +94976,13 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:a923f368dcae94be7c2f02c6d4ac1e1831b921b8cbabeff31e997375cbf0b8cc" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:a4d6b9b5f544f47015ac27cbfe82d01124c9c07468176d35c166cabff9c686c4" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
   mcp_source_version: "2.0.0",
   risk_fork_source_version: "0.1.0-alpha.1",
+  managed_service_source_version: "0.1.0-alpha.0",
   reviewed_source_integrity: REVIEWED_SOURCE_INTEGRITY,
   optional_e2b_peer_version: "2.64.0",
   publication_status: "private_unpublished",
@@ -86669,9 +95021,14 @@ export {
   FileExecutionAuthorizationTransaction,
   FileParentHeadTransaction,
   HOSTED_MCP_BUNDLE_METADATA,
+  MANAGED_API_KEY_SCHEMA,
+  MANAGED_SERVICE_PRODUCTION_QUALIFIED,
   MCP_ENFORCEMENT_SCHEMAS,
   MCP_V2_PROTOCOL_VERSION,
+  MemoryManagedServiceStore,
   PostgresDistributedCommitAuthority,
+  PostgresManagedServiceStore,
+  PostgresWorkerDeliveryStore,
   REQUIRED_PROVIDER_METHODS,
   RISK_FORK_HOST_BOUNDARY_SCHEMA,
   RISK_FORK_HOST_DIAGNOSTIC_CODES,
@@ -86716,6 +95073,7 @@ export {
   commitPreparedArtifact,
   computeMcpCleanImportEvidenceHash,
   connectRemoteClient,
+  createCleanupVerificationEvidence,
   createCleanupVerificationRequest,
   createDurableMcpPortableHandleRegistry,
   createE2BAuthorityFreeSourceVerifier,
@@ -86726,11 +95084,20 @@ export {
   createForkIdentity,
   createHistoricalE2BExternalQualificationObservationVerifierV2,
   createHistoricalE2BQualificationTrustVerifierV2,
+  createManagedAuthenticator,
+  createManagedProviderRegistry,
+  createManagedRiskForkControlPlane,
+  createManagedRiskForkReaper,
+  createManagedRiskForkWorker,
+  createManagedServiceConfig,
+  createManagedWorkerDeliveryJournal,
   createMcpEnforcementBoundary,
   createMcpInterceptionPlan,
   createMcpPortableHandlePreEffectBoundary,
   createMcpPortableHandleRegistry,
   createPostgresAuthorityPool,
+  createPostgresManagedServiceStore,
+  createPostgresWorkerDeliveryStore,
   createRemoteToolDirectory,
   createRiskForkHostBoundary,
   createRiskForkImportEnvelope,
@@ -86745,6 +95112,7 @@ export {
   createTrustedSkillSpectorAdmissionVerifier,
   deriveParentAuthorityRef,
   executeFallbackTool,
+  hashManagedApiKey,
   hashSkillSpectorComponentManifest,
   hashSkillSpectorRulesManifest,
   hashSkillSpectorRuntimeClosure,
@@ -86759,7 +95127,9 @@ export {
   isRiskForkHostBoundary,
   isRiskForkMcpHostAdapter,
   loadVerifiedE2BRuntimeSdk,
+  migrateManagedServicePostgres,
   migratePostgresDistributedAuthority,
+  migratePostgresWorkerDelivery,
   networkPolicy,
   quotePostgresAuthorityIdentifier,
   requireProviderCapability,
@@ -86780,7 +95150,9 @@ export {
   verifyExecutionBinding,
   verifyHistoricalE2BCleanupQualificationProvenanceV2,
   verifyPostgresAuthorityClientTransport,
+  verifyPostgresControlPlaneAttestation,
   verifyPostgresDistributedAuthoritySchema,
+  verifyPostgresWorkerDeliveryAttestation,
   verifyRiskDecision,
   verifyRiskForkImportEnvelope,
   verifySavepointCapsule,
