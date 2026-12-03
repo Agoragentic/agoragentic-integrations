@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import {
+  copyFile,
   cp,
   mkdir,
   mkdtemp,
@@ -36,6 +37,9 @@ const HOSTED_FIXTURE_COPIES = Object.freeze([
   ['risk-fork/LICENSE', 'risk-fork/LICENSE'],
   ['risk-fork/NOTICE', 'risk-fork/NOTICE'],
   ['risk-fork/e2b-template', 'risk-fork/e2b-template'],
+  ['risk-fork/managed-service/migrations', 'risk-fork/managed-service/migrations'],
+  ['risk-fork/managed-service/package.json', 'risk-fork/managed-service/package.json'],
+  ['risk-fork/managed-service/src', 'risk-fork/managed-service/src'],
   ['risk-fork/migrations/001_distributed_authority.pg.sql', 'risk-fork/migrations/001_distributed_authority.pg.sql'],
   ['risk-fork/ops/postgres', 'risk-fork/ops/postgres'],
   ['risk-fork/package.json', 'risk-fork/package.json'],
@@ -51,6 +55,7 @@ const HOSTED_FIXTURE_COPIES = Object.freeze([
   ['risk-fork-hosted-mcp/src', 'risk-fork-hosted-mcp/src'],
 ]);
 const GENERATED_HOSTED_ROOTS = Object.freeze([
+  'dist/migrations',
   'dist/runtime',
   'e2b-context',
   'migrations',
@@ -62,7 +67,13 @@ const GENERATED_HOSTED_OUTPUT_PATHS = Object.freeze([
   'LICENSE-MCP-MIT.txt',
   'NOTICE',
   'THIRD_PARTY_NOTICES.txt',
+  'dist/migrations/001_managed_control_plane.pg.sql',
+  'dist/migrations/002_journal_purpose.pg.sql',
+  'dist/migrations/002_worker_delivery.pg.sql',
+  'dist/migrations/003_control_plane_lock_helpers.pg.sql',
+  'dist/migrations/008_managed_cancellation.pg.sql',
   'dist/runtime/index.mjs',
+  'dist/runtime/postgres-control-plane-catalog-v2.json',
   'e2b-context/risk-fork/e2b-template/bin/boot-guard.mjs',
   'e2b-context/risk-fork/e2b-template/bin/bootstrap.mjs',
   'e2b-context/risk-fork/e2b-template/bin/run.mjs',
@@ -303,7 +314,9 @@ test('package contract is private, exact-version, and has no mandatory runtime d
   assert.deepEqual(pkg.peerDependenciesMeta, { e2b: { optional: true } });
   assert.match(pkg.scripts.prepublishOnly, /PUBLISH_DISABLED/);
   assert.deepEqual(pkg.files, [
+    'dist/migrations/',
     'dist/runtime/index.mjs',
+    'dist/runtime/postgres-control-plane-catalog-v2.json',
     'e2b-context/',
     'integrity-manifest.json',
     'migrations/001_distributed_authority.pg.sql',
@@ -354,6 +367,9 @@ test('build is deterministic and records exact source and artifact integrity', a
   assert.equal(manifest.package.version, '0.1.0-alpha.0');
   assert.equal(manifest.sources.mcp.version, '2.0.0');
   assert.equal(manifest.sources.risk_fork.version, '0.1.0-alpha.1');
+  assert.deepEqual(manifest.sources.managed_service, {
+    name: '@agoragentic/risk-fork-managed-service-source', version: '0.1.0-alpha.0', private: true,
+  });
   assert.equal(manifest.source_commit, undefined);
   assert.ok(manifest.reviewed_sources.length > 20);
   assert.deepEqual(
@@ -854,7 +870,10 @@ test('offline standalone acquisition builds the actual exact bundle without loca
     const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
     const localCore = path.join(fixture.repositoryRoot, 'risk-fork', 'src');
     const savedCore = path.join(fixture.repositoryRoot, 'saved-core');
+    const localManaged = path.join(fixture.repositoryRoot, 'risk-fork', 'managed-service');
+    const savedManaged = path.join(fixture.repositoryRoot, 'saved-managed');
     await rename(localCore, savedCore);
+    await rename(localManaged, savedManaged);
     let receipt;
     try {
       receipt = JSON.parse(run(process.execPath, source.args, {
@@ -863,7 +882,7 @@ test('offline standalone acquisition builds the actual exact bundle without loca
       }));
       assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
       assert.deepEqual(JSON.parse(run(process.execPath, source.args, { cwd: fixture.packageRoot })), receipt);
-    } finally { await rename(savedCore, localCore); }
+    } finally { await rename(savedCore, localCore); await rename(savedManaged, localManaged); }
     assert.equal(receipt.standalone.commit, source.commit);
     assert.equal(receipt.standalone.tree, source.git('rev-parse', 'HEAD^{tree}').trim());
     assert.equal(receipt.standalone.remote_provenance_verified, false);
@@ -1009,6 +1028,61 @@ test('offline standalone acquisition detects checkout drift and critical guard m
     await writeFile(metadataPath, metadata);
     await writeFile(builderPath, builder);
     await outcome(currentArgs, true);
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('bundled managed behavior kills production and broker-input guard mutants', async () => {
+  const fixture = await createHostedFixture('risk-fork-managed-mutants-');
+  try {
+    const helper = pathToFileURL(path.join(packageRoot, 'test', 'managed-runtime-fixture.mjs')).href;
+    const runtime = pathToFileURL(path.join(fixture.packageRoot, 'dist', 'runtime', 'index.mjs')).href;
+    const cases = [
+      ['config.mjs', "if (enabled && environment === 'production')", "if (false && enabled && environment === 'production')",
+        'bundled factories retain shared brands and production default-off'],
+      ['worker.mjs', " || sha256Ref(cloneJson(suppliedInput, 'broker operation')) !== inputHash", '',
+        'bundled broker rejects missing fence and substituted inputs before effects'],
+    ];
+    for (const [file, anchor, replacement, name] of cases) {
+      const source = path.join(fixture.repositoryRoot, 'risk-fork', 'managed-service', 'src', file);
+      const original = await readFile(source, 'utf8');
+      assert.equal(original.split(anchor).length - 1, 1, 'mutant must hit exactly one reviewed guard');
+      const probe = ['--input-type=module', '--eval',
+        `import * as api from ${JSON.stringify(runtime)}; import { managedRuntimeCases } from ${JSON.stringify(helper)}; await managedRuntimeCases[${JSON.stringify(name)}](api);`];
+      run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+      run(process.execPath, probe, { cwd: fixture.packageRoot });
+      await writeFile(source, original.replace(anchor, replacement));
+      try {
+        run(process.execPath, ['scripts/build.mjs', '--refresh-reviewed-sources'], { cwd: fixture.packageRoot });
+        const mutant = runResult(process.execPath, probe, { cwd: fixture.packageRoot });
+        assert.notEqual(mutant.status, 0, name);
+        assert.match(`${mutant.stdout}\n${mutant.stderr}`, /AssertionError|ERR_ASSERTION/, name);
+      } finally { await writeFile(source, original); }
+      run(process.execPath, ['scripts/build.mjs', '--refresh-reviewed-sources'], { cwd: fixture.packageRoot });
+      run(process.execPath, probe, { cwd: fixture.packageRoot });
+    }
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('managed migration and catalog assets reject missing, changed and extra bytes', async () => {
+  const fixture = await createHostedFixture('risk-fork-managed-assets-');
+  try {
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const verify = () => runResult(process.execPath, ['scripts/verify-integrity.mjs'], { cwd: fixture.packageRoot });
+    for (const relative of GENERATED_HOSTED_OUTPUT_PATHS.filter((name) => name.startsWith('dist/') && !name.endsWith('index.mjs'))) {
+      const file = path.join(fixture.packageRoot, relative);
+      const original = await readFile(file);
+      await unlink(file);
+      assert.notEqual(verify().status, 0, `missing ${relative}`);
+      await writeFile(file, Buffer.concat([original, Buffer.from('\nUNREVIEWED')]));
+      assert.notEqual(verify().status, 0, `changed ${relative}`);
+      await writeFile(file, original);
+      assert.equal(verify().status, 0, `restored ${relative}`);
+    }
+    const extra = path.join(fixture.packageRoot, 'dist', 'migrations', 'unreviewed.sql');
+    await writeFile(extra, 'SELECT 1;');
+    assert.notEqual(verify().status, 0, 'extra migration must not escape physical inventory');
+    await unlink(extra);
+    assert.equal(verify().status, 0);
   } finally { await cleanupTemporary(fixture.temporary); }
 });
 
@@ -1800,8 +1874,14 @@ test('npm-packed artifact installs and runs with no repository or registry depen
 
     const consumer = path.join(temporary, 'consumer');
     await writeFile(path.join(temporary, 'package.json'), '{"private":true}\n', 'utf8');
+    await copyFile(path.join(packageRoot, 'test', 'managed-runtime-fixture.mjs'),
+      path.join(temporary, 'managed-runtime-fixture.mjs'));
     await writeFile(path.join(temporary, 'consumer-check.mjs'), [
       "import assert from 'node:assert/strict';",
+      "import * as managedApi from '@agoragentic/risk-fork-hosted-mcp';",
+      "import { verifyBundledManagedRuntime } from './managed-runtime-fixture.mjs';",
+      "assert.equal(await verifyBundledManagedRuntime(managedApi), 5);",
+      "process.stdout.write('PACKED_MANAGED_RUNTIME_5_OK\\n');",
       "import { applyE2BExternalQualificationObservation, createCleanupVerificationRequest, createE2BExternalQualificationObservationVerifier, createMcpEnforcementBoundary, createMcpInterceptionPlan, createRiskForkHostBoundary, createRiskForkImportEnvelope, createTrustedRiskDescriptor, createTrustedRiskDescriptorSource, E2BRiskForkAdapter, E2B_EXTERNAL_BIRTH_CONTROLS, E2B_EXTERNAL_QUALIFICATION_EVIDENCE_REFS, E2B_EXTERNAL_QUALIFICATION_OBSERVATION_SCHEMA, E2B_EXTERNAL_PROVIDER_CONTROLS, RISK_FORK_MCP_DESTINATION_POLICY_SCHEMA, RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA, validateCommitCandidate, verifyCleanupVerificationEvidence, verifyE2BExternalQualificationObservation, verifyPostgresDistributedAuthoritySchema } from '@agoragentic/risk-fork-hosted-mcp';",
       "import { createRiskForkE2BTemplate } from '@agoragentic/risk-fork-hosted-mcp/e2b-context/risk-fork/e2b-template/template.mjs';",
       "import { createMcpHttpPhaseRuntime } from '@agoragentic/risk-fork-hosted-mcp/e2b-context/risk-fork/e2b-template/lib/mcp-http-phase.mjs';",
@@ -1872,6 +1952,7 @@ test('npm-packed artifact installs and runs with no repository or registry depen
     ], { cwd: temporary });
     const consumerOutput = run(process.execPath, ['consumer-check.mjs'], { cwd: temporary });
     assert.match(consumerOutput, /PACKED_CONSUMER_OK/);
+    assert.match(consumerOutput, /PACKED_MANAGED_RUNTIME_5_OK/);
 
     const installed = path.join(
       temporary,
@@ -1879,6 +1960,18 @@ test('npm-packed artifact installs and runs with no repository or registry depen
       '@agoragentic',
       'risk-fork-hosted-mcp',
     );
+    if (process.env.RISK_FORK_MANAGED_REQUIRE_POSTGRES_TESTS === '1') {
+      const postgresOutput = run(process.execPath, ['--test', '--test-reporter=tap', path.join(packageRoot, 'test', 'managed-postgres.test.mjs')], {
+        cwd: temporary,
+        env: { ...process.env, NODE_TEST_CONTEXT: undefined,
+          RISK_FORK_HOSTED_TEST_BUNDLE_PATH: path.join(installed, 'dist', 'runtime', 'index.mjs') },
+      });
+      assert.match(postgresOutput, /Both task-owned schemas removed/);
+      assert.match(postgresOutput, /pass 6/);
+      assert.match(postgresOutput, /fail 0/);
+      assert.match(postgresOutput, /skipped 0/);
+      console.log(postgresOutput);
+    }
     const installedFiles = await listFiles(installed);
     assert.deepEqual(installedFiles, [
       'LICENSE',
@@ -1886,7 +1979,13 @@ test('npm-packed artifact installs and runs with no repository or registry depen
       'NOTICE',
       'README.md',
       'THIRD_PARTY_NOTICES.txt',
+      'dist/migrations/001_managed_control_plane.pg.sql',
+      'dist/migrations/002_journal_purpose.pg.sql',
+      'dist/migrations/002_worker_delivery.pg.sql',
+      'dist/migrations/003_control_plane_lock_helpers.pg.sql',
+      'dist/migrations/008_managed_cancellation.pg.sql',
       'dist/runtime/index.mjs',
+      'dist/runtime/postgres-control-plane-catalog-v2.json',
       'e2b-context/risk-fork/e2b-template/bin/boot-guard.mjs',
       'e2b-context/risk-fork/e2b-template/bin/bootstrap.mjs',
       'e2b-context/risk-fork/e2b-template/bin/run.mjs',

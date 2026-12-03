@@ -9,6 +9,14 @@ provider. It does not supply a production host, credentials, trust decisions,
 deployment authority, approval, or permission to route live traffic.
 Publication is deliberately disabled.
 
+The same artifact now includes the reviewed managed-service source contracts
+(`@agoragentic/risk-fork-managed-service-source@0.1.0-alpha.0`): configuration,
+authentication, provider registry, memory/PostgreSQL stores, control plane,
+worker/reaper, and worker-delivery journal/store. They share one module instance
+with the bundled core, preserving factory identity checks. The source and bundle
+are review-visible in this repository; `private: true` means the package is
+unpublished, not that its source is confidential.
+
 ## Private host contract
 
 The embedding host creates the only accepted enforcement capability:
@@ -78,6 +86,44 @@ requires socket-bound observations from a reviewed executor and clean-side
 corroboration. This bundle includes neither.
 
 ## E2B and PostgreSQL host surfaces
+
+### Managed-runtime distribution prerequisite
+
+Construct managed factories from this same bundle. `createManagedServiceConfig()`
+is default-off; enabled `production` configuration is rejected. The registry and
+worker still accept only `local_test`. Packaging these factories does **not**
+connect a signed qualification receipt to a production provider registration.
+No listener starts on import and no migrations run automatically. Disabled
+historical registrations remain available for identity-bound cleanup/recovery;
+registration disablement is not itself a provider effect fence.
+
+The managed migrators and attestors read five exact SQL assets from
+`dist/migrations/` and the exact control-plane catalog from
+`dist/runtime/postgres-control-plane-catalog-v2.json`, relative to the bundled
+module. These are internal package assets, not new package subpath exports.
+The owning builder copies them from reviewed source and both verification modes
+reject missing, changed or extra physical assets. Existing distributed-authority
+assets under top-level `migrations/` retain their previous layout.
+
+`npm test` exercises the actual built and npm-packed worker with synthetic
+providers: journal-before-execution, one-use/input-bound broker dispatch,
+verified cleanup, restart recovery of a lost acknowledgement, disabled
+historical cleanup, tenant/owner/scope/expiry checks and exact cancellation
+replay. Production-config and broker-input guard mutants must fail these
+behavioral assertions. No test provider has external effects.
+
+The separate `npm run test:managed-postgres` command requires a literal-loopback
+`RISK_FORK_MANAGED_TEST_POSTGRES_URL` naming a `risk_fork_*test` disposable
+database, `RISK_FORK_MANAGED_TEST_CONFIRM_DISPOSABLE=YES_DELETE_DATA`, and the CA
+certificate in `RISK_FORK_TEST_POSTGRES_TLS_CA`. Missing prerequisites fail;
+database tests do not silently skip. It migrates unique task-owned schemas,
+checks actual TLS/catalogs, rejects a wrong CA and untrusted supplied TLS pools,
+exercises the control-plane and delivery stores,
+rejects catalog/ledger drift, then removes only those schemas. The managed CI
+matrix also sets `RISK_FORK_MANAGED_REQUIRE_POSTGRES_TESTS=1`, which makes the
+npm-packed consumer test run this same database check against the **installed**
+artifact. This disposable local/CI smoke does not qualify separated production
+roles, managed-database operations, E2B, deployment or live traffic protection.
 
 The main export also includes the framework-neutral Risk Fork host-boundary/import constructors, cleanup verification request/evidence validators, reviewed E2B adapter, paths, qualification evidence/trust functions, exact SDK dependency-closure verifier, authority-free source verifier, PostgreSQL authority class and production predicate, and PostgreSQL migration/schema-verification functions. These are library contracts only: they do not provide a production host, provider authority, or live activation. `e2b` is the only unbundled package surface: it is an optional, exact `e2b@2.64.0` peer requiring Node >=22.19.0; core bundle imports remain Node 20+. Evidence profile v2 rejects historical v1 bindings, including cleanup; see [migration notes](../risk-fork/E2B_SDK_MIGRATION.md). Qualified and historical-cleanup adapter use must provide the full signed evidence/trust chain plus `sdkProcessOptions`; the adapter privately constructs the original branded host-owned SDK process verifier. The raw process factory is internal and is not exported by the core root, qualification subpath, or this bundle. The older in-process loader path is not accepted for qualified SDK effects or historical cleanup, and merely installing that peer does not qualify E2B or grant execution authority.
 
@@ -157,7 +203,7 @@ bytes to the **same builder**. No clone, fetch, provider call or package install
 is performed by this route:
 
 ```text
-node scripts/build.mjs --standalone-checkout /absolute/path/to/risk-fork-checkout --standalone-commit 803fbf4c569f49bdd19db4ccc064581ba407cdae
+node scripts/build.mjs --standalone-checkout /absolute/path/to/risk-fork-checkout --standalone-commit 5e5f68f4f67d0a5b300febafc34dbaff046e9814
 npm run verify:source
 ```
 

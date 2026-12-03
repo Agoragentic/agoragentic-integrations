@@ -50,7 +50,9 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     './schema/*': './schema/*',
   },
   files: [
+    'dist/migrations/',
     'dist/runtime/index.mjs',
+    'dist/runtime/postgres-control-plane-catalog-v2.json',
     'e2b-context/',
     'integrity-manifest.json',
     'migrations/001_distributed_authority.pg.sql',
@@ -66,8 +68,9 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   ],
   scripts: {
     build: 'node scripts/build.mjs',
-    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/dependency-closure.test.mjs',
-    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/dependency-closure.test.mjs',
+    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/dependency-closure.test.mjs && node --check test/managed-runtime-fixture.mjs && node --check test/managed-runtime.test.mjs && node --check test/managed-postgres.test.mjs',
+    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/dependency-closure.test.mjs test/managed-runtime.test.mjs',
+    'test:managed-postgres': 'node --test test/managed-postgres.test.mjs',
     verify: 'node scripts/verify-integrity.mjs',
     'verify:source': 'node scripts/verify-integrity.mjs --source',
     'pack:dry': 'npm pack --dry-run --json',
@@ -97,6 +100,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   },
 });
 const EXPECTED_SOURCES = Object.freeze({
+  managed_service: { name: '@agoragentic/risk-fork-managed-service-source', version: '0.1.0-alpha.0', private: true },
   mcp: { name: 'agoragentic-mcp', version: '2.0.0' },
   risk_fork: { name: '@agoragentic/risk-fork', version: '0.1.0-alpha.1' },
 });
@@ -121,9 +125,14 @@ const EXPECTED_EXPORTS = Object.freeze([
   'FileExecutionAuthorizationTransaction',
   'FileParentHeadTransaction',
   'HOSTED_MCP_BUNDLE_METADATA',
+  'MANAGED_API_KEY_SCHEMA',
+  'MANAGED_SERVICE_PRODUCTION_QUALIFIED',
   'MCP_ENFORCEMENT_SCHEMAS',
   'MCP_V2_PROTOCOL_VERSION',
+  'MemoryManagedServiceStore',
   'PostgresDistributedCommitAuthority',
+  'PostgresManagedServiceStore',
+  'PostgresWorkerDeliveryStore',
   'REQUIRED_PROVIDER_METHODS',
   'RISK_FORK_HOST_BOUNDARY_SCHEMA',
   'RISK_FORK_HOST_DIAGNOSTIC_CODES',
@@ -168,6 +177,7 @@ const EXPECTED_EXPORTS = Object.freeze([
   'commitPreparedArtifact',
   'computeMcpCleanImportEvidenceHash',
   'connectRemoteClient',
+  'createCleanupVerificationEvidence',
   'createCleanupVerificationRequest',
   'createDurableMcpPortableHandleRegistry',
   'createE2BAuthorityFreeSourceVerifier',
@@ -178,11 +188,20 @@ const EXPECTED_EXPORTS = Object.freeze([
   'createForkIdentity',
   'createHistoricalE2BExternalQualificationObservationVerifierV2',
   'createHistoricalE2BQualificationTrustVerifierV2',
+  'createManagedAuthenticator',
+  'createManagedProviderRegistry',
+  'createManagedRiskForkControlPlane',
+  'createManagedRiskForkReaper',
+  'createManagedRiskForkWorker',
+  'createManagedServiceConfig',
+  'createManagedWorkerDeliveryJournal',
   'createMcpEnforcementBoundary',
   'createMcpInterceptionPlan',
   'createMcpPortableHandlePreEffectBoundary',
   'createMcpPortableHandleRegistry',
   'createPostgresAuthorityPool',
+  'createPostgresManagedServiceStore',
+  'createPostgresWorkerDeliveryStore',
   'createRemoteToolDirectory',
   'createRiskForkHostBoundary',
   'createRiskForkImportEnvelope',
@@ -197,6 +216,7 @@ const EXPECTED_EXPORTS = Object.freeze([
   'createTrustedSkillSpectorAdmissionVerifier',
   'deriveParentAuthorityRef',
   'executeFallbackTool',
+  'hashManagedApiKey',
   'hashSkillSpectorComponentManifest',
   'hashSkillSpectorRulesManifest',
   'hashSkillSpectorRuntimeClosure',
@@ -211,7 +231,9 @@ const EXPECTED_EXPORTS = Object.freeze([
   'isRiskForkHostBoundary',
   'isRiskForkMcpHostAdapter',
   'loadVerifiedE2BRuntimeSdk',
+  'migrateManagedServicePostgres',
   'migratePostgresDistributedAuthority',
+  'migratePostgresWorkerDelivery',
   'networkPolicy',
   'quotePostgresAuthorityIdentifier',
   'requireProviderCapability',
@@ -232,7 +254,9 @@ const EXPECTED_EXPORTS = Object.freeze([
   'verifyExecutionBinding',
   'verifyHistoricalE2BCleanupQualificationProvenanceV2',
   'verifyPostgresAuthorityClientTransport',
+  'verifyPostgresControlPlaneAttestation',
   'verifyPostgresDistributedAuthoritySchema',
+  'verifyPostgresWorkerDeliveryAttestation',
   'verifyRiskDecision',
   'verifyRiskForkImportEnvelope',
   'verifySavepointCapsule',
@@ -244,6 +268,12 @@ const REVIEWED_SOURCE_EXACT_FILES = Object.freeze([
   'mcp/package.json',
   'risk-fork/LICENSE',
   'risk-fork/NOTICE',
+  'risk-fork/managed-service/migrations/001_managed_control_plane.pg.sql',
+  'risk-fork/managed-service/migrations/002_journal_purpose.pg.sql',
+  'risk-fork/managed-service/migrations/002_worker_delivery.pg.sql',
+  'risk-fork/managed-service/migrations/003_control_plane_lock_helpers.pg.sql',
+  'risk-fork/managed-service/migrations/008_managed_cancellation.pg.sql',
+  'risk-fork/managed-service/package.json',
   'risk-fork/migrations/001_distributed_authority.pg.sql',
   'risk-fork/package.json',
   'risk-fork/schema/e2b-qualification-evidence.v2.json',
@@ -251,6 +281,7 @@ const REVIEWED_SOURCE_EXACT_FILES = Object.freeze([
 ]);
 const REVIEWED_SOURCE_RECURSIVE_ROOTS = Object.freeze([
   'risk-fork/e2b-template',
+  'risk-fork/managed-service/src',
   'risk-fork/ops/postgres',
   'risk-fork/src',
   'transaction-assurance/src',
@@ -259,6 +290,12 @@ const PACKAGED_REVIEWED_ASSETS = Object.freeze([
   { source: 'risk-fork/LICENSE', target: 'LICENSE' },
   { source: 'mcp/LICENSE', target: 'LICENSE-MCP-MIT.txt' },
   { source: 'risk-fork/NOTICE', target: 'NOTICE' },
+  { source: 'risk-fork/managed-service/migrations/001_managed_control_plane.pg.sql', target: 'dist/migrations/001_managed_control_plane.pg.sql' },
+  { source: 'risk-fork/managed-service/migrations/002_journal_purpose.pg.sql', target: 'dist/migrations/002_journal_purpose.pg.sql' },
+  { source: 'risk-fork/managed-service/migrations/002_worker_delivery.pg.sql', target: 'dist/migrations/002_worker_delivery.pg.sql' },
+  { source: 'risk-fork/managed-service/migrations/003_control_plane_lock_helpers.pg.sql', target: 'dist/migrations/003_control_plane_lock_helpers.pg.sql' },
+  { source: 'risk-fork/managed-service/migrations/008_managed_cancellation.pg.sql', target: 'dist/migrations/008_managed_cancellation.pg.sql' },
+  { source: 'risk-fork/managed-service/src/postgres-control-plane-catalog-v2.json', target: 'dist/runtime/postgres-control-plane-catalog-v2.json' },
   { source: 'risk-fork/e2b-template/bin/boot-guard.mjs', target: 'e2b-context/risk-fork/e2b-template/bin/boot-guard.mjs' },
   { source: 'risk-fork/e2b-template/bin/bootstrap.mjs', target: 'e2b-context/risk-fork/e2b-template/bin/bootstrap.mjs' },
   { source: 'risk-fork/e2b-template/bin/run.mjs', target: 'e2b-context/risk-fork/e2b-template/bin/run.mjs' },
@@ -277,6 +314,7 @@ const PACKAGED_REVIEWED_ASSETS = Object.freeze([
   { source: 'risk-fork/schema/e2b-qualification-evidence.v3.json', target: 'schema/e2b-qualification-evidence.v3.json' },
 ]);
 const PACKAGED_PHYSICAL_ROOTS = Object.freeze([
+  'dist/migrations',
   'dist/runtime',
   'e2b-context',
   'migrations',
@@ -1061,7 +1099,8 @@ function validateManifestContract(manifest, sourceAttestation, reviewedSourceByP
     ['schema', 'normalization', 'files', 'sha256'],
     'Manifest source attestation',
   );
-  assertExactKeys(manifest.sources, ['mcp', 'risk_fork'], 'Manifest sources');
+  assertExactKeys(manifest.sources, ['managed_service', 'mcp', 'risk_fork'], 'Manifest sources');
+  assertExactKeys(manifest.sources.managed_service, ['name', 'version', 'private'], 'Manifest managed source');
   assertExactKeys(manifest.sources.mcp, ['name', 'version'], 'Manifest MCP source');
   assertExactKeys(manifest.sources.risk_fork, ['name', 'version'], 'Manifest Risk Fork source');
   assertExactKeys(

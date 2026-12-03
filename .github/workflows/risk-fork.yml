@@ -359,6 +359,13 @@ jobs:
         run: |
           npm run check
           npm test
+      - name: Qualify built and packed managed runtime against CA-verified disposable PostgreSQL
+        working-directory: risk-fork-hosted-mcp
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run verify:source
+          npm run test:managed-postgres
+          node --test --test-name-pattern='npm-packed artifact' test/package-artifact.test.mjs
 
   hosted-mcp-bundle:
     runs-on: ubuntu-latest
@@ -393,7 +400,7 @@ jobs:
         run: |
           git diff --exit-code -- \
             risk-fork-hosted-mcp/THIRD_PARTY_NOTICES.txt \
-            risk-fork-hosted-mcp/dist/runtime/index.mjs \
+            risk-fork-hosted-mcp/dist/ \
             risk-fork-hosted-mcp/e2b-context/ \
             risk-fork-hosted-mcp/integrity-manifest.json \
             risk-fork-hosted-mcp/migrations/001_distributed_authority.pg.sql \
