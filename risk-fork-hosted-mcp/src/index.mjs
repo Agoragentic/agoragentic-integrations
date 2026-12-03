@@ -159,6 +159,7 @@ export {
   verifyE2BQualificationTrust,
   verifyHistoricalE2BCleanupQualificationProvenanceV2,
 } from '../../risk-fork/src/e2b-qualification.mjs';
+export { getE2BRuntimeSdkWorkerSourceHash } from '../../risk-fork/src/e2b-sdk-process.mjs';
 export {
   E2BRiskForkAdapter,
   E2B_RISK_FORK_PATHS,

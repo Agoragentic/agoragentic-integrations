@@ -86189,6 +86189,10 @@ function isE2BRuntimeSdkProcessBoundary(value) {
 function sdkWorkerSource() {
   return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}).catch(() => process.exit(1));`;
 }
+function getE2BRuntimeSdkWorkerSourceHash() {
+  assertE2BNodeRuntime();
+  return `sha256:${createHash6("sha256").update(sdkWorkerSource(), "utf8").digest("hex")}`;
+}
 function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
   assertPlainObject(options, "SDK process options");
@@ -95112,6 +95116,7 @@ export {
   createTrustedSkillSpectorAdmissionVerifier,
   deriveParentAuthorityRef,
   executeFallbackTool,
+  getE2BRuntimeSdkWorkerSourceHash,
   hashManagedApiKey,
   hashSkillSpectorComponentManifest,
   hashSkillSpectorRulesManifest,
