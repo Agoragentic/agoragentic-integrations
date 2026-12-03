@@ -6,6 +6,17 @@ import { types as utilTypes } from 'node:util';
 const AUTHORITIES = new WeakMap();
 
 const METHOD_OPERATIONS = Object.freeze({
+  createSavepoint: Object.freeze([
+    'e2b.export.mkdir', 'e2b.export.write', 'e2b.export.chmod',
+  ]),
+  createFork: Object.freeze([
+    'e2b.sandbox.create', 'e2b.sandbox.observe', 'e2b.sandbox.set_timeout',
+    'e2b.sandbox.write', 'e2b.sandbox.read', 'e2b.sandbox.command_run',
+  ]),
+  executeInFork: Object.freeze([
+    'e2b.sandbox.observe', 'e2b.sandbox.set_timeout', 'e2b.sandbox.write',
+    'e2b.sandbox.read', 'e2b.sandbox.file_remove', 'e2b.sandbox.command_run',
+  ]),
   destroyFork: Object.freeze(['e2b.sandbox.observe', 'e2b.sandbox.list', 'e2b.sandbox.kill']),
   verifyDestroyed: Object.freeze(['e2b.sandbox.observe', 'e2b.sandbox.list']),
   destroySavepoint: Object.freeze(['e2b.export.chmod', 'e2b.export.remove']),
@@ -62,6 +73,31 @@ export function retireManagedEffectAuthority(authority) {
 
 export function isManagedEffectAuthority(value) {
   return AUTHORITIES.has(value);
+}
+
+export function assertManagedEffectAuthorityBinding(authority, binding) {
+  const state = AUTHORITIES.get(authority);
+  if (!state || state.retired || !state.isActive()) {
+    throw new Error('managed effect authority is retired or inactive');
+  }
+  const current = stableBinding(binding);
+  if (Object.keys(state.binding).some((key) => state.binding[key] !== current[key])) {
+    throw new TypeError('managed effect authority binding does not match the adapter context');
+  }
+  return true;
+}
+
+export function assertManagedEffectAuthorityScope(authority, binding, method, resourceRef) {
+  const state = AUTHORITIES.get(authority);
+  if (!state || state.retired || !state.isActive()) {
+    throw new Error('managed effect authority is retired or inactive');
+  }
+  const current = stableBinding(binding);
+  if (state.method !== method || state.resourceRef !== resourceRef
+    || Object.keys(state.binding).some((key) => state.binding[key] !== current[key])) {
+    throw new TypeError('managed effect authority scope does not match the adapter context');
+  }
+  return true;
 }
 
 // Synchronous final check for the small gap after an awaited host fence and

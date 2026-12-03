@@ -241,7 +241,11 @@ export function createManagedRiskForkWorker(options = {}) {
     const boundInput = deepFreeze(cloneJson(input, 'bound provider operation'));
     const inputHash = sha256Ref(boundInput);
     let used = false; let authorized = false; let finished = false;
-    const resourceRef = method === 'destroyFork' || method === 'verifyDestroyed'
+    const resourceRef = method === 'createSavepoint'
+      ? context.provider_recovery_key
+      : method === 'createFork' ? boundInput.savepoint_ref
+        : method === 'executeInFork' ? boundInput.fork_ref
+          : method === 'destroyFork' || method === 'verifyDestroyed'
       ? boundInput.fork_ref
       : method === 'destroySavepoint' || method === 'verifySavepointDestroyed'
         ? boundInput.savepoint_ref : undefined;

@@ -3,12 +3,12 @@ import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { types as utilTypes } from 'node:util';
-import { canonicalize } from './canonical.mjs';
+import { canonicalize, sha256Ref } from './canonical.mjs';
 import {
   assertAllowedKeys, assertPlainObject, boundedInteger, requireSha256Ref, requireString,
 } from './util.mjs';
 import {
-  assertManagedEffectAuthorityCurrent, authorizeManagedEffect, isManagedEffectAuthority,
+  assertManagedEffectAuthorityCurrent, assertManagedEffectAuthorityScope, authorizeManagedEffect, isManagedEffectAuthority,
 } from './adapters/e2b-managed-effect-authority.mjs';
 
 const BOUNDARIES = new WeakSet();
@@ -16,13 +16,19 @@ const FRAME_BYTES = 2 * 1024 * 1024;
 const CHUNK_BYTES = 64 * 1024;
 const MAX_PROCESSES = 8;
 const MAX_PROVIDER_TIMEOUT_MS = 24 * 60 * 60 * 1_000;
-const EFFECTFUL_OPERATIONS = new Set(['create', 'kill', 'write_commit', 'file_remove', 'child_kill', 'set_timeout', 'command_run', 'managed_kill', 'managed_effect_permit']);
+const EFFECTFUL_OPERATIONS = new Set(['create', 'kill', 'write_commit', 'file_remove', 'child_kill', 'set_timeout', 'command_run', 'read_next', 'managed_kill', 'managed_effect_permit']);
 const PROCESS_SANDBOX_CLASS_SCOPES = new WeakMap();
 const PROCESS_PRE_ENTRY_FAILURES = new WeakMap();
 let retainedProcesses = 0;
 
 export function isE2BRuntimeSdkProcessSandboxClass(value) {
   return typeof value === 'function' && PROCESS_SANDBOX_CLASS_SCOPES.has(value);
+}
+
+export function getE2BRuntimeSdkProcessSandboxIntegrityHash(value) {
+  const scope = typeof value === 'function' ? PROCESS_SANDBOX_CLASS_SCOPES.get(value) : null;
+  if (!scope) throw new TypeError('SDK integrity requires the original process Sandbox class');
+  return scope.sdkIntegrityHash;
 }
 
 export function isE2BRuntimeSdkProcessPreEntryFailure(error, SandboxClass) {
@@ -152,6 +158,34 @@ function snapshotManagedCleanupScope(value, isProxy = () => false) {
   });
 }
 
+// Creation/execution is a separate restriction from historical cleanup. The
+// host capability and stable credential binding remain exclusively in parent.
+function snapshotManagedEffectScope(value, cleanupSnapshot, isProxy = () => false) {
+  const keys = ['schema', 'method', 'resource_ref', 'template_id', 'metadata', 'sdk_integrity_hash', 'known_sandbox_ids'];
+  if (!value || isProxy(value) || ![null, Object.prototype].includes(Object.getPrototypeOf(value))) {
+    throw new TypeError('managed effect scope object');
+  }
+  const own = Reflect.ownKeys(value);
+  if (own.length !== keys.length || own.some((key) => !keys.includes(key))) throw new TypeError('managed effect scope keys');
+  for (const key of own) {
+    const d = Object.getOwnPropertyDescriptor(value, key);
+    if (!d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('managed effect scope descriptor');
+  }
+  if (value.schema !== 'agoragentic.risk-fork.e2b-managed-effect-scope.v1'
+    || !['createFork', 'executeInFork'].includes(value.method)) throw new TypeError('managed effect scope method');
+  const checked = cleanupSnapshot({ schema: 'agoragentic.risk-fork.e2b-managed-cleanup-scope.v1',
+    resource_ref: value.resource_ref, template_id: value.template_id, metadata: value.metadata,
+    sdk_integrity_hash: value.sdk_integrity_hash, known_sandbox_ids: value.known_sandbox_ids }, isProxy);
+  if (checked.known_sandbox_ids.length > 1
+    || value.method === 'executeInFork' && checked.known_sandbox_ids.length !== 1) {
+    throw new TypeError('managed effect scope must identify exactly the created child');
+  }
+  return Object.freeze({ schema: value.schema, method: value.method,
+    resource_ref: checked.resource_ref, template_id: checked.template_id,
+    metadata: checked.metadata, sdk_integrity_hash: checked.sdk_integrity_hash,
+    known_sandbox_ids: checked.known_sandbox_ids });
+}
+
 // Serialized into a fresh Node process as well as run by its clean parent.
 // Keep this function self-contained: no ambient imports, closures or test seams.
 async function checkReadonlyCustody(config, runtimeFiles = []) {
@@ -217,7 +251,7 @@ export async function assertE2BRuntimeSdkReadonlyCustody(profile, runtimeFiles) 
 
 // Only trusted SDK objects live in this process. The protocol never accepts
 // property paths, arbitrary callbacks, eval text or an alternate SDK loader.
-async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, managedCleanupSnapshot) {
+async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, managedCleanupSnapshot, managedEffectSnapshot) {
   assertRuntime();
   const crypto = await import('node:crypto');
   const { pathToFileURL } = await import('node:url');
@@ -349,6 +383,44 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
     const value = children.get(string(handle));
     if (!value) throw new Error('unknown child handle');
     return value;
+  };
+  const managedChildren = new WeakMap();
+  const effectScope = (args, value = null, creation = false) => {
+    const retained = value && managedChildren.get(value);
+    if (!Object.hasOwn(args, 'managedScope')) {
+      if (retained) throw new Error('managed child requires current method authority');
+      return null;
+    }
+    const scope = managedEffectSnapshot(args.managedScope, managedCleanupSnapshot);
+    if (!binding || scope.sdk_integrity_hash !== binding.integrity_hash) throw new Error('managed effect SDK binding');
+    if (creation) {
+      if (scope.method !== 'createFork' || scope.known_sandbox_ids.length !== 0
+        || scope.template_id !== args.template || JSON.stringify(scope.metadata) !== JSON.stringify(managedCleanupSnapshot({
+          schema: 'agoragentic.risk-fork.e2b-managed-cleanup-scope.v1', resource_ref: scope.resource_ref,
+          template_id: args.template, metadata: args.options.metadata, sdk_integrity_hash: scope.sdk_integrity_hash,
+          known_sandbox_ids: [],
+        }).metadata)) throw new Error('managed creation binding');
+    } else {
+      if (!value || !retained || scope.known_sandbox_ids[0] !== value.sandboxId
+        || scope.known_sandbox_ids.length !== 1 || scope.template_id !== retained.template_id
+        || JSON.stringify(scope.metadata) !== JSON.stringify(retained.metadata)
+        || scope.resource_ref !== (scope.method === 'createFork' ? retained.resource_ref : `e2b-sandbox:${value.sandboxId}`)) {
+        throw new Error('managed child method/resource binding');
+      }
+    }
+    return scope;
+  };
+  const permitEffect = async (requestId, scope, operation, timeoutMs) => {
+    if (!scope) return { requestTimeoutMs: timeoutMs };
+    const expires = performance.now() + timeoutMs;
+    const allowed = scope.method === 'createFork'
+      ? ['e2b.sandbox.create', 'e2b.sandbox.observe', 'e2b.sandbox.set_timeout', 'e2b.sandbox.write', 'e2b.sandbox.read', 'e2b.sandbox.command_run']
+      : ['e2b.sandbox.observe', 'e2b.sandbox.set_timeout', 'e2b.sandbox.write', 'e2b.sandbox.read', 'e2b.sandbox.file_remove', 'e2b.sandbox.command_run'];
+    if (!allowed.includes(operation)) throw new Error('managed effect method does not permit operation');
+    await managedPreflight(requestId, scope, operation, timeoutMs);
+    const remaining = Math.floor(expires - performance.now());
+    if (remaining < 1) throw new Error('managed effect request deadline expired');
+    return { requestTimeoutMs: remaining };
   };
   const base64 = (value) => {
     if (typeof value !== 'string' || value.length > 4 * Math.ceil(CHUNK / 3)) throw new Error('binary bound');
@@ -485,23 +557,28 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       return { items: [...found.values()] };
     }
     if (operation === 'create') {
-      closed(args, ['template', 'options', 'requestTimeoutMs']);
+      closed(args, ['template', 'options', 'requestTimeoutMs', 'managedScope']);
       string(args.template);
       closed(args.options, ['timeoutMs', 'secure', 'allowInternetAccess', 'network', 'lifecycle', 'metadata', 'envs', 'iam', 'volumeMounts']);
       if (children.size + creating >= 32) throw new Error('child capacity');
       plain(args.options);
       const transport = requestOptions(args);
+      const scope = effectScope(args, null, true);
       creating += 1;
       let value;
-      try { enter(); value = await Sandbox.create(args.template, { ...args.options, ...transport }); }
+      try {
+        const currentTransport = await permitEffect(requestId, scope, 'e2b.sandbox.create', transport.requestTimeoutMs);
+        enter(); value = await Sandbox.create(args.template, { ...args.options, ...currentTransport });
+      }
       finally { creating -= 1; }
       const sandboxId = string(value?.sandboxId);
       const handle = crypto.randomUUID();
       children.set(handle, value);
+      if (scope) managedChildren.set(value, scope);
       return { handle, sandboxId };
     }
     if (operation === 'get_info' || operation === 'kill') {
-      closed(args, ['sandboxId', 'requestTimeoutMs']);
+      closed(args, ['sandboxId', 'requestTimeoutMs', 'managedScope']);
       string(args.sandboxId);
       if (cleanupScope) {
         if (!cleanupKnown.has(args.sandboxId)) throw new Error('cleanup unknown sandbox');
@@ -519,8 +596,12 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
         return { acknowledged };
       }
       const transport = requestOptions(args);
+      const owned = [...children.values()].find((value) => value.sandboxId === args.sandboxId);
+      const scope = effectScope(args, owned);
+      if (scope && operation !== 'get_info') throw new Error('creation/execution cannot kill');
+      const currentTransport = await permitEffect(requestId, scope, 'e2b.sandbox.observe', transport.requestTimeoutMs);
       enter();
-      if (operation === 'get_info') return info(await Sandbox.getInfo(args.sandboxId, transport));
+      if (operation === 'get_info') return info(await Sandbox.getInfo(args.sandboxId, currentTransport));
       for (const value of children.values()) if (value.sandboxId === args.sandboxId) retiring.add(value);
       const acknowledged = (await Sandbox.kill(args.sandboxId, transport)) === true;
       if (acknowledged) for (const value of children.values()) {
@@ -587,22 +668,26 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       return { completed: true };
     }
     if (operation === 'write_commit') {
-      closed(args, ['handle']);
+      closed(args, ['handle', 'managedScope', 'requestTimeoutMs']);
       const entry = writes.get(string(args.handle));
       if (!entry || entry.used !== entry.bytes.length || `sha256:${crypto.createHash('sha256').update(entry.bytes).digest('hex')}` !== entry.hash) throw new Error('write integrity');
+      const scope = effectScope(args, entry.child);
+      const transport = await permitEffect(requestId, scope, 'e2b.sandbox.write', scope ? requestOptions(args).requestTimeoutMs : 1);
       return mutate(entry.child, enter, async () => {
         writes.delete(args.handle);
-        try { await entry.child.files.write(entry.path, entry.bytes); return { completed: true }; }
+        try { await entry.child.files.write(entry.path, entry.bytes, scope ? transport : undefined); return { completed: true }; }
         finally { writeBytes -= entry.bytes.length; }
       });
     }
     if (operation === 'file_remove' || operation === 'child_kill' || operation === 'set_timeout' || operation === 'command_run') {
-      const keys = { file_remove: ['handle', 'path'], child_kill: ['handle', 'requestTimeoutMs'], set_timeout: ['handle', 'timeoutMs', 'requestTimeoutMs'], command_run: ['handle', 'command', 'timeoutMs'] };
+      const keys = { file_remove: ['handle', 'path', 'managedScope', 'requestTimeoutMs'], child_kill: ['handle', 'requestTimeoutMs'], set_timeout: ['handle', 'timeoutMs', 'requestTimeoutMs', 'managedScope'], command_run: ['handle', 'command', 'timeoutMs', 'managedScope', 'requestTimeoutMs'] };
       closed(args, keys[operation]);
       const value = child(args.handle);
+      const scope = effectScope(args, value);
       if (operation === 'file_remove') {
         const target = string(args.path, 4_096);
-        return mutate(value, enter, async () => { await value.files.remove(target); return { completed: true }; });
+        const transport = await permitEffect(requestId, scope, 'e2b.sandbox.file_remove', scope ? requestOptions(args).requestTimeoutMs : 1);
+        return mutate(value, enter, async () => { await value.files.remove(target, scope ? transport : undefined); return { completed: true }; });
       }
       // Emergency kill must not wait behind a hung command. Its acknowledgement
       // retires only this local capability, never attests remote absence.
@@ -616,11 +701,14 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS, 1);
       if (operation === 'set_timeout') {
         const transport = requestOptions(args);
-        return mutate(value, enter, async () => { await value.setTimeout(args.timeoutMs, transport); return { completed: true }; });
+        const currentTransport = await permitEffect(requestId, scope, 'e2b.sandbox.set_timeout', transport.requestTimeoutMs);
+        return mutate(value, enter, async () => { await value.setTimeout(args.timeoutMs, currentTransport); return { completed: true }; });
       }
       const command = string(args.command, 8_192);
+      const transport = await permitEffect(requestId, scope, 'e2b.sandbox.command_run', scope ? requestOptions(args).requestTimeoutMs : 1);
       return mutate(value, enter, async () => {
-        const result = await value.commands.run(command, { timeoutMs: args.timeoutMs });
+        const result = await value.commands.run(command, { timeoutMs: scope ? Math.min(args.timeoutMs, transport.requestTimeoutMs) : args.timeoutMs,
+          ...(scope ? transport : {}) });
         integer(result?.exitCode, 255);
         // An SDK error field must not be erased into a successful exit code.
         if (result.error != null || typeof result.stdout !== 'string' || typeof result.stderr !== 'string'
@@ -629,7 +717,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       });
     }
     if (operation === 'read_open') {
-      closed(args, ['handle', 'path', 'timeoutMs', 'idleTimeoutMs']);
+      closed(args, ['handle', 'path', 'timeoutMs', 'idleTimeoutMs', 'managedScope', 'requestTimeoutMs']);
       if (reads.size + openingReads >= 8) throw new Error('reader capacity');
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS, 1);
       integer(args.idleTimeoutMs, MAX_PROVIDER_TIMEOUT_MS, 1);
@@ -638,8 +726,10 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       openingReads += 1;
       let stream;
       try {
+        const scope = effectScope(args, value);
+        const transport = await permitEffect(requestId, scope, 'e2b.sandbox.read', args.timeoutMs);
         enter(); stream = await value.files.read(target, {
-          format: 'stream', requestTimeoutMs: args.timeoutMs, streamIdleTimeoutMs: args.idleTimeoutMs, signal: controller.signal,
+          format: 'stream', ...transport, streamIdleTimeoutMs: Math.min(args.idleTimeoutMs, transport.requestTimeoutMs), signal: controller.signal,
         });
       } finally { openingReads -= 1; }
       if (retiring.has(value)) {
@@ -656,7 +746,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       return { handle };
     }
     if (operation === 'read_next' || operation === 'read_cancel') {
-      closed(args, ['handle']);
+      closed(args, operation === 'read_next' ? ['handle', 'managedScope', 'requestTimeoutMs'] : ['handle']);
       const entry = reads.get(string(args.handle));
       if (!entry) {
         if (operation === 'read_cancel') return { completed: true };
@@ -672,6 +762,9 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       entry.busy = true;
       try {
         while (!entry.pending || entry.offset === entry.pending.length) {
+          const scope = effectScope(args, entry.child);
+          await permitEffect(requestId, scope, 'e2b.sandbox.read', scope ? requestOptions(args).requestTimeoutMs : 1);
+          enter();
           const next = await entry.reader.read();
           if (entry.cancelled) throw new ReadRetired();
           if (next.done === true) { reads.delete(args.handle); return { done: true, bytes: '' }; }
@@ -762,7 +855,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
 export function isE2BRuntimeSdkProcessBoundary(value) { return BOUNDARIES.has(value); }
 
 function sdkWorkerSource() {
-  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}, ${snapshotManagedCleanupScope.toString()}).catch(() => process.exit(1));`;
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}, ${snapshotManagedCleanupScope.toString()}, ${snapshotManagedEffectScope.toString()}).catch(() => process.exit(1));`;
 }
 
 // Private preparation only. A computed hash is not an approval or authority;
@@ -898,6 +991,41 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   };
   const call = (operation, args, transport, scope = null, remainingMs = transport.timeoutMs) =>
     request(operation, { ...args, requestTimeoutMs: transport.timeoutMs }, remainingMs, scope, transport.signal);
+  let managedSdkIntegrityHash = null;
+  const managedOptionsSnapshot = (options) => {
+    if (options == null) return null;
+    if (utilTypes.isProxy(options) || Object.getPrototypeOf(options) !== Object.prototype) {
+      throw new TypeError('managed effect options must be plain data');
+    }
+    const keys = Reflect.ownKeys(options);
+    if (keys.length !== 3 || keys.some((key) => !['authority', 'binding', 'scope'].includes(key))) {
+      throw new TypeError('managed effect options keys');
+    }
+    for (const key of keys) {
+      const d = Object.getOwnPropertyDescriptor(options, key);
+      if (!d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('managed effect options descriptor');
+    }
+    const scope = snapshotManagedEffectScope(options.scope, snapshotManagedCleanupScope, utilTypes.isProxy);
+    assertManagedEffectAuthorityScope(options.authority, options.binding, scope.method, scope.resource_ref);
+    if (!managedSdkIntegrityHash || scope.sdk_integrity_hash !== managedSdkIntegrityHash) throw failure();
+    const stable = Object.freeze({ ...options.binding });
+    const expected = {
+      tenant_id_hash: sha256Ref({ domain: 'risk-fork/e2b-managed-tenant/v1', value: stable.tenant_id }),
+      invocation_ref_hash: sha256Ref({ domain: 'risk-fork/e2b-managed-invocation/v1', value: stable.invocation_ref }),
+      provider_binding_hash: stable.provider_binding_hash, provider_recovery_key: stable.provider_recovery_key,
+    };
+    for (const [key, value] of Object.entries(expected)) {
+      if (scope.metadata['agoragentic.risk_fork.' + key] !== value) throw new TypeError('managed effect metadata binding');
+    }
+    return Object.freeze({ authority: options.authority, binding: stable, scope,
+      scopeHash: `sha256:${createHash('sha256').update(JSON.stringify(scope)).digest('hex')}` });
+  };
+  const effectRequest = (operation, args, managed, timeoutMs = deadlineMs, signal = null, preEntryScope = null) => {
+    if (!managed) return request(operation, args, timeoutMs, preEntryScope, signal);
+    assertManagedEffectAuthorityScope(managed.authority, managed.binding, managed.scope.method, managed.scope.resource_ref);
+    return request(operation, { ...args, managedScope: managed.scope, requestTimeoutMs: timeoutMs },
+      timeoutMs, preEntryScope, signal, managed);
+  };
   const start = async () => {
     if (retired) throw failure();
     if (startup) return startup;
@@ -941,6 +1069,15 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         if (!entry?.managedEffect || message.scope_hash !== entry.managedEffect.scopeHash
           || typeof message.operation !== 'string'
           || message.target !== entry.managedEffect.scope.resource_ref) throw failure();
+        if (entry.managedEffect.binding) {
+          assertManagedEffectAuthorityScope(entry.managedEffect.authority, entry.managedEffect.binding,
+            entry.managedEffect.scope.method, entry.managedEffect.scope.resource_ref);
+          const expectedOperation = { create: 'e2b.sandbox.create', get_info: 'e2b.sandbox.observe',
+            write_commit: 'e2b.sandbox.write', file_remove: 'e2b.sandbox.file_remove',
+            set_timeout: 'e2b.sandbox.set_timeout', command_run: 'e2b.sandbox.command_run',
+            read_open: 'e2b.sandbox.read', read_next: 'e2b.sandbox.read' }[entry.operation];
+          if (!expectedOperation || message.operation !== expectedOperation) throw failure();
+        }
         const marker = Object.freeze({
           requestId: message.request_id,
           sequence: message.sequence,
@@ -959,6 +1096,10 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         assertManagedEffectAuthorityCurrent(entry.managedEffect.authority, {
           operation: message.operation, target: message.target,
         });
+        if (entry.managedEffect.binding) {
+          assertManagedEffectAuthorityScope(entry.managedEffect.authority, entry.managedEffect.binding,
+            entry.managedEffect.scope.method, entry.managedEffect.scope.resource_ref);
+        }
         const accepted = await request('managed_effect_permit', {
           request_id: message.request_id,
           sequence: message.sequence,
@@ -1052,15 +1193,19 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
     if (result.length > CHUNK_BYTES || result.toString('base64') !== value) throw failure();
     return result;
   };
-  const sandboxFacade = (record) => {
+  const sandboxFacade = (record, initialManaged = null) => {
     expect(record, ['handle', 'sandboxId']);
     const owned = handle(record.handle);
     const sandboxId = requireString(record.sandboxId, 'sandboxId', { maxLength: 500 });
+    const defaultOptions = initialManaged ? Object.freeze({ authority: initialManaged.authority,
+      binding: initialManaged.binding, scope: { ...initialManaged.scope, known_sandbox_ids: [sandboxId] } }) : null;
+    const currentEffect = (options) => managedOptionsSnapshot(options ?? defaultOptions);
     const files = Object.freeze({
-      async write(target, content) {
+      async write(target, content, managedOptions = undefined) {
         requireString(target, 'file path');
         if (typeof content !== 'string' && !(content instanceof Uint8Array)) throw new TypeError('SDK write requires text or bytes');
         const data = Buffer.from(content);
+        const managed = currentEffect(managedOptions);
         if (data.length > 32 * 1024 * 1024) throw new TypeError('SDK file write exceeds 32 MiB');
         const begun = expect(await request('write_begin', { handle: owned, path: target, size: data.length, hash: `sha256:${createHash('sha256').update(data).digest('hex')}` }), ['handle']);
         const write = handle(begun.handle);
@@ -1070,7 +1215,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
           const accepted = expect(await request('write_chunk', { handle: write, offset, bytes: chunk.toString('base64') }), ['accepted']);
           if (accepted.accepted !== chunk.length) { terminate(); throw failure(); }
         }
-        const result = expect(await request('write_commit', { handle: write }), ['completed']);
+        const result = expect(await effectRequest('write_commit', { handle: write }, managed), ['completed']);
         if (result.completed !== true) { terminate(); throw failure(); }
         } finally {
           // The worker releases a committed buffer only after the actual SDK
@@ -1078,8 +1223,11 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
           if (!retired) await request('write_abort', { handle: write }).catch(() => { terminate(); });
         }
       },
-      async remove(target) { requireString(target, 'file path'); await request('file_remove', { handle: owned, path: target }); },
-      async read(target, readOptions = {}) {
+      async remove(target, managedOptions = undefined) {
+        requireString(target, 'file path');
+        await effectRequest('file_remove', { handle: owned, path: target }, currentEffect(managedOptions));
+      },
+      async read(target, readOptions = {}, managedOptions = undefined) {
         requireString(target, 'file path');
         assertPlainObject(readOptions, 'SDK read options');
         assertAllowedKeys(readOptions, ['format', 'requestTimeoutMs', 'streamIdleTimeoutMs', 'signal'], 'SDK read options');
@@ -1088,7 +1236,8 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const idle = boundedInteger(readOptions.streamIdleTimeoutMs ?? total, 'read idle deadline', { min: 1, max: total });
         if (readOptions.signal != null && !(readOptions.signal instanceof AbortSignal)) throw new TypeError('SDK read signal must be an AbortSignal');
         if (readOptions.signal?.aborted) throw failure();
-        const opened = expect(await request('read_open', { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ['handle']);
+        const managed = currentEffect(managedOptions);
+        const opened = expect(await effectRequest('read_open', { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, managed, total, readOptions.signal), ['handle']);
         const reader = handle(opened.handle);
         let ended = false;
         let received = 0;
@@ -1100,7 +1249,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
           async pull(value) {
             if (ended) return;
             try {
-              const next = expect(await request('read_next', { handle: reader }, idle), ['done', 'bytes']);
+              const next = expect(await effectRequest('read_next', { handle: reader }, managed, idle), ['done', 'bytes']);
               if (ended) return;
               if (typeof next.done !== 'boolean') throw failure();
               const data = bytes(next.bytes);
@@ -1114,16 +1263,19 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       },
     });
     return Object.freeze({ sandboxId, files,
-      commands: Object.freeze({ async run(command, commandOptions = {}) {
+      commands: Object.freeze({ async run(command, commandOptions = {}, managedOptions = undefined) {
         requireString(command, 'SDK command', { maxLength: 8_192 });
         assertPlainObject(commandOptions, 'SDK command options');
         assertAllowedKeys(commandOptions, ['timeoutMs'], 'SDK command options');
         const timeoutMs = boundedInteger(commandOptions.timeoutMs, 'command timeout', { min: 1, max: 600_000 });
-        return expect(await request('command_run', { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ['exitCode', 'stdout', 'stderr']);
+        return expect(await effectRequest('command_run', { handle: owned, command, timeoutMs },
+          currentEffect(managedOptions), Math.min(deadlineMs, timeoutMs)), ['exitCode', 'stdout', 'stderr']);
       } }),
-      async setTimeout(timeoutMs, options = {}) {
+      async setTimeout(timeoutMs, options = {}, managedOptions = undefined) {
         boundedInteger(timeoutMs, 'SDK timeout', { min: 1, max: MAX_PROVIDER_TIMEOUT_MS });
-        await call('set_timeout', { handle: owned, timeoutMs }, splitRequestOptions(options));
+        const transport = splitRequestOptions(options);
+        await effectRequest('set_timeout', { handle: owned, timeoutMs, requestTimeoutMs: transport.timeoutMs },
+          currentEffect(managedOptions), transport.timeoutMs, transport.signal);
       },
       async kill(options = {}) {
         const result = expect(await call('child_kill', { handle: owned }, splitRequestOptions(options)), ['acknowledged']);
@@ -1143,6 +1295,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
     async load(expected) {
       const current = await start();
       if (canonicalize(expected) !== canonicalize(current)) throw failure();
+      managedSdkIntegrityHash = current.integrity_hash;
       if (loaded) return loaded;
       loaded = (async () => {
         const observed = expect(await request('load', { expected: current }), ['binding']);
@@ -1196,14 +1349,19 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         });
         class SandboxFacade {
           constructor() { throw new TypeError('SDK process sandbox instances are host-owned'); }
-          static async create(template, createOptions) {
+          static async create(template, createOptions, managedOptions = undefined) {
             requireString(template, 'SDK template', { maxLength: 500 });
             const transport = splitRequestOptions(createOptions, ['timeoutMs', 'secure', 'allowInternetAccess', 'network', 'lifecycle', 'metadata', 'envs', 'iam', 'volumeMounts']);
-            return sandboxFacade(await call('create', { template, options: transport.payload }, transport, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
+            const managed = managedOptionsSnapshot(managedOptions);
+            const record = await effectRequest('create', { template, options: transport.payload, requestTimeoutMs: transport.timeoutMs },
+              managed, transport.timeoutMs, transport.signal, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade));
+            return sandboxFacade(record, managed);
           }
-          static async getInfo(sandboxId, options = {}) {
+          static async getInfo(sandboxId, options = {}, managedOptions = undefined) {
             requireString(sandboxId, 'sandboxId', { maxLength: 500 });
-            return call('get_info', { sandboxId }, splitRequestOptions(options));
+            const transport = splitRequestOptions(options);
+            return effectRequest('get_info', { sandboxId, requestTimeoutMs: transport.timeoutMs },
+              managedOptionsSnapshot(managedOptions), transport.timeoutMs, transport.signal);
           }
           static async kill(sandboxId, options = {}) {
             requireString(sandboxId, 'sandboxId', { maxLength: 500 });
@@ -1247,7 +1405,8 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
             } });
           }
         }
-        PROCESS_SANDBOX_CLASS_SCOPES.set(SandboxFacade, Object.freeze({}));
+        PROCESS_SANDBOX_CLASS_SCOPES.set(SandboxFacade, Object.freeze({ sdkIntegrityHash: current.integrity_hash }));
+        Object.defineProperty(SandboxFacade, 'managedCleanup', { value: managedCleanup });
         Object.freeze(SandboxFacade.prototype); Object.freeze(SandboxFacade);
         return Object.freeze({ module: Object.freeze({
           Sandbox: SandboxFacade, SandboxNotFoundError, FileNotFoundError,

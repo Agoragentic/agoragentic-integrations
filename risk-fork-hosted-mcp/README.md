@@ -17,6 +17,13 @@ with the bundled core, preserving factory identity checks. The source and bundle
 are review-visible in this repository; `private: true` means the package is
 unpublished, not that its source is confidential.
 
+The generated artifact also carries the managed creation/execution authority
+checks described in [the worker contract](../risk-fork/managed-service/WORKER.md):
+method/resource-bound host capabilities, per-effect export checks and correlated
+SDK-child permissions. The synthetic network-none source lab is not a hosted
+production registration, E2B qualification or deployment. No default consumer
+pin, live-provider gate or package-publication permission changes with this build.
+
 ## Private host contract
 
 The embedding host creates the only accepted enforcement capability:

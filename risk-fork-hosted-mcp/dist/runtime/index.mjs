@@ -81228,6 +81228,27 @@ function createWorkerDiagnostic(options, tenantHash, workerHash, signal) {
 import { types as utilTypes4 } from "node:util";
 var AUTHORITIES = /* @__PURE__ */ new WeakMap();
 var METHOD_OPERATIONS = Object.freeze({
+  createSavepoint: Object.freeze([
+    "e2b.export.mkdir",
+    "e2b.export.write",
+    "e2b.export.chmod"
+  ]),
+  createFork: Object.freeze([
+    "e2b.sandbox.create",
+    "e2b.sandbox.observe",
+    "e2b.sandbox.set_timeout",
+    "e2b.sandbox.write",
+    "e2b.sandbox.read",
+    "e2b.sandbox.command_run"
+  ]),
+  executeInFork: Object.freeze([
+    "e2b.sandbox.observe",
+    "e2b.sandbox.set_timeout",
+    "e2b.sandbox.write",
+    "e2b.sandbox.read",
+    "e2b.sandbox.file_remove",
+    "e2b.sandbox.command_run"
+  ]),
   destroyFork: Object.freeze(["e2b.sandbox.observe", "e2b.sandbox.list", "e2b.sandbox.kill"]),
   verifyDestroyed: Object.freeze(["e2b.sandbox.observe", "e2b.sandbox.list"]),
   destroySavepoint: Object.freeze(["e2b.export.chmod", "e2b.export.remove"]),
@@ -81286,6 +81307,28 @@ function retireManagedEffectAuthority(authority) {
 }
 function isManagedEffectAuthority(value) {
   return AUTHORITIES.has(value);
+}
+function assertManagedEffectAuthorityBinding(authority, binding) {
+  const state = AUTHORITIES.get(authority);
+  if (!state || state.retired || !state.isActive()) {
+    throw new Error("managed effect authority is retired or inactive");
+  }
+  const current = stableBinding(binding);
+  if (Object.keys(state.binding).some((key) => state.binding[key] !== current[key])) {
+    throw new TypeError("managed effect authority binding does not match the adapter context");
+  }
+  return true;
+}
+function assertManagedEffectAuthorityScope(authority, binding, method, resourceRef) {
+  const state = AUTHORITIES.get(authority);
+  if (!state || state.retired || !state.isActive()) {
+    throw new Error("managed effect authority is retired or inactive");
+  }
+  const current = stableBinding(binding);
+  if (state.method !== method || state.resourceRef !== resourceRef || Object.keys(state.binding).some((key) => state.binding[key] !== current[key])) {
+    throw new TypeError("managed effect authority scope does not match the adapter context");
+  }
+  return true;
 }
 function assertManagedEffectAuthorityCurrent(authority, request) {
   const state = AUTHORITIES.get(authority);
@@ -81573,7 +81616,7 @@ function createManagedRiskForkWorker(options = {}) {
     let used = false;
     let authorized = false;
     let finished = false;
-    const resourceRef = method === "destroyFork" || method === "verifyDestroyed" ? boundInput.fork_ref : method === "destroySavepoint" || method === "verifySavepointDestroyed" ? boundInput.savepoint_ref : void 0;
+    const resourceRef = method === "createSavepoint" ? context.provider_recovery_key : method === "createFork" ? boundInput.savepoint_ref : method === "executeInFork" ? boundInput.fork_ref : method === "destroyFork" || method === "verifyDestroyed" ? boundInput.fork_ref : method === "destroySavepoint" || method === "verifySavepointDestroyed" ? boundInput.savepoint_ref : void 0;
     const managedEffectAuthority = createManagedEffectAuthority({
       binding: context,
       method,
@@ -85695,12 +85738,17 @@ var FRAME_BYTES = 2 * 1024 * 1024;
 var CHUNK_BYTES = 64 * 1024;
 var MAX_PROCESSES = 8;
 var MAX_PROVIDER_TIMEOUT_MS = 24 * 60 * 60 * 1e3;
-var EFFECTFUL_OPERATIONS = /* @__PURE__ */ new Set(["create", "kill", "write_commit", "file_remove", "child_kill", "set_timeout", "command_run", "managed_kill", "managed_effect_permit"]);
+var EFFECTFUL_OPERATIONS = /* @__PURE__ */ new Set(["create", "kill", "write_commit", "file_remove", "child_kill", "set_timeout", "command_run", "read_next", "managed_kill", "managed_effect_permit"]);
 var PROCESS_SANDBOX_CLASS_SCOPES = /* @__PURE__ */ new WeakMap();
 var PROCESS_PRE_ENTRY_FAILURES = /* @__PURE__ */ new WeakMap();
 var retainedProcesses = 0;
 function isE2BRuntimeSdkProcessSandboxClass(value) {
   return typeof value === "function" && PROCESS_SANDBOX_CLASS_SCOPES.has(value);
+}
+function getE2BRuntimeSdkProcessSandboxIntegrityHash(value) {
+  const scope = typeof value === "function" ? PROCESS_SANDBOX_CLASS_SCOPES.get(value) : null;
+  if (!scope) throw new TypeError("SDK integrity requires the original process Sandbox class");
+  return scope.sdkIntegrityHash;
 }
 function isE2BRuntimeSdkProcessPreEntryFailure(error, SandboxClass) {
   const scope = PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxClass);
@@ -85837,6 +85885,39 @@ function snapshotManagedCleanupScope(value, isProxy5 = () => false) {
     known_sandbox_ids: Object.freeze(known)
   });
 }
+function snapshotManagedEffectScope(value, cleanupSnapshot, isProxy5 = () => false) {
+  const keys = ["schema", "method", "resource_ref", "template_id", "metadata", "sdk_integrity_hash", "known_sandbox_ids"];
+  if (!value || isProxy5(value) || ![null, Object.prototype].includes(Object.getPrototypeOf(value))) {
+    throw new TypeError("managed effect scope object");
+  }
+  const own = Reflect.ownKeys(value);
+  if (own.length !== keys.length || own.some((key) => !keys.includes(key))) throw new TypeError("managed effect scope keys");
+  for (const key of own) {
+    const d = Object.getOwnPropertyDescriptor(value, key);
+    if (!d.enumerable || !Object.hasOwn(d, "value")) throw new TypeError("managed effect scope descriptor");
+  }
+  if (value.schema !== "agoragentic.risk-fork.e2b-managed-effect-scope.v1" || !["createFork", "executeInFork"].includes(value.method)) throw new TypeError("managed effect scope method");
+  const checked = cleanupSnapshot({
+    schema: "agoragentic.risk-fork.e2b-managed-cleanup-scope.v1",
+    resource_ref: value.resource_ref,
+    template_id: value.template_id,
+    metadata: value.metadata,
+    sdk_integrity_hash: value.sdk_integrity_hash,
+    known_sandbox_ids: value.known_sandbox_ids
+  }, isProxy5);
+  if (checked.known_sandbox_ids.length > 1 || value.method === "executeInFork" && checked.known_sandbox_ids.length !== 1) {
+    throw new TypeError("managed effect scope must identify exactly the created child");
+  }
+  return Object.freeze({
+    schema: value.schema,
+    method: value.method,
+    resource_ref: checked.resource_ref,
+    template_id: checked.template_id,
+    metadata: checked.metadata,
+    sdk_integrity_hash: checked.sdk_integrity_hash,
+    known_sandbox_ids: checked.known_sandbox_ids
+  });
+}
 async function checkReadonlyCustody(config, runtimeFiles = []) {
   const fs = await import("node:fs/promises");
   const { constants: constants4 } = await import("node:fs");
@@ -85891,7 +85972,7 @@ async function checkReadonlyCustody(config, runtimeFiles = []) {
 async function assertE2BRuntimeSdkReadonlyCustody(profile, runtimeFiles) {
   return checkReadonlyCustody(profile, runtimeFiles);
 }
-async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, managedCleanupSnapshot) {
+async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, managedCleanupSnapshot, managedEffectSnapshot) {
   assertRuntime();
   const crypto2 = await import("node:crypto");
   const { pathToFileURL: pathToFileURL2 } = await import("node:url");
@@ -86035,6 +86116,41 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
     if (!value) throw new Error("unknown child handle");
     return value;
   };
+  const managedChildren = /* @__PURE__ */ new WeakMap();
+  const effectScope = (args, value = null, creation = false) => {
+    const retained = value && managedChildren.get(value);
+    if (!Object.hasOwn(args, "managedScope")) {
+      if (retained) throw new Error("managed child requires current method authority");
+      return null;
+    }
+    const scope = managedEffectSnapshot(args.managedScope, managedCleanupSnapshot);
+    if (!binding || scope.sdk_integrity_hash !== binding.integrity_hash) throw new Error("managed effect SDK binding");
+    if (creation) {
+      if (scope.method !== "createFork" || scope.known_sandbox_ids.length !== 0 || scope.template_id !== args.template || JSON.stringify(scope.metadata) !== JSON.stringify(managedCleanupSnapshot({
+        schema: "agoragentic.risk-fork.e2b-managed-cleanup-scope.v1",
+        resource_ref: scope.resource_ref,
+        template_id: args.template,
+        metadata: args.options.metadata,
+        sdk_integrity_hash: scope.sdk_integrity_hash,
+        known_sandbox_ids: []
+      }).metadata)) throw new Error("managed creation binding");
+    } else {
+      if (!value || !retained || scope.known_sandbox_ids[0] !== value.sandboxId || scope.known_sandbox_ids.length !== 1 || scope.template_id !== retained.template_id || JSON.stringify(scope.metadata) !== JSON.stringify(retained.metadata) || scope.resource_ref !== (scope.method === "createFork" ? retained.resource_ref : `e2b-sandbox:${value.sandboxId}`)) {
+        throw new Error("managed child method/resource binding");
+      }
+    }
+    return scope;
+  };
+  const permitEffect = async (requestId, scope, operation, timeoutMs) => {
+    if (!scope) return { requestTimeoutMs: timeoutMs };
+    const expires = performance.now() + timeoutMs;
+    const allowed = scope.method === "createFork" ? ["e2b.sandbox.create", "e2b.sandbox.observe", "e2b.sandbox.set_timeout", "e2b.sandbox.write", "e2b.sandbox.read", "e2b.sandbox.command_run"] : ["e2b.sandbox.observe", "e2b.sandbox.set_timeout", "e2b.sandbox.write", "e2b.sandbox.read", "e2b.sandbox.file_remove", "e2b.sandbox.command_run"];
+    if (!allowed.includes(operation)) throw new Error("managed effect method does not permit operation");
+    await managedPreflight(requestId, scope, operation, timeoutMs);
+    const remaining = Math.floor(expires - performance.now());
+    if (remaining < 1) throw new Error("managed effect request deadline expired");
+    return { requestTimeoutMs: remaining };
+  };
   const base64 = (value) => {
     if (typeof value !== "string" || value.length > 4 * Math.ceil(CHUNK / 3)) throw new Error("binary bound");
     const bytes = Buffer.from(value, "base64");
@@ -86174,27 +86290,30 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       return { items: [...found.values()] };
     }
     if (operation === "create") {
-      closed2(args, ["template", "options", "requestTimeoutMs"]);
+      closed2(args, ["template", "options", "requestTimeoutMs", "managedScope"]);
       string(args.template);
       closed2(args.options, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
       if (children.size + creating >= 32) throw new Error("child capacity");
       plain(args.options);
       const transport = requestOptions(args);
+      const scope = effectScope(args, null, true);
       creating += 1;
       let value;
       try {
+        const currentTransport = await permitEffect(requestId, scope, "e2b.sandbox.create", transport.requestTimeoutMs);
         enter();
-        value = await Sandbox.create(args.template, { ...args.options, ...transport });
+        value = await Sandbox.create(args.template, { ...args.options, ...currentTransport });
       } finally {
         creating -= 1;
       }
       const sandboxId = string(value?.sandboxId);
       const handle = crypto2.randomUUID();
       children.set(handle, value);
+      if (scope) managedChildren.set(value, scope);
       return { handle, sandboxId };
     }
     if (operation === "get_info" || operation === "kill") {
-      closed2(args, ["sandboxId", "requestTimeoutMs"]);
+      closed2(args, ["sandboxId", "requestTimeoutMs", "managedScope"]);
       string(args.sandboxId);
       if (cleanupScope) {
         if (!cleanupKnown.has(args.sandboxId)) throw new Error("cleanup unknown sandbox");
@@ -86209,8 +86328,12 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
         return { acknowledged: acknowledged2 };
       }
       const transport = requestOptions(args);
+      const owned = [...children.values()].find((value) => value.sandboxId === args.sandboxId);
+      const scope = effectScope(args, owned);
+      if (scope && operation !== "get_info") throw new Error("creation/execution cannot kill");
+      const currentTransport = await permitEffect(requestId, scope, "e2b.sandbox.observe", transport.requestTimeoutMs);
       enter();
-      if (operation === "get_info") return info(await Sandbox.getInfo(args.sandboxId, transport));
+      if (operation === "get_info") return info(await Sandbox.getInfo(args.sandboxId, currentTransport));
       for (const value of children.values()) if (value.sandboxId === args.sandboxId) retiring.add(value);
       const acknowledged = await Sandbox.kill(args.sandboxId, transport) === true;
       if (acknowledged) for (const value of children.values()) {
@@ -86285,13 +86408,15 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       return { completed: true };
     }
     if (operation === "write_commit") {
-      closed2(args, ["handle"]);
+      closed2(args, ["handle", "managedScope", "requestTimeoutMs"]);
       const entry = writes.get(string(args.handle));
       if (!entry || entry.used !== entry.bytes.length || `sha256:${crypto2.createHash("sha256").update(entry.bytes).digest("hex")}` !== entry.hash) throw new Error("write integrity");
+      const scope = effectScope(args, entry.child);
+      const transport = await permitEffect(requestId, scope, "e2b.sandbox.write", scope ? requestOptions(args).requestTimeoutMs : 1);
       return mutate(entry.child, enter, async () => {
         writes.delete(args.handle);
         try {
-          await entry.child.files.write(entry.path, entry.bytes);
+          await entry.child.files.write(entry.path, entry.bytes, scope ? transport : void 0);
           return { completed: true };
         } finally {
           writeBytes -= entry.bytes.length;
@@ -86299,42 +86424,49 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       });
     }
     if (operation === "file_remove" || operation === "child_kill" || operation === "set_timeout" || operation === "command_run") {
-      const keys = { file_remove: ["handle", "path"], child_kill: ["handle", "requestTimeoutMs"], set_timeout: ["handle", "timeoutMs", "requestTimeoutMs"], command_run: ["handle", "command", "timeoutMs"] };
+      const keys = { file_remove: ["handle", "path", "managedScope", "requestTimeoutMs"], child_kill: ["handle", "requestTimeoutMs"], set_timeout: ["handle", "timeoutMs", "requestTimeoutMs", "managedScope"], command_run: ["handle", "command", "timeoutMs", "managedScope", "requestTimeoutMs"] };
       closed2(args, keys[operation]);
       const value = child(args.handle);
+      const scope = effectScope(args, value);
       if (operation === "file_remove") {
         const target = string(args.path, 4096);
+        const transport2 = await permitEffect(requestId, scope, "e2b.sandbox.file_remove", scope ? requestOptions(args).requestTimeoutMs : 1);
         return mutate(value, enter, async () => {
-          await value.files.remove(target);
+          await value.files.remove(target, scope ? transport2 : void 0);
           return { completed: true };
         });
       }
       if (operation === "child_kill") {
-        const transport = requestOptions(args);
+        const transport2 = requestOptions(args);
         retiring.add(value);
         enter();
-        const acknowledged = await value.kill(transport) === true;
+        const acknowledged = await value.kill(transport2) === true;
         if (acknowledged) retireChild(value);
         return { acknowledged };
       }
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
       if (operation === "set_timeout") {
-        const transport = requestOptions(args);
+        const transport2 = requestOptions(args);
+        const currentTransport = await permitEffect(requestId, scope, "e2b.sandbox.set_timeout", transport2.requestTimeoutMs);
         return mutate(value, enter, async () => {
-          await value.setTimeout(args.timeoutMs, transport);
+          await value.setTimeout(args.timeoutMs, currentTransport);
           return { completed: true };
         });
       }
       const command = string(args.command, 8192);
+      const transport = await permitEffect(requestId, scope, "e2b.sandbox.command_run", scope ? requestOptions(args).requestTimeoutMs : 1);
       return mutate(value, enter, async () => {
-        const result = await value.commands.run(command, { timeoutMs: args.timeoutMs });
+        const result = await value.commands.run(command, {
+          timeoutMs: scope ? Math.min(args.timeoutMs, transport.requestTimeoutMs) : args.timeoutMs,
+          ...scope ? transport : {}
+        });
         integer(result?.exitCode, 255);
         if (result.error != null || typeof result.stdout !== "string" || typeof result.stderr !== "string" || Buffer.byteLength(result.stdout) + Buffer.byteLength(result.stderr) > 128 * 1024) throw new Error("command output bound");
         return { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr };
       });
     }
     if (operation === "read_open") {
-      closed2(args, ["handle", "path", "timeoutMs", "idleTimeoutMs"]);
+      closed2(args, ["handle", "path", "timeoutMs", "idleTimeoutMs", "managedScope", "requestTimeoutMs"]);
       if (reads.size + openingReads >= 8) throw new Error("reader capacity");
       integer(args.timeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
       integer(args.idleTimeoutMs, MAX_PROVIDER_TIMEOUT_MS2, 1);
@@ -86344,11 +86476,13 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       openingReads += 1;
       let stream;
       try {
+        const scope = effectScope(args, value);
+        const transport = await permitEffect(requestId, scope, "e2b.sandbox.read", args.timeoutMs);
         enter();
         stream = await value.files.read(target, {
           format: "stream",
-          requestTimeoutMs: args.timeoutMs,
-          streamIdleTimeoutMs: args.idleTimeoutMs,
+          ...transport,
+          streamIdleTimeoutMs: Math.min(args.idleTimeoutMs, transport.requestTimeoutMs),
           signal: controller.signal
         });
       } finally {
@@ -86365,7 +86499,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       return { handle };
     }
     if (operation === "read_next" || operation === "read_cancel") {
-      closed2(args, ["handle"]);
+      closed2(args, operation === "read_next" ? ["handle", "managedScope", "requestTimeoutMs"] : ["handle"]);
       const entry = reads.get(string(args.handle));
       if (!entry) {
         if (operation === "read_cancel") return { completed: true };
@@ -86382,6 +86516,9 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, mana
       entry.busy = true;
       try {
         while (!entry.pending || entry.offset === entry.pending.length) {
+          const scope = effectScope(args, entry.child);
+          await permitEffect(requestId, scope, "e2b.sandbox.read", scope ? requestOptions(args).requestTimeoutMs : 1);
+          enter();
           const next = await entry.reader.read();
           if (entry.cancelled) throw new ReadRetired();
           if (next.done === true) {
@@ -86482,7 +86619,7 @@ function isE2BRuntimeSdkProcessBoundary(value) {
   return BOUNDARIES.has(value);
 }
 function sdkWorkerSource() {
-  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}, ${snapshotManagedCleanupScope.toString()}).catch(() => process.exit(1));`;
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}, ${snapshotManagedCleanupScope.toString()}, ${snapshotManagedEffectScope.toString()}).catch(() => process.exit(1));`;
 }
 function getE2BRuntimeSdkWorkerSourceHash() {
   assertE2BNodeRuntime();
@@ -86638,6 +86775,52 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     return { signal, timeoutMs, payload };
   };
   const call = (operation, args, transport, scope = null, remainingMs = transport.timeoutMs) => request(operation, { ...args, requestTimeoutMs: transport.timeoutMs }, remainingMs, scope, transport.signal);
+  let managedSdkIntegrityHash = null;
+  const managedOptionsSnapshot = (options2) => {
+    if (options2 == null) return null;
+    if (utilTypes5.isProxy(options2) || Object.getPrototypeOf(options2) !== Object.prototype) {
+      throw new TypeError("managed effect options must be plain data");
+    }
+    const keys = Reflect.ownKeys(options2);
+    if (keys.length !== 3 || keys.some((key) => !["authority", "binding", "scope"].includes(key))) {
+      throw new TypeError("managed effect options keys");
+    }
+    for (const key of keys) {
+      const d = Object.getOwnPropertyDescriptor(options2, key);
+      if (!d.enumerable || !Object.hasOwn(d, "value")) throw new TypeError("managed effect options descriptor");
+    }
+    const scope = snapshotManagedEffectScope(options2.scope, snapshotManagedCleanupScope, utilTypes5.isProxy);
+    assertManagedEffectAuthorityScope(options2.authority, options2.binding, scope.method, scope.resource_ref);
+    if (!managedSdkIntegrityHash || scope.sdk_integrity_hash !== managedSdkIntegrityHash) throw failure2();
+    const stable = Object.freeze({ ...options2.binding });
+    const expected = {
+      tenant_id_hash: sha256Ref({ domain: "risk-fork/e2b-managed-tenant/v1", value: stable.tenant_id }),
+      invocation_ref_hash: sha256Ref({ domain: "risk-fork/e2b-managed-invocation/v1", value: stable.invocation_ref }),
+      provider_binding_hash: stable.provider_binding_hash,
+      provider_recovery_key: stable.provider_recovery_key
+    };
+    for (const [key, value] of Object.entries(expected)) {
+      if (scope.metadata["agoragentic.risk_fork." + key] !== value) throw new TypeError("managed effect metadata binding");
+    }
+    return Object.freeze({
+      authority: options2.authority,
+      binding: stable,
+      scope,
+      scopeHash: `sha256:${createHash6("sha256").update(JSON.stringify(scope)).digest("hex")}`
+    });
+  };
+  const effectRequest = (operation, args, managed, timeoutMs = deadlineMs, signal = null, preEntryScope = null) => {
+    if (!managed) return request(operation, args, timeoutMs, preEntryScope, signal);
+    assertManagedEffectAuthorityScope(managed.authority, managed.binding, managed.scope.method, managed.scope.resource_ref);
+    return request(
+      operation,
+      { ...args, managedScope: managed.scope, requestTimeoutMs: timeoutMs },
+      timeoutMs,
+      preEntryScope,
+      signal,
+      managed
+    );
+  };
   const start = async () => {
     if (retired) throw failure2();
     if (startup) return startup;
@@ -86688,6 +86871,25 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         if (managedChildNonces.size > 128) managedChildNonces.delete(managedChildNonces.values().next().value);
         const entry = pending.get(message.request_id);
         if (!entry?.managedEffect || message.scope_hash !== entry.managedEffect.scopeHash || typeof message.operation !== "string" || message.target !== entry.managedEffect.scope.resource_ref) throw failure2();
+        if (entry.managedEffect.binding) {
+          assertManagedEffectAuthorityScope(
+            entry.managedEffect.authority,
+            entry.managedEffect.binding,
+            entry.managedEffect.scope.method,
+            entry.managedEffect.scope.resource_ref
+          );
+          const expectedOperation = {
+            create: "e2b.sandbox.create",
+            get_info: "e2b.sandbox.observe",
+            write_commit: "e2b.sandbox.write",
+            file_remove: "e2b.sandbox.file_remove",
+            set_timeout: "e2b.sandbox.set_timeout",
+            command_run: "e2b.sandbox.command_run",
+            read_open: "e2b.sandbox.read",
+            read_next: "e2b.sandbox.read"
+          }[entry.operation];
+          if (!expectedOperation || message.operation !== expectedOperation) throw failure2();
+        }
         const marker = Object.freeze({
           requestId: message.request_id,
           sequence: message.sequence,
@@ -86708,6 +86910,14 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
           operation: message.operation,
           target: message.target
         });
+        if (entry.managedEffect.binding) {
+          assertManagedEffectAuthorityScope(
+            entry.managedEffect.authority,
+            entry.managedEffect.binding,
+            entry.managedEffect.scope.method,
+            entry.managedEffect.scope.resource_ref
+          );
+        }
         const accepted = await request("managed_effect_permit", {
           request_id: message.request_id,
           sequence: message.sequence,
@@ -86820,15 +87030,22 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     if (result.length > CHUNK_BYTES || result.toString("base64") !== value) throw failure2();
     return result;
   };
-  const sandboxFacade = (record) => {
+  const sandboxFacade = (record, initialManaged = null) => {
     expect3(record, ["handle", "sandboxId"]);
     const owned = handle(record.handle);
     const sandboxId = requireString2(record.sandboxId, "sandboxId", { maxLength: 500 });
+    const defaultOptions = initialManaged ? Object.freeze({
+      authority: initialManaged.authority,
+      binding: initialManaged.binding,
+      scope: { ...initialManaged.scope, known_sandbox_ids: [sandboxId] }
+    }) : null;
+    const currentEffect = (options2) => managedOptionsSnapshot(options2 ?? defaultOptions);
     const files = Object.freeze({
-      async write(target, content) {
+      async write(target, content, managedOptions = void 0) {
         requireString2(target, "file path");
         if (typeof content !== "string" && !(content instanceof Uint8Array)) throw new TypeError("SDK write requires text or bytes");
         const data = Buffer.from(content);
+        const managed = currentEffect(managedOptions);
         if (data.length > 32 * 1024 * 1024) throw new TypeError("SDK file write exceeds 32 MiB");
         const begun = expect3(await request("write_begin", { handle: owned, path: target, size: data.length, hash: `sha256:${createHash6("sha256").update(data).digest("hex")}` }), ["handle"]);
         const write = handle(begun.handle);
@@ -86841,7 +87058,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
               throw failure2();
             }
           }
-          const result = expect3(await request("write_commit", { handle: write }), ["completed"]);
+          const result = expect3(await effectRequest("write_commit", { handle: write }, managed), ["completed"]);
           if (result.completed !== true) {
             terminate();
             throw failure2();
@@ -86852,11 +87069,11 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
           });
         }
       },
-      async remove(target) {
+      async remove(target, managedOptions = void 0) {
         requireString2(target, "file path");
-        await request("file_remove", { handle: owned, path: target });
+        await effectRequest("file_remove", { handle: owned, path: target }, currentEffect(managedOptions));
       },
-      async read(target, readOptions = {}) {
+      async read(target, readOptions = {}, managedOptions = void 0) {
         requireString2(target, "file path");
         assertPlainObject(readOptions, "SDK read options");
         assertAllowedKeys2(readOptions, ["format", "requestTimeoutMs", "streamIdleTimeoutMs", "signal"], "SDK read options");
@@ -86865,7 +87082,8 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const idle = boundedInteger(readOptions.streamIdleTimeoutMs ?? total, "read idle deadline", { min: 1, max: total });
         if (readOptions.signal != null && !(readOptions.signal instanceof AbortSignal)) throw new TypeError("SDK read signal must be an AbortSignal");
         if (readOptions.signal?.aborted) throw failure2();
-        const opened = expect3(await request("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, total, null, readOptions.signal), ["handle"]);
+        const managed = currentEffect(managedOptions);
+        const opened = expect3(await effectRequest("read_open", { handle: owned, path: target, timeoutMs: total, idleTimeoutMs: idle }, managed, total, readOptions.signal), ["handle"]);
         const reader = handle(opened.handle);
         let ended = false;
         let received = 0;
@@ -86889,7 +87107,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
           async pull(value) {
             if (ended) return;
             try {
-              const next = expect3(await request("read_next", { handle: reader }, idle), ["done", "bytes"]);
+              const next = expect3(await effectRequest("read_next", { handle: reader }, managed, idle), ["done", "bytes"]);
               if (ended) return;
               if (typeof next.done !== "boolean") throw failure2();
               const data = bytes(next.bytes);
@@ -86924,16 +87142,28 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     return Object.freeze({
       sandboxId,
       files,
-      commands: Object.freeze({ async run(command, commandOptions = {}) {
+      commands: Object.freeze({ async run(command, commandOptions = {}, managedOptions = void 0) {
         requireString2(command, "SDK command", { maxLength: 8192 });
         assertPlainObject(commandOptions, "SDK command options");
         assertAllowedKeys2(commandOptions, ["timeoutMs"], "SDK command options");
         const timeoutMs = boundedInteger(commandOptions.timeoutMs, "command timeout", { min: 1, max: 6e5 });
-        return expect3(await request("command_run", { handle: owned, command, timeoutMs }, Math.min(deadlineMs, timeoutMs)), ["exitCode", "stdout", "stderr"]);
+        return expect3(await effectRequest(
+          "command_run",
+          { handle: owned, command, timeoutMs },
+          currentEffect(managedOptions),
+          Math.min(deadlineMs, timeoutMs)
+        ), ["exitCode", "stdout", "stderr"]);
       } }),
-      async setTimeout(timeoutMs, options2 = {}) {
+      async setTimeout(timeoutMs, options2 = {}, managedOptions = void 0) {
         boundedInteger(timeoutMs, "SDK timeout", { min: 1, max: MAX_PROVIDER_TIMEOUT_MS });
-        await call("set_timeout", { handle: owned, timeoutMs }, splitRequestOptions(options2));
+        const transport = splitRequestOptions(options2);
+        await effectRequest(
+          "set_timeout",
+          { handle: owned, timeoutMs, requestTimeoutMs: transport.timeoutMs },
+          currentEffect(managedOptions),
+          transport.timeoutMs,
+          transport.signal
+        );
       },
       async kill(options2 = {}) {
         const result = expect3(await call("child_kill", { handle: owned }, splitRequestOptions(options2)), ["acknowledged"]);
@@ -86957,6 +87187,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     async load(expected) {
       const current = await start();
       if (canonicalize(expected) !== canonicalize(current)) throw failure2();
+      managedSdkIntegrityHash = current.integrity_hash;
       if (loaded) return loaded;
       loaded = (async () => {
         const observed = expect3(await request("load", { expected: current }), ["binding"]);
@@ -87024,14 +87255,30 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
           constructor() {
             throw new TypeError("SDK process sandbox instances are host-owned");
           }
-          static async create(template, createOptions) {
+          static async create(template, createOptions, managedOptions = void 0) {
             requireString2(template, "SDK template", { maxLength: 500 });
             const transport = splitRequestOptions(createOptions, ["timeoutMs", "secure", "allowInternetAccess", "network", "lifecycle", "metadata", "envs", "iam", "volumeMounts"]);
-            return sandboxFacade(await call("create", { template, options: transport.payload }, transport, PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)));
+            const managed = managedOptionsSnapshot(managedOptions);
+            const record = await effectRequest(
+              "create",
+              { template, options: transport.payload, requestTimeoutMs: transport.timeoutMs },
+              managed,
+              transport.timeoutMs,
+              transport.signal,
+              PROCESS_SANDBOX_CLASS_SCOPES.get(SandboxFacade)
+            );
+            return sandboxFacade(record, managed);
           }
-          static async getInfo(sandboxId, options2 = {}) {
+          static async getInfo(sandboxId, options2 = {}, managedOptions = void 0) {
             requireString2(sandboxId, "sandboxId", { maxLength: 500 });
-            return call("get_info", { sandboxId }, splitRequestOptions(options2));
+            const transport = splitRequestOptions(options2);
+            return effectRequest(
+              "get_info",
+              { sandboxId, requestTimeoutMs: transport.timeoutMs },
+              managedOptionsSnapshot(managedOptions),
+              transport.timeoutMs,
+              transport.signal
+            );
           }
           static async kill(sandboxId, options2 = {}) {
             requireString2(sandboxId, "sandboxId", { maxLength: 500 });
@@ -87093,7 +87340,8 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             } });
           }
         }
-        PROCESS_SANDBOX_CLASS_SCOPES.set(SandboxFacade, Object.freeze({}));
+        PROCESS_SANDBOX_CLASS_SCOPES.set(SandboxFacade, Object.freeze({ sdkIntegrityHash: current.integrity_hash }));
+        Object.defineProperty(SandboxFacade, "managedCleanup", { value: managedCleanup });
         Object.freeze(SandboxFacade.prototype);
         Object.freeze(SandboxFacade);
         return Object.freeze({ module: Object.freeze({
@@ -91223,22 +91471,155 @@ async function writeExclusive(target, content, mode = 256) {
     await handle.close();
   }
 }
-async function makeTreeReadOnly(directory) {
+async function authorizeExportMutation(beforeMutation, operation, target) {
+  if (!beforeMutation) return () => {
+  };
+  const assertCurrent = await beforeMutation(operation, target);
+  if (typeof assertCurrent !== "function") {
+    throw new Error("Managed export mutation did not return a synchronous post-fence check");
+  }
+  assertCurrent();
+  return assertCurrent;
+}
+function assertManagedExportMutationPath(root, rootReal, target, expected = null, rootIdentity = null) {
+  const rootInfo = lstatSync(root, { bigint: true });
+  if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory() || realpathSync(root) !== rootReal) {
+    throw new Error("Managed workspace export root changed after authorization");
+  }
+  if (rootIdentity) assertSameFilesystemObject(rootIdentity, rootInfo, "Managed workspace export root");
+  const resolvedTarget = path6.resolve(target);
+  const relative = path6.relative(root, resolvedTarget);
+  if (!relative || relative === ".." || relative.startsWith(`..${path6.sep}`) || path6.isAbsolute(relative)) {
+    throw new Error("Managed workspace export mutation escapes its root");
+  }
+  let ancestor = path6.dirname(resolvedTarget);
+  while (ancestor !== root && ancestor.startsWith(`${root}${path6.sep}`)) {
+    try {
+      const info = lstatSync(ancestor, { bigint: true });
+      if (info.isSymbolicLink() || !info.isDirectory()) {
+        throw new Error("Managed workspace export ancestor changed type");
+      }
+      const real = realpathSync(ancestor);
+      assertWithinRealRoot(rootReal, real, "Managed workspace export ancestor");
+      break;
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+      const parent = path6.dirname(ancestor);
+      if (parent === ancestor) throw error;
+      ancestor = parent;
+    }
+  }
+  try {
+    const current = lstatSync(resolvedTarget, { bigint: true });
+    if (current.isSymbolicLink() || !expected) {
+      throw new Error("Managed workspace export target is not in its expected state");
+    }
+    assertSameFilesystemObject(expected, current, "Managed workspace export target");
+    assertWithinRealRoot(rootReal, realpathSync(resolvedTarget), "Managed workspace export target");
+  } catch (error) {
+    if (error?.code === "ENOENT" && !expected) return;
+    throw error;
+  }
+}
+async function ensureManagedDirectoryTree(directory, root, rootReal, beforeMutation, rootIdentity) {
+  const relative = path6.relative(root, path6.resolve(directory));
+  if (!relative || relative === ".." || relative.startsWith(`..${path6.sep}`) || path6.isAbsolute(relative)) throw new Error("Managed export directory escapes its root");
+  let current = root;
+  for (const part of relative.split(path6.sep)) {
+    current = path6.join(current, part);
+    const before = await lstatIfPresent(current, { bigint: true });
+    if (before) {
+      if (before.isSymbolicLink() || !before.isDirectory()) {
+        throw new Error("Managed export directory path changed type");
+      }
+      assertManagedExportMutationPath(root, rootReal, current, before, rootIdentity);
+      continue;
+    }
+    const assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.mkdir", current);
+    assertManagedExportMutationPath(root, rootReal, current, null, rootIdentity);
+    assertCurrent();
+    await mkdir3(current, { mode: 448 });
+    assertCurrent();
+    const after = lstatSync(current, { bigint: true });
+    if (after.isSymbolicLink() || !after.isDirectory()) {
+      throw new Error("Managed export directory creation returned an unsafe path");
+    }
+    assertManagedExportMutationPath(root, rootReal, current, after, rootIdentity);
+  }
+}
+async function writeExclusiveManaged(target, content, mode, beforeMutation, root, rootReal, rootIdentity) {
+  let handle;
+  try {
+    let assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.write", target);
+    assertManagedExportMutationPath(root, rootReal, target, null, rootIdentity);
+    assertCurrent();
+    handle = await open4(target, "wx", mode);
+    const opened = await handle.stat({ bigint: true });
+    if (!opened.isFile() || opened.nlink > 1n) {
+      throw new Error("Managed workspace export write opened an unsafe file");
+    }
+    assertManagedExportMutationPath(root, rootReal, target, opened, rootIdentity);
+    assertCurrent();
+    assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.write", target);
+    assertManagedExportMutationPath(root, rootReal, target, opened, rootIdentity);
+    assertCurrent();
+    await handle.writeFile(content);
+    assertCurrent();
+    const afterWrite = await handle.stat({ bigint: true });
+    assertSameFilesystemObject(opened, afterWrite, "Managed workspace export write");
+    assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.write", target);
+    assertManagedExportMutationPath(root, rootReal, target, afterWrite, rootIdentity);
+    assertCurrent();
+    await handle.sync();
+    assertCurrent();
+    const afterSync = await handle.stat({ bigint: true });
+    assertSameFilesystemObject(afterWrite, afterSync, "Managed workspace export sync");
+  } finally {
+    await handle?.close();
+  }
+}
+async function makeTreeReadOnly(directory, beforeMutation = null, root = null, rootReal = null, rootIdentity = null) {
   const entries = await readdir3(directory, { withFileTypes: true });
   for (const entry of entries) {
     const target = path6.join(directory, entry.name);
     if (entry.isDirectory()) {
-      await makeTreeReadOnly(target);
+      await makeTreeReadOnly(target, beforeMutation, root, rootReal, rootIdentity);
+      const before2 = lstatSync(target, { bigint: true });
+      const assertCurrent2 = await authorizeExportMutation(beforeMutation, "e2b.export.chmod", target);
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before2, rootIdentity);
+      assertCurrent2();
       await chmod(target, 320);
+      assertCurrent2();
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before2, rootIdentity);
     } else {
+      const before2 = lstatSync(target, { bigint: true });
+      const assertCurrent2 = await authorizeExportMutation(beforeMutation, "e2b.export.chmod", target);
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before2, rootIdentity);
+      assertCurrent2();
       await chmod(target, 256);
+      assertCurrent2();
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before2, rootIdentity);
     }
   }
+  const before = lstatSync(directory, { bigint: true });
+  const assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.chmod", directory);
+  if (beforeMutation) assertManagedExportMutationPath(root, rootReal, directory, before, rootIdentity);
+  assertCurrent();
   await chmod(directory, 320);
+  assertCurrent();
+  if (beforeMutation) assertManagedExportMutationPath(root, rootReal, directory, before, rootIdentity);
 }
 function assertStableCleanupIdentity(before, after, field) {
   if (JSON.stringify(stableIdentity(before)) !== JSON.stringify(stableIdentity(after))) {
     throw new Error(`${field} changed during immutable export cleanup`);
+  }
+}
+function assertSameFilesystemObject(before, after, field) {
+  if (before.dev !== after.dev || before.ino !== after.ino || before.isFile() !== after.isFile() || before.isDirectory() !== after.isDirectory()) {
+    throw new Error(`${field} was replaced during managed export`);
+  }
+  if (before.isFile() && (before.nlink !== after.nlink || after.nlink > 1n)) {
+    throw new Error(`${field} acquired an unexpected hard link`);
   }
 }
 function assertPathStillOwnedForCleanup(target, before, rootReal, expectedReal, field) {
@@ -91626,8 +92007,41 @@ async function createImmutableWorkspaceExport(input = {}) {
   const sourceReal = await realpath2(sourceWorkspace);
   const exportId = requireExportId(input.export_id);
   const { root, target } = ownedExportPath(input.export_root, exportId);
+  if (input.beforeMutation !== void 0 && typeof input.beforeMutation !== "function") {
+    throw new TypeError("workspace export beforeMutation must be a function");
+  }
+  const beforeMutation = input.beforeMutation ?? null;
+  let rootReal = null;
+  let rootBefore = null;
+  let assertRootCurrent = () => {
+  };
+  if (beforeMutation) {
+    rootBefore = await lstatIfPresent(root, { bigint: true });
+    assertRootCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.mkdir", root);
+    assertRootCurrent();
+    try {
+      const named = lstatSync(root, { bigint: true });
+      if (!rootBefore || named.isSymbolicLink() || !named.isDirectory()) {
+        throw new Error("Managed workspace export root changed before creation");
+      }
+      assertSameFilesystemObject(rootBefore, named, "Managed workspace export root");
+    } catch (error) {
+      if (error?.code === "ENOENT" && !rootBefore) {
+        const parent = path6.dirname(root);
+        const parentInfo = lstatSync(parent, { bigint: true });
+        if (parentInfo.isSymbolicLink() || !parentInfo.isDirectory()) {
+          throw new Error("Managed workspace export root parent is unsafe");
+        }
+      } else throw error;
+    }
+  }
   await mkdir3(root, { recursive: true, mode: 448 });
-  const rootReal = await realpath2(root);
+  assertRootCurrent();
+  rootReal = await realpath2(root);
+  const rootIdentity = lstatSync(root, { bigint: true });
+  if (rootIdentity.isSymbolicLink() || !rootIdentity.isDirectory() || rootBefore && (rootBefore.dev !== rootIdentity.dev || rootBefore.ino !== rootIdentity.ino || rootBefore.nlink !== rootIdentity.nlink)) {
+    throw new Error("Managed workspace export root changed during creation");
+  }
   if (rootReal === sourceReal || rootReal.startsWith(`${sourceReal}${path6.sep}`) || sourceReal.startsWith(`${rootReal}${path6.sep}`)) {
     throw new Error("workspace source and export root must be disjoint");
   }
@@ -91655,15 +92069,49 @@ async function createImmutableWorkspaceExport(input = {}) {
   const payloadDirectory = path6.join(target, "payload");
   let targetCreated = false;
   try {
+    let assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.mkdir", target);
+    if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, null, rootIdentity);
+    assertCurrent();
     await mkdir3(target, { mode: 448 });
     targetCreated = true;
     const targetReal = await realpath2(target);
     assertWithinRealRoot(rootReal, targetReal, "Workspace export target");
-    await mkdir3(payloadDirectory, { mode: 448 });
+    assertCurrent();
+    if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, lstatSync(target, { bigint: true }), rootIdentity);
+    assertCurrent = await authorizeExportMutation(beforeMutation, "e2b.export.mkdir", payloadDirectory);
+    if (beforeMutation) {
+      assertManagedExportMutationPath(root, rootReal, payloadDirectory, null, rootIdentity);
+      assertCurrent();
+      await mkdir3(payloadDirectory, { mode: 448 });
+      assertCurrent();
+      assertManagedExportMutationPath(
+        root,
+        rootReal,
+        payloadDirectory,
+        lstatSync(payloadDirectory, { bigint: true }),
+        rootIdentity
+      );
+    } else {
+      await mkdir3(payloadDirectory, { mode: 448 });
+    }
     for (const record of source.records) {
       const destination = path6.join(payloadDirectory, ...record.path.split("/"));
-      await mkdir3(path6.dirname(destination), { recursive: true, mode: 448 });
-      await writeExclusive(destination, record.content);
+      const parent = path6.dirname(destination);
+      if (beforeMutation) {
+        await ensureManagedDirectoryTree(parent, root, rootReal, beforeMutation, rootIdentity);
+        await writeExclusiveManaged(
+          destination,
+          record.content,
+          256,
+          beforeMutation,
+          root,
+          rootReal,
+          rootIdentity
+        );
+      } else {
+        await mkdir3(parent, { recursive: true, mode: 448 });
+        await writeExclusive(destination, record.content);
+      }
     }
     const copied = await enumerateWorkspace(payloadDirectory, {
       maxFiles,
@@ -91679,8 +92127,18 @@ async function createImmutableWorkspaceExport(input = {}) {
     if (manifestBytes.byteLength > MAX_CLEANUP_MANIFEST_BYTES) {
       throw new Error("Workspace export manifest exceeds its bounded cleanup allowance");
     }
-    await writeExclusive(path6.join(target, "manifest.json"), manifestBytes);
-    await makeTreeReadOnly(target);
+    const manifestPath = path6.join(target, "manifest.json");
+    if (beforeMutation) await writeExclusiveManaged(
+      manifestPath,
+      manifestBytes,
+      256,
+      beforeMutation,
+      root,
+      rootReal,
+      rootIdentity
+    );
+    else await writeExclusive(manifestPath, manifestBytes);
+    await makeTreeReadOnly(target, beforeMutation, root, rootReal, rootIdentity);
     return deepFreeze2({
       export_id: exportId,
       export_ref: `e2b-workspace-export:${exportId}`,
@@ -91693,7 +92151,7 @@ async function createImmutableWorkspaceExport(input = {}) {
       files: cloneJson2(manifest.files)
     });
   } catch (error) {
-    if (targetCreated) {
+    if (targetCreated && !beforeMutation) {
       await removeOwnedExportTree({
         root,
         target,
@@ -92102,7 +92560,7 @@ async function withResultStreamDeadline(promise, timeoutMs, makeError) {
     clearTimeout(timeoutHandle);
   }
 }
-async function readBoundedResultBytes(files, target, options) {
+async function readBoundedResultBytes(files, target, options, managedEffect = null) {
   const maxBytes = boundedInteger(options.maxBytes, "result stream max bytes", {
     min: 1,
     max: MAX_RESULT_BYTES
@@ -92145,7 +92603,7 @@ async function readBoundedResultBytes(files, target, options) {
         requestTimeoutMs: totalTimeoutMs,
         streamIdleTimeoutMs: idleTimeoutMs,
         signal: controller.signal
-      }),
+      }, managedEffect),
       totalTimeoutMs,
       totalTimeoutError
     );
@@ -92365,6 +92823,15 @@ function normalizeManagedResourceContext(value) {
   boundedInteger(fields2.lease_generation, "managed lease_generation", { min: 1, max: 2147483647 });
   requireIsoDate(fields2.lease_expires_at, "managed lease_expires_at");
   return deepFreeze2(normalized);
+}
+function stableManagedEffectBinding(value) {
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  return Object.freeze({
+    tenant_id: descriptors.tenant_id.value,
+    invocation_ref: descriptors.invocation_ref.value,
+    provider_binding_hash: descriptors.provider_binding_hash.value,
+    provider_recovery_key: descriptors.provider_recovery_key.value
+  });
 }
 function assertSameManagedBinding(expected, actual) {
   if (!expected || !actual || !safeEqual(sha256Ref(expected), sha256Ref(actual))) {
@@ -93370,9 +93837,26 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     }
     this.initialization = (async () => {
       await this.cleanupJournal.initialize();
-      const result = await this.#reconcilePendingCleanup({ excludeOwned: true, managedBinding });
+      if (managedBinding) {
+        const pending = await this.cleanupJournal.listPending();
+        const unresolved = [];
+        for (const record of pending) {
+          if (!record.managed_binding || !this.#managedRecordIds.has(record.record_id)) {
+            unresolved.push(record.record_id);
+            continue;
+          }
+          try {
+            assertSameManagedBinding(record.managed_binding, managedBinding);
+          } catch {
+            unresolved.push(record.record_id);
+          }
+        }
+        if (unresolved.length > 0) throw reconciliationRequired(unresolved);
+        return;
+      }
+      const result = await this.#reconcilePendingCleanup({ excludeOwned: true });
       if (result.unresolved.length > 0) throw reconciliationRequired(result.unresolved);
-      if (!managedBinding) this.initialized = true;
+      this.initialized = true;
     })();
     try {
       await this.initialization;
@@ -93442,7 +93926,13 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     };
   }
   #managedCleanupScope(record, knownSandboxIds = []) {
-    const sdkHash = this.#qualificationState.evidence?.sdk?.integrity_hash ?? sha256Ref("risk-fork/offline-conformance-no-sdk-integrity");
+    const observedSdkHash = isE2BRuntimeSdkProcessSandboxClass(this.#SandboxClass) ? getE2BRuntimeSdkProcessSandboxIntegrityHash(this.#SandboxClass) : null;
+    const selectedSdkHash = this.#qualificationState.evidence?.sdk?.integrity_hash;
+    const sdkHash = selectedSdkHash ?? observedSdkHash ?? (this.#offlineConformance ? sha256Ref("risk-fork/offline-conformance-no-sdk-integrity") : null);
+    if (selectedSdkHash && observedSdkHash && selectedSdkHash !== observedSdkHash) {
+      throw new Error("Managed cleanup SDK process pin differs from selected qualification evidence");
+    }
+    if (!sdkHash) throw new Error("Managed SDK cleanup requires an observed exact process SDK hash");
     return deepFreeze2({
       schema: "agoragentic.risk-fork.e2b-managed-cleanup-scope.v1",
       resource_ref: record.ref ?? record.managed_binding?.provider_recovery_key,
@@ -93452,13 +93942,119 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       known_sandbox_ids: [...new Set(knownSandboxIds)].sort()
     });
   }
-  async #authorizeManagedEffect(authority, operation, record) {
+  #managedExecutionScope(Sandbox, method, resourceRef, metadata, knownSandboxIds = []) {
+    if (!isE2BRuntimeSdkProcessSandboxClass(Sandbox)) return null;
+    const observedSdkHash = getE2BRuntimeSdkProcessSandboxIntegrityHash(Sandbox);
+    const selectedSdkHash = this.#qualificationState.evidence?.sdk?.integrity_hash;
+    const sdkIntegrityHash = selectedSdkHash ?? observedSdkHash;
+    if (selectedSdkHash && observedSdkHash && selectedSdkHash !== observedSdkHash) {
+      throw new Error("Managed SDK effect pin differs from selected qualification evidence");
+    }
+    if (typeof sdkIntegrityHash !== "string") {
+      throw new Error("Managed SDK effects require the selected exact SDK integrity pin");
+    }
+    return deepFreeze2({
+      schema: "agoragentic.risk-fork.e2b-managed-effect-scope.v1",
+      method,
+      resource_ref: requireOpaqueRef2(resourceRef, "managed effect resource reference"),
+      template_id: this.cleanTemplateId,
+      metadata: cloneJson2(metadata),
+      sdk_integrity_hash: sdkIntegrityHash,
+      known_sandbox_ids: [...new Set(knownSandboxIds)].sort()
+    });
+  }
+  #managedExecutionOptions(Sandbox, authority, binding, method, resourceRef, metadata, knownSandboxIds = []) {
+    const scope = this.#managedExecutionScope(
+      Sandbox,
+      method,
+      resourceRef,
+      metadata,
+      knownSandboxIds
+    );
+    return scope ? Object.freeze({ authority, binding, scope }) : null;
+  }
+  async #managedProviderEffect(Sandbox, context, operation, dispatch) {
+    if (!context) return dispatch(null);
+    const {
+      authority,
+      binding,
+      method,
+      resourceRef,
+      metadata,
+      knownSandboxIds = []
+    } = context;
+    if (!isManagedEffectAuthority(authority)) {
+      throw new Error("Managed E2B creation/execution requires a worker-issued effect authority");
+    }
+    const target = requireOpaqueRef2(resourceRef, "managed effect resource reference");
+    assertManagedEffectAuthorityScope(authority, binding, method, target);
+    const assertCurrent = await this.#authorizeManagedEffect(
+      authority,
+      operation,
+      { ref: target, managed_binding: binding },
+      target
+    );
+    assertCurrent();
+    const options = this.#managedExecutionOptions(
+      Sandbox,
+      authority,
+      binding,
+      method,
+      target,
+      metadata,
+      knownSandboxIds
+    );
+    return dispatch(options);
+  }
+  #managedSandboxFacade(Sandbox, sandbox, context) {
+    if (!context) return sandbox;
+    const withCurrentId = (current) => ({
+      ...current,
+      knownSandboxIds: [requireString2(sandbox.sandboxId, "E2B child sandbox id", { maxLength: 500 })]
+    });
+    const dispatch = (operation, callback, suppliedContext = null) => this.#managedProviderEffect(Sandbox, withCurrentId(suppliedContext ?? context), operation, callback);
+    return Object.freeze({
+      sandboxId: sandbox.sandboxId,
+      files: Object.freeze({
+        write: (target, content, suppliedContext = null) => dispatch(
+          "e2b.sandbox.write",
+          (options) => sandbox.files.write(target, content, options),
+          suppliedContext
+        ),
+        read: (target, readOptions = {}, suppliedContext = null) => dispatch(
+          "e2b.sandbox.read",
+          (options) => sandbox.files.read(target, readOptions, options),
+          suppliedContext
+        ),
+        remove: (target, suppliedContext = null) => dispatch(
+          "e2b.sandbox.file_remove",
+          (options) => sandbox.files.remove(target, options),
+          suppliedContext
+        )
+      }),
+      commands: Object.freeze({
+        run: (command, commandOptions = {}, suppliedContext = null) => dispatch(
+          "e2b.sandbox.command_run",
+          (options) => sandbox.commands.run(command, commandOptions, options),
+          suppliedContext
+        )
+      }),
+      setTimeout: (timeoutMs, requestOptions = {}, suppliedContext = null) => dispatch(
+        "e2b.sandbox.set_timeout",
+        (options) => sandbox.setTimeout(timeoutMs, requestOptions, options),
+        suppliedContext
+      )
+    });
+  }
+  async #authorizeManagedEffect(authority, operation, record, target = record?.ref) {
     if (!isManagedEffectAuthority(authority)) {
       if (this.#offlineConformance) return () => {
       };
       throw new Error("Managed E2B cleanup requires a live worker-issued effect fence");
     }
-    const request = { operation, target: record.ref };
+    const binding = record?.binding ?? null;
+    if (binding) assertManagedEffectAuthorityBinding(authority, binding);
+    const request = { operation, target };
     await authorizeManagedEffect(authority, request);
     assertManagedEffectAuthorityCurrent(authority, request);
     return () => assertManagedEffectAuthorityCurrent(authority, request);
@@ -93468,7 +94064,9 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     if (typeof this.#managedCleanupBoundary?.getInfo === "function") {
       return this.#managedCleanupBoundary.getInfo({ sandboxId, scope, authority });
     }
-    const assertCurrent = await this.#authorizeManagedEffect(authority, "e2b.sandbox.observe", record);
+    const assertCurrent = await this.#authorizeManagedEffect(authority, "e2b.sandbox.observe", {
+      ref: record.ref
+    });
     assertCurrent();
     return Sandbox.getInfo(sandboxId);
   }
@@ -93481,7 +94079,9 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       }
       return result.items;
     }
-    const assertCurrent = await this.#authorizeManagedEffect(authority, "e2b.sandbox.list", record);
+    const assertCurrent = await this.#authorizeManagedEffect(authority, "e2b.sandbox.list", {
+      ref: record.ref
+    });
     assertCurrent();
     const paginator = Sandbox.list({
       query: { state: ["running", "paused"], metadata: cloneJson2(record.metadata ?? record.sandbox_metadata) }
@@ -93494,7 +94094,9 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     try {
       while (paginator.hasNext) {
         if (++pages > MAX_LIST_PAGES) throw new Error("E2B managed sandbox listing exceeded the page bound");
-        const assertCurrent2 = await this.#authorizeManagedEffect(authority, "e2b.sandbox.list", record);
+        const assertCurrent2 = await this.#authorizeManagedEffect(authority, "e2b.sandbox.list", {
+          ref: record.ref
+        });
         assertCurrent2();
         const items = await paginator.nextItems();
         if (!Array.isArray(items) || items.length > 1e3) throw new Error("E2B managed sandbox list page is invalid");
@@ -93511,7 +94113,9 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     if (typeof this.#managedCleanupBoundary?.kill === "function") {
       return this.#managedCleanupBoundary.kill({ sandboxId, scope, authority });
     }
-    const assertCurrent = await this.#authorizeManagedEffect(authority, "e2b.sandbox.kill", record);
+    const assertCurrent = await this.#authorizeManagedEffect(authority, "e2b.sandbox.kill", {
+      ref: record.ref
+    });
     assertCurrent();
     return Sandbox.kill(sandboxId);
   }
@@ -93541,7 +94145,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     }
     return record;
   }
-  async #armForkLease(record, requestedTimeoutMs, reason2) {
+  async #armForkLease(record, requestedTimeoutMs, reason2, managedContext = null) {
     if (!this.qualified) return null;
     this.#revalidateQualificationTrust();
     if (typeof record.sandbox?.setTimeout !== "function") {
@@ -93559,9 +94163,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       hardRemainingMs
     );
     try {
-      await record.sandbox.setTimeout(timeoutMs);
+      await record.sandbox.setTimeout(timeoutMs, {}, managedContext);
       const Sandbox = await this.#sandboxClass();
-      const info = await Sandbox.getInfo(record.sandbox_id);
+      const info = managedContext ? await this.#managedProviderEffect(Sandbox, {
+        ...managedContext,
+        knownSandboxIds: [record.sandbox_id]
+      }, "e2b.sandbox.observe", (options) => Sandbox.getInfo(record.sandbox_id, {}, options)) : await Sandbox.getInfo(record.sandbox_id);
       const observation = validateE2BSandboxInfo(info, {
         sandboxId: record.sandbox_id,
         templateId: this.cleanTemplateId,
@@ -94184,12 +94791,31 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     const savepointRef = `e2b-workspace-export:${row.export_id}`;
     return deepFreeze2({ savepoint_ref: savepointRef, fork_ref: forkRef });
   }
-  async createSavepoint(input = {}, context = void 0) {
+  async createSavepoint(input = {}, context = void 0, effectAuthority = null) {
     this.#requireConfigured("createSavepoint");
     this.#revalidateQualificationTrust();
     const managedBinding = context === void 0 || context === null ? null : normalizeManagedResourceContext(context);
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
     if (this.#managedResourceBindingRequired && !managedBinding) {
       throw new TypeError("managed E2B resource context is required");
+    }
+    if (managedBinding) {
+      if (!isManagedEffectAuthority(effectAuthority)) {
+        throw new Error("Managed E2B createSavepoint requires a worker-issued effect authority");
+      }
+      assertManagedEffectAuthorityScope(
+        effectAuthority,
+        effectBinding,
+        "createSavepoint",
+        managedBinding.provider_recovery_key
+      );
+      const assertCurrent = await this.#authorizeManagedEffect(
+        effectAuthority,
+        "e2b.export.mkdir",
+        { ref: managedBinding.provider_recovery_key, binding: effectBinding },
+        managedBinding.provider_recovery_key
+      );
+      assertCurrent();
     }
     assertAllowedKeys2(input, ["capsule", "source_workspace"], "E2B createSavepoint input");
     verifySavepointCapsule(input.capsule, { now: this.clock() });
@@ -94204,6 +94830,15 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       template_hash: this.cleanTemplateHash,
       ...managedBinding ? { managed_binding: managedBinding } : {}
     });
+    if (managedBinding) {
+      const assertCurrent = await this.#authorizeManagedEffect(
+        effectAuthority,
+        "e2b.export.mkdir",
+        { ref: managedBinding.provider_recovery_key, binding: effectBinding },
+        managedBinding.provider_recovery_key
+      );
+      assertCurrent();
+    }
     await this.cleanupJournal.createIntent({
       record_id: recordId,
       cleanup_ref: cleanupRef,
@@ -94223,7 +94858,17 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         export_id: exportId,
         expected_workspace_digest: input.capsule.workspace.digest,
         max_files: this.maxFiles,
-        max_bytes: this.maxBytes
+        max_bytes: this.maxBytes,
+        ...managedBinding ? { beforeMutation: async (operation) => this.#authorizeManagedEffect(
+          effectAuthority,
+          operation,
+          { ref: managedBinding.provider_recovery_key, binding: effectBinding },
+          managedBinding.provider_recovery_key
+        ) } : {}
+      });
+      if (managedBinding) assertManagedEffectAuthorityCurrent(effectAuthority, {
+        operation: "e2b.export.write",
+        target: managedBinding.provider_recovery_key
       });
       await this.cleanupJournal.markExportActive(recordId, {
         manifest_hash: exportRecord.manifest_hash,
@@ -94258,6 +94903,10 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           trustedRunnerArtifactHash: this.trustedRunnerArtifactHash
         }
       );
+      if (managedBinding) assertManagedEffectAuthorityCurrent(effectAuthority, {
+        operation: "e2b.export.write",
+        target: managedBinding.provider_recovery_key
+      });
       const ref2 = exportRecord.export_ref;
       const record = {
         ref: ref2,
@@ -94304,22 +94953,32 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         evidence_status: "verified_offline_profile"
       });
     } catch (error) {
-      await this.#cleanupExportRecord({
-        record_id: recordId,
-        export_id: exportId,
-        managed_binding: managedBinding
-      });
-      await this.cleanupJournal.markSandboxVerifiedAbsent(recordId).catch(() => {
-      });
-      await this.#clearAllocationPoisonIfFullyAbsent(recordId);
+      if (managedBinding) {
+        this.#poisonAllocationUntilReconciled(recordId);
+        await this.cleanupJournal.markExportUnknown(
+          recordId,
+          errorCode(error, "MANAGED_EXPORT_CREATION_UNKNOWN")
+        ).catch(() => {
+        });
+      } else {
+        await this.#cleanupExportRecord({
+          record_id: recordId,
+          export_id: exportId,
+          managed_binding: null
+        });
+        await this.cleanupJournal.markSandboxVerifiedAbsent(recordId).catch(() => {
+        });
+        await this.#clearAllocationPoisonIfFullyAbsent(recordId);
+      }
       throw error;
     }
   }
-  async createFork(input = {}, context = void 0) {
+  async createFork(input = {}, context = void 0, effectAuthority = null) {
     this.#requireConfigured("createFork");
     this.#requireForkRuntimeEnabled("createFork");
     this.#revalidateQualificationTrust();
     let managedBinding = context === void 0 || context === null ? null : normalizeManagedResourceContext(context);
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
     if (this.#managedResourceBindingRequired && !managedBinding) {
       throw new TypeError("managed E2B resource context is required");
     }
@@ -94332,6 +94991,22 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     if (managedBinding || this.#managedResourceBindingRequired) {
       savepoint = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"));
       managedBinding = this.#assertRecordContext(savepoint, context, "createFork");
+      if (!isManagedEffectAuthority(effectAuthority)) {
+        throw new Error("Managed E2B createFork requires a worker-issued effect authority");
+      }
+      assertManagedEffectAuthorityScope(
+        effectAuthority,
+        effectBinding,
+        "createFork",
+        input.savepoint_ref
+      );
+      const assertCurrent = await this.#authorizeManagedEffect(
+        effectAuthority,
+        "e2b.sandbox.create",
+        { ref: input.savepoint_ref, binding: effectBinding },
+        input.savepoint_ref
+      );
+      assertCurrent();
       await this.#initialize(managedBinding);
     } else {
       await this.#initialize();
@@ -94383,6 +95058,14 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       metadata
     });
     const Sandbox = await this.#sandboxClass();
+    const managedCreateContext = managedBinding ? Object.freeze({
+      authority: effectAuthority,
+      binding: effectBinding,
+      method: "createFork",
+      resourceRef: savepoint.ref,
+      metadata,
+      knownSandboxIds: Object.freeze([])
+    }) : null;
     if (savepoint.allocation_attempted) {
       const error = new Error(
         "E2B allocation was already attempted; the one-use Savepoint is poisoned and cannot be retried"
@@ -94442,7 +95125,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     let sandboxId = null;
     try {
       this.#revalidateQualificationTrust();
-      sandbox = await Sandbox.create(this.cleanTemplateId, createOptions);
+      sandbox = managedCreateContext ? await this.#managedProviderEffect(
+        Sandbox,
+        managedCreateContext,
+        "e2b.sandbox.create",
+        (managedOptions) => Sandbox.create(this.cleanTemplateId, createOptions, managedOptions)
+      ) : await Sandbox.create(this.cleanTemplateId, createOptions);
       sandboxId = requireString2(sandbox?.sandboxId, "E2B child sandbox id", { maxLength: 500 });
       const expectedBeforeCreate = this.#managedCleanupExpectation(
         savepoint,
@@ -94467,8 +95155,14 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       if (this.qualified && typeof sandbox.setTimeout !== "function") {
         throw new TypeError("Qualified E2B child must expose provider-enforced setTimeout");
       }
+      const currentManagedContext = managedCreateContext ? Object.freeze({ ...managedCreateContext, knownSandboxIds: Object.freeze([sandboxId]) }) : null;
       const hardExpiresAtMs = createStartedAt.getTime() + ttlMs;
-      const info = await Sandbox.getInfo(sandboxId);
+      const info = currentManagedContext ? await this.#managedProviderEffect(
+        Sandbox,
+        currentManagedContext,
+        "e2b.sandbox.observe",
+        (managedOptions) => Sandbox.getInfo(sandboxId, {}, managedOptions)
+      ) : await Sandbox.getInfo(sandboxId);
       const childObservation = validateE2BSandboxInfo(info, {
         sandboxId,
         templateId: this.cleanTemplateId,
@@ -94485,19 +95179,22 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         record_id: savepoint.record_id,
         managed_binding: managedBinding,
         sandbox_id: sandboxId,
-        sandbox,
+        sandbox: null,
         metadata,
         created_at: createStartedAt.toISOString(),
         expires_at: new Date(hardExpiresAtMs).toISOString(),
         lease_expires_at: this.qualified ? childObservation.deadline : null,
         last_lease: null
       };
+      sandbox = this.#managedSandboxFacade(Sandbox, sandbox, currentManagedContext);
+      leaseRecord.sandbox = sandbox;
       if (this.qualified) {
         const remaining = hardExpiresAtMs - this.clock().getTime();
         await this.#armForkLease(
           leaseRecord,
           Math.min(Math.max(idleTtlMs, 6e4), remaining),
-          "birth_attestation"
+          "birth_attestation",
+          currentManagedContext
         );
       }
       const birth = await performE2BSandboxBirthHandshake({
@@ -94533,7 +95230,8 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           await this.#armForkLease(
             leaseRecord,
             Math.min(Math.max(idleTtlMs, 6e4), remaining),
-            `${phase}_bootstrap`
+            `${phase}_bootstrap`,
+            currentManagedContext
           );
         }
         const payload = {
@@ -94575,7 +95273,8 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         await this.#armForkLease(
           leaseRecord,
           Math.min(Math.max(idleTtlMs, 6e4), remaining),
-          "workspace_import"
+          "workspace_import",
+          currentManagedContext
         );
       }
       const workspace = await readImmutableWorkspaceExport({
@@ -94594,7 +95293,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         preUploadAttestation.boot_evidence_hash ?? null
       );
       if (this.qualified) {
-        await this.#armForkLease(leaseRecord, idleTtlMs, "ready_idle");
+        await this.#armForkLease(leaseRecord, idleTtlMs, "ready_idle", currentManagedContext);
       }
       const ref2 = `e2b-sandbox:${sandboxId}`;
       const record = {
@@ -94662,6 +95361,15 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     } catch (error) {
       if (sandboxId) {
         this.#poisonAllocationUntilReconciled(savepoint.record_id);
+        if (managedBinding) {
+          await this.cleanupJournal.markSandboxUnknown(
+            savepoint.record_id,
+            errorCode(error, "MANAGED_CREATE_OUTCOME_UNKNOWN"),
+            sandboxId
+          ).catch(() => {
+          });
+          throw error;
+        }
         let cleanup = { status: "unknown" };
         try {
           const expectedRecord = this.#managedCleanupExpectation(
@@ -94786,7 +95494,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
   }
-  async executeInFork(input = {}, context = void 0) {
+  async executeInFork(input = {}, context = void 0, effectAuthority = null) {
     if (input && typeof input === "object" && Object.hasOwn(input, "operation")) {
       validateChildOperation(input.operation, "operation");
     }
@@ -94800,6 +95508,33 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     );
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     const managedBinding = this.#assertRecordContext(record, context, "executeInFork");
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    const managedExecuteContext = managedBinding ? Object.freeze({
+      authority: effectAuthority,
+      binding: effectBinding,
+      method: "executeInFork",
+      resourceRef: record.ref,
+      metadata: record.metadata,
+      knownSandboxIds: Object.freeze([record.sandbox_id])
+    }) : null;
+    if (managedBinding) {
+      if (!isManagedEffectAuthority(effectAuthority)) {
+        throw new Error("Managed E2B executeInFork requires a worker-issued effect authority");
+      }
+      assertManagedEffectAuthorityScope(
+        effectAuthority,
+        effectBinding,
+        "executeInFork",
+        input.fork_ref
+      );
+      const assertCurrent = await this.#authorizeManagedEffect(
+        effectAuthority,
+        "e2b.sandbox.observe",
+        { ref: input.fork_ref, binding: effectBinding },
+        input.fork_ref
+      );
+      assertCurrent();
+    }
     await this.#assertManagedRecordJournal(record, managedBinding, "executeInFork");
     if (record.destroyed_verified || record.destruction_status !== "not_requested") {
       throw new Error("Cannot execute after E2B child destruction begins");
@@ -94859,12 +95594,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
           timeoutMs + EXECUTION_CLEANUP_MARGIN_MS,
           Date.parse(record.expires_at) - this.clock().getTime()
         );
-        await this.#armForkLease(record, executionLeaseMs, "execution_window");
+        await this.#armForkLease(record, executionLeaseMs, "execution_window", managedExecuteContext);
       }
-      await record.sandbox.files.remove(resultPath).catch((error) => {
+      await record.sandbox.files.remove(resultPath, managedExecuteContext).catch((error) => {
         if (!isRemoteFileNotFound(error)) throw error;
       });
-      await record.sandbox.files.write(jobPath, JSON.stringify(job));
+      await record.sandbox.files.write(jobPath, JSON.stringify(job), managedExecuteContext);
       const command = `${this.runnerCommand} --job ${jobPath} --result ${resultPath}`;
       const commandBudgetMs = Math.floor(controllerDeadlineAt - performance2.now());
       if (commandBudgetMs <= 0) {
@@ -94873,7 +95608,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         throw error;
       }
       const commandResult = await withControllerDeadline(
-        record.sandbox.commands.run(command, { timeoutMs }),
+        record.sandbox.commands.run(command, { timeoutMs }, managedExecuteContext),
         commandBudgetMs
       );
       assertCommandSucceeded(commandResult, "E2B trusted runner command");
@@ -94893,7 +95628,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
             Math.floor(resultBudgetMs / 4)
           )
         )
-      });
+      }, managedExecuteContext);
       const text = raw.toString("utf8");
       let parsed;
       try {
@@ -94951,7 +95686,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         command: commandMeasurements(commandResult)
       };
       if (this.qualified) {
-        await this.#armForkLease(record, record.idle_ttl_ms, "post_execution_idle");
+        await this.#armForkLease(record, record.idle_ttl_ms, "post_execution_idle", managedExecuteContext);
       }
       record.status = "tainted";
       record.last_result = cloneJson2(parsed);
@@ -94967,6 +95702,15 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     } catch (error) {
       record.status = "failed";
       this.#poisonAllocationUntilReconciled(record.record_id);
+      if (managedBinding) {
+        await this.cleanupJournal.markSandboxUnknown(
+          record.record_id,
+          errorCode(error, "MANAGED_EXECUTION_OUTCOME_UNKNOWN"),
+          record.sandbox_id
+        ).catch(() => {
+        });
+        throw error;
+      }
       const Sandbox = await this.#sandboxClass();
       let cleanup = { status: "unknown" };
       try {
@@ -95022,10 +95766,22 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
         "E2B execution failed and child absence was not verified"
       );
     } finally {
-      await record.sandbox.files.remove(jobPath).catch(() => {
-      });
-      await record.sandbox.files.remove(resultPath).catch(() => {
-      });
+      if (managedExecuteContext) {
+        let removalFailure = null;
+        for (const target of [jobPath, resultPath]) {
+          try {
+            await record.sandbox.files.remove(target, managedExecuteContext);
+          } catch (error) {
+            if (!isRemoteFileNotFound(error)) removalFailure ??= error;
+          }
+        }
+        if (removalFailure) throw removalFailure;
+      } else {
+        await record.sandbox.files.remove(jobPath).catch(() => {
+        });
+        await record.sandbox.files.remove(resultPath).catch(() => {
+        });
+      }
     }
   }
   async collectEvidence(input = {}, context = void 0) {
@@ -96237,7 +96993,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:063bb376462a639a7a77ad59cb71c7b06c02a089cf9f4045a60b5f05f8dc4c03" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:9e958ff41f6efecc693d7dbf599a185b99f5673493ebd5c507c554e11dea1693" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

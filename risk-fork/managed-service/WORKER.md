@@ -92,8 +92,37 @@ permission after internal waits and before dispatch. Parent and filesystem
 callers also check process-local retirement synchronously after awaited fences.
 Local path effects revalidate owned root/target identity after authorization.
 These checks are not atomic with remote provider execution or arbitrary host
-filesystem mutation, nor do they establish effect-edge protection for all
-creation/execution methods. Existing source-off and local-test restrictions stay.
+filesystem mutation. Existing source-off and local-test restrictions stay.
+
+### Managed creation and execution authority (source/local-test only)
+
+The worker also supplies a private method/resource capability to
+`createSavepoint`, `createFork` and `executeInFork`. Its stable identity is the
+tenant, invocation, provider binding hash and recovery key; context data alone
+cannot replace it. The capability is retired when that one broker method ends.
+The adapter checks the original capability, exact method and resource before
+dispatch. Export creation checks it separately for directory creation, exclusive
+file open/write/sync and chmod, and revalidates path identity after each awaited
+authorization. A denied partial export remains an unresolved cleanup obligation;
+creation authority does not authorize rollback.
+
+For the actual serialized SDK process, creation and execution scope binds the
+exact loaded SDK, template, closed metadata, original savepoint and subsequently
+the child ID. The child requests a fresh correlated permission before each SDK
+create, observation, timeout update, write, remove, command and stream read.
+The parent rechecks current lease/credential/provider/policy state and local
+retirement before sending the one-use permit. Raw calls on retained managed
+child handles cannot omit their scope. No host capability, principal or lease
+token crosses the pipe. This is a trusted-host source contract, not an atomic
+remote lease, hostile-host isolation or a provider-side idempotency guarantee.
+
+Managed initialization reads pending obligations without automatically reconciling
+them under creation authority; foreign, legacy or not-current-instance-owned
+pending rows block new work. Creation/execution failures do not kill a child or
+delete an export under stale authority. Known resources await fresh cleanup;
+unknown delivery requires recovery and is not replayed. A cancellation after
+both resources are journaled yields `cleanup_pending`; earlier unknown allocation
+yields `recovery_required`. Neither state proves absence.
 
 A v3 kill intent is durably latched before dispatch. Unknown acknowledgements,
 including a reserved intent subsequently denied by a fence, retain an unresolved
@@ -109,7 +138,14 @@ provide a cross-process compare-and-swap or multi-host storage qualification.
 worker and adapter with synthetic SDK effects. The separate
 `../sdk-qualification/test/managed-sdk-cleanup.test.mjs` launches the actual
 serialized SDK worker with a synthetic package and real source verifier.
-`../scripts/test-managed-sdk-cleanup-linux.sh` runs that suite only in a bounded
+`../sdk-qualification/test/managed-sdk-creation-execution.test.mjs` additionally
+connects the actual worker, controller, adapter and serialized child to a synthetic
+SDK. A clearly labeled local-test descriptor admits that fixture without changing
+the real adapter's unqualified capabilities. The tests correlate actual pipe
+requests, preflights, permits and acknowledgements and deny cancellation at the
+child boundary and between effects. Export denial/replacement tests exercise
+real disposable local files. The lab's own teardown is not provider cleanup proof.
+`../scripts/test-managed-sdk-cleanup-linux.sh` runs these and related regressions in a bounded
 network-none, read-only, nonroot Linux container; ordinary platform runs explicitly
 skip it. These are distinct source/lab checks, not signed production-adapter
 execution, live E2B qualification, provider billing, or production protection.

@@ -54,5 +54,10 @@ timeout --signal=TERM --kill-after=10s 260s docker run --rm --pull never \
   --mount "type=bind,src=$source_root,dst=/workspace,readonly" \
   --env TMPDIR=/tmp --env RISK_FORK_MANAGED_SDK_LAB=1 --workdir /workspace \
   --entrypoint timeout "$image" --signal=TERM --kill-after=10s 240s \
+  /bin/sh -ec 'umask 077; mkdir /tmp/risk-fork-state; export XDG_STATE_HOME=/tmp/risk-fork-state; exec "$@"' lab \
   node --test --test-reporter=tap --test-concurrency=1 \
-  risk-fork/sdk-qualification/test/managed-sdk-cleanup.test.mjs
+  risk-fork/sdk-qualification/test/managed-sdk-cleanup.test.mjs \
+  risk-fork/sdk-qualification/test/managed-sdk-creation-execution.test.mjs \
+  risk-fork/test/managed-export-creation.test.mjs \
+  risk-fork/test/e2b-clean-template-remediation.test.mjs \
+  risk-fork/managed-service/test/managed-e2b-recovery.test.mjs

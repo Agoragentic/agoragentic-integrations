@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   assertManagedEffectAuthorityCurrent,
+  assertManagedEffectAuthorityBinding,
+  assertManagedEffectAuthorityScope,
   authorizeManagedEffect,
   createManagedEffectAuthority,
   isManagedEffectAuthority,
@@ -19,6 +21,9 @@ const binding = () => ({
 const operations = [
   'e2b.sandbox.observe', 'e2b.sandbox.list', 'e2b.sandbox.kill',
   'e2b.export.chmod', 'e2b.export.remove',
+  'e2b.export.mkdir', 'e2b.export.write', 'e2b.sandbox.create',
+  'e2b.sandbox.set_timeout', 'e2b.sandbox.write', 'e2b.sandbox.read',
+  'e2b.sandbox.file_remove', 'e2b.sandbox.command_run',
 ];
 function deferred() {
   let resolve;
@@ -60,6 +65,11 @@ test('managed effect authority is an opaque original process-local capability', 
 
 test('each originating method has only its required internal operation set', async () => {
   const matrix = {
+    createSavepoint: ['e2b.export.mkdir', 'e2b.export.write', 'e2b.export.chmod'],
+    createFork: ['e2b.sandbox.create', 'e2b.sandbox.observe', 'e2b.sandbox.set_timeout',
+      'e2b.sandbox.write', 'e2b.sandbox.read', 'e2b.sandbox.command_run'],
+    executeInFork: ['e2b.sandbox.observe', 'e2b.sandbox.set_timeout', 'e2b.sandbox.write',
+      'e2b.sandbox.read', 'e2b.sandbox.file_remove', 'e2b.sandbox.command_run'],
     destroyFork: ['e2b.sandbox.observe', 'e2b.sandbox.list', 'e2b.sandbox.kill'],
     verifyDestroyed: ['e2b.sandbox.observe', 'e2b.sandbox.list'],
     destroySavepoint: ['e2b.export.chmod', 'e2b.export.remove'],
@@ -77,10 +87,34 @@ test('each originating method has only its required internal operation set', asy
         assert.equal(calls.length, before, `${method} must deny ${operation} before renewal`);
       }
     }
-    assert.deepEqual(calls.map(({ operation }) => operation), allowed);
+    assert.deepEqual(calls.map(({ operation }) => operation), operations.filter((operation) => allowed.includes(operation)));
   }
-  for (const method of ['createSavepoint', 'createFork', 'executeInFork', 'getForkStatus', 'unknownMethod']) {
+  for (const method of ['getForkStatus', 'unknownMethod']) {
     assert.equal(fixture({ method }).authority, null, 'no cleanup capability for another provider method');
+  }
+});
+
+test('creation and execution authority bind all four stable identity fields before effects', () => {
+  for (const method of ['createSavepoint', 'createFork', 'executeInFork']) {
+    const { authority, calls } = fixture({ method });
+    assert.equal(assertManagedEffectAuthorityBinding(authority, binding()), true);
+    assert.equal(assertManagedEffectAuthorityScope(authority, binding(), method, 'e2b-sandbox:fixture-one'), true);
+    assert.throws(() => assertManagedEffectAuthorityScope(authority, binding(), 'recoveryLookup', 'e2b-sandbox:fixture-one'));
+    assert.throws(() => assertManagedEffectAuthorityScope(authority, binding(), method, 'e2b-sandbox:fixture-two'));
+    for (const key of Object.keys(binding())) {
+      assert.throws(() => assertManagedEffectAuthorityBinding(authority, { ...binding(), [key]: 'other-resource-identity' }),
+        /binding/);
+    }
+    let reads = 0;
+    const accessor = binding();
+    Object.defineProperty(accessor, 'tenant_id', { enumerable: true, get() { reads += 1; return binding().tenant_id; } });
+    for (const invalid of [accessor, new Proxy(binding(), {}), { ...binding(), extra: true }, Object.create(binding())]) {
+      assert.throws(() => assertManagedEffectAuthorityBinding(authority, invalid));
+    }
+    assert.equal(reads, 0);
+    assert.equal(calls.length, 0);
+    retireManagedEffectAuthority(authority);
+    assert.throws(() => assertManagedEffectAuthorityBinding(authority, binding()), /retired/);
   }
 });
 
