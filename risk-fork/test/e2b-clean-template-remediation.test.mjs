@@ -21,6 +21,7 @@ import nodeTest from 'node:test';
 
 import { canonicalize } from '../src/canonical.mjs';
 import { E2BRiskForkAdapter, E2B_RISK_FORK_PATHS } from '../src/adapters/e2b.mjs';
+import { createManagedEffectAuthority } from '../src/adapters/e2b-managed-effect-authority.mjs';
 import {
   E2B_BOOT_EVIDENCE_PATH,
   createBootEvidenceEnvelope,
@@ -752,6 +753,18 @@ function managedContext(overrides = {}) {
     lease_expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
     ...overrides,
   };
+}
+
+function managedEffectAuthority(method, resourceRef, context) {
+  const authority = createManagedEffectAuthority({
+    binding: context,
+    method,
+    resourceRef,
+    fence: async () => {},
+    isActive: () => true,
+  });
+  assert.ok(authority, `expected a managed effect authority for ${method}`);
+  return authority;
 }
 
 function substitutionsForManagedBinding() {
@@ -2043,7 +2056,7 @@ test('managed E2B resource binding is journaled before export and bound into chi
   const savepoint = await value.adapter.createSavepoint({
     capsule: value.capsule,
     source_workspace: value.source,
-  }, context);
+  }, context, managedEffectAuthority('createSavepoint', context.provider_recovery_key, context));
   const record = value.adapter.savepoints.get(savepoint.savepoint_ref);
   state.recordId = record.record_id;
   const journal = await value.adapter.cleanupJournal.get(record.record_id);
@@ -2079,7 +2092,11 @@ test('managed E2B resource binding is journaled before export and bound into chi
   }
   assert.equal(value.mock.events.filter((event) => event.type === 'create').length, beforeWrongFork);
 
-  const fork = await value.adapter.createFork(forkInput, context);
+  const fork = await value.adapter.createFork(
+    forkInput,
+    context,
+    managedEffectAuthority('createFork', savepoint.savepoint_ref, context),
+  );
   assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.profile'],
     'agoragentic.risk-fork.e2b-clean-template.managed.v2');
   assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.schema'], 'v2');
@@ -2179,18 +2196,22 @@ test('managed initialization fails closed on another tuple and legacy reopen can
   const first = await value.adapter.createSavepoint({
     capsule: value.capsule,
     source_workspace: value.source,
-  }, contextA);
+  }, contextA, managedEffectAuthority('createSavepoint', contextA.provider_recovery_key, contextA));
   const firstRecord = value.adapter.savepoints.get(first.savepoint_ref);
   const before = await value.adapter.cleanupJournal.get(firstRecord.record_id);
   const sourceVerificationsBefore = sourceVerifications;
+  const exportEntriesBefore = await readdir(value.exportsDirectory);
+  const foreignContext = managedContext({ invocation_ref: 'invocation_other' });
   await assert.rejects(
     value.adapter.createSavepoint({ capsule: value.capsule, source_workspace: value.source },
-      managedContext({ invocation_ref: 'invocation_other' })),
+      foreignContext,
+      managedEffectAuthority('createSavepoint', foreignContext.provider_recovery_key, foreignContext)),
     /reconciliation|required/i,
   );
   const after = await value.adapter.cleanupJournal.get(firstRecord.record_id);
   assert.deepEqual(after, before);
   assert.equal(sourceVerifications, sourceVerificationsBefore);
+  assert.deepEqual(await readdir(value.exportsDirectory), exportEntriesBefore);
 
   let legacySourceCalls = 0;
   const legacyAdapter = new E2BRiskForkAdapter({
@@ -2230,7 +2251,7 @@ test('cached legacy initialization cannot downgrade a later managed savepoint', 
   const managedSavepoint = await value.adapter.createSavepoint({
     capsule: value.capsule,
     source_workspace: value.source,
-  }, context);
+  }, context, managedEffectAuthority('createSavepoint', context.provider_recovery_key, context));
   const input = {
     savepoint_ref: managedSavepoint.savepoint_ref,
     fork_identity: makeForkIdentity(value.capsule),
@@ -2243,7 +2264,11 @@ test('cached legacy initialization cannot downgrade a later managed savepoint', 
     /managed resource context binding mismatch/i,
   );
   assert.equal(value.mock.events.filter((event) => event.type === 'create').length, createCount);
-  await value.adapter.createFork(input, context);
+  await value.adapter.createFork(
+    input,
+    context,
+    managedEffectAuthority('createFork', managedSavepoint.savepoint_ref, context),
+  );
 });
 
 test('managed failed-execution cleanup refuses a substituted journal tuple without killing the child', async (t) => {
@@ -2267,20 +2292,21 @@ test('managed failed-execution cleanup refuses a substituted journal tuple witho
   const savepoint = await value.adapter.createSavepoint({
     capsule: value.capsule,
     source_workspace: value.source,
-  }, context);
+  }, context, managedEffectAuthority('createSavepoint', context.provider_recovery_key, context));
   const fork = await value.adapter.createFork({
     savepoint_ref: savepoint.savepoint_ref,
     fork_identity: makeForkIdentity(value.capsule),
     network_policy: { mode: 'blocked', allowlist: [] },
     ttl_ms: 60_000,
-  }, context);
+  }, context, managedEffectAuthority('createFork', savepoint.savepoint_ref, context));
   const record = value.adapter.forks.get(fork.fork_ref);
   recordId = record.record_id;
   await assert.rejects(value.adapter.executeInFork({
     fork_ref: fork.fork_ref,
     execution_mode: 'isolated_execution',
     operation: { kind: 'analyze', subject_ref: 'opaque:managed-journal-substitution' },
-  }, context), AggregateError);
+  }, context, managedEffectAuthority('executeInFork', fork.fork_ref, context)),
+  /synthetic runner failure after journal substitution/);
   assert.equal(mutated, true);
   assert.equal(value.mock.events.filter((event) => event.type === 'kill-static').length, 0);
   assert.equal(value.mock.killed, false);
