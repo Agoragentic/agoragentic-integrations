@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 147,
-    "sha256": "sha256:9e958ff41f6efecc693d7dbf599a185b99f5673493ebd5c507c554e11dea1693"
+    "sha256": "sha256:d3aa31827957a1aab8fb6be756eda07269463d2d75d8ba21c15c2d00e7b4eec6"
   },
   "reviewed_sources": [
     {
@@ -429,8 +429,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/worker.mjs",
-      "bytes": 32478,
-      "sha256": "sha256:7bd8b42bb25dad66cad31b4f1af971d5f610617fd640e0852774bf8aaf72b124"
+      "bytes": 32508,
+      "sha256": "sha256:5651f999e1b4dbf98a997540f3a573233c6b0181b72bc245032b3024c36c59fa"
     },
     {
       "path": "risk-fork/migrations/001_distributed_authority.pg.sql",
@@ -474,8 +474,8 @@
     },
     {
       "path": "risk-fork/src/adapters/e2b-managed-effect-authority.mjs",
-      "bytes": 6270,
-      "sha256": "sha256:b8862be7e52545e8eb08d5c77c0d4d2859b53ad57c3c3565b059d27965601b18"
+      "bytes": 6327,
+      "sha256": "sha256:55dd4c12c3b71dda0f6b7db690fa91d19672d71d10d15979db9fa0cf94cdf622"
     },
     {
       "path": "risk-fork/src/adapters/e2b-source-verifier.mjs",
@@ -489,8 +489,8 @@
     },
     {
       "path": "risk-fork/src/adapters/e2b.mjs",
-      "bytes": 180248,
-      "sha256": "sha256:229df5c091f9552df56858bd3067a5da7ab07c94d7ff43e087c78c472ecfe1ab"
+      "bytes": 182715,
+      "sha256": "sha256:00c1865a73a81b50366b78b84a88a5d49985e70d821570d2673ce9ef395217ae"
     },
     {
       "path": "risk-fork/src/adapters/local-reference.mjs",
@@ -2966,8 +2966,8 @@
     {
       "path": "risk-fork/managed-service/src/worker.mjs",
       "source": "reviewed_source",
-      "bytes": 32478,
-      "sha256": "sha256:7bd8b42bb25dad66cad31b4f1af971d5f610617fd640e0852774bf8aaf72b124"
+      "bytes": 32508,
+      "sha256": "sha256:5651f999e1b4dbf98a997540f3a573233c6b0181b72bc245032b3024c36c59fa"
     },
     {
       "path": "risk-fork/migrations/001_distributed_authority.pg.sql",
@@ -3008,8 +3008,8 @@
     {
       "path": "risk-fork/src/adapters/e2b-managed-effect-authority.mjs",
       "source": "reviewed_source",
-      "bytes": 6270,
-      "sha256": "sha256:b8862be7e52545e8eb08d5c77c0d4d2859b53ad57c3c3565b059d27965601b18"
+      "bytes": 6327,
+      "sha256": "sha256:55dd4c12c3b71dda0f6b7db690fa91d19672d71d10d15979db9fa0cf94cdf622"
     },
     {
       "path": "risk-fork/src/adapters/e2b-source-verifier.mjs",
@@ -3026,8 +3026,8 @@
     {
       "path": "risk-fork/src/adapters/e2b.mjs",
       "source": "reviewed_source",
-      "bytes": 180248,
-      "sha256": "sha256:229df5c091f9552df56858bd3067a5da7ab07c94d7ff43e087c78c472ecfe1ab"
+      "bytes": 182715,
+      "sha256": "sha256:00c1865a73a81b50366b78b84a88a5d49985e70d821570d2673ce9ef395217ae"
     },
     {
       "path": "risk-fork/src/adapters/postgres-authority-migrator.mjs",
@@ -3431,8 +3431,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4133095,
-    "sha256": "sha256:fbaaf87a491a176f3c05f29b0329d74938406cba9224c47682166c269211ae65"
+    "bytes": 4135304,
+    "sha256": "sha256:c99ecc5cddc12036c45c348299097e2fe1bbef4bd5898823b2f0afd7440e8244"
   },
   "packaged_assets": [
     {

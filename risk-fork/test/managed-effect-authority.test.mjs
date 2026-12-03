@@ -70,6 +70,7 @@ test('each originating method has only its required internal operation set', asy
       'e2b.sandbox.write', 'e2b.sandbox.read', 'e2b.sandbox.command_run'],
     executeInFork: ['e2b.sandbox.observe', 'e2b.sandbox.set_timeout', 'e2b.sandbox.write',
       'e2b.sandbox.read', 'e2b.sandbox.file_remove', 'e2b.sandbox.command_run'],
+    getForkStatus: ['e2b.sandbox.observe'],
     destroyFork: ['e2b.sandbox.observe', 'e2b.sandbox.list', 'e2b.sandbox.kill'],
     verifyDestroyed: ['e2b.sandbox.observe', 'e2b.sandbox.list'],
     destroySavepoint: ['e2b.export.chmod', 'e2b.export.remove'],
@@ -89,13 +90,13 @@ test('each originating method has only its required internal operation set', asy
     }
     assert.deepEqual(calls.map(({ operation }) => operation), operations.filter((operation) => allowed.includes(operation)));
   }
-  for (const method of ['getForkStatus', 'unknownMethod']) {
+  for (const method of ['collectEvidence', 'collectDiff', 'unknownMethod']) {
     assert.equal(fixture({ method }).authority, null, 'no cleanup capability for another provider method');
   }
 });
 
-test('creation and execution authority bind all four stable identity fields before effects', () => {
-  for (const method of ['createSavepoint', 'createFork', 'executeInFork']) {
+test('creation, execution and status authority bind all four stable identity fields before effects', () => {
+  for (const method of ['createSavepoint', 'createFork', 'executeInFork', 'getForkStatus']) {
     const { authority, calls } = fixture({ method });
     assert.equal(assertManagedEffectAuthorityBinding(authority, binding()), true);
     assert.equal(assertManagedEffectAuthorityScope(authority, binding(), method, 'e2b-sandbox:fixture-one'), true);

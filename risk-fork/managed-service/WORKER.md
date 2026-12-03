@@ -150,6 +150,26 @@ network-none, read-only, nonroot Linux container; ordinary platform runs explici
 skip it. These are distinct source/lab checks, not signed production-adapter
 execution, live E2B qualification, provider billing, or production protection.
 
+### Managed status observation (source/local-test only)
+
+The generic worker facade binds `getForkStatus` to its exact fork reference and
+supplies a separate private method capability. The current controller does not
+call this method, and there is no new status endpoint. A direct managed adapter
+call requires the same original host-created authority, exact tenant/invocation/
+provider/recovery binding and current fence. Context data or a cleanup capability
+cannot substitute for status authority, including on the cached-destruction path.
+
+Status permits only `e2b.sandbox.observe`. It uses the existing serialized child's
+exact-ID/metadata/SDK-bound observation and correlated permission handshake;
+authority is checked after journal/SDK waits and again before accepting a delayed
+response. A missing, malformed or failed observation returns `unknown`, without
+listing, deleting, changing journal state or claiming verified absence. Only the
+separate cleanup verifier can establish absence. Cached verified destruction is
+retained data, not a fresh provider observation. Legacy unmanaged behavior remains
+unchanged. Tests use the actual adapter and serialized child with a synthetic SDK
+and explicit process-local host authorities; they do not prove a deployed status
+route, an atomic remote credential fence, provider isolation or production use.
+
 ## Optional host-owned dispatch policy
 
 Supply the original `createManagedRequestPolicy()` object as `requestPolicy`.

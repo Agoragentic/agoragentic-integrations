@@ -5,6 +5,7 @@ import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from '
 import { fileURLToPath } from 'node:url';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { E2BRiskForkAdapter } from '../../src/adapters/e2b.mjs';
+import { createManagedEffectAuthority, retireManagedEffectAuthority } from '../../src/adapters/e2b-managed-effect-authority.mjs';
 import { REQUIRED_PROVIDER_METHODS } from '../../src/provider.mjs';
 import { createE2BRuntimeSdkProcessBoundary, getE2BRuntimeSdkWorkerSourceHash,
   isE2BRuntimeSdkProcessSandboxClass } from '../../src/e2b-sdk-process.mjs';
@@ -30,12 +31,15 @@ function observeWire(t) {
   const childProcess = createRequire(import.meta.url)('node:child_process');
   const spawn = childProcess.spawn;
   const sent = []; const received = [];
+  const wire = { sent, received, onReceive: null };
   const recorder = (output) => {
     let buffer = '';
     return (chunk) => {
       buffer += chunk.toString();
       for (let end; (end = buffer.indexOf('\n')) >= 0;) {
-        output.push(JSON.parse(buffer.slice(0, end))); buffer = buffer.slice(end + 1);
+        const frame = JSON.parse(buffer.slice(0, end));
+        output.push(frame); buffer = buffer.slice(end + 1);
+        if (output === received) wire.onReceive?.(frame);
       }
     };
   };
@@ -48,7 +52,7 @@ function observeWire(t) {
   };
   syncBuiltinESMExports();
   t.after(() => { childProcess.spawn = spawn; syncBuiltinESMExports(); });
-  return { sent, received };
+  return wire;
 }
 
 // Harness-owned tmpfs teardown only, not Risk Fork cleanup evidence. Never
@@ -66,7 +70,7 @@ async function removeLab() {
   await rm(root, { recursive: true });
 }
 
-async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStreamRead = false } = {}) {
+async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStreamRead = false, beforeExecute = null } = {}) {
   assert.equal(process.platform, 'linux'); assert.notEqual(process.getuid(), 0);
   const wire = observeWire(t);
   await mkdir(root, { mode: 0o700 });
@@ -139,7 +143,7 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
   const { invocation } = await f.controlPlane.admitInvocation(f.principal,
     invocationRequest({ provider_id: adapter.id,
       operation: { kind: 'mcp_tool_call', tool_name: 'example_tool', arguments: { value: 1 } } }));
-  const methods = []; const methodErrors = [];
+  const methods = []; const methodErrors = []; const hookErrors = [];
   let canceled = false;
   const controlPlane = { ...f.controlPlane, async renewLease(...args) {
     const childReached = cancelAtPreflight && wire.received.some((frame) => frame.type === 'effect_preflight'
@@ -163,7 +167,11 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
       commit_policy: { typed_result_schema_hash: capsule.authorized_result_schema_hash },
       network_policy: { mode: 'blocked' }, max_execution_ms: 5_000 }),
     invokeProvider: async ({ provider: bound, method, input, effectFence }) => {
-      methods.push(method); await effectFence();
+      methods.push(method); const context = await effectFence();
+      if (method === 'executeInFork' && beforeExecute) {
+        try { await beforeExecute({ adapter, boundary, wire, input, context }); }
+        catch (error) { hookErrors.push(error); throw error; }
+      }
       try { return await bound[method](input); }
       catch (error) { methodErrors.push({ method, code: error.code, message: error.message }); throw error; }
     },
@@ -171,7 +179,7 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
     measureCostMicros: () => 0,
   });
   t.after(() => { assert.equal(hash(adapter.capabilities), originalCapabilities); assert.equal(adapter.qualified, false); });
-  return { adapter, boundary, worker, f, invocation, capsule, methods, methodErrors, wire,
+  return { adapter, boundary, worker, f, invocation, capsule, methods, methodErrors, hookErrors, wire,
     canceled: () => canceled, effects };
 }
 
@@ -219,6 +227,144 @@ lab('real managed worker reaches savepoint, creation, execution and cleanup thro
     if (response.error) assert.equal(request.operation, 'read_open', 'only birth-absence reads may fail in the positive route');
   }
 });
+
+// The controller does not currently invoke getForkStatus. These tests call the
+// actual adapter with the shared private host-authority factory, inside an
+// otherwise unchanged real worker lifecycle; they do not claim a status endpoint.
+function statusAuthority(context, ref, overrides = {}) {
+  return createManagedEffectAuthority({ binding: context, method: 'getForkStatus', resourceRef: ref,
+    fence: async () => {}, isActive: () => true, ...overrides });
+}
+async function statusSnapshot(adapter, ref) {
+  const record = adapter.forks.get(ref);
+  return { journal: await adapter.cleanupJournal.get(record.record_id),
+    flags: [record.status, record.destroyed_verified, record.destruction_status] };
+}
+function statusFrames(wire, from) {
+  return wire.sent.slice(from).filter((frame) => frame.operation === 'managed_get_info');
+}
+function assertStatusPermit(wire, request, ref) {
+  assert.ok(request, 'status must use the actual managed observation RPC');
+  assert.deepEqual(Object.keys(request.args.managedScope).sort(),
+    ['known_sandbox_ids', 'metadata', 'resource_ref', 'schema', 'sdk_integrity_hash', 'template_id']);
+  assert.equal(request.args.managedScope.known_sandbox_ids[0], request.args.sandboxId);
+  assert.equal(request.args.managedScope.resource_ref, ref);
+  const preflight = wire.received.find((frame) => frame.type === 'effect_preflight' && frame.request_id === request.id);
+  assert.equal(preflight?.operation, 'e2b.sandbox.observe');
+  assert.equal(preflight?.target, request.args.managedScope.resource_ref);
+  const permits = wire.sent.filter((frame) => frame.operation === 'managed_effect_permit'
+    && frame.args.request_id === request.id && frame.args.sequence === preflight.sequence
+    && frame.args.nonce === preflight.nonce && frame.args.operation === preflight.operation
+    && frame.args.target === preflight.target);
+  assert.equal(permits.length, 1); assert.equal(permits[0].args.permit, true);
+  assert.deepEqual(wire.received.find((frame) => frame.id === permits[0].id)?.result, { accepted: true });
+}
+
+lab('managed status requires exact current authority before observation and cached results', async (t) => {
+  let saved; let reached = 0;
+  const x = await opened(t, { beforeExecute: async ({ adapter, wire, input, context }) => {
+    reached += 1;
+    const ref = input.fork_ref; saved = { ref, context };
+    const before = await statusSnapshot(adapter, ref); const calls = await effects(); const sent = wire.sent.length;
+    const retired = statusAuthority(context, ref); retireManagedEffectAuthority(retired);
+    for (const authority of [null, {}, retired,
+      statusAuthority(context, ref, { isActive: () => false }),
+      statusAuthority(context, ref, { method: 'destroyFork' }),
+      statusAuthority(context, ref + '-other'),
+      ...['tenant_id', 'invocation_ref', 'provider_binding_hash', 'provider_recovery_key'].map((key) =>
+        statusAuthority({ ...context, [key]: 'other' }, ref)),
+    ]) {
+      await assert.rejects(adapter.getForkStatus({ fork_ref: ref }, context, authority), /authority/);
+    }
+    assert.deepEqual(await effects(), calls); assert.equal(wire.sent.length, sent);
+    assert.deepEqual(await statusSnapshot(adapter, ref), before);
+    const status = await adapter.getForkStatus({ fork_ref: ref }, context, statusAuthority(context, ref));
+    assert.equal(status.evidence_status, 'verified_present'); assert.equal(status.provider_state, 'running');
+    assert.deepEqual((await effects()).slice(calls.length).map((e) => e.kind), ['observe']);
+    assert.deepEqual(await statusSnapshot(adapter, ref), before);
+    const requests = statusFrames(wire, sent); assert.equal(requests.length, 1);
+    assertStatusPermit(wire, requests[0], ref);
+  } });
+  const result = await x.worker.execute(x.invocation.invocation_ref).catch((error) => {
+    assert.deepEqual(x.hookErrors, [], 'status assertion failed inside the positive worker lifecycle');
+    throw error;
+  });
+  assert.equal(result.invocation.state, 'completed');
+  assert.equal(reached, 1);
+  const before = await statusSnapshot(x.adapter, saved.ref); const calls = await effects(); const sent = x.wire.sent.length;
+  for (const authority of [null, {}, statusAuthority(saved.context, saved.ref, { method: 'destroyFork' })]) {
+    await assert.rejects(x.adapter.getForkStatus({ fork_ref: saved.ref }, saved.context, authority), /authority/);
+  }
+  const retired = statusAuthority(saved.context, saved.ref); retireManagedEffectAuthority(retired);
+  await assert.rejects(x.adapter.getForkStatus({ fork_ref: saved.ref }, saved.context, retired), /retired/);
+  const cached = await x.adapter.getForkStatus({ fork_ref: saved.ref }, saved.context, statusAuthority(saved.context, saved.ref));
+  assert.equal(cached.status, 'destroyed'); assert.equal(cached.evidence_status, 'verified');
+  assert.deepEqual(await effects(), calls); assert.equal(x.wire.sent.length, sent);
+  assert.deepEqual(await statusSnapshot(x.adapter, saved.ref), before);
+});
+
+for (const mode of ['not-found', 'malformed', 'failed']) {
+  lab(`managed status ${mode} remains unknown without list, cleanup or journal mutation`, async (t) => {
+    let reached = 0;
+    const x = await opened(t, { beforeExecute: async ({ adapter, wire, input, context }) => {
+      reached += 1;
+      const ref = input.fork_ref; const before = await statusSnapshot(adapter, ref);
+      const calls = await effects(); const sent = wire.sent.length;
+      const original = await readFile(root + '/state.json', 'utf8');
+      await writeFile(root + '/state.json', JSON.stringify({ ...JSON.parse(original), statusMode: mode }));
+      try {
+        const status = await adapter.getForkStatus({ fork_ref: ref }, context, statusAuthority(context, ref));
+        assert.equal(status.status, 'unknown'); assert.equal(status.evidence_status, 'unknown');
+        assert.deepEqual(await statusSnapshot(adapter, ref), before);
+        assert.deepEqual((await effects()).slice(calls.length).map((e) => e.kind), ['observe']);
+        const requests = statusFrames(wire, sent); assert.equal(requests.length, 1);
+        assertStatusPermit(wire, requests[0], ref);
+      } finally { await writeFile(root + '/state.json', original); }
+    } });
+    // Unknown SDK failures may retire the boundary; never require retry to make
+    // this status assertion pass. The outer lifecycle's outcome is separate.
+    await x.worker.execute(x.invocation.invocation_ref).catch(() => {});
+    assert.deepEqual(x.hookErrors, [], 'status assertions must not be swallowed by outer lifecycle rejection');
+    assert.equal(reached, 1);
+  });
+}
+
+for (const phase of ['preflight', 'response', 'revoked-response']) {
+  lab(`managed status rejects authority retirement at actual child ${phase}`, async (t) => {
+    let reached = 0; let retired = 0;
+    const x = await opened(t, { beforeExecute: async ({ adapter, wire, input, context }) => {
+      reached += 1; const ref = input.fork_ref;
+      const before = await statusSnapshot(adapter, ref); const calls = await effects(); const sent = wire.sent.length;
+      const authority = statusAuthority(context, ref, { fence: async () => {
+        if (phase === 'revoked-response' && retired) throw new Error('Synthetic current credential revoked');
+      } });
+      wire.onReceive = (frame) => {
+        const requestId = phase === 'preflight' ? frame.request_id : frame.id;
+        if (wire.sent.slice(sent).some((request) => request.id === requestId && request.operation === 'managed_get_info')
+          && (phase !== 'preflight' || frame.type === 'effect_preflight')) {
+          retired += 1;
+          if (phase !== 'revoked-response') retireManagedEffectAuthority(authority);
+        }
+      };
+      try {
+        await assert.rejects(adapter.getForkStatus({ fork_ref: ref }, context, authority), /retired|inactive|credential revoked/);
+      } finally { wire.onReceive = null; }
+      assert.equal(retired, 1);
+      assert.deepEqual(await statusSnapshot(adapter, ref), before);
+      assert.deepEqual((await effects()).slice(calls.length).map((e) => e.kind), phase !== 'preflight' ? ['observe'] : []);
+      const requests = statusFrames(wire, sent); assert.equal(requests.length, 1);
+      if (phase !== 'preflight') assertStatusPermit(wire, requests[0], ref);
+      else {
+        assert.ok(wire.received.some((frame) => frame.type === 'effect_preflight' && frame.request_id === requests[0].id));
+        assert.equal(wire.sent.some((frame) => frame.operation === 'managed_effect_permit'
+          && frame.args.request_id === requests[0].id), false);
+      }
+    } });
+    await x.worker.execute(x.invocation.invocation_ref).catch(() => {});
+    assert.deepEqual(x.hookErrors, [], 'status assertions must not be swallowed by outer lifecycle rejection');
+    assert.equal(reached, 1); assert.equal(retired, 1);
+  });
+}
 
 lab('SDK stream failure after its permit is unknown and retires the process, never not-entered', async (t) => {
   const x = await opened(t, { failStreamRead: true });

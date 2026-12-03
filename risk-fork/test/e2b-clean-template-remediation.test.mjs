@@ -2121,7 +2121,9 @@ test('managed E2B resource binding is journaled before export and bound into chi
     /managed E2B resource context is required/i,
   );
   assert.equal(value.mock.events.length, beforeWrongContext);
-  await value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context);
+  const statusAuthority = managedEffectAuthority('getForkStatus', fork.fork_ref, context);
+  await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context), /effect authority/);
+  await value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context, statusAuthority);
 
   for (const [method, input] of [
     ['collectEvidence', { fork_ref: fork.fork_ref }],
@@ -2141,7 +2143,7 @@ test('managed E2B resource binding is journaled before export and bound into chi
     value.adapter.getForkStatus({ fork_ref: fork.fork_ref }),
     /managed E2B resource context is required/i,
   );
-  await value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context);
+  await value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context, statusAuthority);
   publicForkRecord.managed_binding = publicBinding;
 
   const beforeSubstitutionEvents = value.mock.events.length;
@@ -2149,7 +2151,7 @@ test('managed E2B resource binding is journaled before export and bound into chi
   const beforeSubstitutionKilled = value.mock.killed;
   for (const substitution of substitutionsForManagedBinding()) {
     const changed = managedContext(substitution);
-    await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, changed),
+    await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, changed, statusAuthority),
       /managed resource context binding mismatch/i);
     await assert.rejects(value.adapter.executeInFork({ fork_ref: fork.fork_ref }, changed),
       /managed resource context binding mismatch/i);

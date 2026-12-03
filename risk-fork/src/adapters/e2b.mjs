@@ -3506,14 +3506,36 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
   }
 
-  async getForkStatus(input = {}, context = undefined) {
+  async getForkStatus(input = {}, context = undefined, effectAuthority = null) {
     this.#requireConfigured('getForkStatus');
     this.#requireForkRuntimeEnabled('getForkStatus');
     this.#revalidateQualificationTrust();
     assertAllowedKeys(input, ['fork_ref'], 'E2B getForkStatus input');
     const record = this.#forkRecord(requireString(input.fork_ref, 'fork_ref'));
     const managedBinding = this.#assertRecordContext(record, context, 'getForkStatus');
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    const assertStatusScope = () => assertManagedEffectAuthorityScope(
+      effectAuthority, effectBinding, 'getForkStatus', record.ref,
+    );
+    const fenceStatus = async () => {
+      assertStatusScope();
+      const assertCurrent = await this.#authorizeManagedEffect(
+        effectAuthority, 'e2b.sandbox.observe', { ref: record.ref, binding: effectBinding },
+      );
+      assertCurrent();
+      assertStatusScope();
+    };
+    if (managedBinding) {
+      if (!isManagedEffectAuthority(effectAuthority)) {
+        throw new Error('Managed E2B getForkStatus requires a worker-issued effect authority');
+      }
+      assertStatusScope();
+    }
     await this.#assertManagedRecordJournal(record, managedBinding, 'getForkStatus');
+    if (managedBinding) {
+      await fenceStatus();
+      assertStatusScope(); // Recheck in this continuation before a cached return.
+    }
     if (record.destroyed_verified) {
       return deepFreeze({
         fork_ref: record.ref,
@@ -3524,6 +3546,42 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       });
     }
     const Sandbox = await this.#sandboxClass();
+    if (managedBinding) {
+      await fenceStatus();
+      let info = null;
+      try {
+        const observed = await this.#managedGetInfo(Sandbox, record, record.sandbox_id, effectAuthority);
+        validateE2BSandboxInfo(observed, {
+          sandboxId: record.sandbox_id,
+          templateId: this.cleanTemplateId,
+          metadata: record.metadata,
+          createdAtMs: Date.parse(record.created_at),
+          hardExpiresAtMs: Date.parse(record.expires_at),
+          ...(this.qualified && record.last_lease ? {
+            leaseRequestedAtMs: Date.parse(record.last_lease.requested_at),
+            leaseTimeoutMs: record.last_lease.timeout_ms,
+          } : {}),
+          field: 'E2B child status',
+        });
+        info = observed;
+      } catch {
+        // Observation is not cleanup authority. Even a typed 404 must not
+        // enumerate, reconcile the journal or promote absence under this method.
+      }
+      // Do not catch authority loss after the awaited SDK response. A delayed
+      // observation cannot revive a retired method or return verified status.
+      await fenceStatus();
+      this.#assertRecordContext(record, context, 'getForkStatus');
+      assertStatusScope();
+      return deepFreeze({
+        fork_ref: record.ref,
+        status: info ? record.status : 'unknown',
+        provider_state: info ? info.state : 'unknown',
+        expires_at: record.expires_at,
+        ...(info ? { idle_expires_at: record.lease_expires_at } : {}),
+        evidence_status: info ? 'verified_present' : 'unknown',
+      });
+    }
     try {
       const info = await Sandbox.getInfo(record.sandbox_id);
       validateE2BSandboxInfo(info, {
