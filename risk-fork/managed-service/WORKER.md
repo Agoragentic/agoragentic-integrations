@@ -42,7 +42,11 @@ Supply these trusted callbacks:
   forward principals, lease/bearer tokens, provider credentials, or this host
   callback capability to the child. An in-process fixture is not such proof.
 - `lookupResources({ provider, context, invocation, signal })`: observational,
-  read-only lookup by exact tenant, provider binding, and recovery key. Return
+  read-only lookup by exact tenant, provider binding, and recovery key. The
+  `provider` argument is a frozen null-prototype descriptor containing only
+  `id` and deeply frozen `capabilities`; no provider methods are exposed.
+  This limits the supplied capability, not a trusted host's other references
+  or network access. The callback must remain observational. Return
   only `savepoint_ref`, `fork_ref`, `absent_resource_kinds`, `absence_evidence`.
   Partial/total absence requires the control plane's exact-bound provider
   attestation. No find/create fallback or original-operation replay is allowed.

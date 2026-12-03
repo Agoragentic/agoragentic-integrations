@@ -479,8 +479,14 @@ export function createManagedRiskForkWorker(options = {}) {
     try {
     const { provider, context } = await fence(attempt);
     assertAttemptOpen(attempt);
+    // Recovery lookup is observational. Keep the callback compatible with the
+    // provider identity/capability contract without handing it effect methods.
+    const lookupProvider = Object.freeze(Object.assign(Object.create(null), {
+      id: provider.id,
+      capabilities: provider.capabilities,
+    }));
     const found = await observe('recovery_lookup',attempt,async () => {
-      const result = cloneJson(await lookupResources({ provider, context,
+      const result = cloneJson(await lookupResources({ provider: lookupProvider, context,
         invocation: attempt.invocation, signal: attempt.abort.signal }), 'recovery lookup');
       assertAllowedKeys(result, ['savepoint_ref', 'fork_ref', 'absent_resource_kinds', 'absence_evidence'], 'recovery lookup');
       return result;
