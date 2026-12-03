@@ -86545,7 +86545,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   let exited = false;
   let sequence = 0;
   let managedChildEventSequence = 0;
-  const managedPreflightRequests = /* @__PURE__ */ new Set();
+  const managedPreflightRequests = /* @__PURE__ */ new Map();
   const managedChildNonces = /* @__PURE__ */ new Set();
   let exitPromise;
   const metrics = {
@@ -86560,6 +86560,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   const pending = /* @__PURE__ */ new Map();
   const terminate = () => {
     retired = true;
+    managedPreflightRequests.clear();
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
       entry.detach?.();
@@ -86578,7 +86579,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       }
     }
   };
-  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null, managedEffect = null) => {
+  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null, managedEffect = null, managedPermitMarker = null) => {
     if (signal?.aborted) return Promise.reject(failure2());
     if (retired || !child || exited || pending.size >= (operation === "managed_effect_permit" ? 8 : 4)) return Promise.reject(failure2());
     const id = sequence + 1;
@@ -86605,7 +86606,8 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         operation,
         preEntryScope,
         detach,
-        managedEffect
+        managedEffect,
+        managedPermitMarker
       });
       signal?.addEventListener("abort", abort, { once: true });
       if (signal?.aborted) {
@@ -86684,9 +86686,17 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         managedChildEventSequence = message.sequence;
         managedChildNonces.add(message.nonce);
         if (managedChildNonces.size > 128) managedChildNonces.delete(managedChildNonces.values().next().value);
-        managedPreflightRequests.add(message.request_id);
         const entry = pending.get(message.request_id);
         if (!entry?.managedEffect || message.scope_hash !== entry.managedEffect.scopeHash || typeof message.operation !== "string" || message.target !== entry.managedEffect.scope.resource_ref) throw failure2();
+        const marker = Object.freeze({
+          requestId: message.request_id,
+          sequence: message.sequence,
+          nonce: message.nonce,
+          operation: message.operation,
+          target: message.target,
+          scopeHash: message.scope_hash
+        });
+        managedPreflightRequests.set(message.request_id, marker);
         await authorizeManagedEffect(entry.managedEffect.authority, {
           operation: message.operation,
           target: message.target
@@ -86694,23 +86704,19 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         if (retired || pending.get(message.request_id) !== entry) throw failure2();
         const remaining = Math.floor(entry.deadlineAt - performance.now());
         if (remaining < 1) throw failure2();
-        try {
-          assertManagedEffectAuthorityCurrent(entry.managedEffect.authority, {
-            operation: message.operation,
-            target: message.target
-          });
-          const accepted = await request("managed_effect_permit", {
-            request_id: message.request_id,
-            sequence: message.sequence,
-            nonce: message.nonce,
-            operation: message.operation,
-            target: message.target,
-            permit: true
-          }, remaining);
-          if (accepted?.accepted !== true) throw failure2();
-        } finally {
-          managedPreflightRequests.delete(message.request_id);
-        }
+        assertManagedEffectAuthorityCurrent(entry.managedEffect.authority, {
+          operation: message.operation,
+          target: message.target
+        });
+        const accepted = await request("managed_effect_permit", {
+          request_id: message.request_id,
+          sequence: message.sequence,
+          nonce: message.nonce,
+          operation: message.operation,
+          target: message.target,
+          permit: true
+        }, remaining, null, null, null, marker);
+        if (accepted?.accepted !== true) throw failure2();
       };
       child.stdout.on("data", (chunk) => {
         try {
@@ -86730,6 +86736,13 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             assertAllowedKeys2(value, ["id", "result", "error"], "SDK response");
             const entry = pending.get(value.id);
             if (!entry || Object.hasOwn(value, "result") === Object.hasOwn(value, "error")) throw failure2();
+            if (entry.operation === "managed_effect_permit" && Object.hasOwn(value, "result")) {
+              const marker = entry.managedPermitMarker;
+              assertPlainObject(value.result, "managed effect permit response");
+              assertAllowedKeys2(value.result, ["accepted"], "managed effect permit response");
+              if (value.result.accepted !== true || !marker || managedPreflightRequests.get(marker.requestId) !== marker) throw failure2();
+              managedPreflightRequests.delete(marker.requestId);
+            }
             pending.delete(value.id);
             clearTimeout(entry.timer);
             entry.detach?.();
@@ -96224,7 +96237,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:3267944ca47be569f53648af676e4653bf06b6e14a5c76a546e281acac021339" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:063bb376462a639a7a77ad59cb71c7b06c02a089cf9f4045a60b5f05f8dc4c03" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

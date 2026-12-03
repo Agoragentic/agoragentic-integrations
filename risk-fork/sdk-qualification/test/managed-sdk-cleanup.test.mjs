@@ -183,6 +183,234 @@ lab('managed child rejects mismatched provider metadata before kill dispatch', a
   assert.deepEqual(f.calls, ['e2b.sandbox.observe']);
 });
 
+lab('managed child accepts a distinct next preflight coalesced with the actual permit acknowledgement', async (t) => {
+  const childProcess = createRequire(import.meta.url)('node:child_process');
+  const originalSpawn = childProcess.spawn;
+  let pendingPreflight;
+  let heldAcknowledgement;
+  const coalescedPairs = [];
+  childProcess.spawn = (...args) => {
+    const child = originalSpawn(...args);
+    const on = child.stdout.on;
+    child.stdout.on = function (event, listener) {
+      if (event !== 'data') return on.call(this, event, listener);
+      let buffer = '';
+      return on.call(this, event, (chunk) => {
+        buffer += chunk.toString();
+        for (let end; (end = buffer.indexOf('\n')) >= 0;) {
+          const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
+          const frame = JSON.parse(line);
+          if (frame.type === 'effect_preflight') {
+            if (heldAcknowledgement) {
+              const previous = heldAcknowledgement.preflight;
+              coalescedPairs.push({
+                actualPermitAccepted: heldAcknowledgement.frame.result?.accepted === true,
+                sameRequest: previous.request_id === frame.request_id,
+                nextSequence: frame.sequence === previous.sequence + 1,
+                distinctOperation: frame.operation !== previous.operation,
+                operations: [previous.operation, frame.operation],
+              });
+              listener(Buffer.from(`${heldAcknowledgement.line}\n${line}\n`));
+              heldAcknowledgement = null;
+              pendingPreflight = frame;
+              continue;
+            }
+            pendingPreflight = frame;
+            listener(Buffer.from(`${line}\n`));
+            continue;
+          }
+          if (frame.result?.accepted === true && Number.isSafeInteger(frame.id) && pendingPreflight) {
+            heldAcknowledgement = { line, frame, preflight: pendingPreflight };
+            pendingPreflight = undefined;
+            continue;
+          }
+          if (heldAcknowledgement) {
+            listener(Buffer.from(`${heldAcknowledgement.line}\n`));
+            heldAcknowledgement = null;
+          }
+          listener(Buffer.from(`${line}\n`));
+        }
+      });
+    };
+    return child;
+  };
+  syncBuiltinESMExports();
+  t.after(() => { childProcess.spawn = originalSpawn; syncBuiltinESMExports(); });
+
+  const f = await opened(t);
+  let result;
+  let operationError;
+  try {
+    result = await f.managed.kill({
+      sandboxId: 'managed-fixture', scope: f.scope, authority: f.authority(),
+    });
+  } catch (error) { operationError = error; }
+  assert.deepEqual(coalescedPairs, [{
+    actualPermitAccepted: true,
+    sameRequest: true,
+    nextSequence: true,
+    distinctOperation: true,
+    operations: ['e2b.sandbox.observe', 'e2b.sandbox.kill'],
+  }]);
+  assert.ifError(operationError);
+  assert.equal(result, true);
+  assert.deepEqual(f.calls, ['e2b.sandbox.observe', 'e2b.sandbox.kill']);
+  assert.deepEqual((await effects()).map((entry) => entry.kind), ['observe', 'kill']);
+  assert.deepEqual(JSON.parse(await readFile(statePath, 'utf8')).items, []);
+});
+
+lab('managed child retires on a permit acknowledgement with unexpected fields', async (t) => {
+  const childProcess = createRequire(import.meta.url)('node:child_process');
+  const originalSpawn = childProcess.spawn;
+  let malformed = 0;
+  childProcess.spawn = (...args) => {
+    const child = originalSpawn(...args);
+    const on = child.stdout.on;
+    child.stdout.on = function (event, listener) {
+      if (event !== 'data') return on.call(this, event, listener);
+      let buffer = '';
+      return on.call(this, event, (chunk) => {
+        buffer += chunk.toString();
+        for (let end; (end = buffer.indexOf('\n')) >= 0;) {
+          const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
+          const frame = JSON.parse(line);
+          if (frame.result?.accepted === true && Number.isSafeInteger(frame.id)) {
+            frame.result.extra = true;
+            malformed += 1;
+            listener(Buffer.from(JSON.stringify(frame) + '\n'));
+          } else listener(Buffer.from(line + '\n'));
+        }
+      });
+    };
+    return child;
+  };
+  syncBuiltinESMExports();
+  t.after(() => { childProcess.spawn = originalSpawn; syncBuiltinESMExports(); });
+
+  const f = await opened(t);
+  await assert.rejects(f.managed.getInfo({
+    sandboxId: 'managed-fixture', scope: f.scope, authority: f.authority('recoveryLookup'),
+  }));
+  assert.equal(malformed, 1);
+  assert.deepEqual((await effects()).map((entry) => entry.kind), ['observe']);
+  assert.equal(f.boundary.metrics().production_qualified, false);
+});
+
+lab('managed child rejects a distinct next preflight while the first fence is pending', async (t) => {
+  const childProcess = createRequire(import.meta.url)('node:child_process');
+  const originalSpawn = childProcess.spawn;
+  let injected = 0;
+  childProcess.spawn = (...args) => {
+    const child = originalSpawn(...args);
+    const on = child.stdout.on;
+    child.stdout.on = function (event, listener) {
+      if (event !== 'data') return on.call(this, event, listener);
+      let buffer = '';
+      return on.call(this, event, (chunk) => {
+        buffer += chunk.toString();
+        for (let end; (end = buffer.indexOf('\n')) >= 0;) {
+          const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
+          const frame = JSON.parse(line);
+          listener(Buffer.from(line + '\n'));
+          if (frame.type === 'effect_preflight' && injected++ === 0) {
+            const nonce = frame.nonce.slice(0, -1) + (frame.nonce.endsWith('0') ? '1' : '0');
+            listener(Buffer.from(JSON.stringify({ ...frame, sequence: frame.sequence + 1, nonce }) + '\n'));
+          }
+        }
+      });
+    };
+    return child;
+  };
+  syncBuiltinESMExports();
+  t.after(() => { childProcess.spawn = originalSpawn; syncBuiltinESMExports(); });
+
+  const f = await opened(t);
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  t.after(() => release());
+  let fenceCalls = 0;
+  const authority = f.authority('recoveryLookup', async () => { fenceCalls += 1; await gate; });
+  try {
+    await assert.rejects(f.managed.getInfo({ sandboxId: 'managed-fixture', scope: f.scope, authority }));
+  } finally { release(); }
+  assert.equal(injected, 1);
+  assert.equal(fenceCalls, 1);
+  assert.deepEqual(await effects(), []);
+  assert.equal(f.boundary.metrics().request_deadlines_exceeded, 0);
+});
+
+lab('managed child rejects false permit ACK before a coalesced next preflight', async (t) => {
+  const childProcess = createRequire(import.meta.url)('node:child_process');
+  const originalSpawn = childProcess.spawn;
+  let pendingPreflight;
+  let heldAcknowledgement;
+  const coalesced = [];
+  childProcess.spawn = (...args) => {
+    const child = originalSpawn(...args);
+    const on = child.stdout.on;
+    child.stdout.on = function (event, listener) {
+      if (event !== 'data') return on.call(this, event, listener);
+      let buffer = '';
+      return on.call(this, event, (chunk) => {
+        buffer += chunk.toString();
+        for (let end; (end = buffer.indexOf('\n')) >= 0;) {
+          const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
+          const frame = JSON.parse(line);
+          if (frame.type === 'effect_preflight') {
+            if (heldAcknowledgement) {
+              const denied = { ...heldAcknowledgement.frame, result: { accepted: false } };
+              const previous = heldAcknowledgement.preflight;
+              coalesced.push({
+                denied: denied.result.accepted === false,
+                sameRequest: previous.request_id === frame.request_id,
+                nextSequence: frame.sequence === previous.sequence + 1,
+                distinctOperation: frame.operation !== previous.operation,
+                operations: [previous.operation, frame.operation],
+              });
+              listener(Buffer.from(`${JSON.stringify(denied)}\n${line}\n`));
+              heldAcknowledgement = null;
+              pendingPreflight = frame;
+              continue;
+            }
+            pendingPreflight = frame;
+            listener(Buffer.from(`${line}\n`));
+            continue;
+          }
+          if (frame.result?.accepted === true && Number.isSafeInteger(frame.id) && pendingPreflight) {
+            heldAcknowledgement = { line, frame, preflight: pendingPreflight };
+            pendingPreflight = undefined;
+            continue;
+          }
+          if (heldAcknowledgement) {
+            listener(Buffer.from(`${heldAcknowledgement.line}\n`));
+            heldAcknowledgement = null;
+          }
+          listener(Buffer.from(`${line}\n`));
+        }
+      });
+    };
+    return child;
+  };
+  syncBuiltinESMExports();
+  t.after(() => { childProcess.spawn = originalSpawn; syncBuiltinESMExports(); });
+
+  const f = await opened(t);
+  let fenceCalls = 0;
+  const authority = f.authority('destroyFork', async () => { fenceCalls += 1; });
+  await assert.rejects(f.managed.kill({ sandboxId: 'managed-fixture', scope: f.scope, authority }));
+  assert.deepEqual(coalesced, [{
+    denied: true,
+    sameRequest: true,
+    nextSequence: true,
+    distinctOperation: true,
+    operations: ['e2b.sandbox.observe', 'e2b.sandbox.kill'],
+  }]);
+  assert.equal(fenceCalls, 1);
+  assert.deepEqual(f.calls, ['e2b.sandbox.observe']);
+  assert.deepEqual((await effects()).map((entry) => entry.kind), ['observe']);
+  assert.equal(f.boundary.metrics().request_deadlines_exceeded, 0);
+});
+
 lab('managed child parent refuses replayed preflight while its first authority check waits', async (t) => {
   const childProcess = createRequire(import.meta.url)('node:child_process');
   const originalSpawn = childProcess.spawn;

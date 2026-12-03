@@ -835,7 +835,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   let exited = false;
   let sequence = 0;
   let managedChildEventSequence = 0;
-  const managedPreflightRequests = new Set();
+  const managedPreflightRequests = new Map();
   const managedChildNonces = new Set();
   let exitPromise;
   const metrics = {
@@ -846,6 +846,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   const pending = new Map();
   const terminate = () => {
     retired = true;
+    managedPreflightRequests.clear();
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
       entry.detach?.();
@@ -860,7 +861,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       try { child.kill('SIGKILL'); } catch { /* Not proof of process exit. */ }
     }
   };
-  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null, managedEffect = null) => {
+  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null, managedEffect = null, managedPermitMarker = null) => {
     if (signal?.aborted) return Promise.reject(failure());
     if (retired || !child || exited
       || pending.size >= (operation === 'managed_effect_permit' ? 8 : 4)) return Promise.reject(failure());
@@ -874,7 +875,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       const abort = () => { terminate(); };
       const detach = () => signal?.removeEventListener('abort', abort);
       pending.set(id, { resolve, reject, timer, deadlineAt: performance.now() + timeoutMs,
-        operation, preEntryScope, detach, managedEffect });
+        operation, preEntryScope, detach, managedEffect, managedPermitMarker });
       signal?.addEventListener('abort', abort, { once: true });
       if (signal?.aborted) { abort(); return; }
       child.stdin.write(bytes, (error) => { if (error) terminate(); });
@@ -936,31 +937,37 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         managedChildEventSequence = message.sequence;
         managedChildNonces.add(message.nonce);
         if (managedChildNonces.size > 128) managedChildNonces.delete(managedChildNonces.values().next().value);
-        managedPreflightRequests.add(message.request_id);
         const entry = pending.get(message.request_id);
         if (!entry?.managedEffect || message.scope_hash !== entry.managedEffect.scopeHash
           || typeof message.operation !== 'string'
           || message.target !== entry.managedEffect.scope.resource_ref) throw failure();
+        const marker = Object.freeze({
+          requestId: message.request_id,
+          sequence: message.sequence,
+          nonce: message.nonce,
+          operation: message.operation,
+          target: message.target,
+          scopeHash: message.scope_hash,
+        });
+        managedPreflightRequests.set(message.request_id, marker);
         await authorizeManagedEffect(entry.managedEffect.authority, {
           operation: message.operation, target: message.target,
         });
         if (retired || pending.get(message.request_id) !== entry) throw failure();
         const remaining = Math.floor(entry.deadlineAt - performance.now());
         if (remaining < 1) throw failure();
-        try {
-          assertManagedEffectAuthorityCurrent(entry.managedEffect.authority, {
-            operation: message.operation, target: message.target,
-          });
-          const accepted = await request('managed_effect_permit', {
-            request_id: message.request_id,
-            sequence: message.sequence,
-            nonce: message.nonce,
-            operation: message.operation,
-            target: message.target,
-            permit: true,
-          }, remaining);
-          if (accepted?.accepted !== true) throw failure();
-        } finally { managedPreflightRequests.delete(message.request_id); }
+        assertManagedEffectAuthorityCurrent(entry.managedEffect.authority, {
+          operation: message.operation, target: message.target,
+        });
+        const accepted = await request('managed_effect_permit', {
+          request_id: message.request_id,
+          sequence: message.sequence,
+          nonce: message.nonce,
+          operation: message.operation,
+          target: message.target,
+          permit: true,
+        }, remaining, null, null, null, marker);
+        if (accepted?.accepted !== true) throw failure();
       };
       child.stdout.on('data', (chunk) => {
         try {
@@ -975,6 +982,17 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
             assertAllowedKeys(value, ['id', 'result', 'error'], 'SDK response');
             const entry = pending.get(value.id);
             if (!entry || Object.hasOwn(value, 'result') === Object.hasOwn(value, 'error')) throw failure();
+            if (entry.operation === 'managed_effect_permit' && Object.hasOwn(value, 'result')) {
+              const marker = entry.managedPermitMarker;
+              assertPlainObject(value.result, 'managed effect permit response');
+              assertAllowedKeys(value.result, ['accepted'], 'managed effect permit response');
+              if (value.result.accepted !== true || !marker
+                || managedPreflightRequests.get(marker.requestId) !== marker) throw failure();
+              // Consume this exact marker synchronously while parsing its
+              // correlated ACK, before a coalesced next preflight frame can be
+              // handled in this same stdout chunk.
+              managedPreflightRequests.delete(marker.requestId);
+            }
             pending.delete(value.id); clearTimeout(entry.timer); entry.detach?.();
             if (value.error) {
               if (value.error === 'sandbox_not_found' && ['get_info', 'managed_get_info', 'managed_kill'].includes(entry.operation)) {
