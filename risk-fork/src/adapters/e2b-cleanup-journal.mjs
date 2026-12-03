@@ -25,7 +25,17 @@ import {
 
 const JOURNAL_SCHEMA = 'agoragentic.risk-fork.e2b-cleanup-journal.v1';
 const MANAGED_JOURNAL_SCHEMA = 'agoragentic.risk-fork.e2b-cleanup-journal.v2';
+const RESTORABLE_MANAGED_JOURNAL_SCHEMA = 'agoragentic.risk-fork.e2b-cleanup-journal.v3';
 const MANAGED_BINDING_SCHEMA = 'agoragentic.risk-fork.e2b-managed-resource-binding.v1';
+const RESTORABLE_METADATA_KEYS = Object.freeze([
+  'agoragentic.risk_fork.schema', 'agoragentic.risk_fork.profile',
+  'agoragentic.risk_fork.cleanup_ref', 'agoragentic.risk_fork.capsule_hash',
+  'agoragentic.risk_fork.workspace_manifest_hash', 'agoragentic.risk_fork.identity_hash',
+  'agoragentic.risk_fork.network_policy_hash', 'agoragentic.risk_fork.template_hash',
+  'agoragentic.risk_fork.bootstrap_artifact_hash', 'agoragentic.risk_fork.runner_artifact_hash',
+  'agoragentic.risk_fork.tenant_id_hash', 'agoragentic.risk_fork.invocation_ref_hash',
+  'agoragentic.risk_fork.provider_binding_hash', 'agoragentic.risk_fork.provider_recovery_key',
+]);
 const SANDBOX_STATES = Object.freeze([
   'not_requested',
   'allocation_requested',
@@ -73,7 +83,9 @@ function normalizeManagedBinding(value) {
 
 function normalizeRecord(value) {
   assertPlainObject(value, 'E2B cleanup journal record');
-  const managed = value.schema === MANAGED_JOURNAL_SCHEMA;
+  const managed = value.schema === MANAGED_JOURNAL_SCHEMA
+    || value.schema === RESTORABLE_MANAGED_JOURNAL_SCHEMA;
+  const restorable = value.schema === RESTORABLE_MANAGED_JOURNAL_SCHEMA;
   assertAllowedKeys(value, [
     'schema',
     'record_id',
@@ -95,12 +107,14 @@ function normalizeRecord(value) {
     'revision',
     'record_hash',
     ...(managed ? ['managed_binding'] : []),
+    ...(restorable ? ['sandbox_kill_attempted'] : []),
+    ...(restorable ? ['sandbox_metadata'] : []),
   ], 'E2B cleanup journal record');
   if (value.schema !== JOURNAL_SCHEMA && !managed) {
     throw new TypeError('E2B cleanup journal record schema is invalid');
   }
   const normalized = {
-    schema: managed ? MANAGED_JOURNAL_SCHEMA : JOURNAL_SCHEMA,
+    schema: value.schema,
     record_id: requireOpaqueRef(value.record_id, 'cleanup journal record_id', { maxLength: 200 }),
     cleanup_ref: requireOpaqueRef(value.cleanup_ref, 'cleanup journal cleanup_ref', { maxLength: 200 }),
     provider_id: requireOpaqueRef(value.provider_id, 'cleanup journal provider_id', { maxLength: 200 }),
@@ -135,6 +149,43 @@ function normalizeRecord(value) {
   if (managed) {
     normalized.managed_binding = normalizeManagedBinding(value.managed_binding);
   }
+  if (restorable) {
+    if (typeof value.sandbox_kill_attempted !== 'boolean') {
+      throw new TypeError('cleanup journal sandbox_kill_attempted must be boolean');
+    }
+    normalized.sandbox_kill_attempted = value.sandbox_kill_attempted;
+    if (normalized.sandbox_kill_attempted
+      && (normalized.sandbox_id === null
+        || !['destroy_requested', 'unknown', 'verified_absent'].includes(normalized.sandbox_state))) {
+      throw new Error('cleanup journal kill-attempt latch has an invalid state');
+    }
+    if (value.sandbox_metadata !== null) {
+      assertPlainObject(value.sandbox_metadata, 'cleanup journal sandbox_metadata');
+      assertAllowedKeys(value.sandbox_metadata, RESTORABLE_METADATA_KEYS,
+        'cleanup journal sandbox_metadata');
+      const descriptors = Object.getOwnPropertyDescriptors(value.sandbox_metadata);
+      for (const [key, descriptor] of Object.entries(descriptors)) {
+        if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')
+          || typeof descriptor.value !== 'string' || !descriptor.value) {
+          throw new TypeError('cleanup journal sandbox_metadata values must be non-empty strings');
+        }
+      }
+      if (Object.keys(descriptors).length !== RESTORABLE_METADATA_KEYS.length
+        || value.sandbox_metadata['agoragentic.risk_fork.schema'] !== 'v2'
+        || value.sandbox_metadata['agoragentic.risk_fork.profile'] !== 'agoragentic.risk-fork.e2b-clean-template.managed.v2'
+        || value.sandbox_metadata['agoragentic.risk_fork.cleanup_ref'] !== normalized.cleanup_ref
+        || value.sandbox_metadata['agoragentic.risk_fork.tenant_id_hash'] !== normalized.managed_binding.tenant_id_hash
+        || value.sandbox_metadata['agoragentic.risk_fork.invocation_ref_hash'] !== normalized.managed_binding.invocation_ref_hash
+        || value.sandbox_metadata['agoragentic.risk_fork.provider_binding_hash'] !== normalized.managed_binding.provider_binding_hash
+        || value.sandbox_metadata['agoragentic.risk_fork.provider_recovery_key'] !== normalized.managed_binding.provider_recovery_key
+        || !safeEqual(sha256Ref(value.sandbox_metadata), normalized.metadata_hash)) {
+        throw new Error('cleanup journal sandbox_metadata hash mismatch');
+      }
+      normalized.sandbox_metadata = deepFreeze(cloneJson(value.sandbox_metadata));
+    } else {
+      normalized.sandbox_metadata = null;
+    }
+  }
   if (!Number.isSafeInteger(normalized.revision) || normalized.revision < 0) {
     throw new TypeError('cleanup journal revision must be a non-negative safe integer');
   }
@@ -146,6 +197,9 @@ function normalizeRecord(value) {
   }
   if (normalized.sandbox_state === 'allocated' && normalized.sandbox_id === null) {
     throw new Error('cleanup journal allocated sandbox requires an id');
+  }
+  if (restorable && normalized.sandbox_state !== 'not_requested' && !normalized.sandbox_metadata) {
+    throw new Error('restorable cleanup state requires metadata bound before allocation');
   }
   const expectedHash = sha256Ref({ ...normalized, record_hash: null });
   if (!safeEqual(expectedHash, normalized.record_hash)) {
@@ -251,6 +305,10 @@ export class E2BCleanupJournal {
       const managedBinding = input.managed_binding === undefined
         ? null : normalizeManagedBinding(input.managed_binding);
       const record = withHash({
+        // The stable managed tuple exists at Savepoint creation, but exact
+        // provider birth metadata is not available until createFork. Keep this
+        // pre-allocation record non-restorable v2; markAllocationRequested
+        // atomically upgrades it to v3 with the complete metadata before SDK I/O.
         schema: managedBinding ? MANAGED_JOURNAL_SCHEMA : JOURNAL_SCHEMA,
         record_id: requireOpaqueRef(input.record_id, 'cleanup intent record_id', { maxLength: 200 }),
         cleanup_ref: requireOpaqueRef(input.cleanup_ref, 'cleanup intent cleanup_ref', { maxLength: 200 }),
@@ -324,19 +382,32 @@ export class E2BCleanupJournal {
     });
   }
 
-  async markAllocationRequested(recordId, metadataHash = undefined) {
-    const changes = {
-      sandbox_state: 'allocation_requested',
-      sandbox_absence_verified: false,
-      last_error_code: null,
-    };
-    if (metadataHash !== undefined) {
-      changes.metadata_hash = requireSha256Ref(
-        metadataHash,
-        'allocation request metadata_hash',
-      );
-    }
-    return this.#update(recordId, changes);
+  async markAllocationRequested(recordId, metadataHash = undefined, sandboxMetadata = undefined) {
+    return this.#serialized(async () => {
+      const current = await this.#read(recordId);
+      const changes = {
+        sandbox_state: 'allocation_requested',
+        sandbox_absence_verified: false,
+        last_error_code: null,
+      };
+      if (metadataHash !== undefined) {
+        changes.metadata_hash = requireSha256Ref(metadataHash, 'allocation request metadata_hash');
+      }
+      if (sandboxMetadata !== undefined) {
+        assertPlainObject(sandboxMetadata, 'cleanup allocation sandbox_metadata');
+        changes.sandbox_metadata = cloneJson(sandboxMetadata);
+        if (current.schema === MANAGED_JOURNAL_SCHEMA && current.managed_binding) {
+          changes.schema = RESTORABLE_MANAGED_JOURNAL_SCHEMA;
+          changes.sandbox_kill_attempted = false;
+        }
+      }
+      const next = withHash({
+        ...cloneJson(current), ...cloneJson(changes),
+        updated_at: requireIsoDate(this.clock(), 'cleanup journal clock'),
+        revision: current.revision + 1, record_hash: null,
+      });
+      return this.#write(next);
+    });
   }
 
   async markSandboxAllocated(recordId, sandboxId) {
@@ -358,6 +429,28 @@ export class E2BCleanupJournal {
       changes.sandbox_id = requireString(sandboxId, 'cleanup sandbox id', { maxLength: 500 });
     }
     return this.#update(recordId, changes);
+  }
+
+  async markSandboxKillAttempted(recordId, sandboxId) {
+    return this.#serialized(async () => {
+      const current = await this.#read(recordId);
+      if (current.schema !== RESTORABLE_MANAGED_JOURNAL_SCHEMA
+        || current.sandbox_kill_attempted !== false) {
+        throw new Error('managed E2B sandbox kill is already attempted or not restorable');
+      }
+      const next = withHash({
+        ...cloneJson(current),
+        sandbox_id: requireString(sandboxId, 'cleanup sandbox id', { maxLength: 500 }),
+        sandbox_state: 'destroy_requested',
+        sandbox_kill_attempted: true,
+        sandbox_absence_verified: false,
+        last_error_code: null,
+        updated_at: requireIsoDate(this.clock(), 'cleanup journal clock'),
+        revision: current.revision + 1,
+        record_hash: null,
+      });
+      return this.#write(next);
+    });
   }
 
   async markSandboxVerifiedAbsent(recordId, sandboxId = undefined) {
@@ -405,6 +498,24 @@ export class E2BCleanupJournal {
     return deepFreeze(records);
   }
 
+  // Recovery observation must not create directories, initialize state, or
+  // reconcile obligations. A missing directory is unknown, not an empty list.
+  async listAllExisting() {
+    const names = (await readdir(this.directory))
+      .filter((name) => /^[a-f0-9]{64}\.json$/.test(name))
+      .sort();
+    const records = [];
+    for (const name of names) {
+      const parsed = JSON.parse(await readFile(path.join(this.directory, name), 'utf8'));
+      const record = normalizeRecord(parsed);
+      if (path.basename(this.#path(record.record_id)) !== name) {
+        throw new Error('cleanup journal filename does not match record identity');
+      }
+      records.push(record);
+    }
+    return deepFreeze(records);
+  }
+
   async listPending() {
     const all = await this.listAll();
     return deepFreeze(all.filter((record) => (
@@ -415,4 +526,5 @@ export class E2BCleanupJournal {
 
 export const E2B_CLEANUP_JOURNAL_SCHEMA = JOURNAL_SCHEMA;
 export const E2B_MANAGED_CLEANUP_JOURNAL_SCHEMA = MANAGED_JOURNAL_SCHEMA;
+export const E2B_RESTORABLE_MANAGED_CLEANUP_JOURNAL_SCHEMA = RESTORABLE_MANAGED_JOURNAL_SCHEMA;
 export const E2B_MANAGED_RESOURCE_BINDING_SCHEMA = MANAGED_BINDING_SCHEMA;

@@ -33,6 +33,9 @@ import {
   isE2BRuntimeSdkProcessSandboxClass,
 } from '../e2b-sdk-process.mjs';
 import {
+  assertManagedEffectAuthorityCurrent, authorizeManagedEffect, isManagedEffectAuthority,
+} from './e2b-managed-effect-authority.mjs';
+import {
   assertFreshForkIdentity,
   networkPolicy,
   verifySavepointCapsule,
@@ -1414,6 +1417,10 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
 
   #managedResourceRefs;
 
+  #cleanupOnlyRecords;
+
+  #managedCleanupBoundary;
+
   constructor(options = {}) {
     if (options.managedResourceBindingRequired !== undefined
       && typeof options.managedResourceBindingRequired !== 'boolean') {
@@ -1511,6 +1518,8 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     this.#managedResourceObjects = new WeakSet();
     this.#managedResourceBindings = new WeakMap();
     this.#managedResourceRefs = new Set();
+    this.#cleanupOnlyRecords = new Map();
+    this.#managedCleanupBoundary = null;
     if (!offlineConformance && options.providerId !== undefined) {
       throw new TypeError('providerId overrides are restricted to offlineConformance fixtures');
     }
@@ -1607,6 +1616,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     if (this.#sdkProcessBoundary) {
       this.#sdkIntegrityVerifier = createE2BRuntimeSdkIntegrityVerifier({ processBoundary: this.#sdkProcessBoundary });
     }
+    this.#managedCleanupBoundary = options.SandboxClass?.managedCleanup ?? null;
     this.clock = options.clock ?? (() => new Date());
     if (typeof this.clock !== 'function') throw new TypeError('clock must be a function');
     this.bootstrapCommand = requireFixedCommand(
@@ -1747,7 +1757,13 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       error.code = 'E2B_CLEANUP_RECORD_BINDING_MISMATCH';
       throw error;
     }
-    if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v2') {
+    if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v2'
+      || record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3') {
+      if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3' && !managedBinding) {
+        const error = new Error('Restorable managed E2B cleanup requires its exact current resource binding');
+        error.code = 'E2B_MANAGED_RESOURCE_BINDING_MISMATCH';
+        throw error;
+      }
       if (!managedBinding && !this.#managedResourceBindingRequired
         && !this.#managedRecordIds.has(record.record_id)) {
         const error = new Error('Legacy E2B adapter cannot reconcile managed cleanup records');
@@ -1756,20 +1772,23 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       }
       if (managedBinding) assertSameManagedBinding(record.managed_binding, managedBinding);
     } else if (managedBinding || this.#managedResourceBindingRequired) {
-      const error = new Error('E2B managed resource requires a v2 cleanup journal binding');
+      const error = new Error('E2B managed resource requires a managed cleanup journal binding');
       error.code = 'E2B_MANAGED_RESOURCE_BINDING_MISMATCH';
       throw error;
     }
   }
 
   #assertCleanupSandboxBinding(info, record, sandboxId) {
-    this.#assertCleanupRecordBinding(record);
+    this.#assertCleanupRecordBinding(record, record.managed_binding ?? null);
     if ((info?.sandboxId ?? info?.sandboxID) !== sandboxId
       || (info?.templateId ?? info?.templateID) !== this.#cleanupPolicy.templateId
       || info?.metadata?.['agoragentic.risk_fork.profile'] !== (record.managed_binding
         ? MANAGED_PROFILE_METADATA_SCHEMA : PROFILE_METADATA_SCHEMA)
       || info?.metadata?.['agoragentic.risk_fork.cleanup_ref'] !== record.cleanup_ref
-      || !safeEqual(sha256Ref(info.metadata), record.metadata_hash)) {
+      || !safeEqual(sha256Ref(info.metadata), record.metadata_hash)
+      || (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+        && (!record.sandbox_metadata
+          || !safeEqual(sha256Ref(info.metadata), sha256Ref(record.sandbox_metadata))))) {
       const error = new Error('E2B cleanup sandbox identity/metadata binding mismatch');
       error.code = 'E2B_CLEANUP_SANDBOX_BINDING_MISMATCH';
       throw error;
@@ -1803,6 +1822,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
         this.#sdkIntegrityVerifier,
       );
       this.#SandboxClass = normalizeSandboxClass(verified.module);
+      this.#managedCleanupBoundary = verified.module?.managedCleanup ?? null;
       this.#sdkVersion = verified.version;
       this.#sdkVersionVerified = true;
       this.#sdkIntegrityVerified = true;
@@ -1847,8 +1867,9 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
   }
 
-  #savepointRecord(ref) {
-    const record = this.savepoints.get(ref);
+  #savepointRecord(ref, allowCleanupOnly = false) {
+    const record = this.savepoints.get(ref)
+      ?? (allowCleanupOnly ? this.#cleanupOnlyRecords.get(`savepoint:${ref}`) : null);
     if (!record) throw new Error(`Unknown E2B clean-template savepoint: ${ref}`);
     if (this.#managedResourceRefs.has(`savepoint:${ref}`)
       && !this.#managedResourceObjects.has(record)) {
@@ -1922,6 +1943,83 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     };
   }
 
+  #managedCleanupScope(record, knownSandboxIds = []) {
+    const sdkHash = this.#qualificationState.evidence?.sdk?.integrity_hash
+      ?? sha256Ref('risk-fork/offline-conformance-no-sdk-integrity');
+    return deepFreeze({
+      schema: 'agoragentic.risk-fork.e2b-managed-cleanup-scope.v1',
+      resource_ref: record.ref ?? record.managed_binding?.provider_recovery_key,
+      template_id: this.cleanTemplateId,
+      metadata: cloneJson(record.metadata ?? record.sandbox_metadata),
+      sdk_integrity_hash: sdkHash,
+      known_sandbox_ids: [...new Set(knownSandboxIds)].sort(),
+    });
+  }
+
+  async #authorizeManagedEffect(authority, operation, record) {
+    if (!isManagedEffectAuthority(authority)) {
+      if (this.#offlineConformance) return () => {};
+      throw new Error('Managed E2B cleanup requires a live worker-issued effect fence');
+    }
+    const request = { operation, target: record.ref };
+    await authorizeManagedEffect(authority, request);
+    assertManagedEffectAuthorityCurrent(authority, request);
+    return () => assertManagedEffectAuthorityCurrent(authority, request);
+  }
+
+  async #managedGetInfo(Sandbox, record, sandboxId, authority) {
+    const scope = this.#managedCleanupScope(record, [sandboxId]);
+    if (typeof this.#managedCleanupBoundary?.getInfo === 'function') {
+      return this.#managedCleanupBoundary.getInfo({ sandboxId, scope, authority });
+    }
+    const assertCurrent = await this.#authorizeManagedEffect(authority, 'e2b.sandbox.observe', record);
+    assertCurrent();
+    return Sandbox.getInfo(sandboxId);
+  }
+
+  async #managedListExact(Sandbox, record, authority) {
+    const scope = this.#managedCleanupScope(record, record.sandbox_id ? [record.sandbox_id] : []);
+    if (typeof this.#managedCleanupBoundary?.listExact === 'function') {
+      const result = await this.#managedCleanupBoundary.listExact({ scope, authority });
+      if (!result || !Array.isArray(result.items) || result.items.length > 1_000) {
+        throw new Error('Managed E2B cleanup listing is malformed');
+      }
+      return result.items;
+    }
+    const assertCurrent = await this.#authorizeManagedEffect(authority, 'e2b.sandbox.list', record);
+    assertCurrent();
+    const paginator = Sandbox.list({
+      query: { state: ['running', 'paused'], metadata: cloneJson(record.metadata ?? record.sandbox_metadata) },
+    });
+    if (!paginator || typeof paginator.nextItems !== 'function' || typeof paginator.hasNext !== 'boolean') {
+      throw new TypeError('E2B managed Sandbox.list must return a bounded paginator');
+    }
+    const matches = [];
+    let pages = 0;
+    try {
+      while (paginator.hasNext) {
+        if (++pages > MAX_LIST_PAGES) throw new Error('E2B managed sandbox listing exceeded the page bound');
+        const assertCurrent = await this.#authorizeManagedEffect(authority, 'e2b.sandbox.list', record);
+        assertCurrent();
+        const items = await paginator.nextItems();
+        if (!Array.isArray(items) || items.length > 1_000) throw new Error('E2B managed sandbox list page is invalid');
+        for (const item of items) matches.push(item);
+        if (typeof paginator.hasNext !== 'boolean') throw new TypeError('E2B managed paginator lost hasNext');
+      }
+    } finally { if (typeof paginator.close === 'function') await paginator.close(); }
+    return matches;
+  }
+
+  async #managedKill(Sandbox, record, sandboxId, authority) {
+    const scope = this.#managedCleanupScope(record, [sandboxId]);
+    if (typeof this.#managedCleanupBoundary?.kill === 'function') {
+      return this.#managedCleanupBoundary.kill({ sandboxId, scope, authority });
+    }
+    const assertCurrent = await this.#authorizeManagedEffect(authority, 'e2b.sandbox.kill', record);
+    assertCurrent();
+    return Sandbox.kill(sandboxId);
+  }
+
   async #assertManagedRecordJournal(record, managedBinding, operation) {
     if (!record.managed_binding && !managedBinding) return null;
     const savedState = this.#managedResourceBindings.get(record) ?? null;
@@ -1945,8 +2043,9 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     return persisted;
   }
 
-  #forkRecord(ref) {
-    const record = this.forks.get(ref);
+  #forkRecord(ref, allowCleanupOnly = false) {
+    const record = this.forks.get(ref)
+      ?? (allowCleanupOnly ? this.#cleanupOnlyRecords.get(`fork:${ref}`) : null);
     if (!record) throw new Error(`Unknown E2B clean-template fork: ${ref}`);
     if (this.#managedResourceRefs.has(`fork:${ref}`)
       && !this.#managedResourceObjects.has(record)) {
@@ -2024,8 +2123,26 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     return false;
   }
 
-  async #listByCleanupRef(Sandbox, record) {
-    this.#assertCleanupRecordBinding(record);
+  async #listByCleanupRef(Sandbox, record, { authority = null } = {}) {
+    this.#assertCleanupRecordBinding(record, record.managed_binding ?? null);
+    if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3') {
+      if (!record.sandbox_metadata) throw new Error('Managed E2B cleanup metadata was not durably bound');
+      const items = await this.#managedListExact(Sandbox, record, authority);
+      const sandboxIds = [];
+      for (const item of items) {
+        const id = requireString(item?.sandboxId ?? item?.sandboxID, 'managed cleanup sandbox id', { maxLength: 500 });
+        if (item?.templateId !== this.cleanTemplateId && item?.templateID !== this.cleanTemplateId) {
+          throw new Error('Managed E2B cleanup listing returned a different template');
+        }
+        assertExactMetadata(item.metadata, record.sandbox_metadata, 'managed cleanup listing');
+        sandboxIds.push(id);
+      }
+      const unique = [...new Set(sandboxIds)].sort();
+      if (unique.length > 1) throw new Error('Managed E2B cleanup lookup is ambiguous for its exact journal row');
+      return deepFreeze({ sandbox_ids: unique,
+        observation_hash: sha256Ref({ resource_ref: record.cleanup_ref,
+          metadata_hash: record.metadata_hash, sandbox_id_hashes: unique.map((id) => sha256Ref(id)) }) });
+    }
     const managed = Boolean(record.managed_binding);
     const query = {
       state: ['running', 'paused'],
@@ -2100,11 +2217,17 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     });
   }
 
-  async #verifySandboxAbsent(Sandbox, recordId, sandboxId, expectedRecord = null) {
+  async #verifySandboxAbsent(Sandbox, recordId, sandboxId, expectedRecord = null, authority = null) {
     let record;
     try {
       record = await this.cleanupJournal.get(recordId);
-      this.#assertCleanupRecordBinding(record, expectedRecord?.managed_binding ?? null);
+      this.#assertCleanupRecordBinding(record,
+        expectedRecord?.managed_binding ?? record.managed_binding ?? null);
+      if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3') {
+        record = { ...record,
+          ref: expectedRecord?.ref ?? `e2b-sandbox:${sandboxId}`,
+          metadata: record.sandbox_metadata };
+      }
       if (expectedRecord && (record.cleanup_ref !== expectedRecord.cleanup_ref
         || (expectedRecord.metadata_hash !== undefined
           && !safeEqual(record.metadata_hash, expectedRecord.metadata_hash)))) {
@@ -2117,8 +2240,22 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       this.#poisonAllocationUntilReconciled(recordId);
       return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId };
     }
+    const getInfo = () => record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+      ? this.#managedGetInfo(Sandbox, {
+        ref: `e2b-sandbox:${sandboxId}`,
+        metadata: record.sandbox_metadata,
+        sandbox_metadata: record.sandbox_metadata,
+        managed_binding: record.managed_binding,
+        schema: record.schema,
+        sandbox_id: sandboxId,
+        cleanup_ref: record.cleanup_ref,
+      }, sandboxId, authority)
+      : Sandbox.getInfo(sandboxId);
     try {
-      await Sandbox.getInfo(sandboxId);
+      const info = await getInfo();
+      if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3') {
+        this.#assertCleanupSandboxBinding(info, record, sandboxId);
+      }
       this.#poisonAllocationUntilReconciled(recordId);
       await this.cleanupJournal.markSandboxUnknown(
         recordId,
@@ -2138,7 +2275,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       }
       let listing;
       try {
-        listing = await this.#listByCleanupRef(Sandbox, record);
+        listing = await this.#listByCleanupRef(Sandbox, record, { authority });
       } catch (listError) {
         this.#poisonAllocationUntilReconciled(recordId);
         await this.cleanupJournal.markSandboxUnknown(
@@ -2158,7 +2295,10 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
         return { status: 'failed', outcome: 'failure', sandbox_id: sandboxId };
       }
       try {
-        await Sandbox.getInfo(sandboxId);
+        const info = await getInfo();
+        if (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3') {
+          this.#assertCleanupSandboxBinding(info, record, sandboxId);
+        }
         this.#poisonAllocationUntilReconciled(recordId);
         await this.cleanupJournal.markSandboxUnknown(
           recordId,
@@ -2174,12 +2314,14 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
             errorCode(secondError, 'SECOND_ABSENCE_CHECK_FAILED'),
             sandboxId,
           ).catch(() => {});
-          return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId };
+          return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId,
+            error_code: 'MANAGED_KILL_ALREADY_ATTEMPTED_OUTCOME_UNKNOWN' };
         }
       }
       try {
         const current = await this.cleanupJournal.get(recordId);
-        this.#assertCleanupRecordBinding(current, expectedRecord?.managed_binding ?? null);
+        this.#assertCleanupRecordBinding(current,
+          expectedRecord?.managed_binding ?? current.managed_binding ?? null);
         if (current.cleanup_ref !== record.cleanup_ref || current.metadata_hash !== record.metadata_hash
           || current.sandbox_id !== null && current.sandbox_id !== sandboxId) {
           throw new Error('E2B absence binding changed during verification');
@@ -2187,7 +2329,8 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
         await this.cleanupJournal.markSandboxVerifiedAbsent(recordId, sandboxId);
       } catch {
         this.#poisonAllocationUntilReconciled(recordId);
-        return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId };
+        return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId,
+          error_code: errorCode(error, 'E2B_CLEANUP_TARGET_BINDING_MISMATCH') };
       }
       await this.#clearAllocationPoisonIfFullyAbsent(recordId);
       const evidence = {
@@ -2206,13 +2349,20 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
   }
 
-  async #killBoundSandbox({ Sandbox, recordId, sandboxId, expectedRecord = null, discoveredSandboxIds = null }) {
+  async #killBoundSandbox({ Sandbox, recordId, sandboxId, expectedRecord = null,
+    discoveredSandboxIds = null, authority = null }) {
     this.#poisonAllocationUntilReconciled(recordId);
     try {
-      const record = await this.cleanupJournal.get(recordId);
-      this.#assertCleanupRecordBinding(record, expectedRecord?.managed_binding ?? null);
+      const persisted = await this.cleanupJournal.get(recordId);
+      this.#assertCleanupRecordBinding(persisted,
+        expectedRecord?.managed_binding ?? persisted.managed_binding ?? null);
+      const record = persisted.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+        ? { ...persisted, ref: expectedRecord?.ref ?? `e2b-sandbox:${sandboxId}`,
+          metadata: persisted.sandbox_metadata }
+        : persisted;
       const assertTarget = (current) => {
-        this.#assertCleanupRecordBinding(current, expectedRecord?.managed_binding ?? null);
+        this.#assertCleanupRecordBinding(current,
+          expectedRecord?.managed_binding ?? current.managed_binding ?? null);
         const expected = expectedRecord ?? record;
         if (current.cleanup_ref !== expected.cleanup_ref
           || current.metadata_hash !== expected.metadata_hash
@@ -2230,18 +2380,33 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       assertTarget(record);
       let info;
       try {
-        info = await Sandbox.getInfo(sandboxId);
+        info = record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+          ? await this.#managedGetInfo(Sandbox, record, sandboxId, authority)
+          : await Sandbox.getInfo(sandboxId);
       } catch (error) {
         if (!isSandboxNotFound(error)) throw error;
         // A lookup reporting absence never authorizes a kill. Require the same
         // bounded list + second lookup proof as every other absence decision.
-        return this.#verifySandboxAbsent(Sandbox, recordId, sandboxId, expectedRecord ?? record);
+        return this.#verifySandboxAbsent(Sandbox, recordId, sandboxId, expectedRecord ?? record, authority);
       }
       this.#assertCleanupSandboxBinding(info, record, sandboxId);
-      assertTarget(await this.cleanupJournal.get(recordId));
-      // Persist the exact cleanup obligation before the destructive effect.
-      await this.cleanupJournal.markSandboxCleanupRequested(recordId, sandboxId);
-      await Sandbox.kill(sandboxId);
+      const current = await this.cleanupJournal.get(recordId);
+      assertTarget(current);
+      if (current.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3') {
+        if (current.sandbox_kill_attempted) {
+          await this.cleanupJournal.markSandboxUnknown(recordId,
+            'MANAGED_KILL_ALREADY_ATTEMPTED_OUTCOME_UNKNOWN', sandboxId).catch(() => {});
+          return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId };
+        }
+        // The monotonic latch is durable before child dispatch. A restarted
+        // process cannot replay kill after an ambiguous acknowledgement.
+        await this.cleanupJournal.markSandboxKillAttempted(recordId, sandboxId);
+        await this.#managedKill(Sandbox, record, sandboxId, authority);
+      } else {
+        // Preserve the original v1/v2 cleanup path byte-for-byte in behavior.
+        await this.cleanupJournal.markSandboxCleanupRequested(recordId, sandboxId);
+        await Sandbox.kill(sandboxId);
+      }
     } catch (error) {
       this.#poisonAllocationUntilReconciled(recordId);
       if (['E2B_MANAGED_RESOURCE_BINDING_MISMATCH', 'E2B_CLEANUP_TARGET_BINDING_MISMATCH']
@@ -2252,7 +2417,8 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
         recordId,
         errorCode(error, 'E2B_KILL_FAILED'),
       ).catch(() => {});
-      return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId };
+      return { status: 'unknown', outcome: 'unknown', sandbox_id: sandboxId,
+        error_code: errorCode(error, 'E2B_KILL_FAILED') };
     }
     return { status: 'observed', outcome: 'success', sandbox_id: sandboxId };
   }
@@ -2261,10 +2427,11 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     const { Sandbox, recordId, sandboxId } = input;
     const requested = await this.#killBoundSandbox(input);
     if (requested.status !== 'observed') return requested;
-    return this.#verifySandboxAbsent(Sandbox, recordId, sandboxId, input.expectedRecord ?? null);
+    return this.#verifySandboxAbsent(Sandbox, recordId, sandboxId,
+      input.expectedRecord ?? null, input.authority ?? null);
   }
 
-  async #cleanupExportRecord(record) {
+  async #cleanupExportRecord(record, authority = null) {
     this.#poisonAllocationUntilReconciled(record.record_id);
     let bindingVerified = false;
     try {
@@ -2281,6 +2448,11 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       await destroyImmutableWorkspaceExport({
         export_root: this.#cleanupPolicy.exportRoot,
         export_id: record.export_id,
+        ...(authority ? { beforeEffect: async (operation) => {
+          return this.#authorizeManagedEffect(authority, operation, {
+            ref: `e2b-workspace-export:${record.export_id}`,
+          });
+        } } : {}),
       });
       const absent = await verifyImmutableWorkspaceExportDestroyed({
         export_root: this.#cleanupPolicy.exportRoot,
@@ -2314,9 +2486,16 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
     const allPending = await this.cleanupJournal.listPending();
     const outOfScope = managedBinding
-      ? allPending.filter((record) => record.schema !== 'agoragentic.risk-fork.e2b-cleanup-journal.v2'
-        || !safeEqual(sha256Ref(record.managed_binding), sha256Ref(managedBinding)))
-      : allPending.filter((record) => record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v2');
+      ? allPending.filter((record) => (
+        !['agoragentic.risk-fork.e2b-cleanup-journal.v2', 'agoragentic.risk-fork.e2b-cleanup-journal.v3'].includes(record.schema)
+        || !safeEqual(sha256Ref(record.managed_binding), sha256Ref(managedBinding))
+        || (record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+          && !this.ownedRecordIds.has(record.record_id))
+      ))
+      : allPending.filter((record) => [
+        'agoragentic.risk-fork.e2b-cleanup-journal.v2',
+        'agoragentic.risk-fork.e2b-cleanup-journal.v3',
+      ].includes(record.schema));
     if (outOfScope.length > 0) {
       return deepFreeze({ reconciled: [], unresolved: outOfScope.map((record) => record.record_id) });
     }
@@ -2426,6 +2605,125 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     });
   }
 
+  async lookupManagedResources(context, effectAuthority) {
+    this.#requireConfigured('lookupManagedResources');
+    this.#revalidateCleanupProvenance();
+    const binding = normalizeManagedResourceContext(context);
+    if (!isManagedEffectAuthority(effectAuthority)) {
+      throw new Error('Managed recovery lookup requires a worker-issued read-only effect fence');
+    }
+    // Unlike listPending(), this path never initializes the journal directory
+    // and never reconciles/cleans. Missing/corrupt storage is unknown.
+    const all = await this.cleanupJournal.listAllExisting();
+    const matchingLegacy = all.filter((record) => (
+      record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v2'
+      && safeEqual(sha256Ref(record.managed_binding), sha256Ref(binding))
+    ));
+    if (matchingLegacy.length > 0) {
+      throw new Error('Legacy managed cleanup records are non-restorable; operator reconciliation is required');
+    }
+    const matching = all.filter((record) => (
+      record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+      && record.provider_id === this.#cleanupPolicy.providerId
+      && safeEqual(record.template_id_hash, this.#cleanupPolicy.templateIdHash)
+      && safeEqual(sha256Ref(record.managed_binding), sha256Ref(binding))
+    ));
+    if (matching.length !== 1) {
+      throw new Error(matching.length === 0
+        ? 'No exact durable managed cleanup row; resource absence remains unknown'
+        : 'Multiple durable managed cleanup rows are ambiguous');
+    }
+    const row = matching[0];
+    {
+      const savepoint = {
+        ref: `e2b-workspace-export:${row.export_id}`,
+        record_id: row.record_id,
+        cleanup_ref: row.cleanup_ref,
+        provider_id: row.provider_id,
+        template_id_hash: row.template_id_hash,
+        metadata_hash: row.metadata_hash,
+        managed_binding: row.managed_binding,
+        schema: row.schema,
+        export_record: {
+          export_id: row.export_id,
+          manifest_hash: row.export_manifest_hash,
+          workspace_digest: row.export_workspace_digest,
+        },
+        sandbox_id: row.sandbox_id,
+        metadata: row.sandbox_metadata,
+        sandbox_metadata: row.sandbox_metadata,
+        destroyed: false,
+        cleanup_only: true,
+      };
+      this.#registerManagedResource(savepoint.ref, 'savepoint', savepoint, binding);
+      this.#cleanupOnlyRecords.set(`savepoint:${savepoint.ref}`, savepoint);
+    }
+
+    let forkRef = null;
+    if (row.sandbox_state !== 'not_requested') {
+      let sandboxId = row.sandbox_id;
+      const lookupRecord = {
+        ref: binding.provider_recovery_key,
+        record_id: row.record_id,
+        cleanup_ref: row.cleanup_ref,
+        provider_id: row.provider_id,
+        template_id_hash: row.template_id_hash,
+        metadata_hash: row.metadata_hash,
+        managed_binding: row.managed_binding,
+        schema: row.schema,
+        metadata: row.sandbox_metadata,
+        sandbox_metadata: row.sandbox_metadata,
+        sandbox_id: sandboxId,
+      };
+      const Sandbox = await this.#sandboxClass('lookupManagedResources');
+      if (!row.sandbox_metadata) throw new Error('Managed allocation metadata is unavailable; resource state is unknown');
+      if (sandboxId === null) {
+        const listing = await this.#listByCleanupRef(Sandbox, lookupRecord, { authority: effectAuthority });
+        if (listing.sandbox_ids.length !== 1) {
+          throw new Error('Managed allocation lookup did not observe exactly one sandbox');
+        }
+        [sandboxId] = listing.sandbox_ids;
+      }
+      try {
+        const info = await this.#managedGetInfo(Sandbox, lookupRecord, sandboxId, effectAuthority);
+        this.#assertCleanupSandboxBinding(info, { ...row, managed_binding: row.managed_binding }, sandboxId);
+      } catch (error) {
+        if (!isSandboxNotFound(error)) throw error;
+        // Not-found is not provider-absence proof. Return the exact cleanup
+        // handle so the cleanup verifier can perform its independent sequence.
+      }
+      forkRef = `e2b-sandbox:${sandboxId}`;
+      const exportRecord = {
+        export_id: row.export_id,
+        manifest_hash: row.export_manifest_hash,
+        workspace_digest: row.export_workspace_digest,
+      };
+      const fork = {
+        ref: forkRef,
+        record_id: row.record_id,
+        cleanup_ref: row.cleanup_ref,
+        managed_binding: row.managed_binding,
+        schema: row.schema,
+        export_record: exportRecord,
+        sandbox_id: sandboxId,
+        metadata: row.sandbox_metadata,
+        sandbox_metadata: row.sandbox_metadata,
+        destroyed_verified: false,
+        destruction_status: row.sandbox_kill_attempted
+          ? 'kill_outcome_unknown' : 'not_requested',
+        cleanup_only: true,
+      };
+      this.#registerManagedResource(forkRef, 'fork', fork, binding);
+      this.#cleanupOnlyRecords.set(`fork:${forkRef}`, fork);
+    }
+
+    // These are cleanup-only identities even when a prior process persisted
+    // verified absence. Recovery must re-run the owning worker's independent
+    // cleanup verifier after a crash before its final control-plane write.
+    const savepointRef = `e2b-workspace-export:${row.export_id}`;
+    return deepFreeze({ savepoint_ref: savepointRef, fork_ref: forkRef });
+  }
+
   async createSavepoint(input = {}, context = undefined) {
     this.#requireConfigured('createSavepoint');
     this.#revalidateQualificationTrust();
@@ -2504,6 +2802,9 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       const ref = exportRecord.export_ref;
       const record = {
         ref,
+        schema: managedBinding
+          ? 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+          : 'agoragentic.risk-fork.e2b-cleanup-journal.v1',
         record_id: recordId,
         cleanup_ref: cleanupRef,
         managed_binding: managedBinding,
@@ -2662,7 +2963,12 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
     const allocationRecordId = savepointExpectation?.record_id ?? savepoint.record_id;
     const allocationMetadataHash = sha256Ref(metadata);
-    await this.cleanupJournal.markAllocationRequested(allocationRecordId, allocationMetadataHash);
+    await this.cleanupJournal.markAllocationRequested(allocationRecordId, allocationMetadataHash,
+      managedBinding ? metadata : undefined);
+    if (managedBinding) {
+      savepoint.metadata = metadata;
+      savepoint.sandbox_metadata = metadata;
+    }
     this.#updateManagedResourceMetadataHash(savepoint, allocationMetadataHash);
     const allocationIntent = await this.#assertManagedRecordJournal(
       savepoint, managedBinding, 'createFork allocation intent',
@@ -2850,6 +3156,9 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       const ref = `e2b-sandbox:${sandboxId}`;
       const record = {
         ref,
+        schema: managedBinding
+          ? 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+          : 'agoragentic.risk-fork.e2b-cleanup-journal.v1',
         record_id: savepoint.record_id,
         cleanup_ref: savepoint.cleanup_ref,
         managed_binding: managedBinding,
@@ -3362,7 +3671,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     throw new Error('E2B clean-template Risk Fork forbids pause, resume, and persistent suspension');
   }
 
-  async destroyFork(input = {}, context = undefined) {
+  async destroyFork(input = {}, context = undefined, effectAuthority = null) {
     this.#requireConfigured('destroyFork');
     this.#requireForkRuntimeEnabled('destroyFork');
     this.#revalidateCleanupProvenance();
@@ -3371,7 +3680,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       ['fork_ref', 'reason', 'cleanup_request'],
       'E2B destroyFork input',
     );
-    const record = this.#forkRecord(requireString(input.fork_ref, 'fork_ref'));
+    const record = this.#forkRecord(requireString(input.fork_ref, 'fork_ref'), true);
     const managedBinding = this.#assertRecordContext(record, context, 'destroyFork');
     const currentJournal = await this.#assertManagedRecordJournal(record, managedBinding, 'destroyFork');
     if (input.cleanup_request) {
@@ -3397,9 +3706,12 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       const outcome = await this.#killBoundSandbox({
         Sandbox, recordId: record.record_id, sandboxId: record.sandbox_id,
         expectedRecord: persisted,
+        authority: effectAuthority,
       });
       if (outcome.status !== 'observed' && outcome.status !== 'verified') {
-        throw new Error('E2B bound cleanup request could not be verified');
+        const error = new Error('E2B bound cleanup request could not be verified');
+        error.code = outcome.error_code ?? 'E2B_KILL_OUTCOME_UNKNOWN';
+        throw error;
       }
       if (outcome.status === 'verified') {
         record.destroyed_verified = true;
@@ -3438,7 +3750,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
   }
 
-  async verifyDestroyed(input = {}, context = undefined) {
+  async verifyDestroyed(input = {}, context = undefined, effectAuthority = null) {
     this.#requireConfigured('verifyDestroyed');
     this.#requireForkRuntimeEnabled('verifyDestroyed');
     this.#revalidateCleanupProvenance();
@@ -3447,7 +3759,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       ['fork_ref', 'cleanup_request'],
       'E2B verifyDestroyed input',
     );
-    const record = this.#forkRecord(requireString(input.fork_ref, 'fork_ref'));
+    const record = this.#forkRecord(requireString(input.fork_ref, 'fork_ref'), true);
     const managedBinding = this.#assertRecordContext(record, context, 'verifyDestroyed');
     const currentJournal = await this.#assertManagedRecordJournal(record, managedBinding, 'verifyDestroyed');
     const cleanupRequest = input.cleanup_request
@@ -3469,7 +3781,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     this.#assertCleanupRecordBinding(persisted, managedBinding);
     const result = await this.#verifySandboxAbsent(
       Sandbox, record.record_id, record.sandbox_id,
-      persisted,
+      persisted, effectAuthority,
     );
     if (result.status === 'verified') {
       record.destroyed_verified = true;
@@ -3493,7 +3805,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     });
   }
 
-  async destroySavepoint(input = {}, context = undefined) {
+  async destroySavepoint(input = {}, context = undefined, effectAuthority = null) {
     this.#requireConfigured('destroySavepoint');
     this.#revalidateCleanupProvenance();
     assertAllowedKeys(
@@ -3501,7 +3813,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       ['savepoint_ref', 'cleanup_request'],
       'E2B destroySavepoint input',
     );
-    const record = this.#savepointRecord(requireString(input.savepoint_ref, 'savepoint_ref'));
+    const record = this.#savepointRecord(requireString(input.savepoint_ref, 'savepoint_ref'), true);
     const managedBinding = this.#assertRecordContext(record, context, 'destroySavepoint');
     await this.#assertManagedRecordJournal(record, managedBinding, 'destroySavepoint');
     if (input.cleanup_request) {
@@ -3525,10 +3837,17 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       if (persisted.export_id !== record.export_record.export_id) {
         throw new Error('E2B cleanup savepoint export binding mismatch');
       }
+      if (persisted.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3'
+        && !this.#offlineConformance && !isManagedEffectAuthority(effectAuthority)) {
+        throw new Error('Managed E2B export cleanup requires a live worker-issued effect fence');
+      }
       await this.cleanupJournal.markExportCleanupRequested(record.record_id);
       await destroyImmutableWorkspaceExport({
         export_root: this.#cleanupPolicy.exportRoot,
         export_id: record.export_record.export_id,
+        ...(record.schema === 'agoragentic.risk-fork.e2b-cleanup-journal.v3' && effectAuthority ? {
+          beforeEffect: async (operation) => this.#authorizeManagedEffect(effectAuthority, operation, record),
+        } : {}),
       });
       return deepFreeze({
         savepoint_ref: record.ref,
@@ -3554,7 +3873,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
     }
   }
 
-  async verifySavepointDestroyed(input = {}, context = undefined) {
+  async verifySavepointDestroyed(input = {}, context = undefined, _effectAuthority = null) {
     this.#requireConfigured('verifySavepointDestroyed');
     this.#revalidateCleanupProvenance();
     assertAllowedKeys(
@@ -3562,7 +3881,7 @@ export class E2BRiskForkAdapter extends RiskForkProvider {
       ['savepoint_ref', 'cleanup_request'],
       'E2B verifySavepointDestroyed input',
     );
-    const record = this.#savepointRecord(requireString(input.savepoint_ref, 'savepoint_ref'));
+    const record = this.#savepointRecord(requireString(input.savepoint_ref, 'savepoint_ref'), true);
     const managedBinding = this.#assertRecordContext(record, context, 'verifySavepointDestroyed');
     await this.#assertManagedRecordJournal(record, managedBinding, 'verifySavepointDestroyed');
     const cleanupRequest = input.cleanup_request

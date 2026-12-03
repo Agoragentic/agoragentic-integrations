@@ -146,6 +146,11 @@ jobs:
           npm --prefix risk-fork/sdk-qualification audit
       - name: Qualify exact SDK closure, binding, process gates and loopback contract
         run: npm --prefix risk-fork/sdk-qualification test
+      - name: Qualify managed SDK child effects in a provider-free isolated Linux lab
+        if: runner.os == 'Linux' && matrix.node-version == '24'
+        run: |
+          docker pull node@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+          bash risk-fork/scripts/test-managed-sdk-cleanup-linux.sh "$GITHUB_WORKSPACE"
       - name: Verify disabled client review writes and recovery on Windows
         if: runner.os == 'Windows'
         run: node --test risk-fork/test/client-adoption.test.mjs risk-fork/test/client-review-recovery.test.mjs

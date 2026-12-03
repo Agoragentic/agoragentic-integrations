@@ -2,17 +2,21 @@ import { assertE2BNodeRuntime } from './e2b-node-runtime.mjs';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { types as utilTypes } from 'node:util';
 import { canonicalize } from './canonical.mjs';
 import {
   assertAllowedKeys, assertPlainObject, boundedInteger, requireSha256Ref, requireString,
 } from './util.mjs';
+import {
+  assertManagedEffectAuthorityCurrent, authorizeManagedEffect, isManagedEffectAuthority,
+} from './adapters/e2b-managed-effect-authority.mjs';
 
 const BOUNDARIES = new WeakSet();
 const FRAME_BYTES = 2 * 1024 * 1024;
 const CHUNK_BYTES = 64 * 1024;
 const MAX_PROCESSES = 8;
 const MAX_PROVIDER_TIMEOUT_MS = 24 * 60 * 60 * 1_000;
-const EFFECTFUL_OPERATIONS = new Set(['create', 'kill', 'write_commit', 'file_remove', 'child_kill', 'set_timeout', 'command_run']);
+const EFFECTFUL_OPERATIONS = new Set(['create', 'kill', 'write_commit', 'file_remove', 'child_kill', 'set_timeout', 'command_run', 'managed_kill', 'managed_effect_permit']);
 const PROCESS_SANDBOX_CLASS_SCOPES = new WeakMap();
 const PROCESS_PRE_ENTRY_FAILURES = new WeakMap();
 let retainedProcesses = 0;
@@ -87,6 +91,67 @@ function snapshotCleanupScope(value) {
     known_sandbox_ids: known, kill_attempted_ids: attempted });
 }
 
+function snapshotManagedCleanupScope(value, isProxy = () => false) {
+  const object = (input, keys) => {
+    if (!input || isProxy(input) || ![null, Object.prototype].includes(Object.getPrototypeOf(input))) throw new TypeError('managed cleanup scope object');
+    const own = Reflect.ownKeys(input);
+    if (own.length !== keys.length || own.some((key) => !keys.includes(key))) throw new TypeError('managed cleanup scope keys');
+    for (const key of own) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('managed cleanup scope descriptor');
+    }
+  };
+  const id = (input, field) => {
+    if (typeof input !== 'string' || !input.length || input.length > 1_024 || /[\0\r\n]/.test(input)) throw new TypeError(field);
+    return input;
+  };
+  const hash = (input) => {
+    if (typeof input !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(input)) throw new TypeError('managed cleanup hash');
+    return input;
+  };
+  object(value, ['schema', 'resource_ref', 'template_id', 'metadata', 'sdk_integrity_hash', 'known_sandbox_ids']);
+  if (value.schema !== 'agoragentic.risk-fork.e2b-managed-cleanup-scope.v1') throw new TypeError('managed cleanup scope schema');
+  const metadataKeys = [
+    'agoragentic.risk_fork.schema', 'agoragentic.risk_fork.profile',
+    'agoragentic.risk_fork.cleanup_ref', 'agoragentic.risk_fork.capsule_hash',
+    'agoragentic.risk_fork.workspace_manifest_hash', 'agoragentic.risk_fork.identity_hash',
+    'agoragentic.risk_fork.network_policy_hash', 'agoragentic.risk_fork.template_hash',
+    'agoragentic.risk_fork.bootstrap_artifact_hash', 'agoragentic.risk_fork.runner_artifact_hash',
+    'agoragentic.risk_fork.tenant_id_hash', 'agoragentic.risk_fork.invocation_ref_hash',
+    'agoragentic.risk_fork.provider_binding_hash', 'agoragentic.risk_fork.provider_recovery_key',
+  ];
+  object(value.metadata, metadataKeys);
+  const descriptors = Object.getOwnPropertyDescriptors(value.metadata);
+  const metadata = Object.create(null);
+  for (const key of metadataKeys) {
+    const descriptor = descriptors[key];
+    if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('managed cleanup metadata descriptor');
+    metadata[key] = id(descriptor.value, 'managed cleanup metadata value');
+  }
+  if (metadata['agoragentic.risk_fork.profile'] !== 'agoragentic.risk-fork.e2b-clean-template.managed.v2'
+    || metadata['agoragentic.risk_fork.schema'] !== 'v2') throw new TypeError('managed cleanup metadata profile');
+  if (!Array.isArray(value.known_sandbox_ids) || isProxy(value.known_sandbox_ids)
+    || value.known_sandbox_ids.length > 1_000
+    || Reflect.ownKeys(value.known_sandbox_ids).length !== value.known_sandbox_ids.length + 1) {
+    throw new TypeError('managed cleanup sandbox IDs');
+  }
+  const known = [];
+  for (let index = 0; index < value.known_sandbox_ids.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value.known_sandbox_ids, String(index));
+    if (!descriptor?.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('managed cleanup sandbox ID descriptor');
+    known.push(id(descriptor.value, 'managed cleanup sandbox ID'));
+  }
+  if (new Set(known).size !== known.length) throw new TypeError('duplicate managed cleanup sandbox ID');
+  return Object.freeze({
+    schema: value.schema,
+    resource_ref: id(value.resource_ref, 'managed cleanup resource reference'),
+    template_id: id(value.template_id, 'managed cleanup template ID'),
+    metadata: Object.freeze(metadata),
+    sdk_integrity_hash: hash(value.sdk_integrity_hash),
+    known_sandbox_ids: Object.freeze(known),
+  });
+}
+
 // Serialized into a fresh Node process as well as run by its clean parent.
 // Keep this function self-contained: no ambient imports, closures or test seams.
 async function checkReadonlyCustody(config, runtimeFiles = []) {
@@ -152,7 +217,7 @@ export async function assertE2BRuntimeSdkReadonlyCustody(profile, runtimeFiles) 
 
 // Only trusted SDK objects live in this process. The protocol never accepts
 // property paths, arbitrary callbacks, eval text or an alternate SDK loader.
-async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
+async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot, managedCleanupSnapshot) {
   assertRuntime();
   const crypto = await import('node:crypto');
   const { pathToFileURL } = await import('node:url');
@@ -173,6 +238,8 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
   let cleanupRequests = 0;
   const cleanupKnown = new Set();
   const cleanupAttempted = new Set();
+  const managedPermits = new Map();
+  let managedPreflightSequence = 0;
   let inflight = 0;
   let creating = 0;
   let openingReads = 0;
@@ -250,6 +317,34 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       || Object.entries(cleanupScope.metadata).some(([key, value]) => result.metadata[key] !== value)) throw new Error('cleanup metadata mismatch');
     return result;
   };
+  const managedInfo = (value, scope, expectedId) => {
+    const result = info(value);
+    const id = result.sandboxId ?? result.sandboxID;
+    if (expectedId != null && id !== expectedId
+      || result.sandboxID != null && result.sandboxID !== id
+      || (result.templateId ?? result.templateID) !== scope.template_id
+      || result.templateID != null && result.templateID !== scope.template_id) throw new Error('managed cleanup identity mismatch');
+    closed(result.metadata, Object.keys(scope.metadata));
+    if (Object.keys(result.metadata).length !== Object.keys(scope.metadata).length
+      || Object.entries(scope.metadata).some(([key, value]) => result.metadata[key] !== value)) throw new Error('managed cleanup metadata mismatch');
+    return result;
+  };
+  const managedPreflight = async (requestId, scope, operation, timeoutMs) => {
+    const sequence = ++managedPreflightSequence;
+    const nonce = crypto.randomUUID();
+    let timer;
+    const promise = new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        managedPermits.delete(sequence);
+        reject(new Error('managed cleanup permit timeout'));
+      }, timeoutMs);
+      managedPermits.set(sequence, { requestId, nonce, operation, target: scope.resource_ref, resolve, reject, timer });
+    });
+    send({ type: 'effect_preflight', request_id: requestId, sequence, nonce, operation,
+      target: scope.resource_ref,
+      scope_hash: `sha256:${crypto.createHash('sha256').update(JSON.stringify(scope)).digest('hex')}` });
+    return promise;
+  };
   const child = (handle) => {
     const value = children.get(string(handle));
     if (!value) throw new Error('unknown child handle');
@@ -281,7 +376,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       void entry.reader.cancel().catch(() => {});
     }
   };
-  const dispatch = async (operation, args, enter) => {
+  const dispatch = async (operation, args, enter, requestId) => {
     if (cleanupScope) {
       if (!['load', 'get_info', 'kill', 'list_exact'].includes(operation)) throw new Error('cleanup operation forbidden');
       if (++cleanupRequests > 128 || performance.now() >= cleanupExpires) throw new Error('cleanup budget exhausted');
@@ -299,6 +394,70 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return { binding };
     }
     if (!sdk) throw new Error('SDK not loaded');
+    if (operation === 'managed_effect_permit') {
+      closed(args, ['request_id', 'sequence', 'nonce', 'operation', 'target', 'permit']);
+      const pending = managedPermits.get(integer(args.sequence, Number.MAX_SAFE_INTEGER, 1));
+      if (!pending || pending.requestId !== args.request_id || pending.nonce !== args.nonce
+        || pending.operation !== args.operation || pending.target !== args.target || args.permit !== true) {
+        throw new Error('managed cleanup permit mismatch or replay');
+      }
+      managedPermits.delete(args.sequence);
+      clearTimeout(pending.timer);
+      enter();
+      pending.resolve(true);
+      return { accepted: true };
+    }
+    if (operation === 'managed_get_info' || operation === 'managed_list_exact' || operation === 'managed_kill') {
+      closed(args, operation === 'managed_get_info' || operation === 'managed_kill'
+        ? ['sandboxId', 'requestTimeoutMs', 'managedScope']
+        : ['requestTimeoutMs', 'managedScope']);
+      const scope = managedCleanupSnapshot(args.managedScope);
+      const transport = requestOptions(args);
+      const managedDeadline = performance.now() + transport.requestTimeoutMs;
+      const managedTransport = () => {
+        const remaining = Math.floor(managedDeadline - performance.now());
+        if (remaining <= 0) throw new Error('managed cleanup request deadline expired');
+        return { requestTimeoutMs: remaining };
+      };
+      if (!binding || scope.sdk_integrity_hash !== binding.integrity_hash) throw new Error('managed cleanup SDK binding');
+      const perform = async (op) => managedPreflight(requestId, scope, op, managedTransport().requestTimeoutMs);
+      if (operation === 'managed_get_info') {
+        const sandboxId = string(args.sandboxId);
+        if (!scope.known_sandbox_ids.includes(sandboxId)) throw new Error('managed cleanup unknown sandbox');
+        await perform('e2b.sandbox.observe');
+        enter();
+        return managedInfo(await Sandbox.getInfo(sandboxId, managedTransport()), scope, sandboxId);
+      }
+      if (operation === 'managed_kill') {
+        const sandboxId = string(args.sandboxId);
+        if (!scope.known_sandbox_ids.includes(sandboxId) || cleanupAttempted.has(sandboxId)) throw new Error('managed cleanup kill is not admitted');
+        cleanupAttempted.add(sandboxId);
+        await perform('e2b.sandbox.observe');
+        enter();
+        const observed = managedInfo(await Sandbox.getInfo(sandboxId, managedTransport()), scope, sandboxId);
+        await perform('e2b.sandbox.kill');
+        enter();
+        return { acknowledged: (await Sandbox.kill(sandboxId, managedTransport())) === true, observed };
+      }
+      await perform('e2b.sandbox.list');
+      enter();
+      const paginator = Sandbox.list({ query: { state: ['running', 'paused'], metadata: { ...scope.metadata } }, ...managedTransport() });
+      if (!paginator || typeof paginator.nextItems !== 'function' || typeof paginator.hasNext !== 'boolean') throw new Error('managed cleanup list contract');
+      const found = [];
+      let pages = 0;
+      let entries = 0;
+      try {
+        while (paginator.hasNext) {
+          if (++pages > 10) throw new Error('managed cleanup listing incomplete');
+          await perform('e2b.sandbox.list');
+          const items = await paginator.nextItems(managedTransport());
+          if (!Array.isArray(items) || (entries += items.length) > 1_000 || typeof paginator.hasNext !== 'boolean') throw new Error('managed cleanup listing incomplete');
+          for (const item of items) found.push(managedInfo(item, scope, null));
+          if (paginator.hasNext && (pages === 10 || entries === 1_000)) throw new Error('managed cleanup listing incomplete');
+        }
+      } finally { if (typeof paginator.close === 'function') await paginator.close(); }
+      return { items: found };
+    }
     if (cleanupScope && operation === 'list_exact') {
       closed(args, ['requestTimeoutMs']);
       enter();
@@ -568,18 +727,22 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
       return;
     }
     closed(message, ['id', 'operation', 'args']);
-    if (!verifier || message.id !== ++sequence || inflight >= 4) throw new Error('request state');
+    if (!verifier || message.id !== ++sequence
+      || message.operation !== 'managed_effect_permit' && inflight >= 4) throw new Error('request state');
     string(message.operation, 64);
-    inflight += 1;
+    const controlPermit = message.operation === 'managed_effect_permit';
+    if (!controlPermit) inflight += 1;
     let entered = false;
-    try { send({ id: message.id, result: await dispatch(message.operation, message.args, () => { entered = true; }) }); }
+    try { send({ id: message.id, result: await dispatch(message.operation, message.args, () => { entered = true; }, message.id) }); }
     catch (error) {
+      if (message.operation === 'managed_effect_permit') process.exit(1);
       let kind = entered ? 'unknown' : 'not_entered';
       if (error instanceof ReadRetired) kind = 'read_retired';
-      if (message.operation === 'get_info' && typeof sdk?.SandboxNotFoundError === 'function' && error instanceof sdk.SandboxNotFoundError) kind = 'sandbox_not_found';
+      if (['get_info', 'managed_get_info', 'managed_kill'].includes(message.operation)
+        && typeof sdk?.SandboxNotFoundError === 'function' && error instanceof sdk.SandboxNotFoundError) kind = 'sandbox_not_found';
       if (['read_open', 'file_remove'].includes(message.operation) && typeof sdk?.FileNotFoundError === 'function' && error instanceof sdk.FileNotFoundError) kind = 'file_not_found';
       send({ id: message.id, error: kind });
-    } finally { inflight -= 1; }
+    } finally { if (!controlPermit) inflight -= 1; }
   };
   process.stdin.on('data', (chunk) => {
     for (const byte of chunk) {
@@ -599,7 +762,7 @@ async function sdkProcessMain(checkCustody, assertRuntime, cleanupSnapshot) {
 export function isE2BRuntimeSdkProcessBoundary(value) { return BOUNDARIES.has(value); }
 
 function sdkWorkerSource() {
-  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}).catch(() => process.exit(1));`;
+  return `(${sdkProcessMain.toString()})(${checkReadonlyCustody.toString()}, ${assertE2BNodeRuntime.toString()}, ${snapshotCleanupScope.toString()}, ${snapshotManagedCleanupScope.toString()}).catch(() => process.exit(1));`;
 }
 
 // Private preparation only. A computed hash is not an approval or authority;
@@ -671,6 +834,9 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
   let retired = false;
   let exited = false;
   let sequence = 0;
+  let managedChildEventSequence = 0;
+  const managedPreflightRequests = new Set();
+  const managedChildNonces = new Set();
   let exitPromise;
   const metrics = {
     requests_started: 0, requests_completed: 0, requests_rejected_before_sdk: 0,
@@ -694,9 +860,10 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       try { child.kill('SIGKILL'); } catch { /* Not proof of process exit. */ }
     }
   };
-  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null) => {
+  const request = (operation, args, timeoutMs = deadlineMs, preEntryScope = null, signal = null, managedEffect = null) => {
     if (signal?.aborted) return Promise.reject(failure());
-    if (retired || !child || exited || pending.size >= 4) return Promise.reject(failure());
+    if (retired || !child || exited
+      || pending.size >= (operation === 'managed_effect_permit' ? 8 : 4)) return Promise.reject(failure());
     const id = sequence + 1;
     const bytes = Buffer.from(`${canonicalize({ id, operation, args })}\n`);
     if (bytes.length > FRAME_BYTES) return Promise.reject(failure());
@@ -706,7 +873,8 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       const timer = setTimeout(() => { metrics.request_deadlines_exceeded += 1; terminate(); reject(failure()); }, timeoutMs);
       const abort = () => { terminate(); };
       const detach = () => signal?.removeEventListener('abort', abort);
-      pending.set(id, { resolve, reject, timer, operation, preEntryScope, detach });
+      pending.set(id, { resolve, reject, timer, deadlineAt: performance.now() + timeoutMs,
+        operation, preEntryScope, detach, managedEffect });
       signal?.addEventListener('abort', abort, { once: true });
       if (signal?.aborted) { abort(); return; }
       child.stdin.write(bytes, (error) => { if (error) terminate(); });
@@ -755,18 +923,61 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
       });
       child.once('error', terminate);
       child.stdin.on('error', terminate);
+      const handleManagedPreflight = async (message) => {
+        assertPlainObject(message, 'managed cleanup preflight');
+        assertAllowedKeys(message, ['type', 'request_id', 'sequence', 'nonce', 'operation', 'target', 'scope_hash'], 'managed cleanup preflight');
+        if (message.type !== 'effect_preflight'
+          || !Number.isSafeInteger(message.request_id) || message.request_id < 1
+          || !Number.isSafeInteger(message.sequence) || message.sequence < 1
+          || message.sequence !== managedChildEventSequence + 1
+          || typeof message.nonce !== 'string' || !/^[a-f0-9-]{36}$/.test(message.nonce)
+          || managedChildNonces.has(message.nonce)
+          || managedPreflightRequests.has(message.request_id)) throw failure();
+        managedChildEventSequence = message.sequence;
+        managedChildNonces.add(message.nonce);
+        if (managedChildNonces.size > 128) managedChildNonces.delete(managedChildNonces.values().next().value);
+        managedPreflightRequests.add(message.request_id);
+        const entry = pending.get(message.request_id);
+        if (!entry?.managedEffect || message.scope_hash !== entry.managedEffect.scopeHash
+          || typeof message.operation !== 'string'
+          || message.target !== entry.managedEffect.scope.resource_ref) throw failure();
+        await authorizeManagedEffect(entry.managedEffect.authority, {
+          operation: message.operation, target: message.target,
+        });
+        if (retired || pending.get(message.request_id) !== entry) throw failure();
+        const remaining = Math.floor(entry.deadlineAt - performance.now());
+        if (remaining < 1) throw failure();
+        try {
+          assertManagedEffectAuthorityCurrent(entry.managedEffect.authority, {
+            operation: message.operation, target: message.target,
+          });
+          const accepted = await request('managed_effect_permit', {
+            request_id: message.request_id,
+            sequence: message.sequence,
+            nonce: message.nonce,
+            operation: message.operation,
+            target: message.target,
+            permit: true,
+          }, remaining);
+          if (accepted?.accepted !== true) throw failure();
+        } finally { managedPreflightRequests.delete(message.request_id); }
+      };
       child.stdout.on('data', (chunk) => {
         try {
           for (const byte of chunk) {
             if (byte !== 10) { if (used >= FRAME_BYTES) throw failure(); frame[used++] = byte; continue; }
             const value = JSON.parse(frame.subarray(0, used).toString('utf8')); used = 0;
             assertPlainObject(value, 'SDK response');
+            if (value.type === 'effect_preflight') {
+              void handleManagedPreflight(value).catch(terminate);
+              continue;
+            }
             assertAllowedKeys(value, ['id', 'result', 'error'], 'SDK response');
             const entry = pending.get(value.id);
             if (!entry || Object.hasOwn(value, 'result') === Object.hasOwn(value, 'error')) throw failure();
             pending.delete(value.id); clearTimeout(entry.timer); entry.detach?.();
             if (value.error) {
-              if (value.error === 'sandbox_not_found' && entry.operation === 'get_info') {
+              if (value.error === 'sandbox_not_found' && ['get_info', 'managed_get_info', 'managed_kill'].includes(entry.operation)) {
                 entry.reject(new SandboxNotFoundError());
               } else if (value.error === 'file_not_found' && ['read_open', 'file_remove'].includes(entry.operation)) {
                 entry.reject(new FileNotFoundError());
@@ -779,6 +990,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
                   }));
                 }
                 entry.reject(error);
+                if (entry.operation === 'managed_effect_permit') terminate();
               }
               else if (value.error === 'read_retired' && entry.operation === 'read_next') entry.reject(failure('E2B_SDK_PROCESS_READ_RETIRED'));
               else {
@@ -936,6 +1148,34 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
           });
           return Object.freeze({ module: Object.freeze({ Sandbox, SandboxNotFoundError, FileNotFoundError }), ...current });
         }
+        const managedCall = async (operation, args, options) => {
+          assertPlainObject(options, 'managed cleanup call options');
+          assertAllowedKeys(options, ['scope', 'authority', 'requestTimeoutMs', 'signal'], 'managed cleanup call options');
+          if (!isManagedEffectAuthority(options.authority)) throw new TypeError('managed cleanup requires a worker-issued effect authority');
+          if (options.signal != null && !(options.signal instanceof AbortSignal)) throw new TypeError('managed cleanup signal must be an AbortSignal');
+          const scope = snapshotManagedCleanupScope(options.scope, utilTypes.isProxy);
+          if (scope.sdk_integrity_hash !== current.integrity_hash) throw failure();
+          const timeoutMs = Math.min(deadlineMs, boundedInteger(options.requestTimeoutMs ?? deadlineMs,
+            'managed cleanup request timeout', { min: 1, max: 600_000 }));
+          const scopeHash = `sha256:${createHash('sha256').update(JSON.stringify(scope)).digest('hex')}`;
+          return request(operation, { ...args, managedScope: scope, requestTimeoutMs: timeoutMs }, timeoutMs,
+            null, options.signal, { authority: options.authority, scope, scopeHash });
+        };
+        const managedCleanup = Object.freeze({
+          getInfo({ sandboxId, ...options }) {
+            requireString(sandboxId, 'managed cleanup sandboxId', { maxLength: 500 });
+            return managedCall('managed_get_info', { sandboxId }, options);
+          },
+          listExact(options) {
+            return managedCall('managed_list_exact', {}, options);
+          },
+          async kill({ sandboxId, ...options }) {
+            requireString(sandboxId, 'managed cleanup sandboxId', { maxLength: 500 });
+            const result = await managedCall('managed_kill', { sandboxId }, options);
+            expect(result, ['acknowledged', 'observed']);
+            return result.acknowledged === true;
+          },
+        });
         class SandboxFacade {
           constructor() { throw new TypeError('SDK process sandbox instances are host-owned'); }
           static async create(template, createOptions) {
@@ -993,6 +1233,7 @@ export function createE2BRuntimeSdkProcessBoundary(options = {}) {
         Object.freeze(SandboxFacade.prototype); Object.freeze(SandboxFacade);
         return Object.freeze({ module: Object.freeze({
           Sandbox: SandboxFacade, SandboxNotFoundError, FileNotFoundError,
+          managedCleanup,
         }), ...current });
       })().catch((error) => { terminate(); throw error; });
       return loaded;
