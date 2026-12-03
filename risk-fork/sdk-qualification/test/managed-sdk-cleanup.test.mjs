@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
@@ -22,6 +22,7 @@ const lab = (name, fn) => test(name, {
 const root = '/tmp/risk-fork-managed-sdk-cleanup';
 const statePath = root + '/state.json';
 const effectsPath = root + '/effects.jsonl';
+const effectsTargetPath = root + '/effects-target.jsonl';
 const sha = (bytes) => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 const runtimePath = fileURLToPath(new URL('./fixtures/managed-sdk/runtime.mjs', import.meta.url));
 const packageDirectory = fileURLToPath(new URL('./fixtures/managed-sdk/e2b/', import.meta.url)).replace(/[\\/]$/, '');
@@ -44,7 +45,7 @@ function metadata() {
 }
 const item = () => ({ sandboxId: 'managed-fixture', templateId: 'synthetic-template', metadata: metadata() });
 const effects = async () => (await readFile(effectsPath, 'utf8')).trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
-async function opened(t, { pages = 1, items = [item()] } = {}) {
+async function opened(t, { pages = 1, items = [item()], effectsMode = 'present' } = {}) {
   assert.equal(process.platform, 'linux');
   assert.notEqual(process.getuid(), 0);
   await mkdir(root, { mode: 0o700 }); // Never overwrite an existing test scope.
@@ -60,7 +61,14 @@ async function opened(t, { pages = 1, items = [item()] } = {}) {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
   await writeFile(statePath, JSON.stringify({ pages, items }), { flag: 'wx', mode: 0o600 });
-  await writeFile(effectsPath, '', { flag: 'wx', mode: 0o600 });
+  if (effectsMode === 'present') {
+    await writeFile(effectsPath, '', { flag: 'wx', mode: 0o600 });
+  } else if (effectsMode === 'symlink') {
+    await writeFile(effectsTargetPath, 'sentinel\n', { flag: 'wx', mode: 0o600 });
+    await symlink(effectsTargetPath, effectsPath);
+  } else if (effectsMode !== 'missing') {
+    throw new Error('Unsupported synthetic effects-file setup');
+  }
   boundary = createE2BRuntimeSdkProcessBoundary({
     runtimeArtifactPath: runtimePath, runtimeArtifactHash: sha(await readFile(runtimePath)),
     packageDirectory, nodeArtifactHash: sha(await readFile(process.execPath)),
@@ -79,8 +87,21 @@ async function opened(t, { pages = 1, items = [item()] } = {}) {
     binding, method, resourceRef, isActive: () => true,
     fence: async (request) => { calls.push(request.operation); await fence(request); },
   });
-  return { boundary, managed: module.managedCleanup, scope, calls, authority };
+  return { boundary, managed: module.managedCleanup, scope, calls, authority, effectsTargetPath };
 }
+
+lab('managed child refuses a missing precreated effects file without recreating it', async (t) => {
+  const f = await opened(t, { effectsMode: 'missing' });
+  await assert.rejects(f.managed.getInfo({ sandboxId: 'managed-fixture', scope: f.scope, authority: f.authority() }));
+  await assert.rejects(readFile(effectsPath), { code: 'ENOENT' });
+});
+
+lab('managed child refuses a symlink effects file without modifying its target', async (t) => {
+  const f = await opened(t, { effectsMode: 'symlink' });
+  await assert.rejects(f.managed.getInfo({ sandboxId: 'managed-fixture', scope: f.scope, authority: f.authority() }));
+  assert.equal((await lstat(effectsPath)).isSymbolicLink(), true);
+  assert.equal(await readFile(f.effectsTargetPath, 'utf8'), 'sentinel\n');
+});
 
 lab('managed child performs exact observe/list/kill with canonical metadata and fresh permits', async (t) => {
   const f = await opened(t);

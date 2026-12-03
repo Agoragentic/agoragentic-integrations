@@ -2284,5 +2284,16 @@ test('managed failed-execution cleanup refuses a substituted journal tuple witho
   assert.equal(mutated, true);
   assert.equal(value.mock.events.filter((event) => event.type === 'kill-static').length, 0);
   assert.equal(value.mock.killed, false);
-  assert.deepEqual(await value.adapter.cleanupJournal.get(recordId), substitutedRecord);
+  const journalPath = path.join(value.journalDirectory, `${hash(recordId).slice(7)}.json`);
+  const substitutedBytes = await readFile(journalPath, 'utf8');
+  assert.equal(substitutedBytes, `${JSON.stringify(substitutedRecord)}\n`,
+    'the substituted raw journal record remains byte-for-byte intact');
+  assert.deepEqual(JSON.parse(substitutedBytes), substitutedRecord);
+  await assert.rejects(
+    value.adapter.cleanupJournal.get(recordId),
+    /cleanup journal sandbox_metadata hash mismatch/,
+    'normalization refuses the substituted v3 row rather than treating it as cleanup authority',
+  );
+  assert.equal(await readFile(journalPath, 'utf8'), substitutedBytes,
+    'a refused normalized read does not rewrite the corrupt record');
 });
