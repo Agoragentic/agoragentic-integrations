@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 146,
-    "sha256": "sha256:a4d6b9b5f544f47015ac27cbfe82d01124c9c07468176d35c166cabff9c686c4"
+    "sha256": "sha256:42ab84d97c59ec5b463c21bf6a190822028c2f13884e70bf09318f24b0eafa2c"
   },
   "reviewed_sources": [
     {
@@ -469,8 +469,8 @@
     },
     {
       "path": "risk-fork/src/adapters/e2b-cleanup-journal.mjs",
-      "bytes": 13154,
-      "sha256": "sha256:1f2e23d555ec07d8a5c7121d167995a97e49eb61c8f8b30edb4ad8130f7d3efe"
+      "bytes": 14947,
+      "sha256": "sha256:7877929aa1deb32d235f31b3a1298334a98044477f3a4fb1beb884b45967c591"
     },
     {
       "path": "risk-fork/src/adapters/e2b-source-verifier.mjs",
@@ -484,8 +484,8 @@
     },
     {
       "path": "risk-fork/src/adapters/e2b.mjs",
-      "bytes": 130293,
-      "sha256": "sha256:bf189392da75eece16697aba85fb33b387f4844e0ddd8a7672b19a22d8e33aed"
+      "bytes": 152084,
+      "sha256": "sha256:c899ddddb32489322d5dfd920770c7111be9146daf32e3bb18d7d59ffb33c41c"
     },
     {
       "path": "risk-fork/src/adapters/local-reference.mjs",
@@ -2997,8 +2997,8 @@
     {
       "path": "risk-fork/src/adapters/e2b-cleanup-journal.mjs",
       "source": "reviewed_source",
-      "bytes": 13154,
-      "sha256": "sha256:1f2e23d555ec07d8a5c7121d167995a97e49eb61c8f8b30edb4ad8130f7d3efe"
+      "bytes": 14947,
+      "sha256": "sha256:7877929aa1deb32d235f31b3a1298334a98044477f3a4fb1beb884b45967c591"
     },
     {
       "path": "risk-fork/src/adapters/e2b-source-verifier.mjs",
@@ -3015,8 +3015,8 @@
     {
       "path": "risk-fork/src/adapters/e2b.mjs",
       "source": "reviewed_source",
-      "bytes": 130293,
-      "sha256": "sha256:bf189392da75eece16697aba85fb33b387f4844e0ddd8a7672b19a22d8e33aed"
+      "bytes": 152084,
+      "sha256": "sha256:c899ddddb32489322d5dfd920770c7111be9146daf32e3bb18d7d59ffb33c41c"
     },
     {
       "path": "risk-fork/src/adapters/postgres-authority-migrator.mjs",
@@ -3420,8 +3420,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4028446,
-    "sha256": "sha256:a77840e72e0db080ca93161265929c292a3950b19131485a1bfa1d61b464b71c"
+    "bytes": 4051428,
+    "sha256": "sha256:facc3fde29c9e59914e4393b67620af2f9fc8a74abb8aca1a706021a47244bae"
   },
   "packaged_assets": [
     {

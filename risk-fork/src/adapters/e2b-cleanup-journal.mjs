@@ -24,6 +24,8 @@ import {
 } from '../util.mjs';
 
 const JOURNAL_SCHEMA = 'agoragentic.risk-fork.e2b-cleanup-journal.v1';
+const MANAGED_JOURNAL_SCHEMA = 'agoragentic.risk-fork.e2b-cleanup-journal.v2';
+const MANAGED_BINDING_SCHEMA = 'agoragentic.risk-fork.e2b-managed-resource-binding.v1';
 const SANDBOX_STATES = Object.freeze([
   'not_requested',
   'allocation_requested',
@@ -50,8 +52,28 @@ function requireNullableSha256(value, field) {
   return requireSha256Ref(value, field);
 }
 
+function normalizeManagedBinding(value) {
+  assertPlainObject(value, 'cleanup journal managed_binding');
+  assertAllowedKeys(value, [
+    'schema', 'tenant_id_hash', 'invocation_ref_hash',
+    'provider_binding_hash', 'provider_recovery_key',
+  ], 'cleanup journal managed_binding');
+  const normalized = {
+    schema: requireString(value.schema, 'managed binding schema', { maxLength: 200 }),
+    tenant_id_hash: requireSha256Ref(value.tenant_id_hash, 'managed tenant_id_hash'),
+    invocation_ref_hash: requireSha256Ref(value.invocation_ref_hash, 'managed invocation_ref_hash'),
+    provider_binding_hash: requireSha256Ref(value.provider_binding_hash, 'managed provider_binding_hash'),
+    provider_recovery_key: requireOpaqueRef(value.provider_recovery_key, 'managed provider_recovery_key', { maxLength: 200 }),
+  };
+  if (normalized.schema !== MANAGED_BINDING_SCHEMA) {
+    throw new TypeError('cleanup journal managed binding schema is invalid');
+  }
+  return normalized;
+}
+
 function normalizeRecord(value) {
   assertPlainObject(value, 'E2B cleanup journal record');
+  const managed = value.schema === MANAGED_JOURNAL_SCHEMA;
   assertAllowedKeys(value, [
     'schema',
     'record_id',
@@ -72,12 +94,13 @@ function normalizeRecord(value) {
     'updated_at',
     'revision',
     'record_hash',
+    ...(managed ? ['managed_binding'] : []),
   ], 'E2B cleanup journal record');
-  if (value.schema !== JOURNAL_SCHEMA) {
+  if (value.schema !== JOURNAL_SCHEMA && !managed) {
     throw new TypeError('E2B cleanup journal record schema is invalid');
   }
   const normalized = {
-    schema: JOURNAL_SCHEMA,
+    schema: managed ? MANAGED_JOURNAL_SCHEMA : JOURNAL_SCHEMA,
     record_id: requireOpaqueRef(value.record_id, 'cleanup journal record_id', { maxLength: 200 }),
     cleanup_ref: requireOpaqueRef(value.cleanup_ref, 'cleanup journal cleanup_ref', { maxLength: 200 }),
     provider_id: requireOpaqueRef(value.provider_id, 'cleanup journal provider_id', { maxLength: 200 }),
@@ -109,6 +132,9 @@ function normalizeRecord(value) {
     revision: value.revision,
     record_hash: requireSha256Ref(value.record_hash, 'cleanup journal record_hash'),
   };
+  if (managed) {
+    normalized.managed_binding = normalizeManagedBinding(value.managed_binding);
+  }
   if (!Number.isSafeInteger(normalized.revision) || normalized.revision < 0) {
     throw new TypeError('cleanup journal revision must be a non-negative safe integer');
   }
@@ -222,8 +248,10 @@ export class E2BCleanupJournal {
   async createIntent(input = {}) {
     return this.#serialized(async () => {
       const now = requireIsoDate(this.clock(), 'cleanup journal clock');
+      const managedBinding = input.managed_binding === undefined
+        ? null : normalizeManagedBinding(input.managed_binding);
       const record = withHash({
-        schema: JOURNAL_SCHEMA,
+        schema: managedBinding ? MANAGED_JOURNAL_SCHEMA : JOURNAL_SCHEMA,
         record_id: requireOpaqueRef(input.record_id, 'cleanup intent record_id', { maxLength: 200 }),
         cleanup_ref: requireOpaqueRef(input.cleanup_ref, 'cleanup intent cleanup_ref', { maxLength: 200 }),
         provider_id: requireOpaqueRef(input.provider_id, 'cleanup intent provider_id', { maxLength: 200 }),
@@ -241,6 +269,7 @@ export class E2BCleanupJournal {
         created_at: now,
         updated_at: now,
         revision: 0,
+        ...(managedBinding ? { managed_binding: managedBinding } : {}),
         record_hash: null,
       });
       return this.#write(record, { create: true });
@@ -385,3 +414,5 @@ export class E2BCleanupJournal {
 }
 
 export const E2B_CLEANUP_JOURNAL_SCHEMA = JOURNAL_SCHEMA;
+export const E2B_MANAGED_CLEANUP_JOURNAL_SCHEMA = MANAGED_JOURNAL_SCHEMA;
+export const E2B_MANAGED_RESOURCE_BINDING_SCHEMA = MANAGED_BINDING_SCHEMA;
