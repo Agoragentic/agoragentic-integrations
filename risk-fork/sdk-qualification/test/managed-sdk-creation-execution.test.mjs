@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { constants } from 'node:fs';
-import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { E2BRiskForkAdapter } from '../../src/adapters/e2b.mjs';
@@ -26,17 +25,22 @@ const runnerHash = hash('synthetic-runner');
 const sha = (b) => 'sha256:' + createHash('sha256').update(b).digest('hex');
 const effects = async () => (await readFile(root + '/effects.jsonl', 'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse);
 
-// Update only the fixture's already-created private file. Never recreate a
-// missing state file or follow a replacement link in the shared temporary root.
-async function replaceSyntheticState(value) {
-  const handle = await open(root + '/state.json', constants.O_WRONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const stat = await handle.stat();
-    assert.ok(stat.isFile() && stat.uid === process.getuid() && stat.nlink === 1
-      && (stat.mode & 0o777) === 0o600, 'fixture state must retain private regular-file custody');
-    await handle.writeFile(value, 'utf8');
-    await handle.truncate(Buffer.byteLength(value, 'utf8'));
-  } finally { await handle.close(); }
+// Retain the handle from exclusive creation: rewrites never reopen a path.
+// A missing/replaced pathname is rejected; writes stay bound to the original fd.
+async function replaceSyntheticState(handle, value) {
+  const named = await lstat(root + '/state.json');
+  const stat = await handle.stat();
+  assert.ok(stat.isFile() && stat.uid === process.getuid() && stat.nlink === 1
+    && (stat.mode & 0o777) === 0o600, 'fixture state must retain private regular-file custody');
+  assert.ok(named.isFile() && named.dev === stat.dev && named.ino === stat.ino,
+    'fixture state pathname must retain original file identity');
+  const bytes = Buffer.from(value, 'utf8');
+  for (let offset = 0; offset < bytes.length;) {
+    const { bytesWritten } = await handle.write(bytes, offset, bytes.length - offset, offset);
+    assert.ok(bytesWritten > 0, 'fixture state rewrite must make progress');
+    offset += bytesWritten;
+  }
+  await handle.truncate(bytes.length);
 }
 
 // Observe unchanged bytes at the real child pipes; never synthesize a permit,
@@ -88,7 +92,7 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
   assert.equal(process.platform, 'linux'); assert.notEqual(process.getuid(), 0);
   const wire = observeWire(t);
   await mkdir(root, { mode: 0o700 });
-  let boundary; let worker;
+  let boundary; let worker; let stateHandle;
   t.after(async () => {
     worker?.close();
     try {
@@ -98,7 +102,10 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
         assert.equal(closed.provider_cleanup_verified, false);
         assert.equal(boundary.metrics().production_qualified, false);
       }
-    } finally { await removeLab(); }
+    } finally {
+      try { await stateHandle?.close(); }
+      finally { await removeLab(); }
+    }
   });
   await writeFile(root + '/effects.jsonl', '', { flag: 'wx', mode: 0o600 });
   const boot = createBootEvidenceEnvelope({
@@ -110,8 +117,10 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
       'mounts_hash', 'credential_paths_hash', 'ipv4_probe_hash', 'ipv6_probe_hash'].map((key) => [key, hash(key)])),
     claims: Object.fromEntries(BOOT_EVIDENCE_CLAIMS.map((key) => [key, true])),
   });
-  await writeFile(root + '/state.json', JSON.stringify({ boot, now: NOW, bootstrapHash, runnerHash,
-    templateHash: hash(template), resultSchema: closedResultSchema(), failStreamRead }), { flag: 'wx', mode: 0o600 });
+  stateHandle = await open(root + '/state.json', 'wx', 0o600);
+  const replaceState = (value) => replaceSyntheticState(stateHandle, value);
+  await replaceState(JSON.stringify({ boot, now: NOW, bootstrapHash, runnerHash,
+    templateHash: hash(template), resultSchema: closedResultSchema(), failStreamRead }));
   const runtimePath = fileURLToPath(new URL('./fixtures/managed-sdk/runtime.mjs', import.meta.url));
   boundary = createE2BRuntimeSdkProcessBoundary({ runtimeArtifactPath: runtimePath,
     runtimeArtifactHash: sha(await readFile(runtimePath)), nodeArtifactHash: sha(await readFile(process.execPath)),
@@ -183,7 +192,7 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
     invokeProvider: async ({ provider: bound, method, input, effectFence }) => {
       methods.push(method); const context = await effectFence();
       if (method === 'executeInFork' && beforeExecute) {
-        try { await beforeExecute({ adapter, boundary, wire, input, context }); }
+        try { await beforeExecute({ adapter, boundary, wire, input, context, replaceState }); }
         catch (error) { hookErrors.push(error); throw error; }
       }
       try { return await bound[method](input); }
@@ -194,7 +203,7 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
   });
   t.after(() => { assert.equal(hash(adapter.capabilities), originalCapabilities); assert.equal(adapter.qualified, false); });
   return { adapter, boundary, worker, f, invocation, capsule, methods, methodErrors, hookErrors, wire,
-    canceled: () => canceled, effects };
+    canceled: () => canceled, effects, replaceState };
 }
 
 lab('real managed worker reaches savepoint, creation, execution and cleanup through serialized synthetic SDK', async (t) => {
@@ -246,19 +255,19 @@ lab('real managed worker reaches savepoint, creation, execution and cleanup thro
 // actual adapter with the shared private host-authority factory, inside an
 // otherwise unchanged real worker lifecycle; they do not claim a status endpoint.
 lab('status fixture rewrite refuses a missing state file without creating it', async (t) => {
-  await opened(t);
+  const x = await opened(t);
   await rm(root + '/state.json');
-  await assert.rejects(replaceSyntheticState('{}'), { code: 'ENOENT' });
+  await assert.rejects(x.replaceState('{}'), { code: 'ENOENT' });
   await assert.rejects(lstat(root + '/state.json'), { code: 'ENOENT' });
 });
 
 lab('status fixture rewrite refuses a symlink without changing its target', async (t) => {
-  await opened(t);
+  const x = await opened(t);
   const target = root + '/state-target.json';
   await writeFile(target, 'unchanged synthetic target', { flag: 'wx', mode: 0o600 });
-  await rm(root + '/state.json');
+  await rename(root + '/state.json', root + '/state-original.json');
   await symlink(target, root + '/state.json');
-  await assert.rejects(replaceSyntheticState('{}'), { code: 'ELOOP' });
+  await assert.rejects(x.replaceState('{}'), /pathname must retain original file identity/);
   assert.equal(await readFile(target, 'utf8'), 'unchanged synthetic target');
 });
 
@@ -337,12 +346,12 @@ lab('managed status requires exact current authority before observation and cach
 for (const mode of ['not-found', 'malformed', 'failed']) {
   lab(`managed status ${mode} remains unknown without list, cleanup or journal mutation`, async (t) => {
     let reached = 0;
-    const x = await opened(t, { beforeExecute: async ({ adapter, wire, input, context }) => {
+    const x = await opened(t, { beforeExecute: async ({ adapter, wire, input, context, replaceState }) => {
       reached += 1;
       const ref = input.fork_ref; const before = await statusSnapshot(adapter, ref);
       const calls = await effects(); const sent = wire.sent.length;
       const original = await readFile(root + '/state.json', 'utf8');
-      await replaceSyntheticState(JSON.stringify({ ...JSON.parse(original), statusMode: mode }));
+      await replaceState(JSON.stringify({ ...JSON.parse(original), statusMode: mode }));
       try {
         const status = await adapter.getForkStatus({ fork_ref: ref }, context, statusAuthority(context, ref));
         assert.equal(status.status, 'unknown'); assert.equal(status.evidence_status, 'unknown');
@@ -350,7 +359,7 @@ for (const mode of ['not-found', 'malformed', 'failed']) {
         assert.deepEqual((await effects()).slice(calls.length).map((e) => e.kind), ['observe']);
         const requests = statusFrames(wire, sent); assert.equal(requests.length, 1);
         assertStatusPermit(wire, requests[0], ref);
-      } finally { await replaceSyntheticState(original); }
+      } finally { await replaceState(original); }
     } });
     // Unknown SDK failures may retire the boundary; never require retry to make
     // this status assertion pass. The outer lifecycle's outcome is separate.
