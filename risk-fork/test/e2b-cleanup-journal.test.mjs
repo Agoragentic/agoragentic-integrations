@@ -79,6 +79,42 @@ test('cleanup journal never rounds unknown cleanup up to verified absence', asyn
   assert.equal((await journal.listPending()).length, 1);
 });
 
+test('cleanup journal v2 strictly stores a stable managed tuple and rejects partial or extended bindings', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-e2b-managed-journal-'));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  const journal = new E2BCleanupJournal({ directory, clock: () => new Date(NOW) });
+  await journal.initialize();
+  const managed_binding = {
+    schema: 'agoragentic.risk-fork.e2b-managed-resource-binding.v1',
+    tenant_id_hash: hash('tenant'),
+    invocation_ref_hash: hash('invocation'),
+    provider_binding_hash: hash('provider-binding'),
+    provider_recovery_key: 'provider-recovery-key-1',
+  };
+  const record = await journal.createIntent({
+    record_id: 'cleanup_managed_1', cleanup_ref: 'cleanup_ref_managed_1',
+    provider_id: 'e2b-clean-template-v1', template_id_hash: hash('template'),
+    metadata_hash: hash('metadata'), export_id: 'export_managed_1', managed_binding,
+  });
+  assert.equal(record.schema, 'agoragentic.risk-fork.e2b-cleanup-journal.v2');
+  assert.deepEqual(record.managed_binding, managed_binding);
+  const restarted = new E2BCleanupJournal({ directory, clock: () => new Date(NOW) });
+  await restarted.initialize();
+  assert.deepEqual(await restarted.get(record.record_id), record);
+  await assert.rejects(journal.createIntent({
+    record_id: 'cleanup_managed_partial', cleanup_ref: 'cleanup_ref_managed_partial',
+    provider_id: 'e2b-clean-template-v1', template_id_hash: hash('template'),
+    metadata_hash: hash('metadata'), export_id: 'export_managed_partial',
+    managed_binding: { ...managed_binding, provider_recovery_key: undefined },
+  }));
+  await assert.rejects(journal.createIntent({
+    record_id: 'cleanup_managed_extra', cleanup_ref: 'cleanup_ref_managed_extra',
+    provider_id: 'e2b-clean-template-v1', template_id_hash: hash('template'),
+    metadata_hash: hash('metadata'), export_id: 'export_managed_extra',
+    managed_binding: { ...managed_binding, tenant_id: 'must-not-persist' },
+  }));
+});
+
 test('source-disabled reconciliation cannot load a provider and injected paths require the offline seam', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-e2b-source-fence-'));
   const directory = path.join(root, 'journal');
