@@ -80,8 +80,8 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   ],
   scripts: {
     build: 'node scripts/build.mjs',
-    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/dependency-closure.test.mjs && node --check test/managed-runtime-fixture.mjs && node --check test/managed-runtime.test.mjs && node --check test/managed-postgres.test.mjs',
-    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/dependency-closure.test.mjs test/managed-runtime.test.mjs',
+    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/private-worker-source-hash.test.mjs && node --check test/dependency-closure.test.mjs && node --check test/managed-runtime-fixture.mjs && node --check test/managed-runtime.test.mjs && node --check test/managed-postgres.test.mjs',
+    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/private-worker-source-hash.test.mjs test/dependency-closure.test.mjs test/managed-runtime.test.mjs',
     'test:managed-postgres': 'node --test test/managed-postgres.test.mjs',
     verify: 'node scripts/verify-integrity.mjs',
     'verify:source': 'node scripts/verify-integrity.mjs --source',
@@ -228,6 +228,7 @@ const EXPECTED_EXPORTS = Object.freeze([
   'createTrustedSkillSpectorAdmissionVerifier',
   'deriveParentAuthorityRef',
   'executeFallbackTool',
+  'getE2BRuntimeSdkWorkerSourceHash',
   'hashManagedApiKey',
   'hashSkillSpectorComponentManifest',
   'hashSkillSpectorRulesManifest',

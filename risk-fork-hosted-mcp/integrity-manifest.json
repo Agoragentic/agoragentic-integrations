@@ -912,6 +912,7 @@
     "createTrustedSkillSpectorAdmissionVerifier",
     "deriveParentAuthorityRef",
     "executeFallbackTool",
+    "getE2BRuntimeSdkWorkerSourceHash",
     "hashManagedApiKey",
     "hashSkillSpectorComponentManifest",
     "hashSkillSpectorRulesManifest",
@@ -2696,8 +2697,8 @@
     {
       "path": "risk-fork-hosted-mcp/src/index.mjs",
       "source": "package_source",
-      "bytes": 8159,
-      "sha256": "sha256:4b2fb1fc63d8ce8b2e145ccdf17994e99ca0d19c08d5bf93fe769daf0072cda0"
+      "bytes": 8251,
+      "sha256": "sha256:c017069f807effab3c2c95f487b36289f59c833c5b2e0b600da16f105e88f544"
     },
     {
       "path": "risk-fork-hosted-mcp/src/pg-native-disabled.js",
@@ -3419,8 +3420,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4028244,
-    "sha256": "sha256:7af57c230607729c00d38b838df36b3e49bcabb09ec6d71294ca26873ef2cafc"
+    "bytes": 4028446,
+    "sha256": "sha256:a77840e72e0db080ca93161265929c292a3950b19131485a1bfa1d61b464b71c"
   },
   "packaged_assets": [
     {
