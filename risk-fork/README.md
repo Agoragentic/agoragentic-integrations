@@ -347,6 +347,13 @@ The local-reference example prepares a typed artifact in an empty disposable wor
 
 Risk Fork keeps its strict canonical JSON/SHA-256 primitive package-local, so the focused host-boundary subpath does not escape the copied package tree. The fast source-copy test exercises that subpath without a dependency loader. The separate `npm run test:package` release check exercises the actual tarball and installed dependencies in a fresh consumer. Run `npm ci --ignore-scripts --no-audit --no-fund` first to populate the integrity-addressed npm cache; consumer installation then uses `--offline`. The package includes Apache-2.0, NOTICE, citation metadata, developer docs and the README artwork. Neither check establishes registry publication or production qualification.
 
+Managed `getForkStatus` also requires an exact method/resource-bound private host
+authority, including for cached results. It permits observation only through the
+existing serialized SDK permission boundary. Failed or missing observations remain
+unknown without listing, cleanup or journal mutation. The current controller does
+not invoke this method; this source change adds no endpoint or live status service.
+See [the worker contract](managed-service/WORKER.md#managed-status-observation-sourcelocal-test-only).
+
 ### PostgreSQL authority operations
 
 Production runtime construction is deliberately verify-only. It requires CA-authenticated TLS, rejects connection-string TLS overrides and unsafe startup options, fixes synchronous commit on, and verifies transport, durability, replication-trigger mode, reviewed migration hashes, exact relation/column/constraint/index/foreign-key/trigger-function catalogs, and least-privilege runtime posture before authority use. Runtime checks include session/current-role equality, safe role attributes, no inherited memberships, bounded database/schema/table/column/function privileges, and exact audit-trigger enablement.

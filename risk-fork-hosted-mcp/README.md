@@ -24,6 +24,12 @@ SDK-child permissions. The synthetic network-none source lab is not a hosted
 production registration, E2B qualification or deployment. No default consumer
 pin, live-provider gate or package-publication permission changes with this build.
 
+Managed status observation additionally requires its own exact fork-bound host
+authority and the serialized child's observe-only permission handshake. Failed
+lookups remain unknown without cleanup/list fallback or journal mutation. This
+does not add a controller status call, endpoint or hosted service; the default
+consumer and source-disabled provider remain unchanged.
+
 ## Private host contract
 
 The embedding host creates the only accepted enforcement capability:

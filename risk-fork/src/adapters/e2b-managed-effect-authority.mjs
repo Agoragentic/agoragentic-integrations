@@ -17,6 +17,7 @@ const METHOD_OPERATIONS = Object.freeze({
     'e2b.sandbox.observe', 'e2b.sandbox.set_timeout', 'e2b.sandbox.write',
     'e2b.sandbox.read', 'e2b.sandbox.file_remove', 'e2b.sandbox.command_run',
   ]),
+  getForkStatus: Object.freeze(['e2b.sandbox.observe']),
   destroyFork: Object.freeze(['e2b.sandbox.observe', 'e2b.sandbox.list', 'e2b.sandbox.kill']),
   verifyDestroyed: Object.freeze(['e2b.sandbox.observe', 'e2b.sandbox.list']),
   destroySavepoint: Object.freeze(['e2b.export.chmod', 'e2b.export.remove']),

@@ -244,7 +244,7 @@ export function createManagedRiskForkWorker(options = {}) {
     const resourceRef = method === 'createSavepoint'
       ? context.provider_recovery_key
       : method === 'createFork' ? boundInput.savepoint_ref
-        : method === 'executeInFork' ? boundInput.fork_ref
+        : method === 'executeInFork' || method === 'getForkStatus' ? boundInput.fork_ref
           : method === 'destroyFork' || method === 'verifyDestroyed'
       ? boundInput.fork_ref
       : method === 'destroySavepoint' || method === 'verifySavepointDestroyed'

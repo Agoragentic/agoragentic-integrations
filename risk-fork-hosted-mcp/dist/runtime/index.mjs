@@ -81249,6 +81249,7 @@ var METHOD_OPERATIONS = Object.freeze({
     "e2b.sandbox.file_remove",
     "e2b.sandbox.command_run"
   ]),
+  getForkStatus: Object.freeze(["e2b.sandbox.observe"]),
   destroyFork: Object.freeze(["e2b.sandbox.observe", "e2b.sandbox.list", "e2b.sandbox.kill"]),
   verifyDestroyed: Object.freeze(["e2b.sandbox.observe", "e2b.sandbox.list"]),
   destroySavepoint: Object.freeze(["e2b.export.chmod", "e2b.export.remove"]),
@@ -81616,7 +81617,7 @@ function createManagedRiskForkWorker(options = {}) {
     let used = false;
     let authorized = false;
     let finished = false;
-    const resourceRef = method === "createSavepoint" ? context.provider_recovery_key : method === "createFork" ? boundInput.savepoint_ref : method === "executeInFork" ? boundInput.fork_ref : method === "destroyFork" || method === "verifyDestroyed" ? boundInput.fork_ref : method === "destroySavepoint" || method === "verifySavepointDestroyed" ? boundInput.savepoint_ref : void 0;
+    const resourceRef = method === "createSavepoint" ? context.provider_recovery_key : method === "createFork" ? boundInput.savepoint_ref : method === "executeInFork" || method === "getForkStatus" ? boundInput.fork_ref : method === "destroyFork" || method === "verifyDestroyed" ? boundInput.fork_ref : method === "destroySavepoint" || method === "verifySavepointDestroyed" ? boundInput.savepoint_ref : void 0;
     const managedEffectAuthority = createManagedEffectAuthority({
       binding: context,
       method,
@@ -95417,14 +95418,41 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       throw error;
     }
   }
-  async getForkStatus(input = {}, context = void 0) {
+  async getForkStatus(input = {}, context = void 0, effectAuthority = null) {
     this.#requireConfigured("getForkStatus");
     this.#requireForkRuntimeEnabled("getForkStatus");
     this.#revalidateQualificationTrust();
     assertAllowedKeys2(input, ["fork_ref"], "E2B getForkStatus input");
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
     const managedBinding = this.#assertRecordContext(record, context, "getForkStatus");
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    const assertStatusScope = () => assertManagedEffectAuthorityScope(
+      effectAuthority,
+      effectBinding,
+      "getForkStatus",
+      record.ref
+    );
+    const fenceStatus = async () => {
+      assertStatusScope();
+      const assertCurrent = await this.#authorizeManagedEffect(
+        effectAuthority,
+        "e2b.sandbox.observe",
+        { ref: record.ref, binding: effectBinding }
+      );
+      assertCurrent();
+      assertStatusScope();
+    };
+    if (managedBinding) {
+      if (!isManagedEffectAuthority(effectAuthority)) {
+        throw new Error("Managed E2B getForkStatus requires a worker-issued effect authority");
+      }
+      assertStatusScope();
+    }
     await this.#assertManagedRecordJournal(record, managedBinding, "getForkStatus");
+    if (managedBinding) {
+      await fenceStatus();
+      assertStatusScope();
+    }
     if (record.destroyed_verified) {
       return deepFreeze2({
         fork_ref: record.ref,
@@ -95435,6 +95463,38 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
     const Sandbox = await this.#sandboxClass();
+    if (managedBinding) {
+      await fenceStatus();
+      let info = null;
+      try {
+        const observed = await this.#managedGetInfo(Sandbox, record, record.sandbox_id, effectAuthority);
+        validateE2BSandboxInfo(observed, {
+          sandboxId: record.sandbox_id,
+          templateId: this.cleanTemplateId,
+          metadata: record.metadata,
+          createdAtMs: Date.parse(record.created_at),
+          hardExpiresAtMs: Date.parse(record.expires_at),
+          ...this.qualified && record.last_lease ? {
+            leaseRequestedAtMs: Date.parse(record.last_lease.requested_at),
+            leaseTimeoutMs: record.last_lease.timeout_ms
+          } : {},
+          field: "E2B child status"
+        });
+        info = observed;
+      } catch {
+      }
+      await fenceStatus();
+      this.#assertRecordContext(record, context, "getForkStatus");
+      assertStatusScope();
+      return deepFreeze2({
+        fork_ref: record.ref,
+        status: info ? record.status : "unknown",
+        provider_state: info ? info.state : "unknown",
+        expires_at: record.expires_at,
+        ...info ? { idle_expires_at: record.lease_expires_at } : {},
+        evidence_status: info ? "verified_present" : "unknown"
+      });
+    }
     try {
       const info = await Sandbox.getInfo(record.sandbox_id);
       validateE2BSandboxInfo(info, {
@@ -96993,7 +97053,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:9e958ff41f6efecc693d7dbf599a185b99f5673493ebd5c507c554e11dea1693" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:d3aa31827957a1aab8fb6be756eda07269463d2d75d8ba21c15c2d00e7b4eec6" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

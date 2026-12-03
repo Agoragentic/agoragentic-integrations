@@ -137,7 +137,14 @@ class Sandbox {
     effect('create', { template: templateId }); template = templateId; options = input; present = true;
     files.clear(); return child;
   }
-  static async getInfo(id) { effect('observe', { id }); if (id !== sandboxId) throw new SandboxNotFoundError(); return info(); }
+  static async getInfo(id) {
+    effect('observe', { id });
+    const mode = config().statusMode;
+    if (id !== sandboxId || mode === 'not-found') throw new SandboxNotFoundError();
+    if (mode === 'failed') throw new Error('Synthetic observation failure');
+    if (mode === 'malformed') return { ...info(), metadata: {} };
+    return info();
+  }
   static list() {
     effect('list'); let delivered = false;
     return { get hasNext() { return !delivered; }, async nextItems() {
