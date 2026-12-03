@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 const root = '/tmp/risk-fork-managed-execution';
 function privateFile(name, flags, fn) {
-  const fd = fs.openSync(root + '/' + name, flags | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+  if (flags & (fs.constants.O_CREAT | fs.constants.O_TRUNC)) throw new Error('Synthetic fixture cannot create or truncate files');
+  const fd = fs.openSync(root + '/' + name, flags | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK, 0o600);
   try {
     const stat = fs.fstatSync(fd);
     if (!stat.isFile() || stat.uid !== process.getuid() || stat.nlink !== 1 || (stat.mode & 0o077)) {

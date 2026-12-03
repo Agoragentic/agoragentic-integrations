@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { chmod, lstat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { E2BRiskForkAdapter } from '../../src/adapters/e2b.mjs';
@@ -102,9 +102,9 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
   const binding = await boundary.inspect();
   const { module } = await boundary.load(binding);
   assert.equal(isE2BRuntimeSdkProcessSandboxClass(module.Sandbox), true);
-  await mkdir(root + '/source', { mode: 0o700 });
-  await writeFile(root + '/source/input.txt', 'bounded synthetic input\n');
-  const inspected = await inspectRuntimeWorkspace(root + '/source');
+  const source = await mkdtemp(root + '/source-');
+  await writeFile(source + '/input.txt', 'bounded synthetic input\n', { flag: 'wx', mode: 0o600 });
+  const inspected = await inspectRuntimeWorkspace(source);
   const capsule = makeCapsule({ created_at: NOW, expires_at: '2026-09-05T12:10:00.000Z',
     workspace: { digest: inspected.workspace_digest }, allowed_commit_types: ['TYPED_RESULT'] });
   const adapter = new E2BRiskForkAdapter({ SandboxClass: module.Sandbox, offlineConformance: true,
@@ -155,7 +155,7 @@ async function opened(t, { cancelAfter = null, cancelAtPreflight = null, failStr
   worker = createManagedRiskForkWorker({ controlPlane, providerRegistry: f.providerRegistry,
     executionPrincipal: f.principal, cleanupPrincipal: f.sameTenantPrincipal, recoveryPrincipal: f.recoveryPrincipal,
     workerId: 'worker:serialized-creation', leaseMs: 10_000, clock: () => new Date(NOW),
-    loadPrepareInput: (admission) => ({ capsule, savepoint_input: { source_workspace: root + '/source' },
+    loadPrepareInput: (admission) => ({ capsule, savepoint_input: { source_workspace: source },
       risk_input: { mcp_phase: 'tools/call', mcp_server_ref: capsule.proposed_interaction.mcp_server_ref,
         mcp_server_origin: capsule.proposed_interaction.mcp_server_origin, mcp_server_trust: 'reachable',
         tool_name: 'example_tool', capabilities: { filesystem_write: true } },
