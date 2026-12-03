@@ -10,7 +10,7 @@ function withPrivateFile(path, flags, callback) {
   let fd;
   try {
     // The harness pre-creates both files. Never create or follow a replacement.
-    fd = fs.openSync(path, flags | noFollow | fs.constants.O_NONBLOCK);
+    fd = fs.openSync(path, flags | noFollow | fs.constants.O_NONBLOCK, 0o600);
     const stat = fs.fstatSync(fd);
     if (!stat.isFile() || stat.uid !== process.getuid() || stat.nlink !== 1 || (stat.mode & 0o077) !== 0) {
       throw new Error('Synthetic SDK fixture file is not private and owned');
