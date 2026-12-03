@@ -1,4 +1,4 @@
-import { constants } from 'node:fs';
+import { constants, lstatSync, realpathSync } from 'node:fs';
 import {
   chmod,
   lstat,
@@ -955,7 +955,28 @@ function assertStableCleanupIdentity(before, after, field) {
   }
 }
 
-async function makeOwnedDirectoryWritable(directory, before) {
+function assertPathStillOwnedForCleanup(target, before, rootReal, expectedReal, field) {
+  const current = lstatSync(target, { bigint: true });
+  if (current.isSymbolicLink() || !current.isDirectory()) {
+    throw new Error(`${field} changed type after cleanup authorization`);
+  }
+  assertStableCleanupIdentity(before, current, field);
+  const currentReal = realpathSync(target);
+  assertWithinRealRoot(rootReal, currentReal, field);
+  if (currentReal !== expectedReal) throw new Error(`${field} changed after cleanup authorization`);
+}
+
+async function authorizeCleanupEffect(beforeEffect, operation, target) {
+  if (!beforeEffect) return () => {};
+  const assertCurrent = await beforeEffect(operation, target);
+  if (typeof assertCurrent !== 'function') {
+    throw new Error('Managed export cleanup did not return a synchronous post-fence check');
+  }
+  assertCurrent();
+  return assertCurrent;
+}
+
+async function makeOwnedDirectoryWritable(directory, before, rootReal, expectedReal, beforeEffect = null) {
   const directoryOnly = Number.isInteger(constants.O_DIRECTORY) ? constants.O_DIRECTORY : 0;
   if (process.platform !== 'win32' && directoryOnly !== 0) {
     let handle;
@@ -966,6 +987,8 @@ async function makeOwnedDirectoryWritable(directory, before) {
         throw new Error('Immutable workspace export cleanup directory changed type');
       }
       assertStableCleanupIdentity(before, opened, 'Immutable workspace export cleanup directory');
+      const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.chmod', directory);
+      assertCurrent();
       await handle.chmod(0o700);
       const writable = await handle.stat({ bigint: true });
       assertStableCleanupIdentity(opened, writable, 'Immutable workspace export cleanup directory');
@@ -977,6 +1000,10 @@ async function makeOwnedDirectoryWritable(directory, before) {
   // Windows does not expose POSIX directory mode semantics. The path remains
   // inside the clean-host-owned export root and is identity-checked both before
   // and immediately after this compatibility chmod.
+  const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.chmod', directory);
+  assertCurrent();
+  assertPathStillOwnedForCleanup(directory, before, rootReal, expectedReal,
+    'Immutable workspace export cleanup directory');
   await chmod(directory, 0o700);
   const writable = await lstat(directory, { bigint: true });
   if (writable.isSymbolicLink() || !writable.isDirectory()) {
@@ -1060,7 +1087,7 @@ async function validateOwnedTreeForCleanup(directory, rootReal, state, depth = 0
   }
 }
 
-async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0) {
+async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0, beforeEffect = null) {
   if (depth > MAX_CLEANUP_DEPTH) {
     throw new Error('Immutable workspace export cleanup exceeds its depth bound');
   }
@@ -1070,7 +1097,7 @@ async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0) {
   }
   const beforeReal = await realpath(directory);
   assertWithinRealRoot(rootReal, beforeReal, 'Immutable workspace export cleanup directory');
-  await makeOwnedDirectoryWritable(directory, before);
+  await makeOwnedDirectoryWritable(directory, before, rootReal, beforeReal, beforeEffect);
 
   const entries = await readdir(directory, { withFileTypes: true });
   state.entries += entries.length;
@@ -1103,12 +1130,14 @@ async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0) {
       if (info.isDirectory()) {
         await handle.close();
         handle = null;
-        await makeOwnedTreeWritable(target, rootReal, state, depth + 1);
+        await makeOwnedTreeWritable(target, rootReal, state, depth + 1, beforeEffect);
       } else if (!info.isFile()) {
         throw new Error('Immutable workspace export cleanup refuses special filesystem entries');
       } else if (info.nlink > 1n) {
         throw new Error('Immutable workspace export cleanup refuses hard-linked files');
       } else {
+        const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.chmod', target);
+        assertCurrent();
         await handle.chmod(0o600);
         const writableFile = await handle.stat({ bigint: true });
         if (!writableFile.isFile() || writableFile.nlink > 1n) {
@@ -1205,7 +1234,7 @@ async function validateOwnedCleanupManifest(target, exportId, rootReal) {
   }
 }
 
-async function removeOwnedExportTree({ root, target, exportId, requireManifest }) {
+async function removeOwnedExportTree({ root, target, exportId, requireManifest, beforeEffect = null }) {
   const rootInfo = await lstatIfPresent(root, { bigint: true });
   if (!rootInfo) {
     if (await lstatIfPresent(target, { bigint: true })) {
@@ -1233,7 +1262,7 @@ async function removeOwnedExportTree({ root, target, exportId, requireManifest }
   }
   if (requireManifest) await validateOwnedCleanupManifest(target, exportId, rootReal);
   await validateOwnedTreeForCleanup(target, rootReal, { entries: 0 });
-  await makeOwnedTreeWritable(target, rootReal, { entries: 0 });
+  await makeOwnedTreeWritable(target, rootReal, { entries: 0 }, 0, beforeEffect);
   const targetAfter = await lstat(target, { bigint: true });
   if (targetAfter.isSymbolicLink() || !targetAfter.isDirectory()) {
     throw new Error('Immutable workspace export cleanup target changed type');
@@ -1244,6 +1273,12 @@ async function removeOwnedExportTree({ root, target, exportId, requireManifest }
   if (targetRealAfter !== targetReal) {
     throw new Error('Immutable workspace export cleanup target changed');
   }
+  const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.remove', target);
+  assertCurrent();
+  assertPathStillOwnedForCleanup(root, rootInfo, path.dirname(rootReal), rootReal,
+    'Immutable workspace export cleanup root');
+  assertPathStillOwnedForCleanup(target, targetBefore, rootReal, targetReal,
+    'Immutable workspace export cleanup target');
   await rm(target, { recursive: true, force: false });
   return true;
 }
@@ -1426,7 +1461,11 @@ export async function readImmutableWorkspaceExport(input = {}) {
 export async function destroyImmutableWorkspaceExport(input = {}) {
   const exportId = requireExportId(input.export_id);
   const { root, target } = ownedExportPath(input.export_root, exportId);
-  await removeOwnedExportTree({ root, target, exportId, requireManifest: true });
+  if (input.beforeEffect !== undefined && typeof input.beforeEffect !== 'function') {
+    throw new TypeError('workspace export beforeEffect must be a function');
+  }
+  await removeOwnedExportTree({ root, target, exportId, requireManifest: true,
+    beforeEffect: input.beforeEffect ?? null });
   return { status: 'destroy_requested_observed' };
 }
 
