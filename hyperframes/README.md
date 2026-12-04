@@ -2,13 +2,17 @@
 
 This experimental, public-OSS, source-only workflow turns an explicitly supplied local Agoragentic receipt/evidence fixture into a sanitized timeline, self-contained HTML composition, local MP4, and hash-bound render receipt using [HyperFrames](https://github.com/heygen-com/hyperframes).
 
-The reviewed upstream is pinned to commit `9ec9e3a711531b3d45c30a1e2c3006df97dbe5cb` and npm package `hyperframes@0.7.102`. No upstream implementation code is copied here.
+The reviewed upstream is pinned to commit 9ea9a2c7046dab40017b612d20deb7e047b921bc
+and npm package hyperframes@0.9.107. No upstream implementation code is copied here.
+The renderer uses the lockfile's ws 8.23.1 via Puppeteer. The previous renderer
+bundled its own WebSocket implementation inside the CLI, outside npm's lock graph.
+Historical receipts keep their original 0.7.102 version and source revision.
 
 The local Hono pins are `hono@4.13.18` and `@hono/node-server@2.1.8`,
 including the core and static-path middleware security fixes. These dependency
 updates grant no new rendering, publication, or hosted-service authority.
 
-The local lock overrides `sharp` to `0.35.5`, `source-map-js` to `1.2.2`, and `onnxruntime-node` to `1.30.0`. The ONNX update removes the older `global-agent` / `roarr` / `sprintf-js` dependency chain and resolves `adm-zip` to `0.6.1`. The receipt-render fixture covers the local video path; optional background-removal inference is not qualified by that render test. Dependency installation uses disabled lifecycle scripts, so it does not run ONNX's platform-download installer.
+The lock retains the reviewed Sharp and source-map-js pins. The selected package no longer installs ONNX. Dependency installation disables lifecycle scripts. The fixture qualifies the local video path only.
 
 ## Status and boundary
 
@@ -65,7 +69,7 @@ local-render-receipt.json
 
 `render-local` additionally writes `receipt-video.mp4`. The receipt records the source receipt hash, sanitized timeline hash, scene HTML hash, pinned renderer version/revision, MP4 hash and byte count, render status, and negative authority boundary. It never embeds the raw source receipt.
 
-HyperFrames telemetry, update checks, automatic installation, and skill synchronization are disabled for the render subprocess. The child receives a minimal environment rather than inherited credentials. The generated composition is self-contained: no scripts, remote fonts, media URLs, or other network resources.
+HyperFrames telemetry, update checks, automatic installation, and skill synchronization are disabled for the render subprocess. The child receives a minimal environment rather than inherited credentials. The generated composition is self-contained: no scripts, remote fonts, media URLs, or other network resources. The renderer uses a disposable project and home, so its render history and configuration stay outside the retained output bundle.
 
 This is a process and data-minimization boundary, not an operating-system or network sandbox. Run it in a constrained local account or container when the source or dependency chain is not already trusted.
 

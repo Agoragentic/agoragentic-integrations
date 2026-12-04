@@ -56,7 +56,7 @@ test('live Dynamic dependency lock excludes the known vulnerable transitive rang
  assert.equal(manifest.overrides['@walletconnect/utils'],'$@walletconnect/utils');
  assert.deepEqual(manifest.overrides,{
   '@walletconnect/utils':'$@walletconnect/utils','axios@^1.0.0':'1.20.0',
-  'ws@^8.0.0':'8.21.3','decode-uri-component@^0.2.2':'0.5.0',
+  'ws@^8.0.0':'8.23.0','ws@^7.0.0':'7.5.14','decode-uri-component@^0.2.2':'0.5.0',
   'uuid@^11.0.0':'11.1.1','bn.js@^4.0.0':'4.12.3',
   'follow-redirects':'1.16.2','zod':'4.6.6'
  });
@@ -71,8 +71,12 @@ test('live Dynamic dependency lock excludes the known vulnerable transitive rang
  }
  assert.deepEqual(lockedVersions(lock,'query-string'),[]);
  assert.deepEqual(lockedVersions(lock,'decode-uri-component'),[]);
- const ws8=lockedVersions(lock,'ws').filter(version=>version.startsWith('8.'));
- assert.ok(ws8.length>0);for(const version of ws8)assert.equal(atLeast(version,'8.21.3'),true,`ws@${version}`);
+ const ws=lockedVersions(lock,'ws');
+ assert.equal(ws.length,2,'review changes to the WebSocket dependency graph');
+ for(const [major,floor] of [['7.','7.5.14'],['8.','8.23.0']]){
+  const versions=ws.filter(version=>version.startsWith(major));
+  assert.ok(versions.length>0);for(const version of versions)assert.equal(atLeast(version,floor),true,`ws@${version}`);
+ }
  const bn4=lockedVersions(lock,'bn.js').filter(version=>version.startsWith('4.'));
  assert.ok(bn4.length>0);for(const version of bn4)assert.equal(atLeast(version,'4.12.3'),true,`bn.js@${version}`);
 });

@@ -2,10 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import { composeHarnessEvidence } from './harness-evidence.mjs';
+
+test('the installed Harness resolves the reviewed patched WebSocket dependency', () => {
+  const harnessRequire = createRequire(import.meta.resolve('agoragentic-harness-core'));
+  const consumerRequire = createRequire(import.meta.url);
+  assert.equal(harnessRequire('ws/package.json').version, '8.23.0');
+  assert.equal(harnessRequire.resolve('ws'), consumerRequire.resolve('ws'));
+});
 
 test('installed Harness composes fixture evidence satisfying its exported schemas', async () => {
   const run = spawnSync(process.env.ADAPTER_CONFORMANCE_PYTHON || 'python',

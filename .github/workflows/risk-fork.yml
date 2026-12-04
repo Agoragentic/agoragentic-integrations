@@ -146,6 +146,11 @@ jobs:
           npm --prefix risk-fork/sdk-qualification audit
       - name: Qualify exact SDK closure, binding, process gates and loopback contract
         run: npm --prefix risk-fork/sdk-qualification test
+      - name: Qualify managed SDK child effects in a provider-free isolated Linux lab
+        if: runner.os == 'Linux' && matrix.node-version == '24'
+        run: |
+          docker pull node@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+          bash risk-fork/scripts/test-managed-sdk-cleanup-linux.sh "$GITHUB_WORKSPACE"
       - name: Verify disabled client review writes and recovery on Windows
         if: runner.os == 'Windows'
         run: node --test risk-fork/test/client-adoption.test.mjs risk-fork/test/client-review-recovery.test.mjs
@@ -359,6 +364,13 @@ jobs:
         run: |
           npm run check
           npm test
+      - name: Qualify built and packed managed runtime against CA-verified disposable PostgreSQL
+        working-directory: risk-fork-hosted-mcp
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run verify:source
+          npm run test:managed-postgres
+          node --test --test-name-pattern='npm-packed artifact' test/package-artifact.test.mjs
 
   hosted-mcp-bundle:
     runs-on: ubuntu-latest
@@ -393,7 +405,7 @@ jobs:
         run: |
           git diff --exit-code -- \
             risk-fork-hosted-mcp/THIRD_PARTY_NOTICES.txt \
-            risk-fork-hosted-mcp/dist/runtime/index.mjs \
+            risk-fork-hosted-mcp/dist/ \
             risk-fork-hosted-mcp/e2b-context/ \
             risk-fork-hosted-mcp/integrity-manifest.json \
             risk-fork-hosted-mcp/migrations/001_distributed_authority.pg.sql \

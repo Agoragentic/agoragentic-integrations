@@ -9,6 +9,27 @@ provider. It does not supply a production host, credentials, trust decisions,
 deployment authority, approval, or permission to route live traffic.
 Publication is deliberately disabled.
 
+The same artifact now includes the reviewed managed-service source contracts
+(`@agoragentic/risk-fork-managed-service-source@0.1.0-alpha.0`): configuration,
+authentication, provider registry, memory/PostgreSQL stores, control plane,
+worker/reaper, and worker-delivery journal/store. They share one module instance
+with the bundled core, preserving factory identity checks. The source and bundle
+are review-visible in this repository; `private: true` means the package is
+unpublished, not that its source is confidential.
+
+The generated artifact also carries the managed creation/execution authority
+checks described in [the worker contract](../risk-fork/managed-service/WORKER.md):
+method/resource-bound host capabilities, per-effect export checks and correlated
+SDK-child permissions. The synthetic network-none source lab is not a hosted
+production registration, E2B qualification or deployment. No default consumer
+pin, live-provider gate or package-publication permission changes with this build.
+
+Managed status observation additionally requires its own exact fork-bound host
+authority and the serialized child's observe-only permission handshake. Failed
+lookups remain unknown without cleanup/list fallback or journal mutation. This
+does not add a controller status call, endpoint or hosted service; the default
+consumer and source-disabled provider remain unchanged.
+
 ## Private host contract
 
 The embedding host creates the only accepted enforcement capability:
@@ -78,6 +99,44 @@ requires socket-bound observations from a reviewed executor and clean-side
 corroboration. This bundle includes neither.
 
 ## E2B and PostgreSQL host surfaces
+
+### Managed-runtime distribution prerequisite
+
+Construct managed factories from this same bundle. `createManagedServiceConfig()`
+is default-off; enabled `production` configuration is rejected. The registry and
+worker still accept only `local_test`. Packaging these factories does **not**
+connect a signed qualification receipt to a production provider registration.
+No listener starts on import and no migrations run automatically. Disabled
+historical registrations remain available for identity-bound cleanup/recovery;
+registration disablement is not itself a provider effect fence.
+
+The managed migrators and attestors read five exact SQL assets from
+`dist/migrations/` and the exact control-plane catalog from
+`dist/runtime/postgres-control-plane-catalog-v2.json`, relative to the bundled
+module. These are internal package assets, not new package subpath exports.
+The owning builder copies them from reviewed source and both verification modes
+reject missing, changed or extra physical assets. Existing distributed-authority
+assets under top-level `migrations/` retain their previous layout.
+
+`npm test` exercises the actual built and npm-packed worker with synthetic
+providers: journal-before-execution, one-use/input-bound broker dispatch,
+verified cleanup, restart recovery of a lost acknowledgement, disabled
+historical cleanup, tenant/owner/scope/expiry checks and exact cancellation
+replay. Production-config and broker-input guard mutants must fail these
+behavioral assertions. No test provider has external effects.
+
+The separate `npm run test:managed-postgres` command requires a literal-loopback
+`RISK_FORK_MANAGED_TEST_POSTGRES_URL` naming a `risk_fork_*test` disposable
+database, `RISK_FORK_MANAGED_TEST_CONFIRM_DISPOSABLE=YES_DELETE_DATA`, and the CA
+certificate in `RISK_FORK_TEST_POSTGRES_TLS_CA`. Missing prerequisites fail;
+database tests do not silently skip. It migrates unique task-owned schemas,
+checks actual TLS/catalogs, rejects a wrong CA and untrusted supplied TLS pools,
+exercises the control-plane and delivery stores,
+rejects catalog/ledger drift, then removes only those schemas. The managed CI
+matrix also sets `RISK_FORK_MANAGED_REQUIRE_POSTGRES_TESTS=1`, which makes the
+npm-packed consumer test run this same database check against the **installed**
+artifact. This disposable local/CI smoke does not qualify separated production
+roles, managed-database operations, E2B, deployment or live traffic protection.
 
 The main export also includes the framework-neutral Risk Fork host-boundary/import constructors, cleanup verification request/evidence validators, reviewed E2B adapter, paths, qualification evidence/trust functions, exact SDK dependency-closure verifier, authority-free source verifier, PostgreSQL authority class and production predicate, and PostgreSQL migration/schema-verification functions. These are library contracts only: they do not provide a production host, provider authority, or live activation. `e2b` is the only unbundled package surface: it is an optional, exact `e2b@2.64.0` peer requiring Node >=22.19.0; core bundle imports remain Node 20+. Evidence profile v2 rejects historical v1 bindings, including cleanup; see [migration notes](../risk-fork/E2B_SDK_MIGRATION.md). Qualified and historical-cleanup adapter use must provide the full signed evidence/trust chain plus `sdkProcessOptions`; the adapter privately constructs the original branded host-owned SDK process verifier. The raw process factory is internal and is not exported by the core root, qualification subpath, or this bundle. The older in-process loader path is not accepted for qualified SDK effects or historical cleanup, and merely installing that peer does not qualify E2B or grant execution authority.
 
@@ -149,5 +208,51 @@ From an installed or extracted packed artifact, run the packaged integrity verif
 npm run verify
 # equivalent: node scripts/verify-integrity.mjs
 ```
+
+### Offline standalone-source acquisition (opt-in, no cutover)
+
+An already available, clean standalone checkout may supply the Risk Fork source
+bytes to the **same builder**. No clone, fetch, provider call or package install
+is performed by this route:
+
+```text
+node scripts/build.mjs --standalone-checkout /absolute/path/to/risk-fork-checkout --standalone-commit 5e5f68f4f67d0a5b300febafc34dbaff046e9814
+npm run verify:source
+```
+
+The commit is an explicit input, not an automatically trusted release. The
+checkout must be its real Git worktree root at that exact full lowercase SHA,
+with no staged changes, dirty tracked bytes, links, submodules or untracked
+files (including ignored files; use a fresh checkout without `node_modules`).
+CRLF/LF equivalence follows the existing reviewed-text normalization contract.
+Git environment overrides are stripped; acquisition reads and checks immutable
+local Git blobs, never checkout filters or hooks. The complete selected Risk
+Fork inventory must match the current reviewed manifest exactly: missing, extra
+or different source bytes fail closed. `--refresh-reviewed-sources` cannot be
+combined with this lane. Dirty state is checked again before generated outputs
+are written; immutable blobs, not later worktree reads, supply the build.
+
+This is a **mixed-source compatibility build**, not adoption of the standalone
+package graph. All reviewed `risk-fork/` inputs except `risk-fork/package.json`
+come from the explicit standalone commit. MCP, Transaction Assurance, the
+compatibility package metadata and hosted build/dependency closure remain from
+this integrations checkout. The reviewed hosted and compatibility core graphs
+now use `pg@8.23.1`, matching standalone's version and locked PostgreSQL closure;
+the standalone package metadata is still excluded from dependency resolution.
+Dependency alignment regenerates the v2 artifact/manifest through the owning
+builder. It does not switch the default source or adopt the standalone lockfile.
+The ordinary no-argument build remains available, and an opt-in acquisition must
+reproduce the current reviewed artifact/manifest exactly.
+
+A successful opt-in build emits one JSON acquisition receipt on stdout, binding
+the selected commit/tree, exact acquired and retained inventories, excluded
+package metadata, hosted package/lock hashes and resulting artifact/manifest
+hashes. It is local build evidence, **not a signed release attestation** or proof
+of remote repository ownership. Retain it with the command's exit status; a
+saved receipt does not authorize a later build. The existing independent
+`verify:source` rebuild still uses the integrations compatibility source tree
+and proves closure/output equivalence, not the standalone acquisition history.
+The receipt is not added to the packed runtime. Publication, deployment,
+consumer cutover and live protection remain disabled or separately gated.
 
 `integrity-manifest.json` records the source-attestation normalization contract, sorted reviewed-source digest inventory, upstream versions, every bundled source input, build version, runtime exports, packaged assets, optional exact E2B peer, and final bundle digest. The bundle is licensed under Apache-2.0. Its top-level `LICENSE` and `NOTICE` are exact, integrity-bound copies of the canonicalized reviewed Risk Fork core files, so Risk Fork attribution survives both the build and npm packing. The separately bundled MIT-licensed `agoragentic-mcp` source retains its complete ACRE copyright and permission notice in the exact, integrity-bound `LICENSE-MCP-MIT.txt` artifact. `THIRD_PARTY_NOTICES.txt` remains separate and is generated from exact dependency source bytes under each dependency's original license: a standalone license file is preferred, discovered from the package's actual directory entries, and recorded with its exact on-disk casing. Ambiguous or non-file license entries fail closed. Only the reviewed `pg-types@2.2.0` and `pgpass@1.0.5` fallbacks may use their complete single README license sections. The source path, byte count, source hash, extraction method, extracted byte count, and extracted hash are recorded and verified; a missing, ambiguous, unsupported, or incomplete fallback fails the build. The packed artifact has no mandatory runtime package dependencies or cross-worktree imports. Publication remains blocked by `prepublishOnly`.

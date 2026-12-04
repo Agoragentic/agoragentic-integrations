@@ -15,6 +15,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { TextDecoder } from 'node:util';
+import { acquireStandaloneCheckout } from './standalone-checkout.mjs';
 import {
   extractCompleteReadmeLicense,
   getCompleteReadmeLicenseFallback,
@@ -61,7 +62,9 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     './schema/*': './schema/*',
   },
   files: [
+    'dist/migrations/',
     'dist/runtime/index.mjs',
+    'dist/runtime/postgres-control-plane-catalog-v2.json',
     'e2b-context/',
     'integrity-manifest.json',
     'migrations/001_distributed_authority.pg.sql',
@@ -77,8 +80,9 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   ],
   scripts: {
     build: 'node scripts/build.mjs',
-    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs',
-    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs',
+    check: 'node --check src/index.mjs && node --check scripts/build.mjs && node --check scripts/license-notices.mjs && node --check scripts/verify-integrity.mjs && node --check test/package-artifact.test.mjs && node --check test/private-worker-source-hash.test.mjs && node --check test/dependency-closure.test.mjs && node --check test/managed-runtime-fixture.mjs && node --check test/managed-runtime.test.mjs && node --check test/managed-postgres.test.mjs',
+    test: 'node --test --test-concurrency=1 test/package-artifact.test.mjs test/private-worker-source-hash.test.mjs test/dependency-closure.test.mjs test/managed-runtime.test.mjs',
+    'test:managed-postgres': 'node --test test/managed-postgres.test.mjs',
     verify: 'node scripts/verify-integrity.mjs',
     'verify:source': 'node scripts/verify-integrity.mjs --source',
     'pack:dry': 'npm pack --dry-run --json',
@@ -93,7 +97,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     ajv: '8.20.0',
     'ajv-formats': '3.0.1',
     esbuild: '0.28.1',
-    pg: '8.16.3',
+    pg: '8.23.1',
   },
   overrides: {
     '@hono/node-server': '2.1.8',
@@ -108,6 +112,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   },
 });
 const EXPECTED_SOURCES = Object.freeze({
+  managed_service: { name: '@agoragentic/risk-fork-managed-service-source', version: '0.1.0-alpha.0', private: true },
   mcp: { name: 'agoragentic-mcp', version: '2.0.0' },
   risk_fork: { name: '@agoragentic/risk-fork', version: '0.1.0-alpha.1' },
 });
@@ -132,9 +137,14 @@ const EXPECTED_EXPORTS = Object.freeze([
   'FileExecutionAuthorizationTransaction',
   'FileParentHeadTransaction',
   'HOSTED_MCP_BUNDLE_METADATA',
+  'MANAGED_API_KEY_SCHEMA',
+  'MANAGED_SERVICE_PRODUCTION_QUALIFIED',
   'MCP_ENFORCEMENT_SCHEMAS',
   'MCP_V2_PROTOCOL_VERSION',
+  'MemoryManagedServiceStore',
   'PostgresDistributedCommitAuthority',
+  'PostgresManagedServiceStore',
+  'PostgresWorkerDeliveryStore',
   'REQUIRED_PROVIDER_METHODS',
   'RISK_FORK_HOST_BOUNDARY_SCHEMA',
   'RISK_FORK_HOST_DIAGNOSTIC_CODES',
@@ -179,6 +189,7 @@ const EXPECTED_EXPORTS = Object.freeze([
   'commitPreparedArtifact',
   'computeMcpCleanImportEvidenceHash',
   'connectRemoteClient',
+  'createCleanupVerificationEvidence',
   'createCleanupVerificationRequest',
   'createDurableMcpPortableHandleRegistry',
   'createE2BAuthorityFreeSourceVerifier',
@@ -189,11 +200,20 @@ const EXPECTED_EXPORTS = Object.freeze([
   'createForkIdentity',
   'createHistoricalE2BExternalQualificationObservationVerifierV2',
   'createHistoricalE2BQualificationTrustVerifierV2',
+  'createManagedAuthenticator',
+  'createManagedProviderRegistry',
+  'createManagedRiskForkControlPlane',
+  'createManagedRiskForkReaper',
+  'createManagedRiskForkWorker',
+  'createManagedServiceConfig',
+  'createManagedWorkerDeliveryJournal',
   'createMcpEnforcementBoundary',
   'createMcpInterceptionPlan',
   'createMcpPortableHandlePreEffectBoundary',
   'createMcpPortableHandleRegistry',
   'createPostgresAuthorityPool',
+  'createPostgresManagedServiceStore',
+  'createPostgresWorkerDeliveryStore',
   'createRemoteToolDirectory',
   'createRiskForkHostBoundary',
   'createRiskForkImportEnvelope',
@@ -208,6 +228,8 @@ const EXPECTED_EXPORTS = Object.freeze([
   'createTrustedSkillSpectorAdmissionVerifier',
   'deriveParentAuthorityRef',
   'executeFallbackTool',
+  'getE2BRuntimeSdkWorkerSourceHash',
+  'hashManagedApiKey',
   'hashSkillSpectorComponentManifest',
   'hashSkillSpectorRulesManifest',
   'hashSkillSpectorRuntimeClosure',
@@ -222,7 +244,9 @@ const EXPECTED_EXPORTS = Object.freeze([
   'isRiskForkHostBoundary',
   'isRiskForkMcpHostAdapter',
   'loadVerifiedE2BRuntimeSdk',
+  'migrateManagedServicePostgres',
   'migratePostgresDistributedAuthority',
+  'migratePostgresWorkerDelivery',
   'networkPolicy',
   'quotePostgresAuthorityIdentifier',
   'requireProviderCapability',
@@ -243,7 +267,9 @@ const EXPECTED_EXPORTS = Object.freeze([
   'verifyExecutionBinding',
   'verifyHistoricalE2BCleanupQualificationProvenanceV2',
   'verifyPostgresAuthorityClientTransport',
+  'verifyPostgresControlPlaneAttestation',
   'verifyPostgresDistributedAuthoritySchema',
+  'verifyPostgresWorkerDeliveryAttestation',
   'verifyRiskDecision',
   'verifyRiskForkImportEnvelope',
   'verifySavepointCapsule',
@@ -261,18 +287,47 @@ function parseExactFlags(args, allowedFlags, label) {
   return seen;
 }
 
+const buildArgs = process.argv.slice(2);
+const standaloneOptions = {};
+for (const flag of ['--standalone-checkout', '--standalone-commit']) {
+  const index = buildArgs.indexOf(flag);
+  if (index !== -1) {
+    const value = buildArgs[index + 1];
+    if (!value || value.startsWith('--')) throw new Error('Standalone acquisition requires both exact options');
+    standaloneOptions[flag] = value;
+    buildArgs.splice(index, 2);
+  }
+}
 const buildFlags = parseExactFlags(
-  process.argv.slice(2),
+  buildArgs,
   new Set([REFRESH_REVIEWED_SOURCES_FLAG]),
   'hosted MCP build',
 );
 const refreshReviewedSources = buildFlags.has(REFRESH_REVIEWED_SOURCES_FLAG);
+if (Object.keys(standaloneOptions).length !== 0
+  && (Object.keys(standaloneOptions).length !== 2 || refreshReviewedSources)) {
+  throw new Error('Standalone acquisition requires both exact options and forbids reviewed-source refresh');
+}
+const standalone = Object.keys(standaloneOptions).length === 0 ? null : await acquireStandaloneCheckout({
+  checkout: standaloneOptions['--standalone-checkout'],
+  commit: standaloneOptions['--standalone-commit'],
+  canonicalBytes: canonicalReviewedSourceBytes,
+  canonicalPath: isCanonicalRepositoryPath,
+});
+const fromStandalone = (sourcePath) => standalone !== null
+  && sourcePath.startsWith('risk-fork/') && sourcePath !== 'risk-fork/package.json';
 const REVIEWED_SOURCE_EXACT_FILES = Object.freeze([
   'mcp/LICENSE',
   'mcp/mcp-server.js',
   'mcp/package.json',
   'risk-fork/LICENSE',
   'risk-fork/NOTICE',
+  'risk-fork/managed-service/migrations/001_managed_control_plane.pg.sql',
+  'risk-fork/managed-service/migrations/002_journal_purpose.pg.sql',
+  'risk-fork/managed-service/migrations/002_worker_delivery.pg.sql',
+  'risk-fork/managed-service/migrations/003_control_plane_lock_helpers.pg.sql',
+  'risk-fork/managed-service/migrations/008_managed_cancellation.pg.sql',
+  'risk-fork/managed-service/package.json',
   'risk-fork/migrations/001_distributed_authority.pg.sql',
   'risk-fork/package.json',
   'risk-fork/schema/e2b-qualification-evidence.v2.json',
@@ -280,6 +335,7 @@ const REVIEWED_SOURCE_EXACT_FILES = Object.freeze([
 ]);
 const REVIEWED_SOURCE_RECURSIVE_ROOTS = Object.freeze([
   'risk-fork/e2b-template',
+  'risk-fork/managed-service/src',
   'risk-fork/ops/postgres',
   'risk-fork/src',
   'transaction-assurance/src',
@@ -296,6 +352,30 @@ const PACKAGED_REVIEWED_ASSETS = Object.freeze([
   {
     source: 'risk-fork/NOTICE',
     target: 'NOTICE',
+  },
+  {
+    source: 'risk-fork/managed-service/migrations/001_managed_control_plane.pg.sql',
+    target: 'dist/migrations/001_managed_control_plane.pg.sql',
+  },
+  {
+    source: 'risk-fork/managed-service/migrations/002_journal_purpose.pg.sql',
+    target: 'dist/migrations/002_journal_purpose.pg.sql',
+  },
+  {
+    source: 'risk-fork/managed-service/migrations/002_worker_delivery.pg.sql',
+    target: 'dist/migrations/002_worker_delivery.pg.sql',
+  },
+  {
+    source: 'risk-fork/managed-service/migrations/003_control_plane_lock_helpers.pg.sql',
+    target: 'dist/migrations/003_control_plane_lock_helpers.pg.sql',
+  },
+  {
+    source: 'risk-fork/managed-service/migrations/008_managed_cancellation.pg.sql',
+    target: 'dist/migrations/008_managed_cancellation.pg.sql',
+  },
+  {
+    source: 'risk-fork/managed-service/src/postgres-control-plane-catalog-v2.json',
+    target: 'dist/runtime/postgres-control-plane-catalog-v2.json',
   },
   {
     source: 'risk-fork/e2b-template/bin/boot-guard.mjs',
@@ -655,7 +735,8 @@ function assertGeneratedManifestContract(manifest, expectedAttestation) {
     ['schema', 'normalization', 'files', 'sha256'],
     'Manifest source attestation',
   );
-  assertExactKeys(manifest.sources, ['mcp', 'risk_fork'], 'Manifest sources');
+  assertExactKeys(manifest.sources, ['managed_service', 'mcp', 'risk_fork'], 'Manifest sources');
+  assertExactKeys(manifest.sources.managed_service, ['name', 'version', 'private'], 'Manifest managed source');
   assertExactKeys(manifest.sources.mcp, ['name', 'version'], 'Manifest MCP source');
   assertExactKeys(manifest.sources.risk_fork, ['name', 'version'], 'Manifest Risk Fork source');
   assertExactKeys(
@@ -776,7 +857,9 @@ async function listRegularFiles(relativeRoot) {
 async function discoverReviewedSourcePaths() {
   const paths = [...REVIEWED_SOURCE_EXACT_FILES];
   for (const relativeRoot of REVIEWED_SOURCE_RECURSIVE_ROOTS) {
-    paths.push(...await listRegularFiles(relativeRoot));
+    paths.push(...(fromStandalone(relativeRoot)
+      ? [...standalone.blobs.keys()].filter((sourcePath) => sourcePath.startsWith(`${relativeRoot}/`))
+      : await listRegularFiles(relativeRoot)));
   }
   const sorted = [...paths].sort(compareOrdinal);
   assertOrdinalUnique(sorted, 'Reviewed source path inventory', { paths: true });
@@ -784,7 +867,9 @@ async function discoverReviewedSourcePaths() {
     if (!isReviewedSourcePath(relativePath)) {
       throw new Error(`Discovered source is outside the reviewed inventory: ${relativePath}`);
     }
-    await assertSafeReviewedSourcePath(relativePath, 'file');
+    if (fromStandalone(relativePath)) {
+      if (!standalone.blobs.has(relativePath)) throw new Error(`Standalone reviewed source is missing: ${relativePath}`);
+    } else await assertSafeReviewedSourcePath(relativePath, 'file');
   }
   return sorted;
 }
@@ -829,14 +914,18 @@ function reviewedSourceAttestation(records) {
 async function currentReviewedSourceRecords() {
   const records = [];
   for (const sourcePath of await discoverReviewedSourcePaths()) {
-    const resolvedSource = await assertSafeReviewedSourcePath(sourcePath, 'file');
-    const bytes = canonicalReviewedSourceBytes(
-      await readFile(resolvedSource),
-      sourcePath,
-    );
+    const bytes = await readReviewedSource(sourcePath);
     records.push({ path: sourcePath, bytes: bytes.byteLength, sha256: sha256(bytes) });
   }
   return validateReviewedSourceRecords(records);
+}
+
+async function readReviewedSource(sourcePath) {
+  const bytes = fromStandalone(sourcePath)
+    ? standalone.blobs.get(sourcePath)
+    : await readFile(await assertSafeReviewedSourcePath(sourcePath, 'file'));
+  if (!bytes) throw new Error(`Standalone reviewed source is missing: ${sourcePath}`);
+  return canonicalReviewedSourceBytes(bytes, sourcePath);
 }
 
 async function loadReviewedSourceRecords() {
@@ -886,11 +975,7 @@ async function materializeReviewedSources(records, snapshotRoot) {
   await rm(snapshot, { recursive: true, force: true });
   for (const record of records) {
     const sourcePath = record.path;
-    const resolvedSource = await assertSafeReviewedSourcePath(sourcePath, 'file');
-    const bytes = canonicalReviewedSourceBytes(
-      await readFile(resolvedSource),
-      sourcePath,
-    );
+    const bytes = await readReviewedSource(sourcePath);
     if (bytes.byteLength !== record.bytes || sha256(bytes) !== record.sha256) {
       throw new Error(`Reviewed source integrity mismatch: ${sourcePath}`);
     }
@@ -1098,11 +1183,17 @@ const riskForkPackagePath = path.join(snapshotRiskForkRoot, 'package.json');
 const ownPackage = JSON.parse(await readFile(packageJsonPath, 'utf8'));
 const mcpPackage = JSON.parse(await readFile(mcpPackagePath, 'utf8'));
 const riskForkPackage = JSON.parse(await readFile(riskForkPackagePath, 'utf8'));
+const managedPackage = JSON.parse(await readFile(
+  path.join(snapshotRiskForkRoot, 'managed-service', 'package.json'), 'utf8',
+));
 
 if (JSON.stringify(ownPackage) !== JSON.stringify(EXPECTED_PACKAGE_JSON)) {
   throw new Error('Hosted MCP package.json does not match the exact reviewed package contract');
 }
-if (mcpPackage.name !== EXPECTED_SOURCES.mcp.name
+if (managedPackage.name !== EXPECTED_SOURCES.managed_service.name
+  || managedPackage.version !== EXPECTED_SOURCES.managed_service.version
+  || managedPackage.private !== true
+  || mcpPackage.name !== EXPECTED_SOURCES.mcp.name
   || mcpPackage.version !== EXPECTED_SOURCES.mcp.version
   || riskForkPackage.name !== EXPECTED_SOURCES.risk_fork.name
   || riskForkPackage.version !== EXPECTED_SOURCES.risk_fork.version) {
@@ -1239,7 +1330,9 @@ const noticesPath = assertPackageTarget(
   path.join(packageRoot, THIRD_PARTY_NOTICES_PATH),
   'notices path',
 );
-for (const directory of ['e2b-context', 'migrations', 'ops', 'schema']) {
+// Fail before touching generated artifacts if acquisition drifted during build.
+if (standalone) await standalone.assertClean();
+for (const directory of ['dist/migrations', 'e2b-context', 'migrations', 'ops', 'schema']) {
   await rm(assertPackageTarget(path.join(packageRoot, directory), `${directory} asset root`), {
     recursive: true,
     force: true,
@@ -1286,6 +1379,7 @@ const manifest = {
   source_attestation: sourceAttestation,
   reviewed_sources: reviewedSources,
   sources: {
+    managed_service: { ...EXPECTED_SOURCES.managed_service },
     mcp: { ...EXPECTED_SOURCES.mcp },
     risk_fork: { ...EXPECTED_SOURCES.risk_fork },
   },
@@ -1319,6 +1413,20 @@ const manifest = {
 assertGeneratedManifestContract(manifest, sourceAttestation);
 const manifestPath = assertPackageTarget(path.join(packageRoot, 'integrity-manifest.json'), 'manifest path');
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+if (standalone) {
+  process.stdout.write(`${JSON.stringify({
+    schema: 'agoragentic.risk-fork-hosted-mcp.offline-acquisition.v1',
+    standalone: standalone.provenance,
+    acquired_sources: reviewedSources.filter((record) => fromStandalone(record.path)),
+    retained_integration_sources: reviewedSources.filter((record) => !fromStandalone(record.path)),
+    hosted_package_sha256: sha256(await readFile(packageJsonPath)),
+    hosted_lock_sha256: sha256(await readFile(path.join(packageRoot, 'package-lock.json'))),
+    artifact_sha256: manifest.artifact.sha256,
+    manifest_sha256: sha256(Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`)),
+    authority_granted: false,
+    standalone_dependency_graph_adopted: false,
+  })}\n`);
+}
 } finally {
   try {
     await rm(snapshotRoot, { recursive: true, force: true });

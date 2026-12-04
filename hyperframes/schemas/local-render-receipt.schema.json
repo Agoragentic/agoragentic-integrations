@@ -23,10 +23,24 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "version", "upstream_revision", "mode", "telemetry_disabled", "update_checks_disabled"],
+      "oneOf": [
+        {
+          "properties": {
+            "version": { "const": "0.7.102" },
+            "upstream_revision": { "const": "9ec9e3a711531b3d45c30a1e2c3006df97dbe5cb" }
+          }
+        },
+        {
+          "properties": {
+            "version": { "const": "0.9.107" },
+            "upstream_revision": { "const": "9ea9a2c7046dab40017b612d20deb7e047b921bc" }
+          }
+        }
+      ],
       "properties": {
         "name": { "const": "hyperframes" },
-        "version": { "const": "0.7.102" },
-        "upstream_revision": { "const": "9ec9e3a711531b3d45c30a1e2c3006df97dbe5cb" },
+        "version": { "type": "string" },
+        "upstream_revision": { "type": "string" },
         "mode": { "const": "local_cli" },
         "telemetry_disabled": { "const": true },
         "update_checks_disabled": { "const": true }

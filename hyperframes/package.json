@@ -15,7 +15,7 @@
     ".": "./receipt-video.mjs"
   },
   "dependencies": {
-    "hyperframes": "0.7.102"
+    "hyperframes": "0.9.107"
   },
   "overrides": {
     "@hono/node-server": "2.1.8",

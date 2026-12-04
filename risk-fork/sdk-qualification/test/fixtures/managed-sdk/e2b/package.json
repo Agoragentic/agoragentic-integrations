@@ -1,0 +1,8 @@
+{
+  "name": "e2b",
+  "version": "2.64.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "description": "Synthetic provider-free managed cleanup SDK test double"
+}

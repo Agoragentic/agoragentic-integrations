@@ -184,7 +184,8 @@ test('prepare writes only deterministic sanitized artifacts and refuses overwrit
   assert.deepEqual(await fs.readFile(fixturePath), before);
   const receipt = JSON.parse(await fs.readFile(path.join(outDir, 'local-render-receipt.json'), 'utf8'));
   assert.equal(receipt.output, null);
-  assert.equal(receipt.renderer.version, '0.7.102');
+  assert.equal(receipt.renderer.version, '0.9.107');
+  assert.equal(receipt.renderer.upstream_revision, '9ea9a2c7046dab40017b612d20deb7e047b921bc');
   assert.equal(receipt.authority.owner_approval_required_for_external_action, true);
   await assert.rejects(
     prepareReceiptVideo({ sourcePath: fixturePath, outDir, templateId: 'agent-os-deploy-flow', createdAt }),
@@ -195,8 +196,20 @@ test('prepare writes only deterministic sanitized artifacts and refuses overwrit
 test('the local fixture render produces MP4 with hash-bound metadata and no sensitive metadata', { timeout: 240_000 }, async t => {
   const temp = await tempRoot();
   t.after(() => fs.rm(temp, { recursive: true, force: true }));
+  const callerHome = path.join(temp, 'caller-home');
+  await fs.mkdir(callerHome);
+  const priorHome = process.env.HOME;
+  const priorProfile = process.env.USERPROFILE;
+  process.env.HOME = callerHome;
+  process.env.USERPROFILE = callerHome;
   process.env.HYPERFRAMES_TEST_PRIVATE_VALUE = fakeEnvironmentSecret;
-  t.after(() => { delete process.env.HYPERFRAMES_TEST_PRIVATE_VALUE; });
+  t.after(() => {
+    if (priorHome === undefined) delete process.env.HOME;
+    else process.env.HOME = priorHome;
+    if (priorProfile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = priorProfile;
+    delete process.env.HYPERFRAMES_TEST_PRIVATE_VALUE;
+  });
   const sourcePath = await writeUnsafeFixture(temp);
   const before = await fs.readFile(sourcePath);
   const outDir = path.join(temp, 'rendered');
@@ -208,6 +221,7 @@ test('the local fixture render produces MP4 with hash-bound metadata and no sens
   });
 
   assert.equal(result.status, 'completed');
+  assert.deepEqual(await fs.readdir(callerHome), []);
   assert.deepEqual(await listRelativeFiles(outDir), [
     'composition/index.html',
     'local-render-receipt.json',
@@ -223,6 +237,8 @@ test('the local fixture render produces MP4 with hash-bound metadata and no sens
   const receipt = JSON.parse(receiptText);
   const timelineText = await fs.readFile(path.join(outDir, 'sanitized-timeline.json'), 'utf8');
   const html = await fs.readFile(path.join(outDir, 'composition', 'index.html'), 'utf8');
+  assert.equal(receipt.renderer.version, '0.9.107');
+  assert.equal(receipt.renderer.upstream_revision, '9ea9a2c7046dab40017b612d20deb7e047b921bc');
   assert.equal(receipt.output.sha256, outputHash);
   assert.equal(result.output_sha256, outputHash);
   assert.equal(receipt.output.bytes, video.length);

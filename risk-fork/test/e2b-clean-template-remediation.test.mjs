@@ -21,6 +21,7 @@ import nodeTest from 'node:test';
 
 import { canonicalize } from '../src/canonical.mjs';
 import { E2BRiskForkAdapter, E2B_RISK_FORK_PATHS } from '../src/adapters/e2b.mjs';
+import { createManagedEffectAuthority } from '../src/adapters/e2b-managed-effect-authority.mjs';
 import {
   E2B_BOOT_EVIDENCE_PATH,
   createBootEvidenceEnvelope,
@@ -405,6 +406,7 @@ function createMockSdk(options = {}) {
     commands: {
       async run(command, commandOptions) {
         events.push({ type: 'command', command, options: commandOptions });
+        await options.onCommand?.({ command, commandOptions, files, events });
         if (command === 'trusted-bootstrap') {
           bootstrapCount += 1;
           const request = JSON.parse(files.get(E2B_RISK_FORK_PATHS.identity).toString('utf8'));
@@ -673,6 +675,7 @@ async function fixture(t, mockOptions = {}) {
     cleanTemplateId: TEMPLATE_ID,
     cleanTemplateHash: TEMPLATE_HASH,
     cleanTemplateProvenanceHash: TEMPLATE_PROVENANCE_HASH,
+    managedResourceBindingRequired: mockOptions.managedResourceBindingRequired ?? false,
     workspaceExportDirectory: exportsDirectory,
     cleanupJournalDirectory: journalDirectory,
     verifyAuthorityFreeSource: async (request) => ({
@@ -737,6 +740,53 @@ async function prepareFork(t, mockOptions = {}) {
     ttl_ms: 60_000,
   });
   return { ...value, savepoint, identity, fork };
+}
+
+function managedContext(overrides = {}) {
+  return {
+    invocation_ref: 'invocation_managed_001',
+    tenant_id: 'tenant_managed_001',
+    provider_binding_hash: hash('managed-provider-binding'),
+    provider_recovery_key: 'recovery-key-managed-001',
+    lease_kind: 'execution',
+    lease_generation: 7,
+    lease_expires_at: new Date(NOW.getTime() + 60_000).toISOString(),
+    ...overrides,
+  };
+}
+
+function managedEffectAuthority(method, resourceRef, context) {
+  const authority = createManagedEffectAuthority({
+    binding: context,
+    method,
+    resourceRef,
+    fence: async () => {},
+    isActive: () => true,
+  });
+  assert.ok(authority, `expected a managed effect authority for ${method}`);
+  return authority;
+}
+
+function substitutionsForManagedBinding() {
+  return [
+    { tenant_id: 'tenant_substituted' },
+    { invocation_ref: 'invocation_substituted' },
+    { provider_binding_hash: hash('provider-binding-substituted') },
+    { provider_recovery_key: 'recovery-key-substituted' },
+  ];
+}
+
+async function rewriteJournalBinding(journalDirectory, recordId, changes) {
+  const filename = path.join(journalDirectory, `${hash(recordId).slice(7)}.json`);
+  const record = JSON.parse(await readFile(filename, 'utf8'));
+  const changed = {
+    ...record,
+    managed_binding: { ...record.managed_binding, ...changes },
+    record_hash: null,
+  };
+  changed.record_hash = hash(changed);
+  await writeFile(filename, `${JSON.stringify(changed)}\n`);
+  return changed;
 }
 
 async function capsuleForCurrentWorkspace(source) {
@@ -1972,4 +2022,306 @@ test('managed cleanup refuses substituted targets, roots, and escaping export id
     }),
     /letters, numbers, underscore, or dash/i,
   );
+});
+
+test('managed E2B resource binding is journaled before export and bound into child birth metadata', async (t) => {
+  const state = {};
+  let value;
+  value = await fixture(t, {
+    managedResourceBindingRequired: true,
+    onCreate: async ({ sdkOptions }) => {
+      const persisted = await value.adapter.cleanupJournal.get(state.recordId);
+      assert.equal(persisted.sandbox_state, 'allocation_requested');
+      assert.equal(persisted.metadata_hash, hash(sdkOptions.metadata));
+      assert.deepEqual(persisted.managed_binding, state.binding);
+    },
+  });
+  const context = managedContext();
+  state.binding = {
+    schema: 'agoragentic.risk-fork.e2b-managed-resource-binding.v1',
+    tenant_id_hash: hash({ domain: 'risk-fork/e2b-managed-tenant/v1', value: context.tenant_id }),
+    invocation_ref_hash: hash({ domain: 'risk-fork/e2b-managed-invocation/v1', value: context.invocation_ref }),
+    provider_binding_hash: context.provider_binding_hash,
+    provider_recovery_key: context.provider_recovery_key,
+  };
+  const createIntent = value.adapter.cleanupJournal.createIntent.bind(value.adapter.cleanupJournal);
+  value.adapter.cleanupJournal.createIntent = async (input) => {
+    const record = await createIntent(input);
+    const diskPath = path.join(value.journalDirectory, `${hash(input.record_id).slice(7)}.json`);
+    assert.deepEqual(JSON.parse(await readFile(diskPath, 'utf8')), record);
+    assert.equal(record.schema, 'agoragentic.risk-fork.e2b-cleanup-journal.v2');
+    await assert.rejects(lstat(workspaceExportPath(value.exportsDirectory, input.export_id)), { code: 'ENOENT' });
+    return record;
+  };
+  const savepoint = await value.adapter.createSavepoint({
+    capsule: value.capsule,
+    source_workspace: value.source,
+  }, context, managedEffectAuthority('createSavepoint', context.provider_recovery_key, context));
+  const record = value.adapter.savepoints.get(savepoint.savepoint_ref);
+  state.recordId = record.record_id;
+  const journal = await value.adapter.cleanupJournal.get(record.record_id);
+  assert.equal(journal.schema, 'agoragentic.risk-fork.e2b-cleanup-journal.v2');
+  assert.deepEqual(Object.keys(journal.managed_binding).sort(), [
+    'invocation_ref_hash', 'provider_binding_hash', 'provider_recovery_key', 'schema', 'tenant_id_hash',
+  ]);
+  assert.equal(journal.managed_binding.invocation_ref_hash,
+    hash({ domain: 'risk-fork/e2b-managed-invocation/v1', value: context.invocation_ref }));
+  assert.equal(journal.managed_binding.tenant_id_hash,
+    hash({ domain: 'risk-fork/e2b-managed-tenant/v1', value: context.tenant_id }));
+  assert.equal(Object.hasOwn(journal.managed_binding, 'tenant_id'), false);
+  assert.equal(Object.hasOwn(journal.managed_binding, 'invocation_ref'), false);
+  assert.equal(Object.hasOwn(journal.managed_binding, 'lease_generation'), false);
+  assert.equal(Object.hasOwn(journal.managed_binding, 'lease_expires_at'), false);
+  const serialized = JSON.stringify(journal);
+  assert.equal(serialized.includes(context.tenant_id), false);
+  assert.equal(serialized.includes(context.invocation_ref), false);
+
+  const forkInput = {
+    savepoint_ref: savepoint.savepoint_ref,
+    fork_identity: makeForkIdentity(value.capsule),
+    network_policy: { mode: 'blocked', allowlist: [] },
+    ttl_ms: 60_000,
+  };
+  state.recordId = record.record_id;
+  const beforeWrongFork = value.mock.events.filter((event) => event.type === 'create').length;
+  for (const substitution of substitutionsForManagedBinding()) {
+    await assert.rejects(
+      value.adapter.createFork(forkInput, managedContext(substitution)),
+      /managed resource context binding mismatch/i,
+    );
+  }
+  assert.equal(value.mock.events.filter((event) => event.type === 'create').length, beforeWrongFork);
+
+  const fork = await value.adapter.createFork(
+    forkInput,
+    context,
+    managedEffectAuthority('createFork', savepoint.savepoint_ref, context),
+  );
+  assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.profile'],
+    'agoragentic.risk-fork.e2b-clean-template.managed.v2');
+  assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.schema'], 'v2');
+  assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.tenant_id_hash'],
+    journal.managed_binding.tenant_id_hash);
+  assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.invocation_ref_hash'],
+    journal.managed_binding.invocation_ref_hash);
+  assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.provider_binding_hash'],
+    context.provider_binding_hash);
+  assert.equal(value.mock.createOptions.metadata['agoragentic.risk_fork.provider_recovery_key'],
+    context.provider_recovery_key);
+
+  const beforeWrongContext = value.mock.events.length;
+  await assert.rejects(
+    value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, managedContext({
+      provider_recovery_key: 'recovery-key-substituted',
+    })),
+    /managed resource context binding mismatch/i,
+  );
+  await assert.rejects(
+    value.adapter.getForkStatus({ fork_ref: fork.fork_ref }),
+    /managed E2B resource context is required/i,
+  );
+  assert.equal(value.mock.events.length, beforeWrongContext);
+  const statusAuthority = managedEffectAuthority('getForkStatus', fork.fork_ref, context);
+  await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context), /effect authority/);
+  await value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context, statusAuthority);
+
+  for (const [method, input] of [
+    ['collectEvidence', { fork_ref: fork.fork_ref }],
+    ['collectDiff', { fork_ref: fork.fork_ref }],
+  ]) {
+    await assert.rejects(
+      value.adapter[method](input, managedContext(substitutionsForManagedBinding()[2])),
+      /managed resource context binding mismatch/i,
+    );
+  }
+  // Public compatibility maps are not an authority store: clearing the
+  // visible binding cannot turn a managed resource into a legacy one.
+  const publicForkRecord = value.adapter.forks.get(fork.fork_ref);
+  const publicBinding = publicForkRecord.managed_binding;
+  publicForkRecord.managed_binding = null;
+  await assert.rejects(
+    value.adapter.getForkStatus({ fork_ref: fork.fork_ref }),
+    /managed E2B resource context is required/i,
+  );
+  await value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, context, statusAuthority);
+  publicForkRecord.managed_binding = publicBinding;
+
+  const beforeSubstitutionEvents = value.mock.events.length;
+  const beforeSubstitutionJournal = await value.adapter.cleanupJournal.get(record.record_id);
+  const beforeSubstitutionKilled = value.mock.killed;
+  for (const substitution of substitutionsForManagedBinding()) {
+    const changed = managedContext(substitution);
+    await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, changed, statusAuthority),
+      /managed resource context binding mismatch/i);
+    await assert.rejects(value.adapter.executeInFork({ fork_ref: fork.fork_ref }, changed),
+      /managed resource context binding mismatch/i);
+    await assert.rejects(value.adapter.destroyFork({ fork_ref: fork.fork_ref }, changed),
+      /managed resource context binding mismatch/i);
+    await assert.rejects(value.adapter.verifyDestroyed({ fork_ref: fork.fork_ref }, changed),
+      /managed resource context binding mismatch/i);
+    await assert.rejects(value.adapter.destroySavepoint({ savepoint_ref: savepoint.savepoint_ref }, changed),
+      /managed resource context binding mismatch/i);
+    await assert.rejects(value.adapter.verifySavepointDestroyed({ savepoint_ref: savepoint.savepoint_ref }, changed),
+      /managed resource context binding mismatch/i);
+  }
+  assert.equal(value.mock.events.length, beforeSubstitutionEvents);
+  assert.equal(value.mock.killed, beforeSubstitutionKilled);
+  assert.deepEqual(await value.adapter.cleanupJournal.get(record.record_id), beforeSubstitutionJournal);
+  value.adapter.managedResourceBindingRequired = false;
+  await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }),
+    /managed E2B resource context is required/i);
+  let accessorInvoked = false;
+  const accessorContext = managedContext();
+  Object.defineProperty(accessorContext, 'tenant_id', {
+    enumerable: true,
+    get() { accessorInvoked = true; return context.tenant_id; },
+  });
+  await assert.rejects(value.adapter.getForkStatus({ fork_ref: fork.fork_ref }, accessorContext),
+    /enumerable data fields/i);
+  assert.equal(accessorInvoked, false);
+  assert.equal(value.mock.events.length, beforeSubstitutionEvents);
+  assert.deepEqual(await value.adapter.cleanupJournal.get(record.record_id), beforeSubstitutionJournal);
+});
+
+test('managed initialization fails closed on another tuple and legacy reopen cannot downgrade v2 rows', async (t) => {
+  let sourceVerifications = 0;
+  const value = await fixture(t, {
+    managedResourceBindingRequired: true,
+    onSourceVerify: async () => { sourceVerifications += 1; },
+  });
+  await assert.rejects(
+    value.adapter.createSavepoint({ capsule: value.capsule, source_workspace: value.source }),
+    /managed E2B resource context is required/i,
+  );
+  await assert.rejects(readdir(value.exportsDirectory), { code: 'ENOENT' });
+  const contextA = managedContext();
+  const first = await value.adapter.createSavepoint({
+    capsule: value.capsule,
+    source_workspace: value.source,
+  }, contextA, managedEffectAuthority('createSavepoint', contextA.provider_recovery_key, contextA));
+  const firstRecord = value.adapter.savepoints.get(first.savepoint_ref);
+  const before = await value.adapter.cleanupJournal.get(firstRecord.record_id);
+  const sourceVerificationsBefore = sourceVerifications;
+  const exportEntriesBefore = await readdir(value.exportsDirectory);
+  const foreignContext = managedContext({ invocation_ref: 'invocation_other' });
+  await assert.rejects(
+    value.adapter.createSavepoint({ capsule: value.capsule, source_workspace: value.source },
+      foreignContext,
+      managedEffectAuthority('createSavepoint', foreignContext.provider_recovery_key, foreignContext)),
+    /reconciliation|required/i,
+  );
+  const after = await value.adapter.cleanupJournal.get(firstRecord.record_id);
+  assert.deepEqual(after, before);
+  assert.equal(sourceVerifications, sourceVerificationsBefore);
+  assert.deepEqual(await readdir(value.exportsDirectory), exportEntriesBefore);
+
+  let legacySourceCalls = 0;
+  const legacyAdapter = new E2BRiskForkAdapter({
+    SandboxClass: value.mock.Sandbox,
+    offlineConformance: true,
+    cleanTemplateId: TEMPLATE_ID,
+    cleanTemplateHash: TEMPLATE_HASH,
+    cleanTemplateProvenanceHash: TEMPLATE_PROVENANCE_HASH,
+    workspaceExportDirectory: value.exportsDirectory,
+    cleanupJournalDirectory: value.journalDirectory,
+    verifyAuthorityFreeSource: async () => { legacySourceCalls += 1; throw new Error('should not run'); },
+    bootstrapCommand: 'trusted-bootstrap',
+    runnerCommand: 'trusted-runner',
+    trustedBootstrapArtifactHash: BOOTSTRAP_HASH,
+    trustedRunnerArtifactHash: RUNNER_HASH,
+    clock: () => new Date(NOW),
+  });
+  await assert.rejects(
+    legacyAdapter.createSavepoint({ capsule: value.capsule, source_workspace: value.source }),
+    /reconciliation|required/i,
+  );
+  assert.equal(legacySourceCalls, 0);
+  assert.deepEqual(await value.adapter.cleanupJournal.get(firstRecord.record_id), before);
+});
+
+test('cached legacy initialization cannot downgrade a later managed savepoint', async (t) => {
+  const value = await fixture(t);
+  const legacySavepoint = await value.adapter.createSavepoint({
+    capsule: value.capsule,
+    source_workspace: value.source,
+  });
+  await value.adapter.destroySavepoint({ savepoint_ref: legacySavepoint.savepoint_ref });
+  await value.adapter.verifySavepointDestroyed({ savepoint_ref: legacySavepoint.savepoint_ref });
+  await value.adapter.reconcilePendingCleanup();
+
+  const context = managedContext();
+  const managedSavepoint = await value.adapter.createSavepoint({
+    capsule: value.capsule,
+    source_workspace: value.source,
+  }, context, managedEffectAuthority('createSavepoint', context.provider_recovery_key, context));
+  const input = {
+    savepoint_ref: managedSavepoint.savepoint_ref,
+    fork_identity: makeForkIdentity(value.capsule),
+    network_policy: { mode: 'blocked', allowlist: [] },
+    ttl_ms: 60_000,
+  };
+  const createCount = value.mock.events.filter((event) => event.type === 'create').length;
+  await assert.rejects(
+    value.adapter.createFork(input),
+    /managed resource context binding mismatch/i,
+  );
+  assert.equal(value.mock.events.filter((event) => event.type === 'create').length, createCount);
+  await value.adapter.createFork(
+    input,
+    context,
+    managedEffectAuthority('createFork', managedSavepoint.savepoint_ref, context),
+  );
+});
+
+test('managed failed-execution cleanup refuses a substituted journal tuple without killing the child', async (t) => {
+  let value;
+  let recordId;
+  let substitutedRecord;
+  let mutated = false;
+  value = await fixture(t, {
+    managedResourceBindingRequired: true,
+    onCommand: async ({ command }) => {
+      if (!mutated && command.startsWith('trusted-runner')) {
+        mutated = true;
+        substitutedRecord = await rewriteJournalBinding(value.journalDirectory, recordId, {
+          provider_recovery_key: 'recovery-key-substituted-after-start',
+        });
+        throw new Error('synthetic runner failure after journal substitution');
+      }
+    },
+  });
+  const context = managedContext();
+  const savepoint = await value.adapter.createSavepoint({
+    capsule: value.capsule,
+    source_workspace: value.source,
+  }, context, managedEffectAuthority('createSavepoint', context.provider_recovery_key, context));
+  const fork = await value.adapter.createFork({
+    savepoint_ref: savepoint.savepoint_ref,
+    fork_identity: makeForkIdentity(value.capsule),
+    network_policy: { mode: 'blocked', allowlist: [] },
+    ttl_ms: 60_000,
+  }, context, managedEffectAuthority('createFork', savepoint.savepoint_ref, context));
+  const record = value.adapter.forks.get(fork.fork_ref);
+  recordId = record.record_id;
+  await assert.rejects(value.adapter.executeInFork({
+    fork_ref: fork.fork_ref,
+    execution_mode: 'isolated_execution',
+    operation: { kind: 'analyze', subject_ref: 'opaque:managed-journal-substitution' },
+  }, context, managedEffectAuthority('executeInFork', fork.fork_ref, context)),
+  /synthetic runner failure after journal substitution/);
+  assert.equal(mutated, true);
+  assert.equal(value.mock.events.filter((event) => event.type === 'kill-static').length, 0);
+  assert.equal(value.mock.killed, false);
+  const journalPath = path.join(value.journalDirectory, `${hash(recordId).slice(7)}.json`);
+  const substitutedBytes = await readFile(journalPath, 'utf8');
+  assert.equal(substitutedBytes, `${JSON.stringify(substitutedRecord)}\n`,
+    'the substituted raw journal record remains byte-for-byte intact');
+  assert.deepEqual(JSON.parse(substitutedBytes), substitutedRecord);
+  await assert.rejects(
+    value.adapter.cleanupJournal.get(recordId),
+    /cleanup journal sandbox_metadata hash mismatch/,
+    'normalization refuses the substituted v3 row rather than treating it as cleanup authority',
+  );
+  assert.equal(await readFile(journalPath, 'utf8'), substitutedBytes,
+    'a refused normalized read does not rewrite the corrupt record');
 });

@@ -7,6 +7,7 @@ import { assertManagedWorkerDeliveryJournal } from './worker-delivery.mjs';
 import { assertManagedRequestPolicy } from './request-policy.mjs';
 import { lifecycleTenantHash } from './lifecycle-event.mjs';
 import { createWorkerDiagnostic } from './worker-diagnostic.mjs';
+import { createManagedEffectAuthority, retireManagedEffectAuthority } from '../../src/adapters/e2b-managed-effect-authority.mjs';
 import {
   assertAllowedKeys, assertManagedWorkerPrincipals, cloneJson, deepFreeze, managedError, requireInteger,
   requireInvocationRef, requireOpaqueRef,
@@ -178,6 +179,9 @@ export function createManagedRiskForkWorker(options = {}) {
 
   function assertAttemptOpen(attempt) {
     assertOpen(attempt.kind);
+    if (attempt.done) {
+      throw managedError('Worker attempt is retired; resource disposition requires recovery', 'WORKER_ATTEMPT_RETIRED', 409);
+    }
     if (attempt.abort.signal.aborted) {
       throw managedError('Worker attempt was interrupted; resource disposition requires reconciliation', 'WORKER_ATTEMPT_ABORTED', 409);
     }
@@ -237,6 +241,33 @@ export function createManagedRiskForkWorker(options = {}) {
     const boundInput = deepFreeze(cloneJson(input, 'bound provider operation'));
     const inputHash = sha256Ref(boundInput);
     let used = false; let authorized = false; let finished = false;
+    const resourceRef = method === 'createSavepoint'
+      ? context.provider_recovery_key
+      : method === 'createFork' ? boundInput.savepoint_ref
+        : method === 'executeInFork' || method === 'getForkStatus' ? boundInput.fork_ref
+          : method === 'destroyFork' || method === 'verifyDestroyed'
+      ? boundInput.fork_ref
+      : method === 'destroySavepoint' || method === 'verifySavepointDestroyed'
+        ? boundInput.savepoint_ref : undefined;
+    const managedEffectAuthority = createManagedEffectAuthority({
+      binding: context,
+      method,
+      resourceRef,
+      isActive: () => !finished && !attempt.done && !attempt.abort.signal.aborted
+        && !attempt.uncertain && !closed,
+      fence: async ({ operation, target, binding }) => {
+        const fresh = await effectPreflight(attempt, method);
+        const current = fresh.context;
+        if (current.tenant_id !== binding.tenant_id
+          || current.invocation_ref !== binding.invocation_ref
+          || current.provider_binding_hash !== binding.provider_binding_hash
+          || current.provider_recovery_key !== binding.provider_recovery_key) {
+          throw managedError('Managed effect binding changed during preflight', 'WORKER_EFFECT_BINDING_CHANGED', 409);
+        }
+        assertAttemptOpen(attempt);
+        return Object.freeze({ operation, target, lease_generation: current.lease_generation });
+      },
+    });
     // At most one failure per one-use fence/capability. Retain only private
     // rejection identity, not properties or serialized diagnostic details.
     const preflightFailures = new Set();
@@ -253,7 +284,14 @@ export function createManagedRiskForkWorker(options = {}) {
       used = true;
       let fresh;
       try { fresh = await effectPreflight(attempt, method); }
-      catch (error) { preflightFailures.add(error); throw error; }
+      catch (error) {
+        // If the callback has already returned, its suspended fence is a
+        // retired broker capability. Preserve that private classification
+        // instead of exposing a late lease-fence error from the resumed await.
+        if (finished || retirement.signal.aborted) throw invalidFence();
+        preflightFailures.add(error);
+        throw error;
+      }
       if (finished) throw invalidFence();
       if (retirement.signal.aborted) throw invalidFence();
       assertAttemptOpen(attempt);
@@ -290,7 +328,7 @@ export function createManagedRiskForkWorker(options = {}) {
           providerEntered = true;
           try {
             actualResult = await observe('provider_call',attempt,async () => {
-              const returned = await fresh.provider[method](boundInput, fresh.context);
+              const returned = await fresh.provider[method](boundInput, fresh.context, managedEffectAuthority);
               return returned === undefined ? undefined : deepFreeze(cloneJson(returned, 'provider result'));
             });
           } catch (error) { providerUnconfirmed = true; providerFailure = error; throw error; }
@@ -335,7 +373,11 @@ export function createManagedRiskForkWorker(options = {}) {
       // duplicate-capability denial invalidate the first successful fence.
       if (!authorized || brokerFenceErrors.has(error) || (dispatched && !settled)) attempt.uncertain = true;
       throw error;
-    } finally { retirement.abort(); }
+    } finally {
+      finished = true;
+      retireManagedEffectAuthority(managedEffectAuthority);
+      retirement.abort();
+    }
     // A delayed response does not preserve the lease or authority it started
     // with. The broker must still fence the effect itself at the provider edge.
     await fence(attempt);
@@ -476,12 +518,37 @@ export function createManagedRiskForkWorker(options = {}) {
 
   async function recover(ref) {
     const attempt = await claim('recovery', ref);
+    let recoveryAuthority;
     try {
     const { provider, context } = await fence(attempt);
     assertAttemptOpen(attempt);
+    // Recovery lookup is observational. Keep the callback compatible with the
+    // provider identity/capability contract without handing it effect methods.
+    const lookupProvider = Object.freeze(Object.assign(Object.create(null), {
+      id: provider.id,
+      capabilities: provider.capabilities,
+    }));
+    recoveryAuthority = createManagedEffectAuthority({
+      binding: context,
+      method: 'recoveryLookup',
+      resourceRef: context.provider_recovery_key,
+      isActive: () => !attempt.done && !attempt.abort.signal.aborted
+        && !attempt.uncertain && !closed,
+      fence: async () => {
+        const fresh = await fence(attempt);
+        if (fresh.context.tenant_id !== context.tenant_id
+          || fresh.context.invocation_ref !== context.invocation_ref
+          || fresh.context.provider_binding_hash !== context.provider_binding_hash
+          || fresh.context.provider_recovery_key !== context.provider_recovery_key) {
+          throw managedError('Recovery effect binding changed', 'WORKER_EFFECT_BINDING_CHANGED', 409);
+        }
+        assertAttemptOpen(attempt);
+      },
+    });
     const found = await observe('recovery_lookup',attempt,async () => {
-      const result = cloneJson(await lookupResources({ provider, context,
-        invocation: attempt.invocation, signal: attempt.abort.signal }), 'recovery lookup');
+      const result = cloneJson(await lookupResources({ provider: lookupProvider, context,
+        invocation: attempt.invocation, signal: attempt.abort.signal,
+        effectAuthority: recoveryAuthority }), 'recovery lookup');
       assertAllowedKeys(result, ['savepoint_ref', 'fork_ref', 'absent_resource_kinds', 'absence_evidence'], 'recovery lookup');
       return result;
     });
@@ -494,7 +561,10 @@ export function createManagedRiskForkWorker(options = {}) {
     await journal(attempt, { savepoint_ref: found.savepoint_ref ?? null,
       fork_ref: found.fork_ref ?? null, absent_resource_kinds: found.absent_resource_kinds ?? [] });
     return once('cleanup', ref, cleanup);
-    } finally { finishAttempt(attempt); }
+    } finally {
+      retireManagedEffectAuthority(recoveryAuthority);
+      finishAttempt(attempt);
+    }
   }
 
   return Object.freeze({
