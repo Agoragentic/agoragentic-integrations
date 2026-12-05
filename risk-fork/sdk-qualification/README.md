@@ -31,6 +31,18 @@ failed upload refusal and temporary-file cleanup. It creates no provider
 template or sandbox. Existing closure tests reject changed dependency bytes;
 old signed closure hashes cannot be reused for this changed install.
 
+The locked `e2b -> glob -> minimatch` development closure now resolves
+`minimatch@11.0.10`, the patched release for
+[GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
+This transitive patch fits glob's existing range; it changes neither the E2B
+version nor the core runtime graph and adds no override or audit exception.
+The matcher regression resolves through the actual SDK dependency chain and
+checks default case sensitivity after an own `__proto__` options key, alongside
+the real SDK COPY compatibility tests above. Both full dependency audits remain
+required, including development dependencies and low-severity findings.
+Qualification is local/provider-free only; any previously signed installed
+closure must be independently requalified, not relabeled for these new bytes.
+
 ## Coordinated SDK updates
 
 Routine Dependabot version-update PRs are disabled only for this exact-profile
