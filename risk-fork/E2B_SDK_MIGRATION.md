@@ -8,8 +8,13 @@ reads and SDK imports, including inside the separately spawned SDK process.
 Offline injected simulators remain available on Node 20 and cannot carry trusted
 qualification or grant provider authority.
 
-The SDK's upstream glob 14 dependency removes the affected glob/minimatch path
-tracked by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249. Development qualification
+The SDK's upstream glob 14 migration addressed the earlier glob/minimatch path
+tracked by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249; that historical result
+does not cover later advisories. The December 4 checkout-only repair resolves
+minimatch 11.0.10 for GHSA-3924-r96c-gp9w within glob's existing range, without
+changing E2B or weakening either full audit. See
+[the qualification graph notes](./sdk-qualification/README.md).
+Development qualification
 has its own private, engine-strict package and lockfile in `sdk-qualification/`.
 The original migration used no E2B dependency overrides; the later checkout-only
 tar repair below adds one exact override, with no audit exception. The core install does
