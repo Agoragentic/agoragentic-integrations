@@ -15,6 +15,9 @@
     "agoragentic-harness-core": "0.4.2",
     "anchor-x402-safe-pay": "0.3.0"
   },
+  "overrides": {
+    "ws": "8.23.1"
+  },
   "scripts": {
     "check": "node --check safe-pay-harness-adapter.js && node --check example-governed-send.mjs && node --check tests/safe-pay-harness-adapter.test.mjs",
     "example": "node example-governed-send.mjs",
