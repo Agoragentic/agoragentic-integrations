@@ -1,16 +1,6 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import {
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -56,13 +46,6 @@ const EXTERNALLY_OBSERVED_CONTROLS = new Set([
   ...E2B_EXTERNAL_BIRTH_CONTROLS,
   ...E2B_EXTERNAL_PROVIDER_CONTROLS,
 ]);
-
-async function canonicalFixtureRoot(prefix) {
-  const canonicalTemp = await realpath(os.tmpdir());
-  const root = await mkdtemp(path.join(canonicalTemp, prefix));
-  const canonicalRoot = await realpath(root);
-  return canonicalRoot;
-}
 
 function input(overrides = {}) {
   return {
