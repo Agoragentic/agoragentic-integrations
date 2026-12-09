@@ -26,6 +26,12 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # 1.x requires n8n-workflow ^2.36.0 || ^3.0.0, while the zod4
+      # compatibility fixture pins n8n-workflow 2.28.4 (see
+      # n8n/fixtures/zod4-compat). Revisit after the fixture migration.
+      - dependency-name: "@n8n/eslint-plugin-community-nodes"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/claude-agent-sdk"
