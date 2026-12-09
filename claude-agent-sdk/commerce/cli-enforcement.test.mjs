@@ -23,7 +23,7 @@ const platform = `${process.platform}-${process.arch}`;
 const binary = path.join(sdkRoot, '..', `claude-agent-sdk-${platform}`, manifest.platforms[platform].binary);
 const bytes = await readFile(binary);
 assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.platforms[platform].checksum);
-assert.equal(manifest.version, '2.1.332');
+assert.equal(manifest.version, '2.1.337');
 
 function sse(response, block, stopReason) {
   response.writeHead(200, { 'Content-Type': 'text/event-stream' });
