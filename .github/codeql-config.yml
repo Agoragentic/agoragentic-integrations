@@ -5,3 +5,11 @@ name: "Agoragentic CodeQL configuration"
 # reclassifying unchanged dependency findings whenever the bundle is regenerated.
 paths-ignore:
   - "risk-fork-hosted-mcp/dist/**"
+  # The n8n Zod 4 compatibility fixture is a development-only bundle generated
+  # from the pinned upstream n8n source (n8n@2.28.7) and maintained patches by
+  # n8n/scripts/build-zod4-fixture.mjs. Its committed dist bytes are reproduced
+  # byte-for-byte by the fixture --check gate and must never be hand-edited (see
+  # n8n/fixtures/zod4-compat/README.md). Scanning generated fixture output only
+  # re-reports unchanged upstream dependency code; the maintained fixture inputs
+  # (reviewed source, patches, and builder) remain scanned.
+  - "n8n/fixtures/zod4-compat/packages/**"
