@@ -97053,7 +97053,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:df0d2b0cd45566e57558e0ffe222908d21c9a74e5dbf2175d64d4ba81b4723b0" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:b644c2209f9f3a93f866ca20a0be18c5d9a3ec379483ec8d9809c35a3e5322c0" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
