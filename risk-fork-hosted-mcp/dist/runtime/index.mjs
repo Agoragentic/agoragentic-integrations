@@ -90378,7 +90378,7 @@ function normalizeRecord2(value) {
         "cleanup journal sandbox_metadata"
       );
       const descriptors = Object.getOwnPropertyDescriptors(value.sandbox_metadata);
-      for (const [key, descriptor] of Object.entries(descriptors)) {
+      for (const descriptor of Object.values(descriptors)) {
         if (!descriptor.enumerable || !Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value) {
           throw new TypeError("cleanup journal sandbox_metadata values must be non-empty strings");
         }
@@ -97053,7 +97053,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:d3aa31827957a1aab8fb6be756eda07269463d2d75d8ba21c15c2d00e7b4eec6" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:df0d2b0cd45566e57558e0ffe222908d21c9a74e5dbf2175d64d4ba81b4723b0" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

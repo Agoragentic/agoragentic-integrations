@@ -164,7 +164,7 @@ function normalizeRecord(value) {
       assertAllowedKeys(value.sandbox_metadata, RESTORABLE_METADATA_KEYS,
         'cleanup journal sandbox_metadata');
       const descriptors = Object.getOwnPropertyDescriptors(value.sandbox_metadata);
-      for (const [key, descriptor] of Object.entries(descriptors)) {
+      for (const descriptor of Object.values(descriptors)) {
         if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')
           || typeof descriptor.value !== 'string' || !descriptor.value) {
           throw new TypeError('cleanup journal sandbox_metadata values must be non-empty strings');
