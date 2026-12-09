@@ -1,0 +1,19 @@
+{
+  "schema": "agoragentic.exposure-allowlist.v1",
+  "entries": [
+    {
+      "repo": "Agoragentic/agoragentic-integrations",
+      "path": "transaction-assurance/schema/transaction-assurance-envelope.v2.json",
+      "rule": "public-wallet-address-evm",
+      "fingerprint": "sha256:94f0cb3193ba7f5fae69c3a14f3517188392df4f7e12fb477522f35e191b5e24",
+      "reason": "Intentional closed registry identity in the generated v2 envelope schema: the public Mycelium AnchorRegistry contract reference already pinned in transaction-assurance/src/external-verification-adapters.mjs on main. Public contract address, not a wallet, credential, or private key."
+    },
+    {
+      "repo": "Agoragentic/agoragentic-integrations",
+      "path": "transaction-assurance/scripts/generate-envelope-schema.mjs",
+      "rule": "public-wallet-address-evm",
+      "fingerprint": "sha256:94f0cb3193ba7f5fae69c3a14f3517188392df4f7e12fb477522f35e191b5e24",
+      "reason": "Owning generator for the closed v2 envelope schema; it emits the same already-pinned public Mycelium AnchorRegistry contract reference. Public contract address, not a wallet, credential, or private key."
+    }
+  ]
+}
