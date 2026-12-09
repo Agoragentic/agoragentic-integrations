@@ -474,7 +474,7 @@
       "path": "anchor-safe-pay/package.json",
       "occurrences": 1,
       "line_numbers": [
-        26
+        29
       ],
       "categories": [
         "installer_or_clone",
@@ -1021,7 +1021,7 @@
       "path": "gstack/package.json",
       "occurrences": 1,
       "line_numbers": [
-        28
+        31
       ],
       "categories": [
         "installer_or_clone",
@@ -1456,9 +1456,9 @@
       "path": "opencode/package.json",
       "occurrences": 3,
       "line_numbers": [
-        38,
-        41,
-        43
+        39,
+        42,
+        44
       ],
       "categories": [
         "installer_or_clone",

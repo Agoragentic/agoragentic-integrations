@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 147,
-    "sha256": "sha256:d3aa31827957a1aab8fb6be756eda07269463d2d75d8ba21c15c2d00e7b4eec6"
+    "sha256": "sha256:df0d2b0cd45566e57558e0ffe222908d21c9a74e5dbf2175d64d4ba81b4723b0"
   },
   "reviewed_sources": [
     {
@@ -469,8 +469,8 @@
     },
     {
       "path": "risk-fork/src/adapters/e2b-cleanup-journal.mjs",
-      "bytes": 21220,
-      "sha256": "sha256:091503740625c0aee36159d80bcbc8da8d5982c25686d0846eb984309daf9537"
+      "bytes": 21212,
+      "sha256": "sha256:4fc5b45841f84a8f25ea547dff38b33cffe78d18f560da1b08c3e32d9fd92f01"
     },
     {
       "path": "risk-fork/src/adapters/e2b-managed-effect-authority.mjs",
@@ -3002,8 +3002,8 @@
     {
       "path": "risk-fork/src/adapters/e2b-cleanup-journal.mjs",
       "source": "reviewed_source",
-      "bytes": 21220,
-      "sha256": "sha256:091503740625c0aee36159d80bcbc8da8d5982c25686d0846eb984309daf9537"
+      "bytes": 21212,
+      "sha256": "sha256:4fc5b45841f84a8f25ea547dff38b33cffe78d18f560da1b08c3e32d9fd92f01"
     },
     {
       "path": "risk-fork/src/adapters/e2b-managed-effect-authority.mjs",
@@ -3431,8 +3431,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4135304,
-    "sha256": "sha256:c99ecc5cddc12036c45c348299097e2fe1bbef4bd5898823b2f0afd7440e8244"
+    "bytes": 4135296,
+    "sha256": "sha256:cda6125b73fa09b3e93f2ec349d0aa8d13d427f409932981c1bfdc9dfe89e7aa"
   },
   "packaged_assets": [
     {

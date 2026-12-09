@@ -15,6 +15,7 @@ import json
 import os
 import re
 import uuid
+from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Mapping, Optional, Union
@@ -344,16 +345,19 @@ def _record_cancellation(
 
 
 def _attach_metadata(error: BaseException, name: str, value: Any) -> None:
-    try:
+    # User exception subclasses may reject metadata with any exception. Only this
+    # diagnostic operation is guarded, never the governed work. The whole
+    # BaseException tree is suppressed on purpose (cancellation-style exceptions
+    # are BaseException subclasses) so metadata attachment cannot replace the
+    # original governed error.
+    with suppress(BaseException):
         setattr(error, name, value)
-    except BaseException:
-        # User exception subclasses may reject metadata with any exception.
-        # Only this diagnostic operation is guarded, never the governed work.
-        pass
 
 
 def _attach_receipt(error: BaseException, receipt: Optional[Dict[str, Any]]) -> None:
-    try:
+    # Preserve hostile cancellation/error subclasses and durable disk evidence:
+    # only diagnostic metadata attachment is suppressed, never the governed work.
+    with suppress(BaseException):
         metadata = object.__getattribute__(error, "__dict__")
         existing = metadata.get("agoragentic_receipt")
         if existing is None and isinstance(error, GovernanceError):
@@ -367,8 +371,6 @@ def _attach_receipt(error: BaseException, receipt: Optional[Dict[str, Any]]) -> 
             if receipt is not None:
                 enclosing = metadata.get("agoragentic_enclosing_receipts", [])
                 _attach_metadata(error, "agoragentic_enclosing_receipts", [*enclosing, receipt])
-    except BaseException:
-        pass  # Preserve hostile cancellation/error subclasses and durable disk evidence.
 
 
 def _record_failure(error: BaseException, context: Dict[str, Any], phase: str,
