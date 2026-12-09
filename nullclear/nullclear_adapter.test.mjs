@@ -27,7 +27,7 @@ test('nullclear_guarded_execute aborts before router spend on ABORT_CRITICAL_TRA
         nullclear_guarded_execute(
           'token_swap',
           { amount: 10 },
-          { chain: 'base', targetAddress: '0x000000000000000000000000000000000000dead', maxCost: 0.05 },
+          { chain: 'base', targetAddress: '0xdeadbeef', maxCost: 0.05 },
         ),
       (err) => err instanceof AgoragenticAdapterError && err.code === 'nullclear_preflight_aborted',
     );
@@ -40,7 +40,7 @@ test('nullclear_guarded_execute aborts before router spend on ABORT_CRITICAL_TRA
   }
 });
 
-const targetAddress = '0x000000000000000000000000000000000000dead';
+const targetAddress = '0xdeadbeef';
 const guardOptions = { chain: 'base', targetAddress, maxCost: 0.05 };
 const safeReport = {
   recommendedAgentAction: 'EXECUTE_SAFE',
@@ -305,7 +305,7 @@ test('agoragentic_match and nullclear_guarded_execute pass when target is EXECUT
     const res = await nullclear_guarded_execute(
       'summarize',
       { text: 'hello' },
-      { chain: 'base', targetAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', maxCost: 0.05 },
+      { chain: 'base', targetAddress, maxCost: 0.05 },
     );
     assert.equal(res.preflight.recommendedAgentAction, 'EXECUTE_SAFE');
     assert.equal(res.execution.receipt.id, 'rcpt_123');

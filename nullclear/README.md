@@ -35,7 +35,7 @@ const result = await nullclear_guarded_execute(
   { text: 'Verify Base USDC safety before action' },
   {
     chain: 'base',
-    targetAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+    targetAddress: '0xYourTargetContractAddress', // placeholder; e.g. Base USDC 0x8335…2913
     maxCost: 0, // Free router listings only. Use an approved nonzero limit for paid work.
   },
 );
