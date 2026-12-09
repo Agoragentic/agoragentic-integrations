@@ -57,11 +57,11 @@ authority. Historical qualification above is not evidence for this changed
 closure; use the current exact-head checks. See the upstream
 [8.23.0 release](https://github.com/websockets/ws/releases/tag/8.23.0).
 
-### Claude Agent SDK 0.3.332 and CLI 2.1.332
+### Claude Agent SDK 0.3.337 and CLI 2.1.337
 
-The current TypeScript conformance pin is Claude Agent SDK 0.3.332. The CLI
+The current TypeScript conformance pin is Claude Agent SDK 0.3.337. The CLI
 fixture checks the installed SDK version against the package pin, requires its
-manifest to declare CLI 2.1.332, and verifies the selected native executable
+manifest to declare CLI 2.1.337, and verifies the selected native executable
 against that manifest before starting the child process. The existing loopback
 fixture still requires one inert write in the control and zero writes with the
 adapter's deny hook. Use the exact-head CLI, wire, type and audit results for
