@@ -41,8 +41,12 @@ Supply these trusted callbacks:
   new creation/execution, the original request-policy epoch. Never
   forward principals, lease/bearer tokens, provider credentials, or this host
   callback capability to the child. An in-process fixture is not such proof.
-- `lookupResources({ provider, context, invocation, signal })`: observational,
-  read-only lookup by exact tenant, provider binding, and recovery key. Return
+- `lookupResources({ provider, context, invocation, signal, effectAuthority })`: observational,
+  read-only lookup by exact tenant, provider binding, and recovery key. The
+  `provider` argument is a frozen null-prototype descriptor containing only
+  `id` and deeply frozen `capabilities`; no provider methods are exposed.
+  This limits the supplied capability, not a trusted host's other references
+  or network access. The callback must remain observational. Return
   only `savepoint_ref`, `fork_ref`, `absent_resource_kinds`, `absence_evidence`.
   Partial/total absence requires the control plane's exact-bound provider
   attestation. No find/create fallback or original-operation replay is allowed.
@@ -56,6 +60,115 @@ renews/rechecks authority before and after provider calls and after lookup/cost
 waits. This rejects delayed responses; it cannot retroactively stop an effect
 inside a broker that ignores the deadline. Broker fencing, cancellation, and
 independent provider observation still require qualification.
+
+### Managed E2B restart cleanup (source/local-test only)
+
+An opt-in managed E2B adapter can supply the observational lookup through
+`adapter.lookupManagedResources(context, effectAuthority)`. The worker creates
+the opaque process-local capability; do not serialize it, expose it through MCP,
+or forward it or a worker credential to the SDK child. The supplied provider
+descriptor still has no methods. Lookup reads existing journal storage without
+initialization, directory creation, reconciliation or provider mutation.
+
+New managed journal v3 rows bind the exact closed provider metadata and stable
+tenant/invocation/provider/recovery tuple before allocation. Historical v1/v2
+records retain their existing contracts and are not silently upgraded into
+restorable v3 state. Missing/corrupt storage, inconsistent tuples, multiple
+matching rows and incomplete or ambiguous provider observations remain unknown.
+An unknown allocation ID needs exactly one matching provider observation; an
+empty list alone is not absence evidence.
+
+Restoration creates only private cleanup handles, never executable savepoints,
+fork objects, capsules, child handles or prepared-result provenance. The worker
+then obtains fresh cleanup authority. Even terminal journal rows require fresh
+verification of the known resources; historical absence flags do not authorize
+completion by themselves. The original operation is never replayed.
+
+For these managed cleanup calls, the worker supplies a method/resource-bound
+internal effect capability to the adapter. It rechecks current lease/credential/
+binding state at each provider observation, list page and kill, and at local
+export chmod/removal. The serialized SDK child requests correlated, one-use host
+permission after internal waits and before dispatch. Parent and filesystem
+callers also check process-local retirement synchronously after awaited fences.
+Local path effects revalidate owned root/target identity after authorization.
+These checks are not atomic with remote provider execution or arbitrary host
+filesystem mutation. Existing source-off and local-test restrictions stay.
+
+### Managed creation and execution authority (source/local-test only)
+
+The worker also supplies a private method/resource capability to
+`createSavepoint`, `createFork` and `executeInFork`. Its stable identity is the
+tenant, invocation, provider binding hash and recovery key; context data alone
+cannot replace it. The capability is retired when that one broker method ends.
+The adapter checks the original capability, exact method and resource before
+dispatch. Export creation checks it separately for directory creation, exclusive
+file open/write/sync and chmod, and revalidates path identity after each awaited
+authorization. A denied partial export remains an unresolved cleanup obligation;
+creation authority does not authorize rollback.
+
+For the actual serialized SDK process, creation and execution scope binds the
+exact loaded SDK, template, closed metadata, original savepoint and subsequently
+the child ID. The child requests a fresh correlated permission before each SDK
+create, observation, timeout update, write, remove, command and stream read.
+The parent rechecks current lease/credential/provider/policy state and local
+retirement before sending the one-use permit. Raw calls on retained managed
+child handles cannot omit their scope. No host capability, principal or lease
+token crosses the pipe. This is a trusted-host source contract, not an atomic
+remote lease, hostile-host isolation or a provider-side idempotency guarantee.
+
+Managed initialization reads pending obligations without automatically reconciling
+them under creation authority; foreign, legacy or not-current-instance-owned
+pending rows block new work. Creation/execution failures do not kill a child or
+delete an export under stale authority. Known resources await fresh cleanup;
+unknown delivery requires recovery and is not replayed. A cancellation after
+both resources are journaled yields `cleanup_pending`; earlier unknown allocation
+yields `recovery_required`. Neither state proves absence.
+
+A v3 kill intent is durably latched before dispatch. Unknown acknowledgements,
+including a reserved intent subsequently denied by a fence, retain an unresolved
+obligation instead of automatically replaying kill on restart. Fresh independent
+absence observations may resolve it; a still-present resource requires separately
+qualified operator recovery or provider TTL/absence evidence. This is not a
+promise of automatic cleanup convergence or exactly-once provider execution.
+Journal checksums are not authentication. Protected host custody and serialized
+journal ownership are prerequisites: the journal's in-process queue does not
+provide a cross-process compare-and-swap or multi-host storage qualification.
+
+`test/managed-e2b-recovery.test.mjs` exercises the real local-test control plane,
+worker and adapter with synthetic SDK effects. The separate
+`../sdk-qualification/test/managed-sdk-cleanup.test.mjs` launches the actual
+serialized SDK worker with a synthetic package and real source verifier.
+`../sdk-qualification/test/managed-sdk-creation-execution.test.mjs` additionally
+connects the actual worker, controller, adapter and serialized child to a synthetic
+SDK. A clearly labeled local-test descriptor admits that fixture without changing
+the real adapter's unqualified capabilities. The tests correlate actual pipe
+requests, preflights, permits and acknowledgements and deny cancellation at the
+child boundary and between effects. Export denial/replacement tests exercise
+real disposable local files. The lab's own teardown is not provider cleanup proof.
+`../scripts/test-managed-sdk-cleanup-linux.sh` runs these and related regressions in a bounded
+network-none, read-only, nonroot Linux container; ordinary platform runs explicitly
+skip it. These are distinct source/lab checks, not signed production-adapter
+execution, live E2B qualification, provider billing, or production protection.
+
+### Managed status observation (source/local-test only)
+
+The generic worker facade binds `getForkStatus` to its exact fork reference and
+supplies a separate private method capability. The current controller does not
+call this method, and there is no new status endpoint. A direct managed adapter
+call requires the same original host-created authority, exact tenant/invocation/
+provider/recovery binding and current fence. Context data or a cleanup capability
+cannot substitute for status authority, including on the cached-destruction path.
+
+Status permits only `e2b.sandbox.observe`. It uses the existing serialized child's
+exact-ID/metadata/SDK-bound observation and correlated permission handshake;
+authority is checked after journal/SDK waits and again before accepting a delayed
+response. A missing, malformed or failed observation returns `unknown`, without
+listing, deleting, changing journal state or claiming verified absence. Only the
+separate cleanup verifier can establish absence. Cached verified destruction is
+retained data, not a fresh provider observation. Legacy unmanaged behavior remains
+unchanged. Tests use the actual adapter and serialized child with a synthetic SDK
+and explicit process-local host authorities; they do not prove a deployed status
+route, an atomic remote credential fence, provider isolation or production use.
 
 ## Optional host-owned dispatch policy
 

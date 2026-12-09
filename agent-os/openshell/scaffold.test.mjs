@@ -170,7 +170,13 @@ test('observations cannot change identity, carry raw logs, or mix terminal types
 
 test('adapter is hard-off regardless of flags, booleans or supplied client', async () => {
   let calls = 0;
-  const adapter = new OpenShellScaffoldAdapter({ enabled: true, client: { create() { calls++; } } });
+  // The adapter exposes no constructor configuration, so a supplied client can
+  // never receive a call. Reflect.construct preserves that regression check
+  // without a statically superfluous argument.
+  assert.equal(OpenShellScaffoldAdapter.length, 0);
+  const adapter = Reflect.construct(OpenShellScaffoldAdapter, [
+    { enabled: true, client: { create() { calls++; } } },
+  ]);
   assert.equal(adapter.prepare(fresh()).status, 'offline_proposal');
   await assert.rejects(adapter.invoke('create_sandbox', { enabled: true, approved: true, plan: plan() }), { code: 'openshell_activation_not_implemented' });
   assert.equal(calls, 0);

@@ -7,6 +7,19 @@ peer ranges, clean install, tests, lint, build, dependency audits, and package
 contents. Historical CLI compatibility and Creator Portal acceptance were not
 revalidated.
 
+## Published parser refresh — 2026-12-02
+
+The two direct TypeScript ESLint pins and their shared parser move to 8.74.0.
+The installed-consumer gate still checks registry resolution, the single parser
+instance used by all four consumers, and minimatch 11.0.8. The official parser
+tarball integrity is
+`sha512-wL348k6l92DNG+kPP5rVpKwNBoz7a3xRZy3TPKc1uymQttd7u7gcMv3eENmcuh4CjC4mO3FTM0DYstFXMyDLuw==`.
+
+ESLint 9.29.0, the community plugin 0.32.0, TypeScript 5.9.2, the Zod fixture,
+the Node consumer floor, and publication gates retain their pinned contracts.
+The [dependency PR](https://github.com/Agoragentic/agoragentic-integrations/pull/597)
+tracks validation of the refreshed source.
+
 ## Published parser candidate — 2026-11-16
 
 The direct TypeScript ESLint stack uses official registry release 8.73.0.

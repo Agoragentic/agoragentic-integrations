@@ -22,7 +22,10 @@ test('E2B runtime guard checks the actual process and exposes no version overrid
   if (supported) assert.doesNotThrow(() => assertE2BNodeRuntime());
   else {
     assert.throws(() => assertE2BNodeRuntime(), unsupported);
-    assert.throws(() => assertE2BNodeRuntime('99.0.0'), unsupported);
+    // The guard accepts no configuration, so an ignored extra argument cannot
+    // select another runtime. Reflect.apply preserves that runtime call shape
+    // without a statically superfluous argument.
+    assert.throws(() => Reflect.apply(assertE2BNodeRuntime, undefined, ['99.0.0']), unsupported);
   }
 });
 

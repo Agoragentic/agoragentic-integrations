@@ -1,0 +1,31 @@
+name: Repository exposure checker qualification
+on:
+  pull_request:
+    paths: ["security/repository-exposure/**", ".github/workflows/repository-exposure-qualification.yml"]
+  push:
+    branches: ["codex/repository-exposure-checks"]
+    paths: ["security/repository-exposure/**", ".github/workflows/repository-exposure-qualification.yml"]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: security/repository-exposure
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Qualify scanner against synthetic Git history and malicious suppressions
+        run: python -m unittest discover -s tests -v
+      - name: Qualify GitHub configuration and in-memory secret handling
+        run: python -m unittest test_github_configuration -v

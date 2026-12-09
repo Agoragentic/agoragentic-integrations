@@ -61,11 +61,13 @@ export function createManagedLoopbackServer({ enabled = false, handler,
       try {
         const body = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
         const result = await handler({ method: request.method, path: request.url, headers, body, signal: abort.signal });
-        if (!result || !Number.isInteger(result.status) || result.status < 100 || result.status > 599) throw new Error('invalid response');
+        // This handler supplies the final response, never interim HTTP information.
+        const status = result?.status;
+        if (!Number.isInteger(status) || status < 200 || status > 599) throw new Error('invalid response');
         if (Buffer.byteLength(JSON.stringify(result.body), 'utf8') > 1048576) throw new Error('response too large');
         // Only the bounded rate-limit hint is transport-safe; never forward
         // arbitrary handler headers such as Location, cookies, or auth data.
-        send(result.status, result.body, normalizedRetryAfter(result.headers));
+        send(status, result.body, normalizedRetryAfter(result.headers));
       } catch { send(500, { error: { code: 'REQUEST_FAILED_CLOSED' } }); }
     });
   });

@@ -1,5 +1,35 @@
 import mcpRuntime from '../../mcp/mcp-server.js';
 
+// Private, unpublished host library distribution. These are the original
+// default-off managed contracts, not a production provider registration.
+export {
+  MANAGED_API_KEY_SCHEMA,
+  MANAGED_SERVICE_PRODUCTION_QUALIFIED,
+} from '../../risk-fork/managed-service/src/constants.mjs';
+export { createManagedServiceConfig } from '../../risk-fork/managed-service/src/config.mjs';
+export {
+  createManagedAuthenticator,
+  hashManagedApiKey,
+} from '../../risk-fork/managed-service/src/auth.mjs';
+export { createManagedProviderRegistry } from '../../risk-fork/managed-service/src/provider-registry.mjs';
+export { MemoryManagedServiceStore } from '../../risk-fork/managed-service/src/memory-store.mjs';
+export {
+  createPostgresManagedServiceStore,
+  PostgresManagedServiceStore,
+} from '../../risk-fork/managed-service/src/postgres-store.mjs';
+export { migrateManagedServicePostgres } from '../../risk-fork/managed-service/src/postgres-migrator.mjs';
+export { verifyPostgresControlPlaneAttestation } from '../../risk-fork/managed-service/src/postgres-control-plane-attestation.mjs';
+export { createManagedRiskForkControlPlane } from '../../risk-fork/managed-service/src/control-plane.mjs';
+export { createManagedRiskForkWorker } from '../../risk-fork/managed-service/src/worker.mjs';
+export { createManagedRiskForkReaper } from '../../risk-fork/managed-service/src/reaper.mjs';
+export { createManagedWorkerDeliveryJournal } from '../../risk-fork/managed-service/src/worker-delivery.mjs';
+export {
+  createPostgresWorkerDeliveryStore,
+  PostgresWorkerDeliveryStore,
+} from '../../risk-fork/managed-service/src/postgres-worker-delivery-store.mjs';
+export { migratePostgresWorkerDelivery } from '../../risk-fork/managed-service/src/postgres-worker-delivery-migrator.mjs';
+export { verifyPostgresWorkerDeliveryAttestation } from '../../risk-fork/managed-service/src/postgres-worker-delivery-attestation.mjs';
+
 export {
   RiskForkCommitError,
   RiskForkController,
@@ -37,6 +67,7 @@ export {
   REQUIRED_PROVIDER_METHODS,
   RiskForkProvider,
   assertRiskForkProvider,
+  createCleanupVerificationEvidence,
   createCleanupVerificationRequest,
   requireProviderCapability,
   verifyCleanupVerificationEvidence,
@@ -128,6 +159,7 @@ export {
   verifyE2BQualificationTrust,
   verifyHistoricalE2BCleanupQualificationProvenanceV2,
 } from '../../risk-fork/src/e2b-qualification.mjs';
+export { getE2BRuntimeSdkWorkerSourceHash } from '../../risk-fork/src/e2b-sdk-process.mjs';
 export {
   E2BRiskForkAdapter,
   E2B_RISK_FORK_PATHS,
@@ -162,6 +194,7 @@ export const HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_version: '0.1.0-alpha.0',
   mcp_source_version: '2.0.0',
   risk_fork_source_version: '0.1.0-alpha.1',
+  managed_service_source_version: '0.1.0-alpha.0',
   reviewed_source_integrity: REVIEWED_SOURCE_INTEGRITY,
   optional_e2b_peer_version: '2.64.0',
   publication_status: 'private_unpublished',

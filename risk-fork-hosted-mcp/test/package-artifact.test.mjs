@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import {
+  copyFile,
   cp,
   mkdir,
   mkdtemp,
@@ -36,6 +37,9 @@ const HOSTED_FIXTURE_COPIES = Object.freeze([
   ['risk-fork/LICENSE', 'risk-fork/LICENSE'],
   ['risk-fork/NOTICE', 'risk-fork/NOTICE'],
   ['risk-fork/e2b-template', 'risk-fork/e2b-template'],
+  ['risk-fork/managed-service/migrations', 'risk-fork/managed-service/migrations'],
+  ['risk-fork/managed-service/package.json', 'risk-fork/managed-service/package.json'],
+  ['risk-fork/managed-service/src', 'risk-fork/managed-service/src'],
   ['risk-fork/migrations/001_distributed_authority.pg.sql', 'risk-fork/migrations/001_distributed_authority.pg.sql'],
   ['risk-fork/ops/postgres', 'risk-fork/ops/postgres'],
   ['risk-fork/package.json', 'risk-fork/package.json'],
@@ -51,6 +55,7 @@ const HOSTED_FIXTURE_COPIES = Object.freeze([
   ['risk-fork-hosted-mcp/src', 'risk-fork-hosted-mcp/src'],
 ]);
 const GENERATED_HOSTED_ROOTS = Object.freeze([
+  'dist/migrations',
   'dist/runtime',
   'e2b-context',
   'migrations',
@@ -62,7 +67,13 @@ const GENERATED_HOSTED_OUTPUT_PATHS = Object.freeze([
   'LICENSE-MCP-MIT.txt',
   'NOTICE',
   'THIRD_PARTY_NOTICES.txt',
+  'dist/migrations/001_managed_control_plane.pg.sql',
+  'dist/migrations/002_journal_purpose.pg.sql',
+  'dist/migrations/002_worker_delivery.pg.sql',
+  'dist/migrations/003_control_plane_lock_helpers.pg.sql',
+  'dist/migrations/008_managed_cancellation.pg.sql',
   'dist/runtime/index.mjs',
+  'dist/runtime/postgres-control-plane-catalog-v2.json',
   'e2b-context/risk-fork/e2b-template/bin/boot-guard.mjs',
   'e2b-context/risk-fork/e2b-template/bin/bootstrap.mjs',
   'e2b-context/risk-fork/e2b-template/bin/run.mjs',
@@ -303,7 +314,9 @@ test('package contract is private, exact-version, and has no mandatory runtime d
   assert.deepEqual(pkg.peerDependenciesMeta, { e2b: { optional: true } });
   assert.match(pkg.scripts.prepublishOnly, /PUBLISH_DISABLED/);
   assert.deepEqual(pkg.files, [
+    'dist/migrations/',
     'dist/runtime/index.mjs',
+    'dist/runtime/postgres-control-plane-catalog-v2.json',
     'e2b-context/',
     'integrity-manifest.json',
     'migrations/001_distributed_authority.pg.sql',
@@ -354,6 +367,9 @@ test('build is deterministic and records exact source and artifact integrity', a
   assert.equal(manifest.package.version, '0.1.0-alpha.0');
   assert.equal(manifest.sources.mcp.version, '2.0.0');
   assert.equal(manifest.sources.risk_fork.version, '0.1.0-alpha.1');
+  assert.deepEqual(manifest.sources.managed_service, {
+    name: '@agoragentic/risk-fork-managed-service-source', version: '0.1.0-alpha.0', private: true,
+  });
   assert.equal(manifest.source_commit, undefined);
   assert.ok(manifest.reviewed_sources.length > 20);
   assert.deepEqual(
@@ -802,6 +818,7 @@ test('build and source verification do not require a Git object database', () =>
 test('build and verifier CLIs reject unknown and duplicate flags before work begins', () => {
   const rejectedCommands = [
     ['scripts/build.mjs', '--unknown'],
+    ['scripts/build.mjs', '--standalone-commit', '0'.repeat(40), '--standalone-commit', '0'.repeat(40)],
     ['scripts/build.mjs', '--refresh-reviewed-sources', '--refresh-reviewed-sources'],
     ['scripts/verify-integrity.mjs', '--unknown'],
     ['scripts/verify-integrity.mjs', '--source', '--source'],
@@ -816,6 +833,257 @@ test('build and verifier CLIs reject unknown and duplicate flags before work beg
       args.join(' '),
     );
   }
+});
+
+async function createStandaloneFixture(fixture) {
+  const root = path.join(fixture.temporary, 'standalone');
+  await mkdir(root);
+  const manifest = JSON.parse(await readFile(path.join(packageRoot, 'integrity-manifest.json'), 'utf8'));
+  const records = manifest.reviewed_sources.filter((record) => record.path.startsWith('risk-fork/'));
+  for (const record of records) {
+    const target = path.join(root, ...record.path.split('/'));
+    await mkdir(path.dirname(target), { recursive: true });
+    await cp(path.join(repositoryRoot, ...record.path.split('/')), target);
+  }
+  const pkgPath = path.join(root, 'risk-fork', 'package.json');
+  const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
+  pkg.repository = { type: 'git', url: 'git+https://github.com/Agoragentic/risk-fork.git', directory: 'risk-fork' };
+  pkg.dependencies.pg = '8.23.1';
+  await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+  const git = (...args) => run('git', [
+    '-c', 'user.name=Offline fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'commit.gpgsign=false', '-c', `core.hooksPath=${os.devNull}`, '-c', 'core.autocrlf=false', ...args,
+  ], { cwd: root });
+  git('init', '-q', '--template=');
+  git('add', '--', ...records.map((record) => record.path));
+  git('commit', '-q', '-m', 'offline source fixture');
+  const commit = git('rev-parse', 'HEAD').trim();
+  const args = ['scripts/build.mjs', '--standalone-checkout', root, '--standalone-commit', commit];
+  return { root, git, commit, args, records };
+}
+
+test('offline standalone acquisition builds the actual exact bundle without local core sources', async () => {
+  const fixture = await createHostedFixture('risk-fork-standalone-acquisition-');
+  try {
+    const source = await createStandaloneFixture(fixture);
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
+    const localCore = path.join(fixture.repositoryRoot, 'risk-fork', 'src');
+    const savedCore = path.join(fixture.repositoryRoot, 'saved-core');
+    const localManaged = path.join(fixture.repositoryRoot, 'risk-fork', 'managed-service');
+    const savedManaged = path.join(fixture.repositoryRoot, 'saved-managed');
+    await rename(localCore, savedCore);
+    await rename(localManaged, savedManaged);
+    let receipt;
+    try {
+      receipt = JSON.parse(run(process.execPath, source.args, {
+        cwd: fixture.packageRoot,
+        env: { GIT_DIR: path.join(fixture.temporary, 'absent.git'), GIT_WORK_TREE: fixture.packageRoot },
+      }));
+      assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+      assert.deepEqual(JSON.parse(run(process.execPath, source.args, { cwd: fixture.packageRoot })), receipt);
+    } finally { await rename(savedCore, localCore); await rename(savedManaged, localManaged); }
+    assert.equal(receipt.standalone.commit, source.commit);
+    assert.equal(receipt.standalone.tree, source.git('rev-parse', 'HEAD^{tree}').trim());
+    assert.equal(receipt.standalone.remote_provenance_verified, false);
+    assert.equal(receipt.standalone.excluded_package_metadata.pg, '8.23.1');
+    assert.equal(receipt.standalone.excluded_package_metadata.used_for_dependency_resolution, false);
+    assert.equal(receipt.standalone_dependency_graph_adopted, false);
+    assert.equal(receipt.authority_granted, false);
+    assert.deepEqual(receipt.acquired_sources, source.records.filter((record) => record.path !== 'risk-fork/package.json'));
+    assert.ok(receipt.retained_integration_sources.some((record) => record.path === 'risk-fork/package.json'));
+    const manifestBytes = await readFile(path.join(fixture.packageRoot, 'integrity-manifest.json'));
+    assert.equal(receipt.manifest_sha256, sha256(manifestBytes));
+    assert.equal(receipt.artifact_sha256, JSON.parse(manifestBytes).artifact.sha256);
+    assert.equal(receipt.hosted_lock_sha256, sha256(await readFile(path.join(fixture.packageRoot, 'package-lock.json'))));
+    assert.equal(receipt.hosted_package_sha256, sha256(await readFile(path.join(fixture.packageRoot, 'package.json'))));
+    run(process.execPath, ['scripts/verify-integrity.mjs', '--source'], { cwd: fixture.packageRoot });
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('offline standalone acquisition rejects wrong, dirty, untracked, staged and divergent inputs', async () => {
+  const fixture = await createHostedFixture('risk-fork-standalone-rejections-');
+  try {
+    const source = await createStandaloneFixture(fixture);
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
+    async function rejects(args, expected) {
+      const result = runResult(process.execPath, args, { cwd: fixture.packageRoot });
+      assert.notEqual(result.status, 0);
+      assert.match(`${result.stdout}\n${result.stderr}`, expected);
+      assert.equal(result.stdout.includes('offline-acquisition.v1'), false);
+      assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+    }
+    await rejects(source.args.slice(0, -1).concat('0'.repeat(40)), /HEAD does not match/);
+    await rejects(source.args.slice(0, -1).concat(source.commit.slice(0, 12)), /full lowercase commit SHA/);
+    await rejects(source.args.concat('--refresh-reviewed-sources'), /forbids reviewed-source refresh/);
+    await rejects(['scripts/build.mjs', '--standalone-checkout', source.root], /requires both exact options/);
+    await rejects(['scripts/build.mjs', '--standalone-checkout', path.join(source.root, 'risk-fork'), '--standalone-commit', source.commit], /Git worktree root/);
+    const extra = path.join(source.root, 'untracked.txt');
+    await writeFile(extra, 'offline fixture\n');
+    await rejects(source.args, /untracked files/);
+    await mkdir(path.join(source.root, '.git', 'info'), { recursive: true });
+    await writeFile(path.join(source.root, '.git', 'info', 'exclude'), 'untracked.txt\n');
+    await rejects(source.args, /untracked files/); // Ignored output is not clean source either.
+    await unlink(extra);
+    const alias = path.join(fixture.temporary, 'linked-standalone');
+    await symlink(source.root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+    try {
+      await rejects(['scripts/build.mjs', '--standalone-checkout', alias, '--standalone-commit', source.commit], /real canonical directory/);
+    } finally { await unlink(alias); }
+    const sourceCore = path.join(source.root, 'risk-fork', 'src');
+    const relocated = path.join(fixture.temporary, 'relocated-source');
+    await rename(sourceCore, relocated);
+    await symlink(relocated, sourceCore, process.platform === 'win32' ? 'junction' : 'dir');
+    // POSIX Git reports the replaced directory symlink itself as untracked;
+    // Windows junctions reach the subsequent physical-path guard instead.
+    try { await rejects(source.args, process.platform === 'win32'
+      ? /linked or non-regular path/ : /staged or untracked files/); }
+    finally { await unlink(sourceCore); await rename(relocated, sourceCore); }
+    const changedPath = path.join(source.root, 'risk-fork', 'src', 'canonical.mjs');
+    const original = await readFile(changedPath);
+    await writeFile(changedPath, Buffer.concat([original, Buffer.from('\n// dirty fixture\n')]));
+    await rejects(source.args, /dirty tracked bytes/);
+    source.git('update-index', '--assume-unchanged', 'risk-fork/src/canonical.mjs');
+    await rejects(source.args, /dirty tracked bytes/);
+    source.git('update-index', '--no-assume-unchanged', 'risk-fork/src/canonical.mjs');
+    source.git('add', '--', 'risk-fork/src/canonical.mjs');
+    await rejects(source.args, /staged or untracked/);
+    source.git('commit', '-q', '-m', 'divergent source fixture');
+    const divergentArgs = source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim());
+    await rejects(divergentArgs, /Reviewed source bytes changed/);
+    await writeFile(changedPath, original);
+    source.git('add', '--', 'risk-fork/src/canonical.mjs');
+    source.git('commit', '-q', '-m', 'restore fixture source');
+    const newPath = path.join(source.root, 'risk-fork', 'src', 'unreviewed.mjs');
+    await writeFile(newPath, 'export const unreviewed = true;\n');
+    source.git('add', '--', 'risk-fork/src/unreviewed.mjs');
+    source.git('commit', '-q', '-m', 'extra source fixture');
+    await rejects(source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim()), /Reviewed source bytes changed/);
+    await unlink(newPath);
+    await unlink(changedPath);
+    source.git('add', '--', 'risk-fork/src/unreviewed.mjs', 'risk-fork/src/canonical.mjs');
+    source.git('commit', '-q', '-m', 'missing source fixture');
+    await rejects(source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim()), /Reviewed source bytes changed/);
+    source.git('update-index', '--add', '--cacheinfo', '160000', source.commit, 'risk-fork/src/submodule');
+    source.git('commit', '-q', '-m', 'submodule source fixture');
+    await rejects(source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim()), /non-regular or noncanonical entry/);
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('offline standalone acquisition detects checkout drift and critical guard mutations', async () => {
+  const fixture = await createHostedFixture('risk-fork-standalone-guards-');
+  try {
+    const source = await createStandaloneFixture(fixture);
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const baseline = await snapshotGeneratedHostedOutputs(fixture.packageRoot);
+    const helperPath = path.join(fixture.packageRoot, 'scripts', 'standalone-checkout.mjs');
+    const builderPath = path.join(fixture.packageRoot, 'scripts', 'build.mjs');
+    const helper = (await readFile(helperPath, 'utf8')).replace(/\r\n/g, '\n');
+    const builder = (await readFile(builderPath, 'utf8')).replace(/\r\n/g, '\n');
+    async function outcome(args, accepted) {
+      const result = runResult(process.execPath, args, { cwd: fixture.packageRoot });
+      assert.equal(result.status === 0, accepted, `${result.stdout}\n${result.stderr}`);
+      assert.deepEqual(await snapshotGeneratedHostedOutputs(fixture.packageRoot), baseline);
+    }
+    function mutate(text, anchor, replacement, expectedCount = 1) {
+      assert.equal(text.split(anchor).length - 1, expectedCount, 'mutation must hit exact reviewed guards');
+      return text.replaceAll(anchor, replacement);
+    }
+    const extra = path.join(source.root, 'untracked.txt');
+    await writeFile(extra, 'offline guard fixture\n');
+    await outcome(source.args, false);
+    await writeFile(helperPath, mutate(helper, "|| git(['ls-files', '--others', '-z']).length !== 0", '|| false'));
+    await outcome(source.args, true); // Removing the guard admits the forbidden checkout.
+    await writeFile(helperPath, helper);
+    await unlink(extra);
+
+    const metadataPath = path.join(source.root, 'risk-fork', 'package.json');
+    const metadata = await readFile(metadataPath);
+    await writeFile(metadataPath, Buffer.concat([metadata, Buffer.from('\n')]));
+    await outcome(source.args, false);
+    await writeFile(helperPath, mutate(helper, 'if (!equivalent) throw', 'if (false && !equivalent) throw'));
+    await outcome(source.args, true);
+    await writeFile(helperPath, helper);
+    await writeFile(metadataPath, metadata);
+
+    source.git('commit', '-q', '--allow-empty', '-m', 'same bytes, different commit');
+    await outcome(source.args, false);
+    await writeFile(helperPath, mutate(helper, "text(['rev-parse', '--verify', 'HEAD']) !== commit", 'false', 2));
+    await outcome(source.args, true);
+    await writeFile(helperPath, helper);
+    const currentArgs = source.args.slice(0, -1).concat(source.git('rev-parse', 'HEAD').trim());
+
+    // Test-only overlay changes metadata after the immutable source snapshot,
+    // immediately before the real final cleanliness check. No production hook.
+    const guard = 'if (standalone) await standalone.assertClean();';
+    const injected = `await writeFile(${JSON.stringify(metadataPath)}, ${JSON.stringify(`${metadata.toString('utf8')}\n`)});\n`;
+    await writeFile(builderPath, mutate(builder, guard, injected + guard));
+    await outcome(currentArgs, false);
+    await writeFile(metadataPath, metadata);
+    await writeFile(builderPath, mutate(builder, guard, injected));
+    await outcome(currentArgs, true);
+    await writeFile(metadataPath, metadata);
+    await writeFile(builderPath, builder);
+    await outcome(currentArgs, true);
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('bundled managed behavior kills production and broker-input guard mutants', async () => {
+  const fixture = await createHostedFixture('risk-fork-managed-mutants-');
+  try {
+    const helper = pathToFileURL(path.join(packageRoot, 'test', 'managed-runtime-fixture.mjs')).href;
+    const runtime = pathToFileURL(path.join(fixture.packageRoot, 'dist', 'runtime', 'index.mjs')).href;
+    const cases = [
+      ['config.mjs', "if (enabled && environment === 'production')", "if (false && enabled && environment === 'production')",
+        'bundled factories retain shared brands and production default-off'],
+      ['worker.mjs', " || sha256Ref(cloneJson(suppliedInput, 'broker operation')) !== inputHash", '',
+        'bundled broker rejects missing fence and substituted inputs before effects'],
+    ];
+    for (const [file, anchor, replacement, name] of cases) {
+      const source = path.join(fixture.repositoryRoot, 'risk-fork', 'managed-service', 'src', file);
+      const original = await readFile(source, 'utf8');
+      assert.equal(original.split(anchor).length - 1, 1, 'mutant must hit exactly one reviewed guard');
+      const probe = ['--input-type=module', '--eval',
+        `import * as api from ${JSON.stringify(runtime)}; import { managedRuntimeCases } from ${JSON.stringify(helper)}; await managedRuntimeCases[${JSON.stringify(name)}](api);`];
+      run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+      run(process.execPath, probe, { cwd: fixture.packageRoot });
+      await writeFile(source, original.replace(anchor, replacement));
+      try {
+        run(process.execPath, ['scripts/build.mjs', '--refresh-reviewed-sources'], { cwd: fixture.packageRoot });
+        const mutant = runResult(process.execPath, probe, { cwd: fixture.packageRoot });
+        assert.notEqual(mutant.status, 0, name);
+        assert.match(`${mutant.stdout}\n${mutant.stderr}`, /AssertionError|ERR_ASSERTION/, name);
+      } finally { await writeFile(source, original); }
+      run(process.execPath, ['scripts/build.mjs', '--refresh-reviewed-sources'], { cwd: fixture.packageRoot });
+      run(process.execPath, probe, { cwd: fixture.packageRoot });
+    }
+  } finally { await cleanupTemporary(fixture.temporary); }
+});
+
+test('managed migration and catalog assets reject missing, changed and extra bytes', async () => {
+  const fixture = await createHostedFixture('risk-fork-managed-assets-');
+  try {
+    run(process.execPath, ['scripts/build.mjs'], { cwd: fixture.packageRoot });
+    const verify = () => runResult(process.execPath, ['scripts/verify-integrity.mjs'], { cwd: fixture.packageRoot });
+    for (const relative of GENERATED_HOSTED_OUTPUT_PATHS.filter((name) => name.startsWith('dist/') && !name.endsWith('index.mjs'))) {
+      const file = path.join(fixture.packageRoot, relative);
+      const original = await readFile(file);
+      await unlink(file);
+      assert.notEqual(verify().status, 0, `missing ${relative}`);
+      await writeFile(file, Buffer.concat([original, Buffer.from('\nUNREVIEWED')]));
+      assert.notEqual(verify().status, 0, `changed ${relative}`);
+      await writeFile(file, original);
+      assert.equal(verify().status, 0, `restored ${relative}`);
+    }
+    const extra = path.join(fixture.packageRoot, 'dist', 'migrations', 'unreviewed.sql');
+    await writeFile(extra, 'SELECT 1;');
+    assert.notEqual(verify().status, 0, 'extra migration must not escape physical inventory');
+    await unlink(extra);
+    assert.equal(verify().status, 0);
+  } finally { await cleanupTemporary(fixture.temporary); }
 });
 
 test('source verification independently rejects extra unused and omitted bundled dependency inputs', async () => {
@@ -1606,8 +1874,14 @@ test('npm-packed artifact installs and runs with no repository or registry depen
 
     const consumer = path.join(temporary, 'consumer');
     await writeFile(path.join(temporary, 'package.json'), '{"private":true}\n', 'utf8');
+    await copyFile(path.join(packageRoot, 'test', 'managed-runtime-fixture.mjs'),
+      path.join(temporary, 'managed-runtime-fixture.mjs'));
     await writeFile(path.join(temporary, 'consumer-check.mjs'), [
       "import assert from 'node:assert/strict';",
+      "import * as managedApi from '@agoragentic/risk-fork-hosted-mcp';",
+      "import { verifyBundledManagedRuntime } from './managed-runtime-fixture.mjs';",
+      "assert.equal(await verifyBundledManagedRuntime(managedApi), 5);",
+      "process.stdout.write('PACKED_MANAGED_RUNTIME_5_OK\\n');",
       "import { applyE2BExternalQualificationObservation, createCleanupVerificationRequest, createE2BExternalQualificationObservationVerifier, createMcpEnforcementBoundary, createMcpInterceptionPlan, createRiskForkHostBoundary, createRiskForkImportEnvelope, createTrustedRiskDescriptor, createTrustedRiskDescriptorSource, E2BRiskForkAdapter, E2B_EXTERNAL_BIRTH_CONTROLS, E2B_EXTERNAL_QUALIFICATION_EVIDENCE_REFS, E2B_EXTERNAL_QUALIFICATION_OBSERVATION_SCHEMA, E2B_EXTERNAL_PROVIDER_CONTROLS, RISK_FORK_MCP_DESTINATION_POLICY_SCHEMA, RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA, validateCommitCandidate, verifyCleanupVerificationEvidence, verifyE2BExternalQualificationObservation, verifyPostgresDistributedAuthoritySchema } from '@agoragentic/risk-fork-hosted-mcp';",
       "import { createRiskForkE2BTemplate } from '@agoragentic/risk-fork-hosted-mcp/e2b-context/risk-fork/e2b-template/template.mjs';",
       "import { createMcpHttpPhaseRuntime } from '@agoragentic/risk-fork-hosted-mcp/e2b-context/risk-fork/e2b-template/lib/mcp-http-phase.mjs';",
@@ -1678,6 +1952,7 @@ test('npm-packed artifact installs and runs with no repository or registry depen
     ], { cwd: temporary });
     const consumerOutput = run(process.execPath, ['consumer-check.mjs'], { cwd: temporary });
     assert.match(consumerOutput, /PACKED_CONSUMER_OK/);
+    assert.match(consumerOutput, /PACKED_MANAGED_RUNTIME_5_OK/);
 
     const installed = path.join(
       temporary,
@@ -1685,6 +1960,18 @@ test('npm-packed artifact installs and runs with no repository or registry depen
       '@agoragentic',
       'risk-fork-hosted-mcp',
     );
+    if (process.env.RISK_FORK_MANAGED_REQUIRE_POSTGRES_TESTS === '1') {
+      const postgresOutput = run(process.execPath, ['--test', '--test-reporter=tap', path.join(packageRoot, 'test', 'managed-postgres.test.mjs')], {
+        cwd: temporary,
+        env: { ...process.env, NODE_TEST_CONTEXT: undefined,
+          RISK_FORK_HOSTED_TEST_BUNDLE_PATH: path.join(installed, 'dist', 'runtime', 'index.mjs') },
+      });
+      assert.match(postgresOutput, /Both task-owned schemas removed/);
+      assert.match(postgresOutput, /pass 6/);
+      assert.match(postgresOutput, /fail 0/);
+      assert.match(postgresOutput, /skipped 0/);
+      console.log(postgresOutput);
+    }
     const installedFiles = await listFiles(installed);
     assert.deepEqual(installedFiles, [
       'LICENSE',
@@ -1692,7 +1979,13 @@ test('npm-packed artifact installs and runs with no repository or registry depen
       'NOTICE',
       'README.md',
       'THIRD_PARTY_NOTICES.txt',
+      'dist/migrations/001_managed_control_plane.pg.sql',
+      'dist/migrations/002_journal_purpose.pg.sql',
+      'dist/migrations/002_worker_delivery.pg.sql',
+      'dist/migrations/003_control_plane_lock_helpers.pg.sql',
+      'dist/migrations/008_managed_cancellation.pg.sql',
       'dist/runtime/index.mjs',
+      'dist/runtime/postgres-control-plane-catalog-v2.json',
       'e2b-context/risk-fork/e2b-template/bin/boot-guard.mjs',
       'e2b-context/risk-fork/e2b-template/bin/bootstrap.mjs',
       'e2b-context/risk-fork/e2b-template/bin/run.mjs',

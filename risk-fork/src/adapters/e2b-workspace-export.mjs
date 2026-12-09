@@ -1,4 +1,4 @@
-import { constants } from 'node:fs';
+import { constants, lstatSync, realpathSync } from 'node:fs';
 import {
   chmod,
   lstat,
@@ -935,18 +935,151 @@ async function writeExclusive(target, content, mode = 0o400) {
   }
 }
 
-async function makeTreeReadOnly(directory) {
+async function authorizeExportMutation(beforeMutation, operation, target) {
+  if (!beforeMutation) return () => {};
+  const assertCurrent = await beforeMutation(operation, target);
+  if (typeof assertCurrent !== 'function') {
+    throw new Error('Managed export mutation did not return a synchronous post-fence check');
+  }
+  assertCurrent();
+  return assertCurrent;
+}
+
+function assertManagedExportMutationPath(root, rootReal, target, expected = null, rootIdentity = null) {
+  const rootInfo = lstatSync(root, { bigint: true });
+  if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()
+    || realpathSync(root) !== rootReal) {
+    throw new Error('Managed workspace export root changed after authorization');
+  }
+  if (rootIdentity) assertSameFilesystemObject(rootIdentity, rootInfo, 'Managed workspace export root');
+  const resolvedTarget = path.resolve(target);
+  const relative = path.relative(root, resolvedTarget);
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`)
+    || path.isAbsolute(relative)) {
+    throw new Error('Managed workspace export mutation escapes its root');
+  }
+  let ancestor = path.dirname(resolvedTarget);
+  while (ancestor !== root && ancestor.startsWith(`${root}${path.sep}`)) {
+    try {
+      const info = lstatSync(ancestor, { bigint: true });
+      if (info.isSymbolicLink() || !info.isDirectory()) {
+        throw new Error('Managed workspace export ancestor changed type');
+      }
+      const real = realpathSync(ancestor);
+      assertWithinRealRoot(rootReal, real, 'Managed workspace export ancestor');
+      break;
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error;
+      const parent = path.dirname(ancestor);
+      if (parent === ancestor) throw error;
+      ancestor = parent;
+    }
+  }
+  try {
+    const current = lstatSync(resolvedTarget, { bigint: true });
+    if (current.isSymbolicLink() || !expected) {
+      throw new Error('Managed workspace export target is not in its expected state');
+    }
+    assertSameFilesystemObject(expected, current, 'Managed workspace export target');
+    assertWithinRealRoot(rootReal, realpathSync(resolvedTarget), 'Managed workspace export target');
+  } catch (error) {
+    if (error?.code === 'ENOENT' && !expected) return;
+    throw error;
+  }
+}
+
+async function ensureManagedDirectoryTree(directory, root, rootReal, beforeMutation, rootIdentity) {
+  const relative = path.relative(root, path.resolve(directory));
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`)
+    || path.isAbsolute(relative)) throw new Error('Managed export directory escapes its root');
+  let current = root;
+  for (const part of relative.split(path.sep)) {
+    current = path.join(current, part);
+    const before = await lstatIfPresent(current, { bigint: true });
+    if (before) {
+      if (before.isSymbolicLink() || !before.isDirectory()) {
+        throw new Error('Managed export directory path changed type');
+      }
+      assertManagedExportMutationPath(root, rootReal, current, before, rootIdentity);
+      continue;
+    }
+    const assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.mkdir', current);
+    assertManagedExportMutationPath(root, rootReal, current, null, rootIdentity);
+    assertCurrent();
+    await mkdir(current, { mode: 0o700 });
+    assertCurrent();
+    const after = lstatSync(current, { bigint: true });
+    if (after.isSymbolicLink() || !after.isDirectory()) {
+      throw new Error('Managed export directory creation returned an unsafe path');
+    }
+    assertManagedExportMutationPath(root, rootReal, current, after, rootIdentity);
+  }
+}
+
+async function writeExclusiveManaged(target, content, mode, beforeMutation, root, rootReal, rootIdentity) {
+  let handle;
+  try {
+    let assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.write', target);
+    assertManagedExportMutationPath(root, rootReal, target, null, rootIdentity);
+    assertCurrent();
+    handle = await open(target, 'wx', mode);
+    const opened = await handle.stat({ bigint: true });
+    if (!opened.isFile() || opened.nlink > 1n) {
+      throw new Error('Managed workspace export write opened an unsafe file');
+    }
+    assertManagedExportMutationPath(root, rootReal, target, opened, rootIdentity);
+    assertCurrent();
+
+    assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.write', target);
+    assertManagedExportMutationPath(root, rootReal, target, opened, rootIdentity);
+    assertCurrent();
+    await handle.writeFile(content);
+    assertCurrent();
+    const afterWrite = await handle.stat({ bigint: true });
+    assertSameFilesystemObject(opened, afterWrite, 'Managed workspace export write');
+
+    assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.write', target);
+    assertManagedExportMutationPath(root, rootReal, target, afterWrite, rootIdentity);
+    assertCurrent();
+    await handle.sync();
+    assertCurrent();
+    const afterSync = await handle.stat({ bigint: true });
+    assertSameFilesystemObject(afterWrite, afterSync, 'Managed workspace export sync');
+  } finally {
+    await handle?.close();
+  }
+}
+
+async function makeTreeReadOnly(directory, beforeMutation = null, root = null, rootReal = null, rootIdentity = null) {
   const entries = await readdir(directory, { withFileTypes: true });
   for (const entry of entries) {
     const target = path.join(directory, entry.name);
     if (entry.isDirectory()) {
-      await makeTreeReadOnly(target);
+      await makeTreeReadOnly(target, beforeMutation, root, rootReal, rootIdentity);
+      const before = lstatSync(target, { bigint: true });
+      const assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.chmod', target);
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before, rootIdentity);
+      assertCurrent();
       await chmod(target, 0o500);
+      assertCurrent();
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before, rootIdentity);
     } else {
+      const before = lstatSync(target, { bigint: true });
+      const assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.chmod', target);
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before, rootIdentity);
+      assertCurrent();
       await chmod(target, 0o400);
+      assertCurrent();
+      if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, before, rootIdentity);
     }
   }
+  const before = lstatSync(directory, { bigint: true });
+  const assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.chmod', directory);
+  if (beforeMutation) assertManagedExportMutationPath(root, rootReal, directory, before, rootIdentity);
+  assertCurrent();
   await chmod(directory, 0o500);
+  assertCurrent();
+  if (beforeMutation) assertManagedExportMutationPath(root, rootReal, directory, before, rootIdentity);
 }
 
 function assertStableCleanupIdentity(before, after, field) {
@@ -955,7 +1088,38 @@ function assertStableCleanupIdentity(before, after, field) {
   }
 }
 
-async function makeOwnedDirectoryWritable(directory, before) {
+function assertSameFilesystemObject(before, after, field) {
+  if (before.dev !== after.dev || before.ino !== after.ino
+    || before.isFile() !== after.isFile() || before.isDirectory() !== after.isDirectory()) {
+    throw new Error(`${field} was replaced during managed export`);
+  }
+  if (before.isFile() && (before.nlink !== after.nlink || after.nlink > 1n)) {
+    throw new Error(`${field} acquired an unexpected hard link`);
+  }
+}
+
+function assertPathStillOwnedForCleanup(target, before, rootReal, expectedReal, field) {
+  const current = lstatSync(target, { bigint: true });
+  if (current.isSymbolicLink() || !current.isDirectory()) {
+    throw new Error(`${field} changed type after cleanup authorization`);
+  }
+  assertStableCleanupIdentity(before, current, field);
+  const currentReal = realpathSync(target);
+  assertWithinRealRoot(rootReal, currentReal, field);
+  if (currentReal !== expectedReal) throw new Error(`${field} changed after cleanup authorization`);
+}
+
+async function authorizeCleanupEffect(beforeEffect, operation, target) {
+  if (!beforeEffect) return () => {};
+  const assertCurrent = await beforeEffect(operation, target);
+  if (typeof assertCurrent !== 'function') {
+    throw new Error('Managed export cleanup did not return a synchronous post-fence check');
+  }
+  assertCurrent();
+  return assertCurrent;
+}
+
+async function makeOwnedDirectoryWritable(directory, before, rootReal, expectedReal, beforeEffect = null) {
   const directoryOnly = Number.isInteger(constants.O_DIRECTORY) ? constants.O_DIRECTORY : 0;
   if (process.platform !== 'win32' && directoryOnly !== 0) {
     let handle;
@@ -966,6 +1130,8 @@ async function makeOwnedDirectoryWritable(directory, before) {
         throw new Error('Immutable workspace export cleanup directory changed type');
       }
       assertStableCleanupIdentity(before, opened, 'Immutable workspace export cleanup directory');
+      const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.chmod', directory);
+      assertCurrent();
       await handle.chmod(0o700);
       const writable = await handle.stat({ bigint: true });
       assertStableCleanupIdentity(opened, writable, 'Immutable workspace export cleanup directory');
@@ -977,6 +1143,10 @@ async function makeOwnedDirectoryWritable(directory, before) {
   // Windows does not expose POSIX directory mode semantics. The path remains
   // inside the clean-host-owned export root and is identity-checked both before
   // and immediately after this compatibility chmod.
+  const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.chmod', directory);
+  assertCurrent();
+  assertPathStillOwnedForCleanup(directory, before, rootReal, expectedReal,
+    'Immutable workspace export cleanup directory');
   await chmod(directory, 0o700);
   const writable = await lstat(directory, { bigint: true });
   if (writable.isSymbolicLink() || !writable.isDirectory()) {
@@ -1060,7 +1230,7 @@ async function validateOwnedTreeForCleanup(directory, rootReal, state, depth = 0
   }
 }
 
-async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0) {
+async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0, beforeEffect = null) {
   if (depth > MAX_CLEANUP_DEPTH) {
     throw new Error('Immutable workspace export cleanup exceeds its depth bound');
   }
@@ -1070,7 +1240,7 @@ async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0) {
   }
   const beforeReal = await realpath(directory);
   assertWithinRealRoot(rootReal, beforeReal, 'Immutable workspace export cleanup directory');
-  await makeOwnedDirectoryWritable(directory, before);
+  await makeOwnedDirectoryWritable(directory, before, rootReal, beforeReal, beforeEffect);
 
   const entries = await readdir(directory, { withFileTypes: true });
   state.entries += entries.length;
@@ -1103,12 +1273,14 @@ async function makeOwnedTreeWritable(directory, rootReal, state, depth = 0) {
       if (info.isDirectory()) {
         await handle.close();
         handle = null;
-        await makeOwnedTreeWritable(target, rootReal, state, depth + 1);
+        await makeOwnedTreeWritable(target, rootReal, state, depth + 1, beforeEffect);
       } else if (!info.isFile()) {
         throw new Error('Immutable workspace export cleanup refuses special filesystem entries');
       } else if (info.nlink > 1n) {
         throw new Error('Immutable workspace export cleanup refuses hard-linked files');
       } else {
+        const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.chmod', target);
+        assertCurrent();
         await handle.chmod(0o600);
         const writableFile = await handle.stat({ bigint: true });
         if (!writableFile.isFile() || writableFile.nlink > 1n) {
@@ -1205,7 +1377,7 @@ async function validateOwnedCleanupManifest(target, exportId, rootReal) {
   }
 }
 
-async function removeOwnedExportTree({ root, target, exportId, requireManifest }) {
+async function removeOwnedExportTree({ root, target, exportId, requireManifest, beforeEffect = null }) {
   const rootInfo = await lstatIfPresent(root, { bigint: true });
   if (!rootInfo) {
     if (await lstatIfPresent(target, { bigint: true })) {
@@ -1233,7 +1405,7 @@ async function removeOwnedExportTree({ root, target, exportId, requireManifest }
   }
   if (requireManifest) await validateOwnedCleanupManifest(target, exportId, rootReal);
   await validateOwnedTreeForCleanup(target, rootReal, { entries: 0 });
-  await makeOwnedTreeWritable(target, rootReal, { entries: 0 });
+  await makeOwnedTreeWritable(target, rootReal, { entries: 0 }, 0, beforeEffect);
   const targetAfter = await lstat(target, { bigint: true });
   if (targetAfter.isSymbolicLink() || !targetAfter.isDirectory()) {
     throw new Error('Immutable workspace export cleanup target changed type');
@@ -1244,6 +1416,12 @@ async function removeOwnedExportTree({ root, target, exportId, requireManifest }
   if (targetRealAfter !== targetReal) {
     throw new Error('Immutable workspace export cleanup target changed');
   }
+  const assertCurrent = await authorizeCleanupEffect(beforeEffect, 'e2b.export.remove', target);
+  assertCurrent();
+  assertPathStillOwnedForCleanup(root, rootInfo, path.dirname(rootReal), rootReal,
+    'Immutable workspace export cleanup root');
+  assertPathStillOwnedForCleanup(target, targetBefore, rootReal, targetReal,
+    'Immutable workspace export cleanup target');
   await rm(target, { recursive: true, force: false });
   return true;
 }
@@ -1305,8 +1483,42 @@ export async function createImmutableWorkspaceExport(input = {}) {
   const sourceReal = await realpath(sourceWorkspace);
   const exportId = requireExportId(input.export_id);
   const { root, target } = ownedExportPath(input.export_root, exportId);
+  if (input.beforeMutation !== undefined && typeof input.beforeMutation !== 'function') {
+    throw new TypeError('workspace export beforeMutation must be a function');
+  }
+  const beforeMutation = input.beforeMutation ?? null;
+  let rootReal = null;
+  let rootBefore = null;
+  let assertRootCurrent = () => {};
+  if (beforeMutation) {
+    rootBefore = await lstatIfPresent(root, { bigint: true });
+    assertRootCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.mkdir', root);
+    assertRootCurrent();
+    try {
+      const named = lstatSync(root, { bigint: true });
+      if (!rootBefore || named.isSymbolicLink() || !named.isDirectory()) {
+        throw new Error('Managed workspace export root changed before creation');
+      }
+      assertSameFilesystemObject(rootBefore, named, 'Managed workspace export root');
+    } catch (error) {
+      if (error?.code === 'ENOENT' && !rootBefore) {
+        const parent = path.dirname(root);
+        const parentInfo = lstatSync(parent, { bigint: true });
+        if (parentInfo.isSymbolicLink() || !parentInfo.isDirectory()) {
+          throw new Error('Managed workspace export root parent is unsafe');
+        }
+      } else throw error;
+    }
+  }
   await mkdir(root, { recursive: true, mode: 0o700 });
-  const rootReal = await realpath(root);
+  assertRootCurrent();
+  rootReal = await realpath(root);
+  const rootIdentity = lstatSync(root, { bigint: true });
+  if (rootIdentity.isSymbolicLink() || !rootIdentity.isDirectory()
+    || (rootBefore && (rootBefore.dev !== rootIdentity.dev || rootBefore.ino !== rootIdentity.ino
+      || rootBefore.nlink !== rootIdentity.nlink))) {
+    throw new Error('Managed workspace export root changed during creation');
+  }
   if (rootReal === sourceReal
     || rootReal.startsWith(`${sourceReal}${path.sep}`)
     || sourceReal.startsWith(`${rootReal}${path.sep}`)) {
@@ -1338,15 +1550,37 @@ export async function createImmutableWorkspaceExport(input = {}) {
   const payloadDirectory = path.join(target, 'payload');
   let targetCreated = false;
   try {
+    let assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.mkdir', target);
+    if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, null, rootIdentity);
+    assertCurrent();
     await mkdir(target, { mode: 0o700 });
     targetCreated = true;
     const targetReal = await realpath(target);
     assertWithinRealRoot(rootReal, targetReal, 'Workspace export target');
-    await mkdir(payloadDirectory, { mode: 0o700 });
+    assertCurrent();
+    if (beforeMutation) assertManagedExportMutationPath(root, rootReal, target, lstatSync(target, { bigint: true }), rootIdentity);
+    assertCurrent = await authorizeExportMutation(beforeMutation, 'e2b.export.mkdir', payloadDirectory);
+    if (beforeMutation) {
+      assertManagedExportMutationPath(root, rootReal, payloadDirectory, null, rootIdentity);
+      assertCurrent();
+      await mkdir(payloadDirectory, { mode: 0o700 });
+      assertCurrent();
+      assertManagedExportMutationPath(root, rootReal, payloadDirectory,
+        lstatSync(payloadDirectory, { bigint: true }), rootIdentity);
+    } else {
+      await mkdir(payloadDirectory, { mode: 0o700 });
+    }
     for (const record of source.records) {
       const destination = path.join(payloadDirectory, ...record.path.split('/'));
-      await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
-      await writeExclusive(destination, record.content);
+      const parent = path.dirname(destination);
+      if (beforeMutation) {
+        await ensureManagedDirectoryTree(parent, root, rootReal, beforeMutation, rootIdentity);
+        await writeExclusiveManaged(destination, record.content, 0o400,
+          beforeMutation, root, rootReal, rootIdentity);
+      } else {
+        await mkdir(parent, { recursive: true, mode: 0o700 });
+        await writeExclusive(destination, record.content);
+      }
     }
     const copied = await enumerateWorkspace(payloadDirectory, {
       maxFiles,
@@ -1365,8 +1599,11 @@ export async function createImmutableWorkspaceExport(input = {}) {
     if (manifestBytes.byteLength > MAX_CLEANUP_MANIFEST_BYTES) {
       throw new Error('Workspace export manifest exceeds its bounded cleanup allowance');
     }
-    await writeExclusive(path.join(target, 'manifest.json'), manifestBytes);
-    await makeTreeReadOnly(target);
+    const manifestPath = path.join(target, 'manifest.json');
+    if (beforeMutation) await writeExclusiveManaged(manifestPath, manifestBytes, 0o400,
+      beforeMutation, root, rootReal, rootIdentity);
+    else await writeExclusive(manifestPath, manifestBytes);
+    await makeTreeReadOnly(target, beforeMutation, root, rootReal, rootIdentity);
     return deepFreeze({
       export_id: exportId,
       export_ref: `e2b-workspace-export:${exportId}`,
@@ -1379,7 +1616,7 @@ export async function createImmutableWorkspaceExport(input = {}) {
       files: cloneJson(manifest.files),
     });
   } catch (error) {
-    if (targetCreated) {
+    if (targetCreated && !beforeMutation) {
       await removeOwnedExportTree({
         root,
         target,
@@ -1426,7 +1663,11 @@ export async function readImmutableWorkspaceExport(input = {}) {
 export async function destroyImmutableWorkspaceExport(input = {}) {
   const exportId = requireExportId(input.export_id);
   const { root, target } = ownedExportPath(input.export_root, exportId);
-  await removeOwnedExportTree({ root, target, exportId, requireManifest: true });
+  if (input.beforeEffect !== undefined && typeof input.beforeEffect !== 'function') {
+    throw new TypeError('workspace export beforeEffect must be a function');
+  }
+  await removeOwnedExportTree({ root, target, exportId, requireManifest: true,
+    beforeEffect: input.beforeEffect ?? null });
   return { status: 'destroy_requested_observed' };
 }
 

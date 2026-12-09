@@ -8,10 +8,16 @@ reads and SDK imports, including inside the separately spawned SDK process.
 Offline injected simulators remain available on Node 20 and cannot carry trusted
 qualification or grant provider authority.
 
-The SDK's upstream glob 14 dependency removes the affected glob/minimatch path
-tracked by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249. Development qualification
+The SDK's upstream glob 14 migration addressed the earlier glob/minimatch path
+tracked by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249; that historical result
+does not cover later advisories. The December 4 checkout-only repair resolves
+minimatch 11.0.10 for GHSA-3924-r96c-gp9w within glob's existing range, without
+changing E2B or weakening either full audit. See
+[the qualification graph notes](./sdk-qualification/README.md).
+Development qualification
 has its own private, engine-strict package and lockfile in `sdk-qualification/`.
-There are no E2B dependency overrides or audit exceptions. The core install does
+The original migration used no E2B dependency overrides; the later checkout-only
+tar repair below adds one exact override, with no audit exception. The core install does
 not install the optional peer automatically. Hosts choosing E2B must install the
 exact SDK on a supported runtime, audit their actual full dependency graph, and
 establish their own signed exact-byte closure binding.
@@ -63,3 +69,28 @@ publication, deployment or live-provider authorization is established here.
 Upstream references: [SDK 2.64.0 metadata](https://registry.npmjs.org/e2b/2.64.0),
 [SDK changelog](https://github.com/e2b-dev/E2B/blob/main/packages/js-sdk/CHANGELOG.md),
 [glob migration](https://github.com/e2b-dev/E2B/pull/2069).
+
+## December 2 qualification-only tar repair
+
+New upstream tar advisories caused the optional SDK audit to fail. Keep E2B
+2.64.0 exact and override only its qualification-root `tar` resolution from
+7.5.23 to 8.0.5. The latter requires Node >=22, within this graph's >=22.19
+floor. Its dependency removal reduces the locked graph from 24 to 20 packages;
+no other retained package version changes. The core's Node 20 graph and shared
+runtime/source bindings remain unchanged. No audit finding is suppressed.
+
+The real SDK template archive path is tested with synthetic external API effects
+and network-disabled uploads, including successful gzip/plain archives and
+failed-upload cleanup. Full SDK closure and loopback suites remain required.
+This major override is confined to this private development package, not a
+transitive installation policy for downstream hosts. It does not fix a host's
+plain E2B install or independently qualify tar extraction of hostile archives.
+
+The changed installed dependency tree has a different integrity hash. Future
+qualification must independently review and sign its exact closure; historical
+evidence and signatures are neither edited nor reusable. The live gate remains
+hard-false, and no provider template, sandbox or production release follows.
+
+References: [tar 8.0.5 release](https://github.com/isaacs/node-tar/releases/tag/v8.0.5),
+[tar package metadata](https://registry.npmjs.org/tar/8.0.5),
+[representative symlink advisory](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4).

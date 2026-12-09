@@ -18,10 +18,9 @@ import {
   E2B_QUALIFICATION_CONTROLS,
   E2B_QUALIFICATION_FAILURE_CLASSES,
   E2B_QUALIFICATION_FAILURE_STAGES,
-  createE2BRuntimeSdkIntegrityVerifier,
   createE2BQualificationEvidence,
-  loadVerifiedE2BRuntimeSdk,
 } from '../src/e2b-qualification.mjs';
+import { createE2BRuntimeSdkProcessBoundary } from '../src/e2b-sdk-process.mjs';
 import {
   buildE2BCleanSandboxCreateOptions,
   performE2BSandboxBirthHandshake,
@@ -40,7 +39,8 @@ import { assertE2BEvidencePlatformSecurity } from './e2b-evidence-platform.mjs';
 const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?$/;
 const PROFILE = 'agoragentic.risk-fork.e2b-live-qualification.v1';
 const LIVE_ATTEMPT_SCHEMA =
-  'agoragentic.risk-fork.e2b-live-qualification-attempt-intent.v1';
+  'agoragentic.risk-fork.e2b-live-qualification-attempt-intent.v2';
+const CLEANUP_WORKER_BUDGET_MS = 60_000;
 const PROVIDER_CALL_TIMEOUT_MS = 10_000;
 const ABSENCE_OBSERVATION_COUNT = 3;
 const ABSENCE_OBSERVATION_INTERVAL_MS = 250;
@@ -64,6 +64,10 @@ const LIVE_ATTEMPT_KEYS = Object.freeze([
   'template_evidence_hash',
   'template_provenance_hash',
   'sdk_integrity_hash',
+  'worker_source_hash',
+  'sdk_runtime_artifact_hash',
+  'node_artifact_hash',
+  'worker_profile_hash',
   'bootstrap_artifact_hash',
   'runner_artifact_hash',
   'boot_guard_artifact_hash',
@@ -91,9 +95,9 @@ function requireFlag(env, name, expected) {
 }
 
 function requireCredentialPresence(env) {
-  if (!Object.hasOwn(env, 'E2B_API_KEY')
-    || typeof env.E2B_API_KEY !== 'string'
-    || env.E2B_API_KEY.length < 1) {
+  // Presence is not credential release. Do not invoke a credential getter until
+  // both durable one-use claims exist (including on duplicate/rejected runs).
+  if (!Object.hasOwn(env, 'E2B_API_KEY')) {
     failGate('E2B_API_KEY presence is required after owner authorization');
   }
 }
@@ -176,6 +180,11 @@ export function assertE2BLiveQualificationGate(env = process.env) {
     templateBuildIdHash: hashEnv(env, 'RISK_FORK_E2B_TEMPLATE_BUILD_ID_HASH'),
     templateProvenanceHash: hashEnv(env, 'RISK_FORK_E2B_TEMPLATE_PROVENANCE_HASH'),
     sdkIntegrityHash: hashEnv(env, 'RISK_FORK_E2B_SDK_INTEGRITY_HASH'),
+    workerSourceHash: hashEnv(env, 'RISK_FORK_E2B_WORKER_SOURCE_HASH'),
+    runtimeArtifactHash: hashEnv(env, 'RISK_FORK_E2B_SDK_RUNTIME_ARTIFACT_HASH'),
+    nodeArtifactHash: hashEnv(env, 'RISK_FORK_E2B_NODE_ARTIFACT_HASH'),
+    runtimeArtifactPath: absoluteDirectory(env, 'RISK_FORK_E2B_SDK_RUNTIME_ARTIFACT_PATH'),
+    packageDirectory: absoluteDirectory(env, 'RISK_FORK_E2B_SDK_PACKAGE_DIRECTORY'),
     bootstrapArtifactHash: hashEnv(env, 'RISK_FORK_E2B_BOOTSTRAP_ARTIFACT_HASH'),
     runnerArtifactHash: hashEnv(env, 'RISK_FORK_E2B_RUNNER_ARTIFACT_HASH'),
     bootGuardArtifactHash: hashEnv(env, 'RISK_FORK_E2B_BOOT_GUARD_ARTIFACT_HASH'),
@@ -193,10 +202,10 @@ function sdkExport(module, name) {
 }
 
 function rejectEvidenceProducingTestSeams(options) {
-  for (const field of ['sdkLoader', 'sdkVersionLoader', 'canaryRunner', 'clock']) {
-    if (Object.hasOwn(options, field)) {
+  for (const field of Reflect.ownKeys(options)) {
+    if (field !== 'env') {
       throw new TypeError(
-        `Injected E2B ${field} cannot run the evidence-producing live-qualification harness`,
+        'Injected E2B options cannot run the evidence-producing live-qualification harness',
       );
     }
   }
@@ -295,6 +304,17 @@ function createLiveQualificationAttemptIntent(gate, claimedAt) {
     template_evidence_hash: gate.templateEvidenceHash,
     template_provenance_hash: gate.templateProvenanceHash,
     sdk_integrity_hash: gate.sdkIntegrityHash,
+    worker_source_hash: gate.workerSourceHash,
+    sdk_runtime_artifact_hash: gate.runtimeArtifactHash,
+    node_artifact_hash: gate.nodeArtifactHash,
+    worker_profile_hash: sha256Ref({
+      runtime_artifact_path_hash: sha256Ref(gate.runtimeArtifactPath),
+      package_directory_hash: sha256Ref(gate.packageDirectory),
+      primary_worker_limit: 1,
+      cleanup_worker_limit: 1,
+      primary_lifetime_ms: Math.min(gate.hardTtlMs, 600_000),
+      cleanup_budget_ms: CLEANUP_WORKER_BUDGET_MS,
+    }),
     bootstrap_artifact_hash: gate.bootstrapArtifactHash,
     runner_artifact_hash: gate.runnerArtifactHash,
     boot_guard_artifact_hash: gate.bootGuardArtifactHash,
@@ -388,13 +408,12 @@ export async function persistE2BLiveQualificationAttempt(directory, intent) {
   return runClaim;
 }
 
-async function loadLiveQualificationSdk(gate) {
-  const verifier = createE2BRuntimeSdkIntegrityVerifier();
-  const loaded = await loadVerifiedE2BRuntimeSdk({
+async function loadLiveQualificationSdk(boundary, gate) {
+  const loaded = await boundary.load({
     package: 'e2b',
     version: '2.64.0',
     integrity_hash: gate.sdkIntegrityHash,
-  }, verifier);
+  });
   return Object.freeze({
     module: loaded.module,
     binding: Object.freeze({
@@ -402,6 +421,97 @@ async function loadLiveQualificationSdk(gate) {
       version: loaded.version,
       integrity_hash: loaded.integrity_hash,
     }),
+  });
+}
+
+// Called only after persistE2BLiveQualificationAttempt. This private owner of
+// both workers is not an injected SDK/factory seam or reusable cleanup permit.
+function createLiveQualificationWorkers(gate, intent, env) {
+  const profile = {
+    runtimeArtifactPath: gate.runtimeArtifactPath,
+    runtimeArtifactHash: gate.runtimeArtifactHash,
+    packageDirectory: gate.packageDirectory,
+    nodeArtifactHash: gate.nodeArtifactHash,
+    workerSourceHash: gate.workerSourceHash,
+    deadlineMs: PROVIDER_CALL_TIMEOUT_MS,
+  };
+  let providerApiKey;
+  let credentialRead = false;
+  const credential = () => {
+    if (!credentialRead) {
+      credentialRead = true;
+      providerApiKey = requireString(env.E2B_API_KEY, 'E2B_API_KEY', {
+        maxLength: 8_192, pattern: /^[\x21-\x7e]+$/,
+      });
+    }
+    return providerApiKey;
+  };
+  const primary = createE2BRuntimeSdkProcessBoundary({
+    ...profile,
+    lifetimeMs: Math.min(gate.hardTtlMs, 600_000),
+    get providerApiKey() { return credential(); },
+  });
+  let recoveryStarted = false;
+  let recovery;
+  return Object.freeze({
+    primary,
+    async openCleanup({ knownSandboxIds, killAttemptedIds }) {
+      if (recoveryStarted) throw new Error('E2B cleanup worker authority already consumed');
+      recoveryStarted = true; // Reserve before awaiting retirement; never retry.
+      const expires = performance.now() + CLEANUP_WORKER_BUDGET_MS;
+      const retired = await primary.close();
+      const metrics = primary.metrics();
+      if (retired.sdk_process_terminated !== true
+        || metrics.process_starts !== metrics.process_exits_observed) {
+        throw new Error('E2B primary worker exit is not observed');
+      }
+      const remaining = Math.floor(expires - performance.now());
+      if (remaining < 1_000) throw new Error('E2B cleanup budget expired before handoff');
+      recovery = createE2BRuntimeSdkProcessBoundary({
+        ...profile,
+        lifetimeMs: remaining,
+        deadlineMs: Math.min(PROVIDER_CALL_TIMEOUT_MS, remaining),
+        cleanupScope: {
+          attempt_intent_hash: intent.attempt_intent_hash,
+          run_ref_hash: intent.run_ref_hash,
+          template_id: gate.templateId,
+          sdk_integrity_hash: intent.sdk_integrity_hash,
+          metadata: { 'agoragentic.risk_fork.profile': PROFILE,
+            'agoragentic.risk_fork.run_hash': intent.run_ref_hash },
+          known_sandbox_ids: [...knownSandboxIds],
+          kill_attempted_ids: [...killAttemptedIds],
+        },
+        get providerApiKey() { return credential(); },
+      });
+      const loaded = await loadLiveQualificationSdk(recovery, gate);
+      const cleanupSandbox = loaded.module.Sandbox;
+      // The worker alone fixes pagination/filtering and validates the complete
+      // result. This adapter preserves the controller's independent validation.
+      const Sandbox = Object.freeze({
+        getInfo: cleanupSandbox.getInfo,
+        kill: cleanupSandbox.kill,
+        list({ signal, requestTimeoutMs }) {
+          let pending = true;
+          return Object.freeze({ get hasNext() { return pending; },
+            async nextItems() {
+              if (!pending) throw new Error('E2B exact listing already consumed');
+              pending = false;
+              return cleanupSandbox.listExact({ signal, requestTimeoutMs });
+            } });
+        },
+      });
+      return Object.freeze({ Sandbox,
+        SandboxNotFoundError: loaded.module.SandboxNotFoundError });
+    },
+    async close() {
+      // No factory/retry here, even when startup or cleanup failed.
+      const results = [await primary.close()];
+      if (recovery) results.push(await recovery.close());
+      providerApiKey = undefined;
+      if (results.some((result) => result.sdk_process_terminated !== true)) {
+        throw new Error('E2B worker exit remains unobserved');
+      }
+    },
   });
 }
 
@@ -509,6 +619,7 @@ async function listByMetadata(Sandbox, metadata, templateId, timeoutMs) {
             );
           }
           ids.push(sandboxId(item));
+          if (ids.length > 1_000) throw new Error('E2B qualification listing exceeded 1000 entries');
         }
         if (typeof paginator.hasNext !== 'boolean') {
           throw new TypeError('E2B qualification paginator stopped reporting hasNext');
@@ -606,12 +717,16 @@ async function runDefaultE2BSingleSandboxCanary({
   SandboxNotFoundError,
   gate,
   clock,
+  openCleanup,
   wait = pause,
   monotonicNow = () => performance.now(),
 }) {
   if (typeof SandboxNotFoundError !== 'function') {
     throw new TypeError('Installed e2b@2.64.0 lacks SandboxNotFoundError');
   }
+  if (typeof openCleanup !== 'function') throw new TypeError('E2B worker cleanup handoff is required');
+  let cleanupSandbox;
+  let CleanupNotFoundError;
   const controls = emptyControls();
   const cleanup = {
     kill_requested: 'unknown',
@@ -654,7 +769,7 @@ async function runDefaultE2BSingleSandboxCanary({
   };
   const discoverExactSandboxIds = async () => {
     const matches = await listByMetadata(
-      Sandbox,
+      cleanupSandbox,
       metadata,
       gate.templateId,
       providerCallTimeoutMs,
@@ -678,7 +793,7 @@ async function runDefaultE2BSingleSandboxCanary({
         const result = await withProviderCall(
           'Sandbox.kill:reconciliation',
           providerCallTimeoutMs,
-          (request) => Sandbox.kill(candidate, request),
+          (request) => cleanupSandbox.kill(candidate, request),
         );
         if (result === true) recordKillAcknowledgement(candidate, requestedAt);
       } catch {
@@ -849,28 +964,15 @@ async function runDefaultE2BSingleSandboxCanary({
     providerErrorHash = sha256Ref(String(error?.code ?? error?.name ?? 'provider_error'));
   } finally {
     cleanupStartedAt = new Date(clock());
+    // Retire the primary before granting any recovery capability. No instance
+    // method is called after this point: a hung call cannot overlap recovery.
+    const cleanupRuntime = await openCleanup({ knownSandboxIds, killAttemptedIds });
+    cleanupSandbox = cleanupRuntime.Sandbox;
+    CleanupNotFoundError = cleanupRuntime.SandboxNotFoundError;
     try {
       await discoverExactSandboxIds();
     } catch {
       cleanup.orphan_reconciliation = 'unknown';
-    }
-    if (typeof sandbox?.kill === 'function') {
-      const instanceKillId = id;
-      if (instanceKillId) killAttemptedIds.add(instanceKillId);
-      const killRequestedAt = new Date(clock()).toISOString();
-      try {
-        const killResult = await withProviderCall(
-          'sandbox.kill',
-          providerCallTimeoutMs,
-          (request) => sandbox.kill(request),
-        );
-        if (instanceKillId && killResult === true) {
-          recordKillAcknowledgement(instanceKillId, killRequestedAt);
-        }
-      } catch {
-        // The instance kill is a single attempt. Static cleanup does not
-        // replay the same exact identity after an ambiguous result.
-      }
     }
     await killKnownSandboxes();
     for (let round = 0; round < CLEANUP_DISCOVERY_ROUNDS; round += 1) {
@@ -888,8 +990,8 @@ async function runDefaultE2BSingleSandboxCanary({
         const knownBefore = knownSandboxIds.size;
         try {
           absenceEvidence = await verifyStableSandboxAbsence(
-            Sandbox,
-            SandboxNotFoundError,
+            cleanupSandbox,
+            CleanupNotFoundError,
             [...knownSandboxIds],
             metadata,
             gate.templateId,
@@ -1067,7 +1169,8 @@ async function persistExclusive(directory, evidence) {
 
 export async function runE2BLiveQualification(options = {}) {
   assertE2BNodeRuntime();
-  const gate = assertE2BLiveQualificationGate(options.env ?? process.env);
+  const env = options.env ?? process.env;
+  const gate = assertE2BLiveQualificationGate(env);
   rejectEvidenceProducingTestSeams(options);
   assertE2BEvidencePlatformSecurity();
   const attemptIntent = createLiveQualificationAttemptIntent(gate, new Date());
@@ -1075,68 +1178,75 @@ export async function runE2BLiveQualification(options = {}) {
     gate.evidenceDirectory,
     attemptIntent,
   );
-  const sdkRuntime = await loadLiveQualificationSdk(gate);
-  const Sandbox = sdkExport(sdkRuntime.module, 'Sandbox');
-  const SandboxNotFoundError = sdkExport(sdkRuntime.module, 'SandboxNotFoundError');
-  if (typeof Sandbox?.create !== 'function'
-    || typeof Sandbox?.getInfo !== 'function'
-    || typeof Sandbox?.list !== 'function'
-    || typeof Sandbox?.kill !== 'function'
-    || typeof SandboxNotFoundError !== 'function') {
-    throw new TypeError('Installed e2b@2.64.0 lacks the required Sandbox APIs');
+  const workers = createLiveQualificationWorkers(gate, attemptIntent, env);
+  try {
+    const sdkRuntime = await loadLiveQualificationSdk(workers.primary, gate);
+    const Sandbox = sdkExport(sdkRuntime.module, 'Sandbox');
+    const SandboxNotFoundError = sdkExport(sdkRuntime.module, 'SandboxNotFoundError');
+    if (typeof Sandbox?.create !== 'function'
+      || typeof Sandbox?.getInfo !== 'function'
+      || typeof Sandbox?.list !== 'function'
+      || typeof Sandbox?.kill !== 'function'
+      || typeof SandboxNotFoundError !== 'function') {
+      throw new TypeError('Installed e2b@2.64.0 lacks the required Sandbox APIs');
+    }
+    const clock = () => new Date();
+    const canary = await runDefaultE2BSingleSandboxCanary({
+      Sandbox,
+      SandboxNotFoundError,
+      gate,
+      clock,
+      openCleanup: workers.openCleanup,
+    });
+    await workers.close();
+    const evidence = createE2BQualificationEvidence({
+      provider: {
+        name: 'e2b',
+        project_ref_hash: sha256Ref(gate.projectRef),
+        region: gate.region,
+      },
+      sdk: sdkRuntime.binding,
+      template: {
+        template_id_hash: sha256Ref(gate.templateId),
+        build_id_hash: gate.templateBuildIdHash,
+        template_evidence_hash: gate.templateEvidenceHash,
+        provenance_hash: gate.templateProvenanceHash,
+      },
+      runtime: {
+        bootstrap_artifact_hash: gate.bootstrapArtifactHash,
+        runner_artifact_hash: gate.runnerArtifactHash,
+        boot_guard_artifact_hash: gate.bootGuardArtifactHash,
+      },
+      run: {
+        approval_ref_hash: sha256Ref(gate.approvalRef),
+        run_ref_hash: sha256Ref(gate.runRef),
+        started_at: canary.startedAt,
+        completed_at: canary.completedAt,
+        sandbox_count: canary.sandboxCount,
+        synthetic_workspace: true,
+      },
+      limits: {
+        hard_ttl_ms: gate.hardTtlMs,
+        idle_ttl_ms: gate.idleTtlMs,
+        max_execution_ms: gate.maxExecutionMs,
+        max_cost_usd: gate.maxCostUsd,
+      },
+      observations: canary.observations,
+      controls: canary.controls,
+      cleanup: canary.cleanup,
+      evidence_refs: canary.evidenceRefs,
+      external_observation_receipt: null,
+    });
+    const evidencePath = await persistExclusive(gate.evidenceDirectory, evidence);
+    return Object.freeze({
+      attemptIntent,
+      attemptIntentPath,
+      evidence,
+      evidencePath,
+    });
+  } finally {
+    await workers.close();
   }
-  const clock = () => new Date();
-  const canary = await runDefaultE2BSingleSandboxCanary({
-    Sandbox,
-    SandboxNotFoundError,
-    gate,
-    clock,
-  });
-  const evidence = createE2BQualificationEvidence({
-    provider: {
-      name: 'e2b',
-      project_ref_hash: sha256Ref(gate.projectRef),
-      region: gate.region,
-    },
-    sdk: sdkRuntime.binding,
-    template: {
-      template_id_hash: sha256Ref(gate.templateId),
-      build_id_hash: gate.templateBuildIdHash,
-      template_evidence_hash: gate.templateEvidenceHash,
-      provenance_hash: gate.templateProvenanceHash,
-    },
-    runtime: {
-      bootstrap_artifact_hash: gate.bootstrapArtifactHash,
-      runner_artifact_hash: gate.runnerArtifactHash,
-      boot_guard_artifact_hash: gate.bootGuardArtifactHash,
-    },
-    run: {
-      approval_ref_hash: sha256Ref(gate.approvalRef),
-      run_ref_hash: sha256Ref(gate.runRef),
-      started_at: canary.startedAt,
-      completed_at: canary.completedAt,
-      sandbox_count: canary.sandboxCount,
-      synthetic_workspace: true,
-    },
-    limits: {
-      hard_ttl_ms: gate.hardTtlMs,
-      idle_ttl_ms: gate.idleTtlMs,
-      max_execution_ms: gate.maxExecutionMs,
-      max_cost_usd: gate.maxCostUsd,
-    },
-    observations: canary.observations,
-    controls: canary.controls,
-    cleanup: canary.cleanup,
-    evidence_refs: canary.evidenceRefs,
-    external_observation_receipt: null,
-  });
-  const evidencePath = await persistExclusive(gate.evidenceDirectory, evidence);
-  return Object.freeze({
-    attemptIntent,
-    attemptIntentPath,
-    evidence,
-    evidencePath,
-  });
 }
 
 async function main() {
