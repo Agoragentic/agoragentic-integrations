@@ -22,7 +22,8 @@
     "ajv": "^8.20.0"
   },
   "overrides": {
-    "fast-uri": "^3.1.6"
+    "fast-uri": "^3.1.6",
+    "ws": "8.23.1"
   },
   "scripts": {
     "check": "node --check src/index.mjs && node --check src/mapping.mjs && node --check src/runtime.mjs && node --check src/server.mjs",

@@ -17,6 +17,9 @@
   "dependencies": {
     "agoragentic-harness-core": "0.4.2"
   },
+  "overrides": {
+    "ws": "8.23.1"
+  },
   "scripts": {
     "check": "node --check gstack-harness.mjs && node --check cli.mjs && node --check test.mjs && node --check scripts/test-harness-core-compat.mjs",
     "test": "node --test test.mjs",
