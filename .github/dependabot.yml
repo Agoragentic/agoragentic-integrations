@@ -27,11 +27,12 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 5
     ignore:
-      # 1.x requires n8n-workflow ^2.36.0 || ^3.0.0, while the zod4
-      # compatibility fixture pins n8n-workflow 2.28.4 (see
-      # n8n/fixtures/zod4-compat). Revisit after the fixture migration.
+      # Current plugin minors/majors require n8n-workflow ^2.36.0, while the
+      # zod4 compatibility fixture pins n8n-workflow 2.28.4 (see
+      # n8n/fixtures/zod4-compat). Allow patch updates only until the fixture
+      # migration lands; security updates remain independent.
       - dependency-name: "@n8n/eslint-plugin-community-nodes"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/claude-agent-sdk"
@@ -50,6 +51,11 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # This action is developed in this repository. Dependabot otherwise
+      # proposes a bump to every new main commit after a merge; advance the
+      # reviewed pin deliberately with the workflow change instead.
+      - dependency-name: "Agoragentic/agoragentic-integrations/security/repository-exposure"
     groups:
       codeql-action:
         applies-to: version-updates
