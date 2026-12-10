@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 148,
-    "sha256": "sha256:b644c2209f9f3a93f866ca20a0be18c5d9a3ec379483ec8d9809c35a3e5322c0"
+    "sha256": "sha256:1a3045e487defb03ffbd99acb81585b0f5526d04582774ed1c1a0658d3198349"
   },
   "reviewed_sources": [
     {
@@ -609,8 +609,8 @@
     },
     {
       "path": "risk-fork/src/index.mjs",
-      "bytes": 6576,
-      "sha256": "sha256:fa6d5e763a7098b3eb2fad9acafe7363aaa12b9904452f882691b8b2d9e20f0d"
+      "bytes": 6665,
+      "sha256": "sha256:d28170d07f2cce6b6f5adcd9b757aff7131cf4d6af139eb219bb3f548c8c8e2c"
     },
     {
       "path": "risk-fork/src/interception.mjs",
@@ -624,8 +624,8 @@
     },
     {
       "path": "risk-fork/src/mcp-host-adapter.mjs",
-      "bytes": 49042,
-      "sha256": "sha256:d3315126a2cdfdda68fd4c3e5138d91b2803d2836a2c65af6e71b2349707d7d9"
+      "bytes": 55177,
+      "sha256": "sha256:b80a0b5004121a5cab4047371eaff0129498578607fcc665b4eebf416a8b6b63"
     },
     {
       "path": "risk-fork/src/mcp-portable-handle-boundary.mjs",
@@ -3133,8 +3133,8 @@
     {
       "path": "risk-fork/src/mcp-host-adapter.mjs",
       "source": "reviewed_source",
-      "bytes": 49042,
-      "sha256": "sha256:d3315126a2cdfdda68fd4c3e5138d91b2803d2836a2c65af6e71b2349707d7d9"
+      "bytes": 55177,
+      "sha256": "sha256:b80a0b5004121a5cab4047371eaff0129498578607fcc665b4eebf416a8b6b63"
     },
     {
       "path": "risk-fork/src/mcp-portable-handle-boundary.mjs",
@@ -3436,8 +3436,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4135296,
-    "sha256": "sha256:b31c84207fc3e1ebd6ceb02e948754fdc096e7267634df341d2801600685219f"
+    "bytes": 4139032,
+    "sha256": "sha256:8235c51eb83d32bd50a23dfdeb42aa5b22c1f424ba3dd9d0cc288c8d06640095"
   },
   "packaged_assets": [
     {
