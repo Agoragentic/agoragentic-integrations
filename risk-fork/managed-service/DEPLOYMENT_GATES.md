@@ -45,7 +45,11 @@ host composition. These are tested source capabilities, not deployed enforcement
   pre-effect bridge using the currently authenticated principal; replace the
   process-local reference registry with the reviewed durable, transactional,
   tenant-scoped source adapter for multi-instance/restart operation; qualify
-  the exact deployment before use. MRTR and Tasks remain disabled;
+  the exact deployment before use. The managed-service composition must construct
+  the host adapter with `require_portable_handle_boundary: true` so it refuses
+  without the exact factory-created pre-effect boundary and authenticates every
+  routed phase before any effect; that source opt-in is not deployment
+  qualification. MRTR and Tasks remain disabled;
 - never infer a handle from arbitrary argument names, conversation content, or
   model output; each supported tool contract must identify its exact handle
   field and allowed consuming methods.

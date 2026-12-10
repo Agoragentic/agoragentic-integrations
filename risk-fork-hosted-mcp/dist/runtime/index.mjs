@@ -84606,6 +84606,7 @@ function validateMcpHttpPhaseOperation(value) {
 var RISK_FORK_MCP_HOST_ADAPTER_SCHEMA = "agoragentic.risk-fork.mcp-host-adapter.v1";
 var RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA = "agoragentic.risk-fork.mcp-phase-plan-request.v1";
 var RISK_FORK_MCP_PHASE_PLAN_SCHEMA = "agoragentic.risk-fork.mcp-phase-plan.v1";
+var RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA = "agoragentic.risk-fork.mcp-host-adapter-diagnostics.v1";
 var MCP_SCHEMAS = Object.freeze({
   sessionOpenRequest: "agoragentic.mcp.enforced-session-open-request.v1",
   phaseRequest: "agoragentic.mcp.enforced-phase-request.v1",
@@ -84720,6 +84721,9 @@ var RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES = Object.freeze({
   PRE_EFFECT_REJECTED: "RISK_FORK_MCP_PRE_EFFECT_REJECTED",
   PREPARED_RESULT_INVALID: "RISK_FORK_MCP_PREPARED_RESULT_INVALID",
   CAPABILITY_NOT_ADVERTISED: "RISK_FORK_MCP_CAPABILITY_NOT_ADVERTISED",
+  PORTABLE_HANDLE_BOUNDARY_REQUIRED: "RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REQUIRED",
+  PORTABLE_HANDLE_BOUNDARY_UNTRUSTED: "RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_UNTRUSTED",
+  PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED: "RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED",
   FALLBACK_BLOCKED: "RISK_FORK_MCP_FALLBACK_BLOCKED",
   DEADLINE_EXCEEDED: "RISK_FORK_MCP_DEADLINE_EXCEEDED",
   ABORTED: "RISK_FORK_MCP_ABORTED"
@@ -85348,6 +85352,50 @@ function throwIfAborted(context) {
     );
   }
 }
+function requiredPortableHandleBoundaryEvidence() {
+  return deepFreeze2({
+    schema: RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA,
+    portable_handle_boundary_required: true,
+    portable_handle_boundary_enforced: true
+  });
+}
+function attachRequiredPortableHandleBoundaryRefusal(error) {
+  if (!error || typeof error !== "object" || Object.isFrozen(error)) return;
+  try {
+    Object.defineProperty(error, "diagnostics", {
+      value: deepFreeze2({
+        ...requiredPortableHandleBoundaryEvidence(),
+        portable_handle_boundary_authorization: "refused"
+      }),
+      enumerable: true,
+      configurable: true,
+      writable: false
+    });
+  } catch {
+  }
+}
+async function enforceRequiredPortableHandleBoundary(record, request, context, authentication) {
+  const boundary = record.portableHandleBoundary;
+  if (boundary === null) {
+    throw adapterError(
+      RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REQUIRED,
+      "Portable-handle boundary enforcement is required but no factory-created boundary is installed"
+    );
+  }
+  try {
+    const authorization = await boundary.authorize(
+      request,
+      Object.freeze({ ...context, authentication })
+    );
+    record.enforcement.authorizations += 1;
+    record.enforcement.lastAuthorizationHash = typeof authorization?.authorization_hash === "string" ? authorization.authorization_hash : null;
+    return authorization;
+  } catch (error) {
+    record.enforcement.refusals += 1;
+    attachRequiredPortableHandleBoundaryRefusal(error);
+    throw error;
+  }
+}
 async function executePhase(record, request, context, authentication) {
   throwIfAborted(context);
   if (request.risk_profile.minimum_level === "IRREVERSIBLE" || request.risk_profile.prepare_only === true) {
@@ -85375,7 +85423,10 @@ async function executePhase(record, request, context, authentication) {
     record.syntheticDemoMode
   );
   let preparedResult;
-  if (record.portableHandleBoundary) {
+  if (record.requirePortableHandleBoundary) {
+    await enforceRequiredPortableHandleBoundary(record, request, context, authentication);
+    throwIfAborted(context);
+  } else if (record.portableHandleBoundary) {
     await record.portableHandleBoundary.authorize(request, Object.freeze({ ...context, authentication }));
     throwIfAborted(context);
   }
@@ -85465,8 +85516,12 @@ function createRiskForkMcpHostAdapter(input = {}) {
     "max_requests_per_session",
     "max_request_bytes",
     "synthetic_demo_mode",
-    "portable_handle_boundary"
+    "portable_handle_boundary",
+    "require_portable_handle_boundary"
   ], "Risk Fork MCP host adapter input");
+  if (input.require_portable_handle_boundary !== void 0 && typeof input.require_portable_handle_boundary !== "boolean") {
+    throw new TypeError("require_portable_handle_boundary must be a boolean");
+  }
   if (!isRiskForkHostBoundary(input.host_boundary)) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.INVALID_CONFIGURATION,
@@ -85498,12 +85553,39 @@ function createRiskForkMcpHostAdapter(input = {}) {
     throw new TypeError("synthetic_demo_mode must be a boolean");
   }
   const syntheticDemoMode = input.synthetic_demo_mode === true;
-  if (input.portable_handle_boundary != null && !isMcpPortableHandlePreEffectBoundary(input.portable_handle_boundary)) {
+  const requirePortableHandleBoundary = input.require_portable_handle_boundary === true;
+  const hasPortableHandleBoundary = input.portable_handle_boundary != null;
+  const portableHandleBoundary = input.portable_handle_boundary ?? null;
+  if (requirePortableHandleBoundary) {
+    if (!hasPortableHandleBoundary) {
+      throw adapterError(
+        RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REQUIRED,
+        "Hosted composition requires the authenticated portable-handle boundary; portable_handle_boundary must be a factory-created pre-effect boundary"
+      );
+    }
+    if (!isMcpPortableHandlePreEffectBoundary(portableHandleBoundary)) {
+      if (isMcpPortableHandleRegistry(portableHandleBoundary)) {
+        throw adapterError(
+          RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED,
+          "portable_handle_boundary must be a factory-created portable-handle pre-effect boundary; a portable-handle registry (process-local or durable) is not an admission boundary"
+        );
+      }
+      throw adapterError(
+        RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_UNTRUSTED,
+        "portable_handle_boundary must be an exact factory-created portable-handle pre-effect boundary"
+      );
+    }
+  } else if (hasPortableHandleBoundary && !isMcpPortableHandlePreEffectBoundary(input.portable_handle_boundary)) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.INVALID_CONFIGURATION,
       "Portable-handle admission requires a factory-created clean host boundary"
     );
   }
+  const enforcement = {
+    authorizations: 0,
+    refusals: 0,
+    lastAuthorizationHash: null
+  };
   const sessions = /* @__PURE__ */ new Set();
   const runtime = { pendingOpens: 0 };
   const preEffect = input.host_boundary.preEffect.bind(input.host_boundary);
@@ -85687,7 +85769,9 @@ function createRiskForkMcpHostAdapter(input = {}) {
     preEffect,
     resolvePlan,
     syntheticDemoMode,
-    portableHandleBoundary: input.portable_handle_boundary ?? null
+    portableHandleBoundary,
+    requirePortableHandleBoundary,
+    enforcement
   }));
   return adapter;
 }
@@ -97053,7 +97137,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:b644c2209f9f3a93f866ca20a0be18c5d9a3ec379483ec8d9809c35a3e5322c0" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1a3045e487defb03ffbd99acb81585b0f5526d04582774ed1c1a0658d3198349" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

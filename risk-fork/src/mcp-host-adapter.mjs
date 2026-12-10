@@ -4,7 +4,10 @@ import { canonicalize, sha256Ref } from './canonical.mjs';
 import { networkPolicy } from './contracts.mjs';
 import { assertPreparedForCleanCommit } from './controller.mjs';
 import { isRiskForkHostBoundary } from './host-boundary.mjs';
-import { isMcpPortableHandlePreEffectBoundary } from './mcp-portable-handle-boundary.mjs';
+import {
+  isMcpPortableHandlePreEffectBoundary,
+  isMcpPortableHandleRegistry,
+} from './mcp-portable-handle-boundary.mjs';
 import {
   RISK_FORK_MCP_CHILD_OPERATION_SCHEMA,
   RISK_FORK_MCP_DESTINATION_POLICY_SCHEMA,
@@ -36,6 +39,8 @@ export const RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA =
   'agoragentic.risk-fork.mcp-phase-plan-request.v1';
 export const RISK_FORK_MCP_PHASE_PLAN_SCHEMA =
   'agoragentic.risk-fork.mcp-phase-plan.v1';
+export const RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA =
+  'agoragentic.risk-fork.mcp-host-adapter-diagnostics.v1';
 export {
   RISK_FORK_MCP_CHILD_OPERATION_SCHEMA,
   RISK_FORK_MCP_DESTINATION_POLICY_SCHEMA,
@@ -158,6 +163,10 @@ export const RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES = Object.freeze({
   PRE_EFFECT_REJECTED: 'RISK_FORK_MCP_PRE_EFFECT_REJECTED',
   PREPARED_RESULT_INVALID: 'RISK_FORK_MCP_PREPARED_RESULT_INVALID',
   CAPABILITY_NOT_ADVERTISED: 'RISK_FORK_MCP_CAPABILITY_NOT_ADVERTISED',
+  PORTABLE_HANDLE_BOUNDARY_REQUIRED: 'RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REQUIRED',
+  PORTABLE_HANDLE_BOUNDARY_UNTRUSTED: 'RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_UNTRUSTED',
+  PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED:
+    'RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED',
   FALLBACK_BLOCKED: 'RISK_FORK_MCP_FALLBACK_BLOCKED',
   DEADLINE_EXCEEDED: 'RISK_FORK_MCP_DEADLINE_EXCEEDED',
   ABORTED: 'RISK_FORK_MCP_ABORTED',
@@ -922,6 +931,60 @@ function throwIfAborted(context) {
   }
 }
 
+function requiredPortableHandleBoundaryEvidence() {
+  return deepFreeze({
+    schema: RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA,
+    portable_handle_boundary_required: true,
+    portable_handle_boundary_enforced: true,
+  });
+}
+
+// Refusal evidence is attached to the existing fail-closed boundary error. It
+// never replaces the deterministic portable-handle code, and it contains no
+// authentication material, handle value, principal reference, or token.
+function attachRequiredPortableHandleBoundaryRefusal(error) {
+  if (!error || typeof error !== 'object' || Object.isFrozen(error)) return;
+  try {
+    Object.defineProperty(error, 'diagnostics', {
+      value: deepFreeze({
+        ...requiredPortableHandleBoundaryEvidence(),
+        portable_handle_boundary_authorization: 'refused',
+      }),
+      enumerable: true,
+      configurable: true,
+      writable: false,
+    });
+  } catch {
+    // Diagnostics are additive; a host error object must never mask the refusal.
+  }
+}
+
+async function enforceRequiredPortableHandleBoundary(record, request, context, authentication) {
+  const boundary = record.portableHandleBoundary;
+  if (boundary === null) {
+    // Construction refuses this state; keep the request path fail-closed too.
+    throw adapterError(
+      RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REQUIRED,
+      'Portable-handle boundary enforcement is required but no factory-created boundary is installed',
+    );
+  }
+  try {
+    const authorization = await boundary.authorize(
+      request,
+      Object.freeze({ ...context, authentication }),
+    );
+    record.enforcement.authorizations += 1;
+    record.enforcement.lastAuthorizationHash = typeof authorization?.authorization_hash === 'string'
+      ? authorization.authorization_hash
+      : null;
+    return authorization;
+  } catch (error) {
+    record.enforcement.refusals += 1;
+    attachRequiredPortableHandleBoundaryRefusal(error);
+    throw error;
+  }
+}
+
 async function executePhase(record, request, context, authentication) {
   throwIfAborted(context);
   if (request.risk_profile.minimum_level === 'IRREVERSIBLE'
@@ -950,7 +1013,12 @@ async function executePhase(record, request, context, authentication) {
     record.syntheticDemoMode,
   );
   let preparedResult;
-  if (record.portableHandleBoundary) {
+  if (record.requirePortableHandleBoundary) {
+    // Hosted composition: current-request authentication and durable handle
+    // consumption are mandatory for every routed phase, including discovery.
+    await enforceRequiredPortableHandleBoundary(record, request, context, authentication);
+    throwIfAborted(context);
+  } else if (record.portableHandleBoundary) {
     await record.portableHandleBoundary.authorize(request, Object.freeze({ ...context, authentication }));
     throwIfAborted(context);
   }
@@ -1045,7 +1113,12 @@ export function createRiskForkMcpHostAdapter(input = {}) {
     'max_request_bytes',
     'synthetic_demo_mode',
     'portable_handle_boundary',
+    'require_portable_handle_boundary',
   ], 'Risk Fork MCP host adapter input');
+  if (input.require_portable_handle_boundary !== undefined
+    && typeof input.require_portable_handle_boundary !== 'boolean') {
+    throw new TypeError('require_portable_handle_boundary must be a boolean');
+  }
   if (!isRiskForkHostBoundary(input.host_boundary)) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.INVALID_CONFIGURATION,
@@ -1078,11 +1151,45 @@ export function createRiskForkMcpHostAdapter(input = {}) {
     throw new TypeError('synthetic_demo_mode must be a boolean');
   }
   const syntheticDemoMode = input.synthetic_demo_mode === true;
-  if (input.portable_handle_boundary != null
+  const requirePortableHandleBoundary = input.require_portable_handle_boundary === true;
+  const hasPortableHandleBoundary = input.portable_handle_boundary != null;
+  const portableHandleBoundary = input.portable_handle_boundary ?? null;
+  if (requirePortableHandleBoundary) {
+    // Hosted composition opt-in: the durable authenticated portable-handle
+    // boundary must be an exact factory-created pre-effect boundary. A missing
+    // capability, a lookalike authorize() callback, or a process-local/durable
+    // registry passed in its place all refuse at construction.
+    if (!hasPortableHandleBoundary) {
+      throw adapterError(
+        RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REQUIRED,
+        'Hosted composition requires the authenticated portable-handle boundary; portable_handle_boundary must be a factory-created pre-effect boundary',
+      );
+    }
+    if (!isMcpPortableHandlePreEffectBoundary(portableHandleBoundary)) {
+      if (isMcpPortableHandleRegistry(portableHandleBoundary)) {
+        throw adapterError(
+          RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED,
+          'portable_handle_boundary must be a factory-created portable-handle pre-effect boundary; a portable-handle registry (process-local or durable) is not an admission boundary',
+        );
+      }
+      throw adapterError(
+        RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_UNTRUSTED,
+        'portable_handle_boundary must be an exact factory-created portable-handle pre-effect boundary',
+      );
+    }
+  } else if (hasPortableHandleBoundary
     && !isMcpPortableHandlePreEffectBoundary(input.portable_handle_boundary)) {
+    // Legacy/default path: preserve the existing optional-boundary behavior.
     throw adapterError(RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.INVALID_CONFIGURATION,
       'Portable-handle admission requires a factory-created clean host boundary');
   }
+  // Mutable counters behind the frozen adapter record. They are exposed only as
+  // a frozen diagnostics snapshot; raw authentication material is never kept.
+  const enforcement = {
+    authorizations: 0,
+    refusals: 0,
+    lastAuthorizationHash: null,
+  };
   const sessions = new Set();
   const runtime = { pendingOpens: 0 };
   const preEffect = input.host_boundary.preEffect.bind(input.host_boundary);
@@ -1273,9 +1380,36 @@ export function createRiskForkMcpHostAdapter(input = {}) {
     preEffect,
     resolvePlan,
     syntheticDemoMode,
-    portableHandleBoundary: input.portable_handle_boundary ?? null,
+    portableHandleBoundary,
+    requirePortableHandleBoundary,
+    enforcement,
   }));
   return adapter;
+}
+
+// Returns a frozen evidence/diagnostics record for a factory-created adapter.
+// The clean-import envelope and host-session record keep their exact published
+// shapes, so required-boundary evidence is exposed here instead of mutating a
+// contract consumed by the separate MCP host enforcement boundary. The record
+// contains booleans, bounded counters, and a hash only; never raw handles,
+// principals, tokens, or authentication material.
+export function getRiskForkMcpHostAdapterDiagnostics(adapter) {
+  const record = adapterRecords.get(adapter);
+  if (!record) {
+    throw new TypeError(
+      'Risk Fork MCP host adapter diagnostics require an exact factory-created adapter',
+    );
+  }
+  return deepFreeze({
+    schema: RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA,
+    portable_handle_boundary_required: record.requirePortableHandleBoundary,
+    portable_handle_boundary_enforced: record.requirePortableHandleBoundary
+      && record.portableHandleBoundary !== null,
+    portable_handle_boundary_authorizations: record.enforcement.authorizations,
+    portable_handle_boundary_refusals: record.enforcement.refusals,
+    portable_handle_boundary_last_authorization_hash:
+      record.enforcement.lastAuthorizationHash,
+  });
 }
 
 export function isRiskForkMcpHostAdapter(value) {

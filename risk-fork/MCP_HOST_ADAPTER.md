@@ -30,6 +30,12 @@ tenant registry resolver, and descriptor-bound field contracts. Omitting it
 preserves the legacy source behavior; omission is not authenticated stateless
 protection. See [STATELESS_HOST_RUNBOOK.md](./STATELESS_HOST_RUNBOOK.md).
 
+Hosted composition must additionally set the explicit
+`require_portable_handle_boundary: true` opt-in described below. That option
+makes the durable authenticated portable-handle boundary a construction and
+admission requirement instead of an optional add-on; it does not deploy,
+qualify, or activate anything by itself.
+
 The returned object exposes exactly `openSession`, `executeFallback`, and
 `timeouts`. Controller, provider, descriptor source, phase-plan callback, session
 state, and transport state remain in module-private `WeakMap` records.
@@ -42,6 +48,7 @@ MCP enforcement request
   -> opaque clean-host phase-plan capability
   -> exact request-bound Savepoint Capsule + closed child operation
   -> configured per-request authentication + durable handle consumption/recheck
+     (mandatory for every routed phase when require_portable_handle_boundary is enabled)
   -> RiskForkHostBoundary.preEffect()
   -> RiskForkController.prepare()
   -> provider savepoint/fork/execute/taint validation/destruction verification
@@ -70,6 +77,74 @@ capabilities must match the bound MCP request. An `IRREVERSIBLE` or
 `prepare_only:true` request is rejected with
 `RISK_FORK_MCP_ACTION_PROPOSAL_REQUIRED`; this adapter never disguises an action
 proposal as a normal MCP tool result.
+
+## Hosted-composition requirement (Gate 2.5)
+
+The default adapter keeps the boundary optional for legacy/local use. A hosted
+composition must opt in explicitly:
+
+```js
+const hostAdapter = createRiskForkMcpHostAdapter({
+  host_boundary: riskForkHostBoundary,
+  trusted_phase_plan_source: phasePlans,
+  portable_handle_boundary: portableHandles, // createMcpPortableHandlePreEffectBoundary()
+  require_portable_handle_boundary: true,
+});
+```
+
+`require_portable_handle_boundary` is a boolean and is exact-validated; any other
+value is rejected with a `TypeError`. When enabled, construction fails closed with
+a deterministic `RiskForkMcpHostAdapterError.code` if the boundary is:
+
+- missing: `RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REQUIRED`;
+- not an exact factory-created
+  `createMcpPortableHandlePreEffectBoundary()` capability:
+  `RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_UNTRUSTED`;
+- a process-local or durable portable-handle registry passed in place of the
+  pre-effect boundary (a registry has an `authorize()` method but is not an
+  admission boundary): `RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED`.
+
+When enabled, every routed request — including `server/discover`, listing phases,
+`tools/call`, and resource/prompt reads — runs the configured current-request
+authentication and durable handle admission before `RiskForkHostBoundary.preEffect`
+can allocate a fork or start any transport action. There is no optional
+`if (portable_handle_boundary)` skip in required mode; an absent boundary refuses
+at construction and the request path re-checks that invariant. A denied, expired,
+revoked, cross-principal, cross-origin, or replayed admission fails before any
+provider or child effect.
+
+Because the clean-import envelope and host-session records are fixed exact-key
+contracts consumed by the separate Agoragentic MCP host, required-mode evidence is
+exposed without changing those records:
+
+```js
+import { getRiskForkMcpHostAdapterDiagnostics }
+  from '@agoragentic/risk-fork/mcp-host-adapter';
+
+const evidence = getRiskForkMcpHostAdapterDiagnostics(hostAdapter);
+// {
+//   schema: 'agoragentic.risk-fork.mcp-host-adapter-diagnostics.v1',
+//   portable_handle_boundary_required: true,
+//   portable_handle_boundary_enforced: true,
+//   portable_handle_boundary_authorizations: 2,
+//   portable_handle_boundary_refusals: 0,
+//   portable_handle_boundary_last_authorization_hash: 'sha256:…' | null,
+// }
+```
+
+The frozen diagnostics snapshot contains booleans, bounded counters, and a hash
+only — never raw handles, principal references, credentials, tokens, or
+authentication material. A refused required-mode admission also attaches
+`error.diagnostics` with `portable_handle_boundary_required:true`,
+`portable_handle_boundary_enforced:true`, and
+`portable_handle_boundary_authorization:'refused'`, while preserving the original
+deterministic portable-handle error code. Optional-mode (`false`/absent) behavior,
+record shapes, and error codes are unchanged.
+
+This source opt-in does not deploy, activate, migrate, or qualify anything. The
+managed-service composition must set it; hosted Gate 2.5 still requires the
+separate managed database, TLS, observer, and two-instance conformance gates in
+[managed-service/DEPLOYMENT_GATES.md](./managed-service/DEPLOYMENT_GATES.md).
 
 ## Integration shape
 
@@ -315,6 +390,11 @@ outer-host deadline, while this adapter's `close()` waits for terminal cleanup.
 - The source has no automatic global agent discovery or activation. Each MCP host
   must explicitly construct the opaque capabilities and install this adapter at
   its mandatory network/session boundary.
+- `require_portable_handle_boundary:true` is a source opt-in only. A hosted
+  composition that omits it retains legacy optional-boundary behavior, and this
+  package cannot observe, enforce, or verify a private deployment's construction
+  choice. The managed-service composition must set it and provide the separate
+  deployed evidence described in the deployment gates.
 
 Until those gaps are independently qualified, present this as a source-complete
 host-boundary coordinator plus default-off child transport and an honest local

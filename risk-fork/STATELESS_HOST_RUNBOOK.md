@@ -38,7 +38,10 @@ acknowledgement is not automatic retry authority.
    server origin, originating method/request, expiry, and allowed consumers.
 5. Install the pre-effect boundary with current authentication and exact field
    contracts. Every consequential/instruction-bearing request must use the host
-   adapter; direct calls around it remain a bypass.
+   adapter; direct calls around it remain a bypass. Hosted composition must also
+   pass `require_portable_handle_boundary: true` so the adapter refuses to
+   construct without that exact factory-created boundary and always authenticates
+   every routed phase before `preEffect`.
 
 The following is host construction code, not a runnable deployment command:
 
@@ -73,8 +76,24 @@ const portableHandles = createMcpPortableHandlePreEffectBoundary({
   }],
 });
 // createRiskForkMcpHostAdapter({ host_boundary, trusted_phase_plan_source,
-//   portable_handle_boundary: portableHandles });
+//   portable_handle_boundary: portableHandles,
+//   require_portable_handle_boundary: true });
 ```
+
+For hosted composition, `require_portable_handle_boundary: true` is the explicit
+Gate 2.5 opt-in, not a deployment step. It makes construction fail with
+`RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REQUIRED` when the boundary is missing,
+`RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_UNTRUSTED` when it is not the exact
+factory-created pre-effect capability, and
+`RISK_FORK_MCP_PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED` when a process-local or
+durable registry is passed in place of the boundary. When enabled, authentication
+and durable handle admission run for every routed phase before any fork, child,
+provider, or transport action; there is no optional skip. Evidence is available
+from the frozen `getRiskForkMcpHostAdapterDiagnostics(adapter)` record and from
+`error.diagnostics` on refused admissions, which contain booleans, counters, and
+hashes only. The default remains the legacy optional-boundary behavior. This
+option does not deploy, migrate, activate, or qualify anything; it must still be
+set by the actual managed-service composition.
 
 `reverifyIngressCredential(request, context)` is a trusted host capability. On
 every call it must validate the current credential, revocation, issuer, exact

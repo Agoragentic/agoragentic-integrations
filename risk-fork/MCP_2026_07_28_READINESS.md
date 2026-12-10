@@ -144,7 +144,7 @@ client-facing stateless stdio:        source available with legacy compatibility
 typed-result JSON Schema dialect:     2020-12 default; explicit draft-07 compatibility
 x-mcp-header annotated types:         string, integer, boolean; number rejected
 stateless handle binding primitive:  local and transactional PostgreSQL source available
-per-request handle/auth admission:   optional source boundary; host must install explicitly
+per-request handle/auth admission:   optional source boundary by default; hosted composition must set require_portable_handle_boundary:true (source opt-in, not deployed)
 MCP Apps active-content posture:      source default deny at local relay import
 MRTR / Tasks / subscriptions:         disabled, fail closed; MRTR/task rejection is hash-only
 authenticated remote MCP:             disabled

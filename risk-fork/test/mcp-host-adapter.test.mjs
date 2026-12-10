@@ -15,7 +15,9 @@ import { sha256Ref } from '../src/canonical.mjs';
 import { createSavepointCapsule } from '../src/contracts.mjs';
 import { RiskForkController } from '../src/controller.mjs';
 import {
+  createDurableMcpPortableHandleRegistry,
   createMcpPortableHandlePreEffectBoundary,
+  createMcpPortableHandleRegistry,
   RISK_FORK_MCP_PORTABLE_HANDLE_DIAGNOSTIC_CODES as HANDLE_CODES,
 } from '../src/mcp-portable-handle-boundary.mjs';
 import {
@@ -24,6 +26,7 @@ import {
   createTrustedRiskDescriptorSource,
 } from '../src/host-boundary.mjs';
 import {
+  RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA,
   RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES,
   RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
   RiskForkMcpHostAdapterError,
@@ -31,6 +34,7 @@ import {
   createRiskForkMcpHostAdapter,
   createRiskForkMcpPhasePlan,
   createTrustedRiskForkMcpPhasePlanSource,
+  getRiskForkMcpHostAdapterDiagnostics,
   isRiskForkMcpHostAdapter,
 } from '../src/mcp-host-adapter.mjs';
 import {
@@ -540,7 +544,13 @@ class DynamicMcpTestProvider extends RiskForkProvider {
   }
 }
 
-function dynamicFixture(resultFactory, transportEvidenceMutator, portableHandleBoundary = null, observePlanContext) {
+function dynamicFixture(
+  resultFactory,
+  transportEvidenceMutator,
+  portableHandleBoundary = null,
+  observePlanContext,
+  adapterOptions = {},
+) {
   const provider = new DynamicMcpTestProvider(resultFactory, transportEvidenceMutator);
   const controller = new RiskForkController({
     provider,
@@ -604,6 +614,7 @@ function dynamicFixture(resultFactory, transportEvidenceMutator, portableHandleB
     trusted_phase_plan_source: planSource,
     ...(portableHandleBoundary ? { portable_handle_boundary: portableHandleBoundary } : {}),
     clock: () => new Date(NOW),
+    ...adapterOptions,
   });
   return { adapter, hostBoundary, planSource, provider };
 }
@@ -738,6 +749,347 @@ test('host portable-handle admission reauthenticates every phase and rejects a c
   assert.equal(current.provider.sequence, 2, 'only the discovery savepoint and fork were allocated');
   assert.equal(current.provider.operations.length, 1);
   assert.equal(JSON.stringify(current.provider.operations).includes('tenant:test'), false);
+  await opened.session.close();
+});
+
+const DURABLE_HANDLE_VALUE = 'browser_0123456789abcdef';
+
+function portableIdentity(principalRef = sha256Ref('alice')) {
+  return {
+    tenant_ref: 'tenant:test',
+    principal_ref: principalRef,
+    issuer: 'https://identity.example.com/',
+    audience: 'https://mcp.agoragentic.com/rpc',
+    mcp_server_origin: 'https://mcp.agoragentic.com',
+    expires_at: LATER,
+  };
+}
+
+function emptyPortableBoundary(authenticate = () => portableIdentity()) {
+  return createMcpPortableHandlePreEffectBoundary({
+    authenticate,
+    registry_for_context: () => null,
+    contracts: [],
+    clock: () => new Date(NOW),
+  });
+}
+
+function localEchoDescriptor() {
+  return {
+    name: 'local_echo',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        browser_ref: { type: 'string' },
+        browser_binding: { type: 'object' },
+      },
+    },
+    annotations: completeAnnotations(),
+    capabilities: completeCapabilities(),
+  };
+}
+
+function durablePortableFixture(contracts = []) {
+  let storedBinding = null;
+  const databaseTime = NOW.toISOString();
+  const store = {
+    async register(_scope, _input, build) {
+      storedBinding = build(databaseTime);
+      return storedBinding;
+    },
+    async consume(_scope, _input, validate) {
+      if (!storedBinding) throw new Error('no durable binding is registered');
+      return validate(storedBinding, databaseTime);
+    },
+    async revoke() {},
+  };
+  const registry = createDurableMcpPortableHandleRegistry({
+    store,
+    tenant_ref: 'tenant:test',
+    key_id: 'key:test-v1',
+    hash_key: Buffer.alloc(32, 73),
+  });
+  let identity = portableIdentity();
+  const boundary = createMcpPortableHandlePreEffectBoundary({
+    authenticate: () => identity,
+    registry_for_context: () => registry,
+    contracts,
+    clock: () => new Date(NOW),
+  });
+  return {
+    registry,
+    boundary,
+    setPrincipal(principalRef) { identity = portableIdentity(principalRef); },
+  };
+}
+
+function durableHandleContract(descriptorHash) {
+  return {
+    phase: 'tools/call',
+    tool_name: 'local_echo',
+    tool_descriptor_hash: descriptorHash,
+    mcp_server_origin: 'https://mcp.agoragentic.com',
+    handle_path: ['arguments', 'browser_ref'],
+    binding_path: ['arguments', 'browser_binding'],
+  };
+}
+
+function registerDurableHandle(registry) {
+  return registry.register({
+    handle_value: DURABLE_HANDLE_VALUE,
+    principal_ref: sha256Ref('alice'),
+    issuer: 'https://identity.example.com/',
+    audience: 'https://mcp.agoragentic.com/rpc',
+    mcp_server_origin: 'https://mcp.agoragentic.com',
+    originating_method: 'tools/call',
+    originating_request_hash: sha256Ref('origin:request'),
+    allowed_consuming_methods: ['tools/call'],
+    ttl_ms: 60_000,
+    single_use: false,
+    max_consumptions: 2,
+  });
+}
+
+function durableHandleRequest(opened, descriptor, binding) {
+  return enforcementRequest({
+    schema: 'agoragentic.mcp.enforced-phase-request.v1',
+    phase: 'tools/call',
+    sessionBindingHash: opened.binding,
+    params: {
+      name: 'local_echo',
+      arguments: { browser_ref: DURABLE_HANDLE_VALUE, browser_binding: binding },
+    },
+    toolDescriptor: descriptor,
+    toolCapabilities: completeCapabilities(),
+    toolAnnotations: completeAnnotations(),
+    toolEffectStatus: 'explicit_read_only',
+  });
+}
+
+test('required portable-handle mode refuses missing, untrusted, and registry-only boundary capabilities', () => {
+  const base = dynamicFixture();
+  const create = (extra = {}) => createRiskForkMcpHostAdapter({
+    host_boundary: base.hostBoundary,
+    trusted_phase_plan_source: base.planSource,
+    clock: () => new Date(NOW),
+    ...extra,
+  });
+  const coded = (code) => (error) => error instanceof RiskForkMcpHostAdapterError
+    && error.code === code;
+
+  assert.throws(
+    () => create({ require_portable_handle_boundary: true }),
+    coded(RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REQUIRED),
+  );
+  assert.throws(
+    () => create({
+      require_portable_handle_boundary: true,
+      portable_handle_boundary: { authorize() {} },
+    }),
+    coded(RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_UNTRUSTED),
+  );
+  const processLocal = createMcpPortableHandleRegistry({ clock: () => new Date(NOW) });
+  assert.throws(
+    () => create({
+      require_portable_handle_boundary: true,
+      portable_handle_boundary: processLocal,
+    }),
+    coded(RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED),
+  );
+  const durableOnly = createDurableMcpPortableHandleRegistry({
+    store: {
+      async register() { throw new Error('construction-only store'); },
+      async consume() { throw new Error('construction-only store'); },
+      async revoke() {},
+    },
+    tenant_ref: 'tenant:test',
+    key_id: 'key:test-v1',
+    hash_key: Buffer.alloc(32, 7),
+  });
+  assert.throws(
+    () => create({
+      require_portable_handle_boundary: true,
+      portable_handle_boundary: durableOnly,
+    }),
+    coded(RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PORTABLE_HANDLE_BOUNDARY_REGISTRY_REJECTED),
+  );
+  assert.throws(() => create({ require_portable_handle_boundary: 'true' }), TypeError);
+
+  // Default mode stays exactly optional and keeps the legacy invalid-capability code.
+  assert.throws(
+    () => create({ portable_handle_boundary: { authorize() {} } }),
+    coded(RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.INVALID_CONFIGURATION),
+  );
+  const defaultAdapter = create();
+  assert.deepEqual(Object.keys(defaultAdapter).sort(), ['executeFallback', 'openSession', 'timeouts']);
+  const defaultDiagnostics = getRiskForkMcpHostAdapterDiagnostics(defaultAdapter);
+  assert.equal(defaultDiagnostics.schema, RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA);
+  assert.equal(defaultDiagnostics.portable_handle_boundary_required, false);
+  assert.equal(defaultDiagnostics.portable_handle_boundary_enforced, false);
+  assert.equal(defaultDiagnostics.portable_handle_boundary_authorizations, 0);
+  assert.equal(defaultDiagnostics.portable_handle_boundary_refusals, 0);
+  assert.equal(defaultDiagnostics.portable_handle_boundary_last_authorization_hash, null);
+  assert.equal(Object.isFrozen(defaultDiagnostics), true);
+
+  const required = create({
+    require_portable_handle_boundary: true,
+    portable_handle_boundary: emptyPortableBoundary(),
+  });
+  const requiredDiagnostics = getRiskForkMcpHostAdapterDiagnostics(required);
+  assert.equal(requiredDiagnostics.portable_handle_boundary_required, true);
+  assert.equal(requiredDiagnostics.portable_handle_boundary_enforced, true);
+  assert.deepEqual(Object.keys(required).sort(), ['executeFallback', 'openSession', 'timeouts']);
+  assert.throws(() => getRiskForkMcpHostAdapterDiagnostics({}), TypeError);
+});
+
+test('default portable-handle mode keeps optional admission and published record shapes', async () => {
+  const current = dynamicFixture(undefined, undefined, emptyPortableBoundary(), undefined, {
+    require_portable_handle_boundary: false,
+  });
+  const opened = await openDirect(current.adapter);
+  assert.deepEqual(Object.keys(current.adapter).sort(), ['executeFallback', 'openSession', 'timeouts']);
+  assert.deepEqual(Object.keys(opened.session).sort(), ['close', 'discovery', 'request', 'schema']);
+  const envelopeKeys = [
+    'authority_granted', 'clean_imported', 'evidence_hash', 'evidence_ref',
+    'phase', 'request_hash', 'request_id', 'result', 'schema',
+  ];
+  assert.deepEqual(Object.keys(opened.session.discovery).sort(), envelopeKeys);
+  const response = await opened.session.request(enforcementRequest({
+    schema: 'agoragentic.mcp.enforced-phase-request.v1',
+    phase: 'tools/list',
+    sessionBindingHash: opened.binding,
+  }));
+  assert.deepEqual(Object.keys(response).sort(), envelopeKeys);
+  const diagnostics = getRiskForkMcpHostAdapterDiagnostics(current.adapter);
+  assert.equal(diagnostics.portable_handle_boundary_required, false);
+  assert.equal(diagnostics.portable_handle_boundary_enforced, false);
+  assert.equal(diagnostics.portable_handle_boundary_authorizations, 0);
+  await opened.session.close();
+});
+
+test('required portable-handle mode authenticates every routed phase and records explicit evidence', async () => {
+  const capability = Object.freeze({ secretMarker: 'required-boundary-authentication-capability' });
+  let authenticationCalls = 0;
+  const boundary = emptyPortableBoundary((_request, context) => {
+    authenticationCalls += 1;
+    assert.equal(context.authentication, capability);
+    return portableIdentity();
+  });
+  const current = dynamicFixture(undefined, undefined, boundary, undefined, {
+    require_portable_handle_boundary: true,
+  });
+  const opened = await openDirect(current.adapter, { authentication: capability });
+  const response = await opened.session.request(enforcementRequest({
+    schema: 'agoragentic.mcp.enforced-phase-request.v1',
+    phase: 'tools/list',
+    sessionBindingHash: opened.binding,
+  }), { authentication: capability });
+  assert.deepEqual(response.result.tools.map((tool) => tool.name), ['local_echo']);
+  assert.equal(authenticationCalls, 2, 'discovery and the routed request each reauthenticate');
+  assert.deepEqual(
+    current.provider.operations.map((operation) => operation.phase),
+    ['server/discover', 'tools/list'],
+  );
+  const diagnostics = getRiskForkMcpHostAdapterDiagnostics(current.adapter);
+  assert.equal(diagnostics.portable_handle_boundary_required, true);
+  assert.equal(diagnostics.portable_handle_boundary_enforced, true);
+  assert.equal(diagnostics.portable_handle_boundary_authorizations, 2);
+  assert.equal(diagnostics.portable_handle_boundary_refusals, 0);
+  assert.equal(diagnostics.portable_handle_boundary_last_authorization_hash, null);
+  const serialized = JSON.stringify(diagnostics);
+  assert.equal(serialized.includes(capability.secretMarker), false);
+  assert.equal(serialized.includes('tenant:test'), false);
+  assert.equal(serialized.includes(sha256Ref('alice')), false);
+  await opened.session.close();
+});
+
+test('required portable-handle mode refuses authentication denial and expiry before any effect', async () => {
+  const denied = dynamicFixture(undefined, undefined, emptyPortableBoundary(() => {
+    throw new Error('revoked credential');
+  }), undefined, { require_portable_handle_boundary: true });
+  const capability = Object.freeze({ secretMarker: 'denied-authentication-capability' });
+  await assert.rejects(
+    denied.adapter.openSession(enforcementRequest({
+      schema: 'agoragentic.mcp.enforced-session-open-request.v1',
+      phase: 'server/discover',
+      params: { protocol_version: '2026-07-28', stateless_required: true },
+    }), { authentication: capability }),
+    (error) => error.code === HANDLE_CODES.AUTHENTICATION_REQUIRED
+      && error.diagnostics?.portable_handle_boundary_required === true
+      && error.diagnostics?.portable_handle_boundary_enforced === true
+      && error.diagnostics?.portable_handle_boundary_authorization === 'refused',
+  );
+  assert.equal(denied.provider.sequence, 0);
+  assert.equal(denied.provider.operations.length, 0);
+  const refusedDiagnostics = getRiskForkMcpHostAdapterDiagnostics(denied.adapter);
+  assert.equal(refusedDiagnostics.portable_handle_boundary_authorizations, 0);
+  assert.equal(refusedDiagnostics.portable_handle_boundary_refusals, 1);
+
+  const expired = dynamicFixture(undefined, undefined, createMcpPortableHandlePreEffectBoundary({
+    authenticate: () => ({ ...portableIdentity(), expires_at: NOW.toISOString() }),
+    registry_for_context: () => null,
+    contracts: [],
+    clock: () => new Date(NOW),
+  }), undefined, { require_portable_handle_boundary: true });
+  await assert.rejects(
+    openDirect(expired.adapter),
+    (error) => error.code === HANDLE_CODES.AUTHENTICATION_REQUIRED,
+  );
+  assert.equal(expired.provider.sequence, 0);
+  assert.equal(expired.provider.operations.length, 0);
+  assert.equal(
+    getRiskForkMcpHostAdapterDiagnostics(expired.adapter).portable_handle_boundary_refusals,
+    1,
+  );
+});
+
+test('required portable-handle mode refuses cross-principal durable handle consumption before any effect', async () => {
+  const descriptor = localEchoDescriptor();
+  const durable = durablePortableFixture([durableHandleContract(sha256Ref(descriptor))]);
+  const binding = await registerDurableHandle(durable.registry);
+  durable.setPrincipal(sha256Ref('bob'));
+  const current = dynamicFixture(undefined, undefined, durable.boundary, undefined, {
+    require_portable_handle_boundary: true,
+  });
+  const opened = await openDirect(current.adapter);
+  await assert.rejects(
+    opened.session.request(durableHandleRequest(opened, descriptor, binding)),
+    (error) => error.code === HANDLE_CODES.CONTEXT_MISMATCH,
+  );
+  assert.deepEqual(
+    current.provider.operations.map((operation) => operation.phase),
+    ['server/discover'],
+  );
+  assert.equal(current.provider.destroyedForks.size, 1);
+  const diagnostics = getRiskForkMcpHostAdapterDiagnostics(current.adapter);
+  assert.equal(diagnostics.portable_handle_boundary_authorizations, 1);
+  assert.equal(diagnostics.portable_handle_boundary_refusals, 1);
+});
+
+test('required portable-handle mode consumes a durable handle before effect and records receipt evidence', async () => {
+  const descriptor = localEchoDescriptor();
+  const durable = durablePortableFixture([durableHandleContract(sha256Ref(descriptor))]);
+  const binding = await registerDurableHandle(durable.registry);
+  const current = dynamicFixture(undefined, undefined, durable.boundary, undefined, {
+    require_portable_handle_boundary: true,
+  });
+  const opened = await openDirect(current.adapter);
+  const response = await opened.session.request(durableHandleRequest(opened, descriptor, binding));
+  assert.equal(response.result.isError, false);
+  assert.deepEqual(
+    current.provider.operations.map((operation) => operation.phase),
+    ['server/discover', 'tools/call'],
+  );
+  const diagnostics = getRiskForkMcpHostAdapterDiagnostics(current.adapter);
+  assert.equal(diagnostics.portable_handle_boundary_authorizations, 2);
+  assert.equal(diagnostics.portable_handle_boundary_refusals, 0);
+  assert.match(
+    diagnostics.portable_handle_boundary_last_authorization_hash,
+    /^sha256:[a-f0-9]{64}$/,
+  );
+  const serialized = JSON.stringify(diagnostics);
+  assert.equal(serialized.includes(DURABLE_HANDLE_VALUE), false);
+  assert.equal(serialized.includes(sha256Ref('alice')), false);
   await opened.session.close();
 });
 
