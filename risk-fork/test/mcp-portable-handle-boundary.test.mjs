@@ -5,6 +5,8 @@ import { sha256Ref } from '../src/canonical.mjs';
 import {
   RISK_FORK_MCP_PORTABLE_HANDLE_DIAGNOSTIC_CODES as CODES,
   RiskForkMcpPortableHandleError,
+  createDurableMcpPortableHandleRegistry,
+  createMcpPortableHandlePreEffectBoundary,
   createMcpPortableHandleRegistry,
   isMcpPortableHandleRegistry,
 } from '../src/mcp-portable-handle-boundary.mjs';
@@ -330,5 +332,65 @@ test('closing from the registry clock revokes in-progress registration and autho
   assert.throws(
     () => authorizationRegistry.authorize(authorization(binding)),
     assertCode(CODES.CLOSED),
+  );
+});
+
+test('a contracted portable-handle boundary refuses non-durable and cross-tenant registries', async () => {
+  const now = new Date('2026-10-02T12:00:00.000Z');
+  const identity = {
+    tenant_ref: 'tenant:test',
+    principal_ref: PRINCIPAL,
+    issuer: 'https://identity.example.com/',
+    audience: 'https://mcp.example.com/rpc',
+    mcp_server_origin: 'https://mcp.example.com',
+    expires_at: '2026-10-02T12:01:00.000Z',
+  };
+  const contract = {
+    phase: 'tools/call',
+    tool_name: 'get_data',
+    tool_descriptor_hash: sha256Ref('tool'),
+    mcp_server_origin: 'https://mcp.example.com',
+    handle_path: ['handle'],
+    binding_path: ['binding'],
+  };
+  const request = {
+    phase: 'tools/call',
+    tool_name: 'get_data',
+    tool_descriptor_hash: sha256Ref('tool'),
+    mcp_server_origin: 'https://mcp.example.com',
+    request_hash: sha256Ref('request:boundary:durable'),
+    params: { handle: 'browser_0123456789abcdef', binding: {} },
+  };
+  const localBoundary = createMcpPortableHandlePreEffectBoundary({
+    authenticate: () => identity,
+    registry_for_context: () => createMcpPortableHandleRegistry({ clock: () => now }),
+    contracts: [contract],
+    clock: () => now,
+  });
+  await assert.rejects(
+    localBoundary.authorize(request, {}),
+    assertCode(CODES.INVALID_CONFIGURATION),
+  );
+
+  const store = {
+    async register(_scope, _input, build) { return build(now.toISOString()); },
+    async consume() { throw new Error('must not consume without a matching tenant'); },
+    async revoke() {},
+  };
+  const wrongTenant = createDurableMcpPortableHandleRegistry({
+    store,
+    tenant_ref: 'tenant:other',
+    key_id: 'key:test-v1',
+    hash_key: Buffer.alloc(32, 73),
+  });
+  const durableBoundary = createMcpPortableHandlePreEffectBoundary({
+    authenticate: () => identity,
+    registry_for_context: () => wrongTenant,
+    contracts: [contract],
+    clock: () => now,
+  });
+  await assert.rejects(
+    durableBoundary.authorize(request, {}),
+    assertCode(CODES.INVALID_CONFIGURATION),
   );
 });

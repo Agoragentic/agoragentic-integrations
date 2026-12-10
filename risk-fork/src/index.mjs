@@ -139,6 +139,7 @@ export {
 export {
   RISK_FORK_MCP_CHILD_OPERATION_SCHEMA,
   RISK_FORK_MCP_DESTINATION_POLICY_SCHEMA,
+  RISK_FORK_MCP_HOST_ADAPTER_DIAGNOSTICS_SCHEMA,
   RISK_FORK_MCP_HOST_ADAPTER_SCHEMA,
   RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES,
   RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA,
@@ -149,6 +150,7 @@ export {
   createRiskForkMcpHostAdapter,
   createRiskForkMcpPhasePlan,
   createTrustedRiskForkMcpPhasePlanSource,
+  getRiskForkMcpHostAdapterDiagnostics,
   isRiskForkMcpHostAdapter,
 } from './mcp-host-adapter.mjs';
 export {
