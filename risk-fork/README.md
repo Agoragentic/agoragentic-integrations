@@ -2,7 +2,7 @@
 
 Risk Fork now has its own public source repository at [Agoragentic/risk-fork](https://github.com/Agoragentic/risk-fork). This integrations directory remains the compatibility source for existing consumers until their exact source and package lineage is separately qualified; the standalone repository does not itself establish publication, deployment, or live protection.
 
-![Risk Fork — run untrusted MCP and tool calls in a disposable environment while the trusted parent retains identity, memory, and authority.](./assets/risk-fork-social-preview.svg)
+![Risk Fork — fork before risk: a trusted parent keeps identity, memory, and authority while untrusted MCP and tool calls are evaluated separately.](./assets/risk-fork-hero.png)
 
 Risk Fork is an experimental, source-only package for **fork-before-risk** agent execution. It defines provider-neutral contracts for classifying a proposed interaction, capturing a reference-only Savepoint Capsule, executing in a tainted child, validating a narrowly typed result, destroying the child, and—only from a clean controller—committing an accepted artifact.
 
