@@ -68071,7 +68071,7 @@ var PostgresManagedServiceStore = class {
       return await this.#withTransaction(async (client) => {
         const tenantId = requireTenantId(input.tenant_id);
         const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
-        const requestHash = requireSha256(input.request_hash, "request_hash");
+        requireSha256(input.request_hash, "request_hash");
         const tenantResult = await client.query(
           `SELECT * FROM ${this.#schema}.lock_managed_tenant_update($1)`,
           [tenantId]
@@ -97427,7 +97427,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1b36a35bc0b9e97365b6f3a324e69a48e502d7cb408f6dec4799c57d965d52cd" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:ba00c8f9c022684573cc907078b78f5bdbb4a677d984abe5c0ec257f64334dbf" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

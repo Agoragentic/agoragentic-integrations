@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:1b36a35bc0b9e97365b6f3a324e69a48e502d7cb408f6dec4799c57d965d52cd"
+    "sha256": "sha256:ba00c8f9c022684573cc907078b78f5bdbb4a677d984abe5c0ec257f64334dbf"
   },
   "reviewed_sources": [
     {
@@ -329,8 +329,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/postgres-store.mjs",
-      "bytes": 103012,
-      "sha256": "sha256:9b6572a3d3303f1da2ba121a7400fd2972d6b439eb37ed97574bc14b17045be4"
+      "bytes": 102992,
+      "sha256": "sha256:519ee26b8dde19cb1615ea0d9f63fc828bc98d8c73b35e6119a72c2688c589fd"
     },
     {
       "path": "risk-fork/managed-service/src/postgres-telemetry-attestation.mjs",
@@ -2909,8 +2909,8 @@
     {
       "path": "risk-fork/managed-service/src/postgres-store.mjs",
       "source": "reviewed_source",
-      "bytes": 103012,
-      "sha256": "sha256:9b6572a3d3303f1da2ba121a7400fd2972d6b439eb37ed97574bc14b17045be4"
+      "bytes": 102992,
+      "sha256": "sha256:519ee26b8dde19cb1615ea0d9f63fc828bc98d8c73b35e6119a72c2688c589fd"
     },
     {
       "path": "risk-fork/managed-service/src/postgres-worker-delivery-attestation.mjs",
@@ -3458,8 +3458,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4151880,
-    "sha256": "sha256:f9631da9268c06a991bfe5b4efc27af5d537bb3586c68eb320e3418aafb4397f"
+    "bytes": 4151860,
+    "sha256": "sha256:42f605ff5cf1aa1be9a73722340501c116c711f351b02d6247dd9f26aea6f59f"
   },
   "packaged_assets": [
     {

@@ -663,7 +663,7 @@ export class PostgresManagedServiceStore {
       return await this.#withTransaction(async (client) => {
       const tenantId = requireTenantId(input.tenant_id);
       const invocationRef = requireInvocationRef(input.invocation_ref, 'invocation_ref');
-      const requestHash = requireSha256(input.request_hash, 'request_hash');
+      requireSha256(input.request_hash, 'request_hash');
       // Match the tenant -> invocation -> credential order used by mutations.
       const tenantResult = await client.query(
         `SELECT * FROM ${this.#schema}.lock_managed_tenant_update($1)`,
