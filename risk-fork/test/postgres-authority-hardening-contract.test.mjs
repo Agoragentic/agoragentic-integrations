@@ -7,6 +7,7 @@ import pg from 'pg';
 import { PostgresDistributedCommitAuthority } from '../src/adapters/postgres-authority.mjs';
 import {
   buildPostgresAuthorityPoolConfig,
+  createPostgresAuthorityPool,
   migratePostgresDistributedAuthority,
   verifyPostgresAuthorityClientTransport,
   verifyPostgresDistributedAuthoritySchema,
@@ -174,6 +175,38 @@ function schemaVerificationClient(migrationHash, { allowAuditUpdate = false } = 
       throw new Error(`Unexpected verification query: ${sql}`);
     },
   };
+}
+
+// Exercise the two distinct pg error emitters without connecting to a database.
+for (const state of ['checked out', 'idle']) {
+  test(`owned pool handles ${state} connection loss without leaking diagnostics`, async (t) => {
+    const pool = await createPostgresAuthorityPool({ connectionString: CONNECTION_STRING });
+    t.after(() => pool.end());
+    const warnings = t.mock.method(process, 'emitWarning', () => {});
+    const client = new pg.Client({ connectionString: CONNECTION_STRING });
+    const initial = client.listenerCount('error');
+    pool.emit('connect', client);
+    for (let use = 0; use < 16; use += 1) {
+      pool.emit('acquire', client);
+      pool.emit('release', undefined, client);
+    }
+    if (state === 'checked out') pool.emit('acquire', client);
+    assert.equal(client.listenerCount('error'), initial + 1);
+    const emitter = state === 'idle' ? pool : client;
+    const fault = new Error('synthetic disconnect detail');
+    // Node throws synchronously if the first error has no listener.
+    assert.doesNotThrow(() => emitter.emit('error', fault));
+    let observed;
+    emitter.on('error', (error) => { observed = error; });
+    emitter.emit('error', fault);
+    assert.equal(observed, fault);
+    assert.equal(warnings.mock.callCount(), 1);
+    assert.deepEqual(warnings.mock.calls[0].arguments, [
+      'Risk Fork PostgreSQL connection lost',
+      { code: 'RISK_FORK_POSTGRES_CONNECTION_LOST' },
+    ]);
+    assert.equal(pool.totalCount, 0);
+  });
 }
 
 test('production authority requires pinned verified TLS and verify-only initialization', () => {
