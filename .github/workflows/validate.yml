@@ -35,7 +35,7 @@ on:
       - 'agent-payments-assurance-challenge/**'
       - 'opencode/**'
       - 'sdk/**'
-      - 'starters/**'
+      - 'examples/starters/**'
       - 'rust-framework/**'
       - 'coinbase-agentic-wallets/**'
       - 'agenttax/**'
@@ -128,9 +128,9 @@ jobs:
       - name: Exercise the local starters and public SDK packages
         timeout-minutes: 6
         run: |
-          node starters/start.mjs
-          node starters/test.mjs
-          node starters/scripts/check-starter-install.mjs
+          node examples/starters/start.mjs
+          node examples/starters/test.mjs
+          node examples/starters/scripts/check-starter-install.mjs
           node rust-framework/run_tests.mjs
 
       - name: Validate source-only SAM Interchange adapter

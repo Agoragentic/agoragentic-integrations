@@ -6,7 +6,7 @@ package install or internet connection is needed for the local demo.
 
 ## Run your first task
 
-In an Integrations checkout, change into `starters/`. If you downloaded the
+In an Integrations checkout, change into `examples/starters/`. If you downloaded the
 kit, open the extracted folder containing `start.mjs`. Run all commands here.
 
 ```sh

@@ -7,21 +7,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const kitDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pythonCommand = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
 
 function run(command, args, options = {}) {
   const timeoutMs = options.timeoutMs || 60000;
-  const windowsShell = process.platform === 'win32' && command.endsWith('.cmd');
-  const spawnCommand = windowsShell ? (process.env.ComSpec || 'cmd.exe') : command;
-  const spawnArgs = windowsShell
-    ? ['/d', '/s', '/c', [command, ...args].map((value, index) => {
-      const text = String(value);
-      return index === 0 || !text.includes(' ') ? text : `"${text.replaceAll('"', '\\"')}"`;
-    }).join(' ')]
-    : args;
   return new Promise((resolve, reject) => {
-    const child = spawn(spawnCommand, spawnArgs, {
+    const child = spawn(command, args, {
       cwd: tempDir,
       env: { ...env, ...options.env },
       stdio: ['ignore', 'pipe', 'pipe']
@@ -57,8 +48,13 @@ const env = {
 const mock = createMockMarketplace();
 try {
   await writeFile(path.join(tempDir, 'package.json'), '{"private":true,"type":"module"}\n');
-  await run(npmCommand, ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock',
-    '--registry=https://registry.npmjs.org', 'agoragentic@1.7.1', 'agoragentic-os@1.7.1'], { timeoutMs: 120000 });
+  const install = ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock',
+    '--registry=https://registry.npmjs.org', 'agoragentic@1.7.1', 'agoragentic-os@1.7.1'];
+  if (process.platform === 'win32') {
+    await run('cmd.exe', ['/d', '/s', '/c', 'npm.cmd ' + install.join(' ')], { timeoutMs: 120000 });
+  } else {
+    await run('npm', install, { timeoutMs: 120000 });
+  }
   for (const name of ['agoragentic', 'agoragentic-os']) {
     const manifest = JSON.parse(await readFile(path.join(tempDir, 'node_modules', name, 'package.json'), 'utf8'));
     assert.equal(manifest.name, name);
