@@ -52,7 +52,7 @@ import {
   managedClientRequestHash,
   normalizeManagedResourceJournalReceipt,
 } from './invocation-integrity.mjs';
-import { createBudgetDenialObserver, markBudgetDenial } from './budget-observation.mjs';
+import { createBudgetDenialObserver, createBudgetDenialRecorder, markBudgetDenial } from './budget-observation.mjs';
 
 const trustedCaPinnedPools = new WeakSet();
 const managedOwnedPools = new WeakSet();
@@ -274,6 +274,7 @@ export class PostgresManagedServiceStore {
   #maxClockSkewMs;
   #closed = false;
   #observeBudgetDenial;
+  #recordBudgetDenial;
 
   constructor({
     pool,
@@ -283,6 +284,7 @@ export class PostgresManagedServiceStore {
     eventRef = () => `evt_${randomUUID()}`,
     expectedOwner,
     observeBudgetDenial: denialObserver,
+    recordBudgetDenial: denialRecorder,
   } = {}) {
     if (!pool || typeof pool.connect !== 'function') {
       throw new TypeError('PostgreSQL managed store requires pool.connect()');
@@ -311,6 +313,7 @@ export class PostgresManagedServiceStore {
     this.#requireTls = requireTls;
     this.#eventRef = eventRef;
     this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
+    this.#recordBudgetDenial = createBudgetDenialRecorder(denialRecorder);
   }
 
   async #withClient(callback) {
@@ -481,10 +484,13 @@ export class PostgresManagedServiceStore {
   }
 
   async #assertAdmissionAuthority(client, input) {
-    await this.#assertClaimantCredentialActive(client, requireTenantId(input.tenant_id),
-      requireOpaqueRef(input.key_id, 'admitting key_id'), 'invocations:write', input.key_hash);
+    const tenantId = requireTenantId(input.tenant_id);
+    const keyId = requireOpaqueRef(input.key_id, 'admitting key_id');
+    const principal = Object.freeze({ tenant_id: tenantId, key_id: keyId });
+    await this.#assertClaimantCredentialActive(client, tenantId, keyId, 'invocations:write', input.key_hash);
     // Database time is authoritative, including after lock waits and retries.
     assertManagedPrincipalWindow(input.principal_window, await this.#databaseNow(client));
+    return principal;
   }
 
   async #appendAudit(client, row, eventType, occurredAt, details = {}, eventRef = undefined) {
@@ -652,10 +658,12 @@ export class PostgresManagedServiceStore {
   }
 
   async admitInvocation(input) {
+    const admissionStarted = Math.round(performance.now());
     try {
       return await this.#withTransaction(async (client) => {
       const tenantId = requireTenantId(input.tenant_id);
       const invocationRef = requireInvocationRef(input.invocation_ref, 'invocation_ref');
+      const requestHash = requireSha256(input.request_hash, 'request_hash');
       // Match the tenant -> invocation -> credential order used by mutations.
       const tenantResult = await client.query(
         `SELECT * FROM ${this.#schema}.lock_managed_tenant_update($1)`,
@@ -667,7 +675,7 @@ export class PostgresManagedServiceStore {
           FOR UPDATE`,
         [tenantId, requireSha256(input.idempotency_hash, 'idempotency_hash')],
       );
-      await this.#assertAdmissionAuthority(client, input);
+      const principal = await this.#assertAdmissionAuthority(client, input);
       if (existingResult.rowCount === 1) {
         const existing = existingResult.rows[0];
         if (existing.request_hash !== input.request_hash) {
@@ -722,7 +730,8 @@ export class PostgresManagedServiceStore {
       if (estimated > invocationCap) {
         throw markBudgetDenial(managedError(
           'Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429,
-        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash,
+          principal, started_ms: admissionStarted, ended_ms: Math.round(performance.now()), durable: this.#recordBudgetDenial !== undefined });
       }
       const active = await client.query(
         `SELECT count(*)::integer AS active_count
@@ -761,7 +770,8 @@ export class PostgresManagedServiceStore {
       if (projected > dailyCap) {
         throw markBudgetDenial(managedError(
           'Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429,
-        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash,
+          principal, started_ms: admissionStarted, ended_ms: Math.round(performance.now()), durable: this.#recordBudgetDenial !== undefined });
       }
       await client.query(
         `UPDATE ${this.#schema}.managed_usage_buckets
@@ -838,6 +848,7 @@ export class PostgresManagedServiceStore {
         );
       }
       this.#observeBudgetDenial?.dispatch(error);
+      this.#recordBudgetDenial?.dispatch(error);
       throw error;
     }
   }
@@ -2126,6 +2137,13 @@ export class PostgresManagedServiceStore {
     await this.#pool.end();
     return true;
   }
+
+  budgetDenialHealth() { return this.#recordBudgetDenial?.health() ?? Object.freeze({ enabled: false }); }
+  getBudgetDenialRecorder() { return this.#recordBudgetDenial; }
+
+  flushBudgetDenials(options) {
+    return this.#recordBudgetDenial?.flush(options) ?? Promise.resolve(Object.freeze({ settled: true, pending: 0 }));
+  }
 }
 
 export async function createPostgresManagedServiceStore(options = {}) {
@@ -2141,8 +2159,10 @@ export async function createPostgresManagedServiceStore(options = {}) {
     'eventRef',
     'expectedOwner',
     'observeBudgetDenial',
+    'recordBudgetDenial',
   ], 'managed PostgreSQL store options');
   createBudgetDenialObserver(options.observeBudgetDenial);
+  createBudgetDenialRecorder(options.recordBudgetDenial);
   const pool = await createPostgresAuthorityPool({
     connectionString: options.connectionString,
     requireTls: true,
@@ -2163,6 +2183,7 @@ export async function createPostgresManagedServiceStore(options = {}) {
       eventRef: options.eventRef,
       expectedOwner: options.expectedOwner,
       observeBudgetDenial: options.observeBudgetDenial,
+      recordBudgetDenial: options.recordBudgetDenial,
     });
     await store.initialize();
     return store;

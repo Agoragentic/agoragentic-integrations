@@ -116,6 +116,45 @@ export async function createBundledManagedFixture(api) {
 }
 
 export const managedRuntimeCases = {
+  async 'bundled durable direct budget recorder is opt-in and preserves original 429'(api) {
+    const packets = [];
+    const tenant = { tenant_id: 'tenant_recorder', status: 'active', daily_budget_micros: 1_000_000,
+      max_invocation_cost_micros: 100, max_concurrent_invocations: 4 };
+    const token = 'rf_recorder_fixture_' + 'x'.repeat(32);
+    const credentials = [{ schema: api.MANAGED_API_KEY_SCHEMA, key_id: 'key_recorder', tenant_id: tenant.tenant_id,
+      key_hash: api.hashManagedApiKey(token), scopes: ['invocations:write'], not_before: NOW,
+      expires_at: '2026-09-06T00:00:00.000Z', revoked_at: null }];
+    const store = new api.MemoryManagedServiceStore({ tenants: [tenant], credentials,
+      recordBudgetDenial: async (packet, { signal }) => {
+        assert.equal(signal.aborted, false); packets.push(packet);
+        return { event_ref: packet.event_ref, persisted: true };
+      } });
+    const auth = api.createManagedAuthenticator({ store, clock: () => new Date(NOW) });
+    const principal = await auth.authenticate(`Bearer ${token}`, 'invocations:write');
+    const provider = new api.RiskForkProvider({ id: 'recorder-provider', capabilities: {
+      supports_filesystem_snapshot: true, supports_network_policy: true, supports_verified_destruction: true,
+      supports_hard_ttl: true, child_credentials_mode: 'prohibited', isolation_class: 'local_test_fixture_only',
+      adapter_implementation: 'bundled_recorder_fixture', mock_conformance: 'local_unit_test',
+    } });
+    const registry = api.createManagedProviderRegistry([{ provider, enabled: true,
+      adapter_digest: hash('recorder adapter'), qualification_class: 'local_test',
+      qualification_receipt_hash: hash('recorder qualification'), tenant_ids: [tenant.tenant_id],
+      verify_resource_binding: () => true, verify_cleanup_evidence: () => true, verify_recovery_absence: () => true }]);
+    const plane = api.createManagedRiskForkControlPlane({ store, providerRegistry: registry,
+      config: api.createManagedServiceConfig({ enabled: true, environment: 'local_test' }),
+      requirePrincipal: auth.requirePrincipal, clock: () => new Date(NOW),
+      invocationRef: () => 'rfi_recorder', requestNonce: () => 'nonce_recorder' });
+    await assert.rejects(plane.admitInvocation(principal, {
+      idempotency_key: 'recorder-budget-denial-0001', provider_id: provider.id,
+      operation: { kind: 'mcp_tool_call', tool_name: 'example_tool', arguments: {} }, estimated_cost_micros: 101,
+    }), (error) => error.code === 'INVOCATION_BUDGET_EXCEEDED' && error.status === 429);
+    await store.flushBudgetDenials();
+    assert.equal(packets.length, 1); assert.equal(packets[0].event, 'invocation_budget_denied');
+    assert.equal(packets[0].route_class, 'admission'); assert.equal(packets[0].status, 429);
+    assert.equal(Object.isFrozen(packets[0]), true); assert.equal(store.budgetDenialHealth().recorded, 1);
+    assert.equal(await store.getInvocation(tenant.tenant_id, 'rfi_recorder'), null);
+    assert.equal(api.MANAGED_SERVICE_PRODUCTION_QUALIFIED, false);
+  },
   async 'bundled factories retain shared brands and production default-off'(api) {
     assert.equal(api.MANAGED_SERVICE_PRODUCTION_QUALIFIED, false);
     assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.managed_postgres_qualified, false);

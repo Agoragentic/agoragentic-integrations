@@ -127,3 +127,71 @@ test('HTTP policy fallback records a denial when its direct observer is saturate
   assert.equal(events.filter((event) => event.outcome === 'budget_limited').length, 1);
   pending.splice(0).forEach((resolve) => resolve());
 });
+
+test('opt-in durable recorder emits one closed v5 packet with measured interval and bounded health', async () => {
+  const packets = [];
+  const fixture = await createFixture({ tenantInvocationBudget: 50_000,
+    recordBudgetDenial: async (packet) => { packets.push(packet); return { event_ref: packet.event_ref, persisted: true }; } });
+  let original;
+  await assert.rejects(fixture.controlPlane.admitInvocation(fixture.principal, invocationRequest()),
+    (error) => { original = error; return error.code === 'INVOCATION_BUDGET_EXCEEDED' && error.status === 429; });
+  await fixture.store.flushBudgetDenials();
+  assert.equal(packets.length, 1);
+  assert.equal(packets[0].event, 'invocation_budget_denied');
+  assert.equal(packets[0].route_class, 'admission');
+  assert.equal(Number.isSafeInteger(packets[0].duration_ms) && packets[0].duration_ms >= 0, true);
+  assert.equal(fixture.store.budgetDenialHealth().recorded, 1);
+  assert.equal(await fixture.store.getInvocation('tenant_alpha', 'rfi_0001'), null);
+  assert.equal(original.code, 'INVOCATION_BUDGET_EXCEEDED');
+});
+
+test('HTTP independently appends the same canonical packet only for the matching principal', async () => {
+  const direct = [], http = [];
+  const fixture = await createFixture({ tenantInvocationBudget: 50_000,
+    recordBudgetDenial: async (packet) => { direct.push(packet); return { event_ref: packet.event_ref, persisted: true }; } });
+  const policy = createManagedRequestPolicy({
+    readControl: async () => ({ enabled: true, epoch: 0 }), consumeRateLimit: async () => ({ allowed: true, retry_after_seconds: 0 }),
+    emitTelemetry: (packet) => { http.push(packet); }, observeBudgetDenials: true,
+  });
+  const decision = await policy.beforeMutation({ principal: fixture.principal, routeClass: 'admission' });
+  let denial;
+  await assert.rejects(fixture.controlPlane.admitInvocation(fixture.principal, invocationRequest()), (error) => { denial = error; return true; });
+  assert.equal(policy.observeAdmissionDenial(decision, denial), true);
+  await policy.flushTelemetry(); await fixture.store.flushBudgetDenials();
+  const denialPackets = http.filter((packet) => packet.outcome === 'budget_limited');
+  assert.equal(direct.length, 1); assert.equal(denialPackets.length, 1);
+  assert.equal(direct[0].event_ref, denialPackets[0].event_ref);
+  assert.equal(direct[0].tenant_hash, denialPackets[0].tenant_hash);
+  assert.equal(direct[0].key_hash, denialPackets[0].key_hash);
+});
+
+test('durable recorder failure and timeout never replace the original budget error or claim persistence', async () => {
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  const fixture = await createFixture({ tenantInvocationBudget: 50_000,
+    recordBudgetDenial: async () => pending });
+  let denial;
+  await assert.rejects(fixture.controlPlane.admitInvocation(fixture.principal, invocationRequest()), (error) => { denial = error; return error.code === 'INVOCATION_BUDGET_EXCEEDED'; });
+  const result = await fixture.store.flushBudgetDenials({ timeoutMs: 50 });
+  assert.equal(result.settled, false); assert.equal(fixture.store.budgetDenialHealth().recorded, 0);
+  assert.equal(denial.status, 429); release({ event_ref: 'wrong', persisted: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(fixture.store.budgetDenialHealth().recorded, 0);
+});
+
+test('durable recorder retains one slot for a late ACK and deduplicates the original error', async () => {
+  let release; let calls = 0;
+  const pending = new Promise((resolve) => { release = resolve; });
+  const fixture = await createFixture({ tenantInvocationBudget: 50_000,
+    recordBudgetDenial: async (_packet, { signal }) => { calls += 1; assert.equal(signal.aborted, false); return pending; } });
+  let denial;
+  await assert.rejects(fixture.controlPlane.admitInvocation(fixture.principal, invocationRequest()), (error) => { denial = error; return true; });
+  await assert.rejects(fixture.store.admitInvocation({ tenant_id: 'tenant_alpha' }, { clock: () => { throw denial; } }), (error) => error === denial);
+  assert.equal(calls, 1);
+  const flushed = await fixture.store.flushBudgetDenials({ timeoutMs: 50 });
+  assert.equal(flushed.settled, false); assert.equal(fixture.store.budgetDenialHealth().pending, 1);
+  release({ event_ref: 'wrong', persisted: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(fixture.store.budgetDenialHealth().pending, 0);
+  assert.equal(fixture.store.budgetDenialHealth().recorded, 0);
+});

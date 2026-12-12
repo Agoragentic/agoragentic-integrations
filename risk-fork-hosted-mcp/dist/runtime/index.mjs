@@ -47284,7 +47284,7 @@ var require_utils2 = __commonJS({
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes6,
+      randomBytes: randomBytes7,
       deriveKey,
       sha256,
       hashByName,
@@ -47294,7 +47294,7 @@ var require_utils2 = __commonJS({
     var webCrypto = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes6(length) {
+    function randomBytes7(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string) {
@@ -63071,8 +63071,108 @@ function validateChildOperation(value, field = "child operation") {
   return deepFreeze2(canonical);
 }
 
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/telemetry-event.mjs
+import { randomBytes } from "node:crypto";
+var TELEMETRY_ROUTES = Object.freeze(["admission", "execution", "cleanup", "recovery", "read"]);
+var EVENTS = Object.freeze([
+  "control_denied",
+  "rate_denied",
+  "policy_error",
+  "policy_allowed",
+  "policy_candidate",
+  "invocation_budget_denied",
+  "daily_budget_denied"
+]);
+var OUTCOMES = Object.freeze(["allowed", "disabled", "rate_limited", "failed_closed", "timeout", "candidate", "budget_limited"]);
+var FIELDS2 = Object.freeze(["event_ref", "event", "route_class", "status", "outcome", "duration_ms", "tenant_hash", "key_hash"]);
+function requireTelemetryRef(value) {
+  if (typeof value !== "string" || !/^evt_[a-f0-9]{48}$/.test(value)) throw new TypeError("Invalid telemetry event reference");
+  return value;
+}
+function normalizeManagedTelemetryEvent(value) {
+  assertPlainRecord(value, "telemetry event");
+  assertAllowedKeys(value, FIELDS2, "telemetry event");
+  if (FIELDS2.some((field) => !Object.hasOwn(value, field))) throw new TypeError("Telemetry requires own closed fields");
+  const event = requireEnum(value.event, EVENTS, "event");
+  const outcome = requireEnum(value.outcome, OUTCOMES, "outcome");
+  const status = requireInteger(value.status, "status", { min: 200, max: 503 });
+  if (!(event === "policy_allowed" && outcome === "allowed" && status === 200 || event === "policy_candidate" && outcome === "candidate" && status === 200 || event === "rate_denied" && outcome === "rate_limited" && status === 429 || ["invocation_budget_denied", "daily_budget_denied"].includes(event) && outcome === "budget_limited" && status === 429 && value.route_class === "admission" || event === "control_denied" && ["disabled", "failed_closed"].includes(outcome) && status === 503 || event === "policy_error" && ["failed_closed", "timeout"].includes(outcome) && status === 503)) {
+    throw new TypeError("Telemetry labels disagree");
+  }
+  return Object.freeze({
+    event_ref: requireTelemetryRef(value.event_ref),
+    event,
+    route_class: requireEnum(value.route_class, TELEMETRY_ROUTES, "route_class"),
+    status,
+    outcome,
+    duration_ms: requireInteger(value.duration_ms, "duration_ms", { max: 2147483647 }),
+    tenant_hash: requireSha256(value.tenant_hash, "tenant_hash"),
+    key_hash: requireSha256(value.key_hash, "key_hash")
+  });
+}
+function createManagedTelemetryEvent(fields2) {
+  assertPlainRecord(fields2, "telemetry fields");
+  assertAllowedKeys(fields2, FIELDS2.filter((field) => field !== "event_ref"), "telemetry fields");
+  return normalizeManagedTelemetryEvent({ ...fields2, event_ref: `evt_${randomBytes(24).toString("hex")}` });
+}
+function assertManagedTelemetryAppend(result, event) {
+  assertPlainRecord(result, "telemetry append acknowledgement");
+  assertAllowedKeys(result, ["event_ref", "persisted"], "telemetry append acknowledgement");
+  if (!Object.hasOwn(result, "event_ref") || !Object.hasOwn(result, "persisted") || result.event_ref !== event.event_ref || result.persisted !== true) throw new TypeError("Telemetry append not confirmed");
+  return result;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/telemetry-identity.mjs
+import { createHash as createHash4 } from "node:crypto";
+function hashManagedPolicyRef(domain, value) {
+  if (typeof domain !== "string" || typeof value !== "string") throw new TypeError("policy identity inputs must be strings");
+  return `sha256:${createHash4("sha256").update(`agoragentic-risk-fork-policy-v1:${domain}\0`, "utf8").update(value, "utf8").digest("hex")}`;
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/deadline.mjs
+function createManagedDeadline(timeoutMs, options = {}) {
+  requireInteger(timeoutMs, "deadline timeoutMs", { min: 50, max: 3e4 });
+  assertPlainRecord(options, "deadline options");
+  assertAllowedKeys(options, ["signal", "referenced"], "deadline options");
+  const { signal: parent, referenced = true } = options;
+  if (parent !== void 0 && !(parent instanceof AbortSignal)) throw new TypeError("deadline signal is invalid");
+  if (typeof referenced !== "boolean") throw new TypeError("deadline referenced must be boolean");
+  const controller = new AbortController();
+  let timer, onParentAbort, resolveAborted;
+  const aborted = new Promise((resolve) => {
+    resolveAborted = resolve;
+  });
+  function dispose() {
+    if (timer !== void 0) {
+      clearTimeout(timer);
+      timer = void 0;
+    }
+    if (onParentAbort !== void 0) {
+      parent.removeEventListener("abort", onParentAbort);
+      onParentAbort = void 0;
+    }
+  }
+  function abort(reason2) {
+    dispose();
+    resolveAborted(null);
+    controller.abort(reason2);
+  }
+  if (parent?.aborted) abort(parent.reason);
+  else {
+    timer = setTimeout(() => abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), timeoutMs);
+    if (!referenced) timer.unref();
+    if (parent !== void 0) {
+      onParentAbort = () => abort(parent.reason);
+      parent.addEventListener("abort", onParentAbort, { once: true });
+    }
+  }
+  return Object.freeze({ signal: controller.signal, aborted, dispose });
+}
+
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/budget-observation.mjs
 var denialEvents = /* @__PURE__ */ new WeakMap();
+var denialProvenance = /* @__PURE__ */ new WeakMap();
+var RECORDERS = /* @__PURE__ */ new WeakSet();
 var MAX_PENDING = 64;
 function identityHash(kind, value) {
   return sha256Ref({ domain: "agoragentic.managed-service.budget-denial.v1", kind, value });
@@ -63095,10 +63195,104 @@ function markBudgetDenial(error, context) {
   if (!(error instanceof Error)) return error;
   try {
     const event = eventFor(error, context);
-    if (event !== null) denialEvents.set(error, event);
+    if (event !== null) {
+      denialEvents.set(error, event);
+      const principal = context?.principal;
+      const started = context?.started_ms;
+      if (context?.durable === true && principal && Number.isSafeInteger(started) && started >= 0) {
+        const tenantId = requireTenantId(principal.tenant_id);
+        const keyId = requireOpaqueRef(principal.key_id, "budget principal key_id");
+        if (tenantId !== context.tenant_id || Object.getOwnPropertyDescriptor(error, "status")?.value !== 429) return error;
+        if (!Number.isSafeInteger(context.ended_ms) || context.ended_ms < started) throw new TypeError("invalid admission interval");
+        const duration = Math.min(2147483647, context.ended_ms - started);
+        const packet = createManagedTelemetryEvent({
+          event: event.event,
+          route_class: "admission",
+          status: 429,
+          outcome: "budget_limited",
+          duration_ms: duration,
+          tenant_hash: hashManagedPolicyRef("tenant", tenantId),
+          key_hash: hashManagedPolicyRef("key", keyId)
+        });
+        denialProvenance.set(error, Object.freeze({ packet, tenant_id: tenantId, key_id: keyId }));
+      }
+    }
   } catch {
   }
   return error;
+}
+function getBudgetDenialProvenance(error) {
+  return error instanceof Error ? denialProvenance.get(error) ?? null : null;
+}
+function createBudgetDenialRecorder(callback, options = {}) {
+  if (callback === void 0) return void 0;
+  if (typeof callback !== "function") throw new TypeError("recordBudgetDenial must be a function");
+  assertPlainRecord(options, "budget recorder options");
+  assertAllowedKeys(options, ["timeoutMs"], "budget recorder options");
+  const timeoutMs = requireInteger(options.timeoutMs ?? 1e3, "timeoutMs", { min: 50, max: 3e4 });
+  let pending = 0, recorded = 0, failed3 = 0, dropped = 0;
+  const work = /* @__PURE__ */ new Set();
+  const attempted = /* @__PURE__ */ new WeakSet();
+  const increment = (value) => Math.min(2147483647, value + 1);
+  const dispatch = (error) => {
+    const provenance = getBudgetDenialProvenance(error);
+    if (!provenance || attempted.has(error)) return false;
+    if (pending >= MAX_PENDING) {
+      dropped = increment(dropped);
+      return false;
+    }
+    attempted.add(error);
+    pending += 1;
+    const deadline = createManagedDeadline(timeoutMs, { referenced: false });
+    let attemptFailed = false;
+    const fail = () => {
+      if (!attemptFailed) {
+        attemptFailed = true;
+        failed3 = increment(failed3);
+      }
+    };
+    deadline.signal.addEventListener("abort", fail, { once: true });
+    const task = Promise.resolve().then(() => {
+      if (deadline.signal.aborted) throw new TypeError("Budget telemetry deadline expired");
+      return callback(provenance.packet, Object.freeze({ signal: deadline.signal }));
+    }).then((ack) => {
+      if (deadline.signal.aborted) {
+        fail();
+        return;
+      }
+      assertManagedTelemetryAppend(ack, provenance.packet);
+      recorded = increment(recorded);
+    }).catch(fail).finally(() => {
+      deadline.signal.removeEventListener("abort", fail);
+      deadline.dispose();
+      pending -= 1;
+      work.delete(task);
+    });
+    work.add(task);
+    return true;
+  };
+  const recorder = Object.freeze({
+    dispatch,
+    health() {
+      return Object.freeze({ pending, recorded, failed: failed3, dropped, production_qualified: false });
+    },
+    async flush(options2 = {}) {
+      assertPlainRecord(options2, "budget recorder flush options");
+      assertAllowedKeys(options2, ["timeoutMs"], "budget recorder flush options");
+      const timeoutMs2 = requireInteger(options2.timeoutMs ?? 1e3, "timeoutMs", { min: 50, max: 3e4 });
+      const deadline = createManagedDeadline(timeoutMs2);
+      try {
+        while (work.size && !deadline.signal.aborted) {
+          await Promise.race([Promise.all([...work]), deadline.aborted]);
+        }
+      } finally {
+        deadline.dispose();
+      }
+      return Object.freeze({ settled: work.size === 0, pending });
+    }
+  });
+  RECORDERS.add(recorder);
+  return recorder;
 }
 function createBudgetDenialObserver(callback) {
   if (callback === void 0) return void 0;
@@ -63523,11 +63717,19 @@ var MemoryManagedServiceStore = class {
   #tail = Promise.resolve();
   #eventRef;
   #observeBudgetDenial;
-  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}`, observeBudgetDenial: denialObserver } = {}) {
+  #recordBudgetDenial;
+  constructor({
+    tenants = [],
+    credentials = [],
+    eventRef = () => `evt_${randomUUID()}`,
+    observeBudgetDenial: denialObserver,
+    recordBudgetDenial: denialRecorder
+  } = {}) {
     assertDataArray(tenants, "tenants", { maxLength: 1e4 });
     assertDataArray(credentials, "credentials", { maxLength: 1e5 });
     if (typeof eventRef !== "function") throw new TypeError("eventRef must be a function");
     this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
+    this.#recordBudgetDenial = createBudgetDenialRecorder(denialRecorder);
     this.#eventRef = eventRef;
     for (const value of tenants) {
       const tenant = normalizeTenant(value);
@@ -63673,20 +63875,23 @@ var MemoryManagedServiceStore = class {
     });
   }
   async admitInvocation(input, { clock = () => /* @__PURE__ */ new Date() } = {}) {
+    const admissionStarted = Math.round(performance.now());
     try {
-      return await this.#admitInvocation(input, { clock });
+      return await this.#admitInvocation(input, { clock, admissionStarted });
     } catch (error) {
       this.#observeBudgetDenial?.dispatch(error);
+      this.#recordBudgetDenial?.dispatch(error);
       throw error;
     }
   }
-  async #admitInvocation(input, { clock = () => /* @__PURE__ */ new Date() } = {}) {
+  async #admitInvocation(input, { clock = () => /* @__PURE__ */ new Date(), admissionStarted = Math.round(performance.now()) } = {}) {
     if (typeof clock !== "function") throw new TypeError("admission clock must be a function");
     return this.#exclusive(async () => {
       assertPlainRecord(input, "admission");
       const tenantId = requireTenantId(input.tenant_id);
       const now = requireIso(clock(), "admission clock result");
       this.#requireActiveClaimant(tenantId, input.key_id, now, "invocations:write", input.key_hash);
+      const principal = Object.freeze({ tenant_id: tenantId, key_id: requireOpaqueRef(input.key_id, "admission.key_id") });
       assertManagedPrincipalWindow(input.principal_window, now);
       const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
       const requestHash = requireSha256(input.request_hash, "request_hash");
@@ -63748,7 +63953,15 @@ var MemoryManagedServiceStore = class {
           "Invocation cost cap exceeded",
           "INVOCATION_BUDGET_EXCEEDED",
           429
-        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash });
+        ), {
+          tenant_id: tenantId,
+          invocation_ref: invocationRef,
+          request_hash: requestHash,
+          principal,
+          started_ms: admissionStarted,
+          ended_ms: Math.round(performance.now()),
+          durable: this.#recordBudgetDenial !== void 0
+        });
       }
       const concurrentCap = Math.min(
         input.limits.max_concurrent_invocations,
@@ -63769,7 +63982,15 @@ var MemoryManagedServiceStore = class {
           "Tenant daily budget exceeded",
           "DAILY_BUDGET_EXCEEDED",
           429
-        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash });
+        ), {
+          tenant_id: tenantId,
+          invocation_ref: invocationRef,
+          request_hash: requestHash,
+          principal,
+          started_ms: admissionStarted,
+          ended_ms: Math.round(performance.now()),
+          durable: this.#recordBudgetDenial !== void 0
+        });
       }
       const record = {
         schema: MANAGED_INVOCATION_SCHEMA,
@@ -64595,6 +64816,15 @@ var MemoryManagedServiceStore = class {
       bindings: values.slice(0, limit)
     });
   }
+  budgetDenialHealth() {
+    return this.#recordBudgetDenial?.health() ?? Object.freeze({ enabled: false });
+  }
+  getBudgetDenialRecorder() {
+    return this.#recordBudgetDenial;
+  }
+  flushBudgetDenials(options) {
+    return this.#recordBudgetDenial?.flush(options) ?? Promise.resolve(Object.freeze({ settled: true, pending: 0 }));
+  }
   async health(nowValue = /* @__PURE__ */ new Date()) {
     const now = requireIso(nowValue, "health.now");
     const nowMs = Date.parse(now);
@@ -64634,7 +64864,7 @@ import { readFile as readFile3 } from "node:fs/promises";
 import { readFile } from "node:fs/promises";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/contracts.mjs
-import { randomBytes, randomUUID as randomUUID2 } from "node:crypto";
+import { randomBytes as randomBytes2, randomUUID as randomUUID2 } from "node:crypto";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/constants.mjs
 var RISK_LEVELS = Object.freeze(["LOW", "ELEVATED", "HIGH", "IRREVERSIBLE"]);
@@ -65127,8 +65357,8 @@ function createForkIdentity(input = {}) {
     fork_agent_id: `fork_agent_${randomUUID2()}`,
     session_id: `fork_session_${randomUUID2()}`,
     runtime_identity: `fork_runtime_${randomUUID2()}`,
-    nonce_namespace: `fork_nonce_${randomBytes(24).toString("hex")}`,
-    entropy_state_ref: sha256Ref(randomBytes(64).toString("hex")),
+    nonce_namespace: `fork_nonce_${randomBytes2(24).toString("hex")}`,
+    entropy_state_ref: sha256Ref(randomBytes2(64).toString("hex")),
     issued_at: requireIsoDate(input.issued_at ?? /* @__PURE__ */ new Date(), "issued_at"),
     identity_hash: null
   };
@@ -67479,6 +67709,7 @@ var PostgresManagedServiceStore = class {
   #maxClockSkewMs;
   #closed = false;
   #observeBudgetDenial;
+  #recordBudgetDenial;
   constructor({
     pool,
     schemaName = "risk_fork_managed",
@@ -67486,7 +67717,8 @@ var PostgresManagedServiceStore = class {
     maxClockSkewMs = 5e3,
     eventRef = () => `evt_${randomUUID3()}`,
     expectedOwner,
-    observeBudgetDenial: denialObserver
+    observeBudgetDenial: denialObserver,
+    recordBudgetDenial: denialRecorder
   } = {}) {
     if (!pool || typeof pool.connect !== "function") {
       throw new TypeError("PostgreSQL managed store requires pool.connect()");
@@ -67515,6 +67747,7 @@ var PostgresManagedServiceStore = class {
     this.#requireTls = requireTls;
     this.#eventRef = eventRef;
     this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
+    this.#recordBudgetDenial = createBudgetDenialRecorder(denialRecorder);
   }
   async #withClient(callback) {
     if (this.#closed) throw managedError("PostgreSQL store is closed", "MANAGED_STORE_CLOSED", 503);
@@ -67665,14 +67898,12 @@ var PostgresManagedServiceStore = class {
     }
   }
   async #assertAdmissionAuthority(client, input) {
-    await this.#assertClaimantCredentialActive(
-      client,
-      requireTenantId(input.tenant_id),
-      requireOpaqueRef(input.key_id, "admitting key_id"),
-      "invocations:write",
-      input.key_hash
-    );
+    const tenantId = requireTenantId(input.tenant_id);
+    const keyId = requireOpaqueRef(input.key_id, "admitting key_id");
+    const principal = Object.freeze({ tenant_id: tenantId, key_id: keyId });
+    await this.#assertClaimantCredentialActive(client, tenantId, keyId, "invocations:write", input.key_hash);
     assertManagedPrincipalWindow(input.principal_window, await this.#databaseNow(client));
+    return principal;
   }
   async #appendAudit(client, row, eventType, occurredAt, details = {}, eventRef = void 0) {
     const event = createManagedAuditEvent({
@@ -67835,10 +68066,12 @@ var PostgresManagedServiceStore = class {
     }, input.now);
   }
   async admitInvocation(input) {
+    const admissionStarted = Math.round(performance.now());
     try {
       return await this.#withTransaction(async (client) => {
         const tenantId = requireTenantId(input.tenant_id);
         const invocationRef = requireInvocationRef(input.invocation_ref, "invocation_ref");
+        const requestHash = requireSha256(input.request_hash, "request_hash");
         const tenantResult = await client.query(
           `SELECT * FROM ${this.#schema}.lock_managed_tenant_update($1)`,
           [tenantId]
@@ -67849,7 +68082,7 @@ var PostgresManagedServiceStore = class {
           FOR UPDATE`,
           [tenantId, requireSha256(input.idempotency_hash, "idempotency_hash")]
         );
-        await this.#assertAdmissionAuthority(client, input);
+        const principal = await this.#assertAdmissionAuthority(client, input);
         if (existingResult.rowCount === 1) {
           const existing = existingResult.rows[0];
           if (existing.request_hash !== input.request_hash) {
@@ -67906,7 +68139,15 @@ var PostgresManagedServiceStore = class {
             "Invocation cost cap exceeded",
             "INVOCATION_BUDGET_EXCEEDED",
             429
-          ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
+          ), {
+            tenant_id: tenantId,
+            invocation_ref: invocationRef,
+            request_hash: input.request_hash,
+            principal,
+            started_ms: admissionStarted,
+            ended_ms: Math.round(performance.now()),
+            durable: this.#recordBudgetDenial !== void 0
+          });
         }
         const active = await client.query(
           `SELECT count(*)::integer AS active_count
@@ -67945,7 +68186,15 @@ var PostgresManagedServiceStore = class {
             "Tenant daily budget exceeded",
             "DAILY_BUDGET_EXCEEDED",
             429
-          ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
+          ), {
+            tenant_id: tenantId,
+            invocation_ref: invocationRef,
+            request_hash: input.request_hash,
+            principal,
+            started_ms: admissionStarted,
+            ended_ms: Math.round(performance.now()),
+            durable: this.#recordBudgetDenial !== void 0
+          });
         }
         await client.query(
           `UPDATE ${this.#schema}.managed_usage_buckets
@@ -68020,6 +68269,7 @@ var PostgresManagedServiceStore = class {
         );
       }
       this.#observeBudgetDenial?.dispatch(error);
+      this.#recordBudgetDenial?.dispatch(error);
       throw error;
     }
   }
@@ -69344,6 +69594,15 @@ var PostgresManagedServiceStore = class {
     await this.#pool.end();
     return true;
   }
+  budgetDenialHealth() {
+    return this.#recordBudgetDenial?.health() ?? Object.freeze({ enabled: false });
+  }
+  getBudgetDenialRecorder() {
+    return this.#recordBudgetDenial;
+  }
+  flushBudgetDenials(options) {
+    return this.#recordBudgetDenial?.flush(options) ?? Promise.resolve(Object.freeze({ settled: true, pending: 0 }));
+  }
 };
 async function createPostgresManagedServiceStore(options = {}) {
   assertPlainRecord(options, "managed PostgreSQL store options");
@@ -69357,9 +69616,11 @@ async function createPostgresManagedServiceStore(options = {}) {
     "maxClockSkewMs",
     "eventRef",
     "expectedOwner",
-    "observeBudgetDenial"
+    "observeBudgetDenial",
+    "recordBudgetDenial"
   ], "managed PostgreSQL store options");
   createBudgetDenialObserver(options.observeBudgetDenial);
+  createBudgetDenialRecorder(options.recordBudgetDenial);
   const pool = await createPostgresAuthorityPool({
     connectionString: options.connectionString,
     requireTls: true,
@@ -69379,7 +69640,8 @@ async function createPostgresManagedServiceStore(options = {}) {
       maxClockSkewMs: options.maxClockSkewMs,
       eventRef: options.eventRef,
       expectedOwner: options.expectedOwner,
-      observeBudgetDenial: options.observeBudgetDenial
+      observeBudgetDenial: options.observeBudgetDenial,
+      recordBudgetDenial: options.recordBudgetDenial
     });
     await store.initialize();
     return store;
@@ -69543,7 +69805,7 @@ async function migrateManagedServicePostgres(options = {}) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/control-plane.mjs
-import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
+import { createHash as createHash5, randomUUID as randomUUID4 } from "node:crypto";
 var REQUIRED_STORE_METHODS = Object.freeze([
   "resolveCredential",
   "findIdempotentInvocation",
@@ -69568,7 +69830,7 @@ var REQUIRED_STORE_METHODS = Object.freeze([
   "health"
 ]);
 function hashOpaque(domain, value) {
-  return `sha256:${createHash4("sha256").update(domain, "utf8").update("\0", "utf8").update(value, "utf8").digest("hex")}`;
+  return `sha256:${createHash5("sha256").update(domain, "utf8").update("\0", "utf8").update(value, "utf8").digest("hex")}`;
 }
 async function normalizePrincipal(value, requiredScope, requirePrincipal) {
   await requirePrincipal(value, requiredScope);
@@ -70584,7 +70846,7 @@ function createManagedRiskForkControlPlane(options = {}) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker.mjs
-import { randomBytes as randomBytes4 } from "node:crypto";
+import { randomBytes as randomBytes5 } from "node:crypto";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/controller.mjs
 import { randomUUID as randomUUID8 } from "node:crypto";
@@ -70902,7 +71164,7 @@ function verifyLifecycle(lifecycle) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/adapters/postgres-authority.mjs
-import { randomBytes as randomBytes2, randomUUID as randomUUID5 } from "node:crypto";
+import { randomBytes as randomBytes3, randomUUID as randomUUID5 } from "node:crypto";
 import { types as utilTypes } from "node:util";
 var POSTGRES_AUTHORITIES = /* @__PURE__ */ new WeakMap();
 var SERIALIZATION_FAILURES = /* @__PURE__ */ new Set(["40001", "40P01"]);
@@ -72233,7 +72495,7 @@ async function startEffect(state, input) {
         { operation_ref: operation.operation_ref, observed_at: observedAt }
       );
     }
-    const effectToken = `effect-token:${randomBytes2(32).toString("hex")}`;
+    const effectToken = `effect-token:${randomBytes3(32).toString("hex")}`;
     const effectTokenHash = sha256Ref(effectToken);
     const effectKey = `risk-fork-effect:${sha256Ref({
       authority_id: state.authorityId,
@@ -76661,7 +76923,7 @@ import { randomUUID as randomUUID7 } from "node:crypto";
 import { types as utilTypes3 } from "node:util";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/skillspector-admission.mjs
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 var SKILLSPECTOR_ADMISSION_EVIDENCE_SCHEMA = "agoragentic.risk-fork.skillspector-admission-evidence.v1";
 var SKILLSPECTOR_REVIEWED_VERSION = "2.11.2";
 var SKILLSPECTOR_REVIEWED_SOURCE_REVISION = "git:69dcdfb74487d361ba4c811d088cfdea2ff3a9dc";
@@ -76822,7 +77084,7 @@ var SKILLSPECTOR_FINDING_OUTPUT_RECORD_LIMIT = 1e4;
 var MAX_VALIDITY_MS = 24 * 60 * 60 * 1e3;
 var SEVERITIES = Object.freeze(["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"]);
 var RECOMMENDATIONS = Object.freeze(["SAFE", "CAUTION", "DO_NOT_INSTALL"]);
-var OUTCOMES = Object.freeze(["clear", "review", "block", "incomplete"]);
+var OUTCOMES2 = Object.freeze(["clear", "review", "block", "incomplete"]);
 var ANALYZER_STATUS_KEYS = Object.freeze([
   "analyzer_id",
   "status",
@@ -76888,7 +77150,7 @@ function requireBoundedNumber(value, field, { min = 0, max = 100 } = {}) {
   return value;
 }
 function rawSha256Ref2(value) {
-  return `sha256:${createHash5("sha256").update(value, "utf8").digest("hex")}`;
+  return `sha256:${createHash6("sha256").update(value, "utf8").digest("hex")}`;
 }
 function normalizeInvocation(value) {
   assertAllowedKeys2(value, INVOCATION_KEYS, "SkillSpector invocation");
@@ -77737,7 +77999,7 @@ function normalizeEvidence2(value) {
     severity_counts: severityCounts,
     finding_count: boundedInteger(value.result.finding_count, "SkillSpector result.finding_count", { max: MAX_REPORT_ITEMS }),
     suppressed_count: boundedInteger(value.result.suppressed_count, "SkillSpector result.suppressed_count", { max: MAX_REPORT_ITEMS }),
-    outcome: requireEnum2(value.result.outcome, OUTCOMES, "SkillSpector result.outcome"),
+    outcome: requireEnum2(value.result.outcome, OUTCOMES2, "SkillSpector result.outcome"),
     reason_codes: requireArray(value.result.reason_codes, "SkillSpector result.reason_codes", { maxItems: REASON_CODES.length }).map((code, index) => requireEnum2(code, REASON_CODES, `SkillSpector result.reason_codes[${index}]`))
   };
   validateRiskBand(result);
@@ -80865,7 +81127,7 @@ function assertPreparedForCleanCommit(prepared) {
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/worker-delivery.mjs
-import { createCipheriv, createDecipheriv, randomBytes as randomBytes3 } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes as randomBytes4 } from "node:crypto";
 import { isProxy as isProxy3 } from "node:util/types";
 var journals = /* @__PURE__ */ new WeakMap();
 var METHODS = Object.freeze({ execution: "claimExecution", cleanup: "claimCleanup", recovery: "claimRecovery" });
@@ -80946,7 +81208,7 @@ function createManagedWorkerDeliveryJournal(options = {}) {
   function seal(ref2, packet) {
     const bytes = Buffer.from(canonicalize(packet));
     if (bytes.length > 65536) throw failure();
-    const iv = randomBytes3(12);
+    const iv = randomBytes4(12);
     const cipher = createCipheriv("aes-256-gcm", key, iv);
     cipher.setAAD(aad(ref2));
     const ciphertext = Buffer.concat([cipher.update(bytes), cipher.final()]);
@@ -81063,60 +81325,6 @@ function assertManagedWorkerDeliveryJournal(value, control, workerId, principals
     throw new TypeError("Delivery journal must be factory-bound to this worker and current principals");
   }
   return value;
-}
-
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/telemetry-event.mjs
-var TELEMETRY_ROUTES = Object.freeze(["admission", "execution", "cleanup", "recovery", "read"]);
-var EVENTS = Object.freeze([
-  "control_denied",
-  "rate_denied",
-  "policy_error",
-  "policy_allowed",
-  "policy_candidate",
-  "invocation_budget_denied",
-  "daily_budget_denied"
-]);
-var OUTCOMES2 = Object.freeze(["allowed", "disabled", "rate_limited", "failed_closed", "timeout", "candidate", "budget_limited"]);
-var FIELDS2 = Object.freeze(["event_ref", "event", "route_class", "status", "outcome", "duration_ms", "tenant_hash", "key_hash"]);
-
-// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/deadline.mjs
-function createManagedDeadline(timeoutMs, options = {}) {
-  requireInteger(timeoutMs, "deadline timeoutMs", { min: 50, max: 3e4 });
-  assertPlainRecord(options, "deadline options");
-  assertAllowedKeys(options, ["signal", "referenced"], "deadline options");
-  const { signal: parent, referenced = true } = options;
-  if (parent !== void 0 && !(parent instanceof AbortSignal)) throw new TypeError("deadline signal is invalid");
-  if (typeof referenced !== "boolean") throw new TypeError("deadline referenced must be boolean");
-  const controller = new AbortController();
-  let timer, onParentAbort, resolveAborted;
-  const aborted = new Promise((resolve) => {
-    resolveAborted = resolve;
-  });
-  function dispose() {
-    if (timer !== void 0) {
-      clearTimeout(timer);
-      timer = void 0;
-    }
-    if (onParentAbort !== void 0) {
-      parent.removeEventListener("abort", onParentAbort);
-      onParentAbort = void 0;
-    }
-  }
-  function abort(reason2) {
-    dispose();
-    resolveAborted(null);
-    controller.abort(reason2);
-  }
-  if (parent?.aborted) abort(parent.reason);
-  else {
-    timer = setTimeout(() => abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), timeoutMs);
-    if (!referenced) timer.unref();
-    if (parent !== void 0) {
-      onParentAbort = () => abort(parent.reason);
-      parent.addEventListener("abort", onParentAbort, { once: true });
-    }
-  }
-  return Object.freeze({ signal: controller.signal, aborted, dispose });
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/request-policy.mjs
@@ -81536,7 +81744,7 @@ function createManagedRiskForkWorker(options = {}) {
       throw managedError("Worker execution is stopped; cleanup and recovery remain available", "WORKER_EXECUTION_STOPPED", 503);
     }
   };
-  const token = () => randomBytes4(32).toString("base64url");
+  const token = () => randomBytes5(32).toString("base64url");
   const unconfirmed = (boundary, attempt) => {
     if (!closed2 && !attempt.abort.signal.aborted) diagnostics.record(boundary);
   };
@@ -83034,7 +83242,7 @@ var RiskForkMcpBoundary = class {
 import { randomUUID as randomUUID10 } from "node:crypto";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-portable-handle-boundary.mjs
-import { createHmac, randomBytes as randomBytes5, randomUUID as randomUUID9 } from "node:crypto";
+import { createHmac, randomBytes as randomBytes6, randomUUID as randomUUID9 } from "node:crypto";
 var RISK_FORK_MCP_PORTABLE_HANDLE_REGISTRY_SCHEMA = "agoragentic.risk-fork.mcp-portable-handle-registry.v1";
 var RISK_FORK_MCP_PORTABLE_HANDLE_BINDING_SCHEMA = "agoragentic.risk-fork.mcp-portable-handle-binding.v1";
 var RISK_FORK_MCP_PORTABLE_HANDLE_AUTHORIZATION_SCHEMA = "agoragentic.risk-fork.mcp-portable-handle-authorization.v1";
@@ -83344,7 +83552,7 @@ function createMcpPortableHandleRegistry(options = {}) {
     clock,
     maxEntries,
     maxTtlMs,
-    key: randomBytes5(32),
+    key: randomBytes6(32),
     bindings: /* @__PURE__ */ new Map(),
     closed: false,
     lastObservedTime: null
@@ -85878,7 +86086,7 @@ function assertE2BNodeRuntime() {
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/e2b-qualification.mjs
 import {
   KeyObject,
-  createHash as createHash7,
+  createHash as createHash8,
   createPublicKey,
   verify as verifySignature
 } from "node:crypto";
@@ -85897,7 +86105,7 @@ import { isProxy as isProxy4 } from "node:util/types";
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/e2b-sdk-process.mjs
 import { spawn } from "node:child_process";
-import { createHash as createHash6, randomUUID as randomUUID11 } from "node:crypto";
+import { createHash as createHash7, randomUUID as randomUUID11 } from "node:crypto";
 import path3 from "node:path";
 import { types as utilTypes5 } from "node:util";
 var BOUNDARIES = /* @__PURE__ */ new WeakSet();
@@ -86790,7 +86998,7 @@ function sdkWorkerSource() {
 }
 function getE2BRuntimeSdkWorkerSourceHash() {
   assertE2BNodeRuntime();
-  return `sha256:${createHash6("sha256").update(sdkWorkerSource(), "utf8").digest("hex")}`;
+  return `sha256:${createHash7("sha256").update(sdkWorkerSource(), "utf8").digest("hex")}`;
 }
 function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertE2BNodeRuntime();
@@ -86798,9 +87006,9 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   assertAllowedKeys2(options, ["runtimeArtifactPath", "runtimeArtifactHash", "packageDirectory", "nodeArtifactHash", "workerSourceHash", "providerApiKey", "deadlineMs", "lifetimeMs", "cleanupScope"], "SDK process options");
   const cleanupScope = Object.hasOwn(options, "cleanupScope") ? snapshotCleanupScope(options.cleanupScope) : null;
   if (cleanupScope && !Object.hasOwn(options, "workerSourceHash")) throw new TypeError("cleanup requires explicit worker source pin");
-  const cleanupScopeHash = cleanupScope ? `sha256:${createHash6("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}` : null;
+  const cleanupScopeHash = cleanupScope ? `sha256:${createHash7("sha256").update(JSON.stringify(cleanupScope)).digest("hex")}` : null;
   const source = sdkWorkerSource();
-  const workerSourceHash = `sha256:${createHash6("sha256").update(source, "utf8").digest("hex")}`;
+  const workerSourceHash = `sha256:${createHash7("sha256").update(source, "utf8").digest("hex")}`;
   if (Object.hasOwn(options, "workerSourceHash") && requireSha256Ref(options.workerSourceHash, "workerSourceHash") !== workerSourceHash) {
     throw failure2("E2B_SDK_PROCESS_PROFILE_UNVERIFIED");
   }
@@ -86973,7 +87181,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       authority: options2.authority,
       binding: stable,
       scope,
-      scopeHash: `sha256:${createHash6("sha256").update(JSON.stringify(scope)).digest("hex")}`
+      scopeHash: `sha256:${createHash7("sha256").update(JSON.stringify(scope)).digest("hex")}`
     });
   };
   const effectRequest = (operation, args, managed, timeoutMs = deadlineMs, signal = null, preEntryScope = null) => {
@@ -87214,7 +87422,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         const data = Buffer.from(content);
         const managed = currentEffect(managedOptions);
         if (data.length > 32 * 1024 * 1024) throw new TypeError("SDK file write exceeds 32 MiB");
-        const begun = expect3(await request("write_begin", { handle: owned, path: target, size: data.length, hash: `sha256:${createHash6("sha256").update(data).digest("hex")}` }), ["handle"]);
+        const begun = expect3(await request("write_begin", { handle: owned, path: target, size: data.length, hash: `sha256:${createHash7("sha256").update(data).digest("hex")}` }), ["handle"]);
         const write = handle(begun.handle);
         try {
           for (let offset = 0; offset < data.length; offset += CHUNK_BYTES) {
@@ -87393,7 +87601,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
             "managed cleanup request timeout",
             { min: 1, max: 6e5 }
           ));
-          const scopeHash = `sha256:${createHash6("sha256").update(JSON.stringify(scope)).digest("hex")}`;
+          const scopeHash = `sha256:${createHash7("sha256").update(JSON.stringify(scope)).digest("hex")}`;
           return request(
             operation,
             { ...args, managedScope: scope, requestTimeoutMs: timeoutMs },
@@ -89854,7 +90062,7 @@ function isE2BQualificationEvidenceCanonical(value, expected = {}, externalObser
 }
 function sha256BytesRef(value) {
   const bytes = value instanceof Uint8Array ? value : Buffer.from(value);
-  return `sha256:${createHash7("sha256").update(bytes).digest("hex")}`;
+  return `sha256:${createHash8("sha256").update(bytes).digest("hex")}`;
 }
 async function sha256FileRef(file) {
   const nonBlock = Number.isInteger(constants.O_NONBLOCK) ? constants.O_NONBLOCK : 0;
@@ -97219,7 +97427,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:03f4163c265447b65fb44a4c3863c5da2c2c1b68d58e24e6fd5c64d6f4561d75" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1b36a35bc0b9e97365b6f3a324e69a48e502d7cb408f6dec4799c57d965d52cd" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

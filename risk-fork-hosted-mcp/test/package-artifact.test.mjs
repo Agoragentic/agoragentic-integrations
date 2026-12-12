@@ -1880,8 +1880,8 @@ test('npm-packed artifact installs and runs with no repository or registry depen
       "import assert from 'node:assert/strict';",
       "import * as managedApi from '@agoragentic/risk-fork-hosted-mcp';",
       "import { verifyBundledManagedRuntime } from './managed-runtime-fixture.mjs';",
-      "assert.equal(await verifyBundledManagedRuntime(managedApi), 5);",
-      "process.stdout.write('PACKED_MANAGED_RUNTIME_5_OK\\n');",
+      "assert.equal(await verifyBundledManagedRuntime(managedApi), 6);",
+      "process.stdout.write('PACKED_MANAGED_RUNTIME_6_OK\\n');",
       "import { applyE2BExternalQualificationObservation, createCleanupVerificationRequest, createE2BExternalQualificationObservationVerifier, createMcpEnforcementBoundary, createMcpInterceptionPlan, createRiskForkHostBoundary, createRiskForkImportEnvelope, createTrustedRiskDescriptor, createTrustedRiskDescriptorSource, E2BRiskForkAdapter, E2B_EXTERNAL_BIRTH_CONTROLS, E2B_EXTERNAL_QUALIFICATION_EVIDENCE_REFS, E2B_EXTERNAL_QUALIFICATION_OBSERVATION_SCHEMA, E2B_EXTERNAL_PROVIDER_CONTROLS, RISK_FORK_MCP_DESTINATION_POLICY_SCHEMA, RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA, validateCommitCandidate, verifyCleanupVerificationEvidence, verifyE2BExternalQualificationObservation, verifyPostgresDistributedAuthoritySchema } from '@agoragentic/risk-fork-hosted-mcp';",
       "import { createRiskForkE2BTemplate } from '@agoragentic/risk-fork-hosted-mcp/e2b-context/risk-fork/e2b-template/template.mjs';",
       "import { createMcpHttpPhaseRuntime } from '@agoragentic/risk-fork-hosted-mcp/e2b-context/risk-fork/e2b-template/lib/mcp-http-phase.mjs';",
@@ -1952,7 +1952,7 @@ test('npm-packed artifact installs and runs with no repository or registry depen
     ], { cwd: temporary });
     const consumerOutput = run(process.execPath, ['consumer-check.mjs'], { cwd: temporary });
     assert.match(consumerOutput, /PACKED_CONSUMER_OK/);
-    assert.match(consumerOutput, /PACKED_MANAGED_RUNTIME_5_OK/);
+    assert.match(consumerOutput, /PACKED_MANAGED_RUNTIME_6_OK/);
 
     const installed = path.join(
       temporary,

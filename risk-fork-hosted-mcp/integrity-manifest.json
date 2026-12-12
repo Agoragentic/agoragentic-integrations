@@ -8,8 +8,8 @@
   "source_attestation": {
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
-    "files": 149,
-    "sha256": "sha256:03f4163c265447b65fb44a4c3863c5da2c2c1b68d58e24e6fd5c64d6f4561d75"
+    "files": 150,
+    "sha256": "sha256:1b36a35bc0b9e97365b6f3a324e69a48e502d7cb408f6dec4799c57d965d52cd"
   },
   "reviewed_sources": [
     {
@@ -134,8 +134,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/budget-observation.mjs",
-      "bytes": 1919,
-      "sha256": "sha256:e286d29dd6267c8baca815e8f3d29da2259e04db230fc8cc60e0f5a640208cbd"
+      "bytes": 6380,
+      "sha256": "sha256:2854896afbe08e22c59a7f51ae5a88b1171112b19da149702d5802438c1f815a"
     },
     {
       "path": "risk-fork/managed-service/src/cancellation.mjs",
@@ -179,8 +179,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/index.mjs",
-      "bytes": 3816,
-      "sha256": "sha256:9001fc461c565998ee7ff110c2efcb268f7d3e29f13e71865d77409879cc3bcd"
+      "bytes": 3983,
+      "sha256": "sha256:19d85dbfea1e9e04eb91aa7b50a94ab5970fb3423dec65ea1c7f1032554b1ab3"
     },
     {
       "path": "risk-fork/managed-service/src/invocation-integrity.mjs",
@@ -204,8 +204,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/memory-store.mjs",
-      "bytes": 58010,
-      "sha256": "sha256:c999eea0438e4570c8c91eafcb0633014de6de4f34c11534be2aac0cff787f60"
+      "bytes": 59087,
+      "sha256": "sha256:aa21c93efdbc4c1f1c95f47afc498bdb6d4c65fd6a58060518f2e6dbaf7fcde5"
     },
     {
       "path": "risk-fork/managed-service/src/metric-event.mjs",
@@ -329,8 +329,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/postgres-store.mjs",
-      "bytes": 101745,
-      "sha256": "sha256:1ff4ef39888c383cd511aaae8a5c9eca5630d5b9ca98b26cc11ed30df9e0e6a6"
+      "bytes": 103012,
+      "sha256": "sha256:9b6572a3d3303f1da2ba121a7400fd2972d6b439eb37ed97574bc14b17045be4"
     },
     {
       "path": "risk-fork/managed-service/src/postgres-telemetry-attestation.mjs",
@@ -394,8 +394,8 @@
     },
     {
       "path": "risk-fork/managed-service/src/request-policy.mjs",
-      "bytes": 16432,
-      "sha256": "sha256:604f54657dcaab38745b98756b9aed4d1b9e2a5c504ac4de5891f7c5119fba71"
+      "bytes": 16796,
+      "sha256": "sha256:6782296087ea6adf2c62df62f0809353c8714c1433fd57e821c16c2294ca0c46"
     },
     {
       "path": "risk-fork/managed-service/src/telemetry-drainer.mjs",
@@ -406,6 +406,11 @@
       "path": "risk-fork/managed-service/src/telemetry-event.mjs",
       "bytes": 3455,
       "sha256": "sha256:2e00ef541505cbd8fd3b6fc138f9e46e64d308c815928f08922fb35f1c919fd7"
+    },
+    {
+      "path": "risk-fork/managed-service/src/telemetry-identity.mjs",
+      "bytes": 526,
+      "sha256": "sha256:2259ff3196581b8d35dbbc3331eb2047690e0486d7cd97af4c137971397eceaf"
     },
     {
       "path": "risk-fork/managed-service/src/validation.mjs",
@@ -2826,8 +2831,8 @@
     {
       "path": "risk-fork/managed-service/src/budget-observation.mjs",
       "source": "reviewed_source",
-      "bytes": 1919,
-      "sha256": "sha256:e286d29dd6267c8baca815e8f3d29da2259e04db230fc8cc60e0f5a640208cbd"
+      "bytes": 6380,
+      "sha256": "sha256:2854896afbe08e22c59a7f51ae5a88b1171112b19da149702d5802438c1f815a"
     },
     {
       "path": "risk-fork/managed-service/src/cancellation.mjs",
@@ -2880,8 +2885,8 @@
     {
       "path": "risk-fork/managed-service/src/memory-store.mjs",
       "source": "reviewed_source",
-      "bytes": 58010,
-      "sha256": "sha256:c999eea0438e4570c8c91eafcb0633014de6de4f34c11534be2aac0cff787f60"
+      "bytes": 59087,
+      "sha256": "sha256:aa21c93efdbc4c1f1c95f47afc498bdb6d4c65fd6a58060518f2e6dbaf7fcde5"
     },
     {
       "path": "risk-fork/managed-service/src/postgres-control-plane-attestation.mjs",
@@ -2904,8 +2909,8 @@
     {
       "path": "risk-fork/managed-service/src/postgres-store.mjs",
       "source": "reviewed_source",
-      "bytes": 101745,
-      "sha256": "sha256:1ff4ef39888c383cd511aaae8a5c9eca5630d5b9ca98b26cc11ed30df9e0e6a6"
+      "bytes": 103012,
+      "sha256": "sha256:9b6572a3d3303f1da2ba121a7400fd2972d6b439eb37ed97574bc14b17045be4"
     },
     {
       "path": "risk-fork/managed-service/src/postgres-worker-delivery-attestation.mjs",
@@ -2940,14 +2945,20 @@
     {
       "path": "risk-fork/managed-service/src/request-policy.mjs",
       "source": "reviewed_source",
-      "bytes": 16432,
-      "sha256": "sha256:604f54657dcaab38745b98756b9aed4d1b9e2a5c504ac4de5891f7c5119fba71"
+      "bytes": 16796,
+      "sha256": "sha256:6782296087ea6adf2c62df62f0809353c8714c1433fd57e821c16c2294ca0c46"
     },
     {
       "path": "risk-fork/managed-service/src/telemetry-event.mjs",
       "source": "reviewed_source",
       "bytes": 3455,
       "sha256": "sha256:2e00ef541505cbd8fd3b6fc138f9e46e64d308c815928f08922fb35f1c919fd7"
+    },
+    {
+      "path": "risk-fork/managed-service/src/telemetry-identity.mjs",
+      "source": "reviewed_source",
+      "bytes": 526,
+      "sha256": "sha256:2259ff3196581b8d35dbbc3331eb2047690e0486d7cd97af4c137971397eceaf"
     },
     {
       "path": "risk-fork/managed-service/src/validation.mjs",
@@ -3447,8 +3458,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4142183,
-    "sha256": "sha256:3cef2bfa933560ab1cee7d6689859234f47359fde8271b89b7165cea3c1b21a2"
+    "bytes": 4151880,
+    "sha256": "sha256:f9631da9268c06a991bfe5b4efc27af5d537bb3586c68eb320e3418aafb4397f"
   },
   "packaged_assets": [
     {
