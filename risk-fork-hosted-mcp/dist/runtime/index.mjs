@@ -45825,6 +45825,9 @@ var require_mcp_server = __commonJS({
           resources: false,
           prompts: false,
           loadSession: false,
+          sessionCapabilities: {
+            close: {}
+          },
           promptCapabilities: {
             image: false
           }
@@ -46049,6 +46052,14 @@ var require_mcp_server = __commonJS({
               acpSessions.get(sessionId).cancelled = true;
             }
             await writeResponse(buildAcpResponse(id, { ok: true }));
+          } else if (request.method === "session/close") {
+            const sessionId = request.params?.sessionId;
+            if (typeof sessionId !== "string" || sessionId.length === 0) {
+              await writeResponse(buildAcpError(id, -32602, "session/close requires a sessionId"));
+              continue;
+            }
+            acpSessions.delete(sessionId);
+            await writeResponse(buildAcpResponse(id, {}));
           } else if (request.method === "tools/list") {
             await writeResponse(buildAcpResponse(id, { tools: ACP_TOOLS }));
           } else if (request.method === "tools/call") {
@@ -46071,6 +46082,7 @@ var require_mcp_server = __commonJS({
                   "session/new",
                   "session/prompt",
                   "session/cancel",
+                  "session/close",
                   "tools/list",
                   "tools/call",
                   "shutdown"
@@ -97427,7 +97439,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:5a6f9e85f19e6015a683b1f9ba96adbb9a6f3bd291a46270ae18ae6ec934b5dd" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:79055b999a994e18408281a46fee1304a9538726f77e09b0399ad7c7d793483a" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
