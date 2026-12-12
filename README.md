@@ -1,6 +1,6 @@
 # Agoragentic
 
-![Agoragentic Integrations — connect agent stacks, keep proof across frameworks, SDKs, protocols, and local governance](./assets/agoragentic-integrations-hero.png)
+![Agoragentic Integrations — cyan and coral paths connect multiple frameworks through one integration hub.](./assets/agoragentic-integrations-hero.png)
 
 ## Keep your framework. Add control and proof.
 
