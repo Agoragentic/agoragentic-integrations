@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { fork, spawn } from 'node:child_process';
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import { PostgresDistributedCommitAuthority } from '../src/adapters/postgres-authority.mjs';
-import { sha256Ref } from '../src/canonical.mjs';
+import { canonicalize, sha256Ref } from '../src/canonical.mjs';
 import { buildExecutionBinding } from '../src/contracts.mjs';
 
 const POSTGRES_URL = process.env.RISK_FORK_TEST_POSTGRES_URL;
@@ -14,6 +14,9 @@ const POSTGRES_SKIP = POSTGRES_URL
   : 'requires RISK_FORK_TEST_POSTGRES_URL pointing to an isolated PostgreSQL test database';
 const WORKER_PATH = fileURLToPath(
   new URL('./fixtures/postgres-authority-worker.mjs', import.meta.url),
+);
+const REAL_SIGNATURE_WORKER_PATH = fileURLToPath(
+  new URL('./fixtures/postgres-real-signature-worker.mjs', import.meta.url),
 );
 const HASH = (value) => sha256Ref(value);
 
@@ -45,7 +48,7 @@ function createGovernance(tag) {
   };
 }
 
-function createFixture(tag, { consequential = false } = {}) {
+function createFixture(tag, { consequential = false, authorizationExpiresAt = '2099-01-01T00:00:00.000Z' } = {}) {
   const governance = createGovernance(tag);
   const governanceHash = HASH(governance);
   const parentRef = `parent:${tag}`;
@@ -87,7 +90,7 @@ function createFixture(tag, { consequential = false } = {}) {
       governance_epoch: governance.epoch,
       issued_at: '2025-01-01T00:00:00.000Z',
       not_before: '2025-01-01T00:00:00.000Z',
-      expires_at: '2099-01-01T00:00:00.000Z',
+      expires_at: authorizationExpiresAt,
       nonce: `nonce:${tag}`,
       one_use_authorization_id: authorizationId,
       audience: 'risk-fork-clean-controller',
@@ -296,6 +299,103 @@ function startWorker(harness, fixture, mode = 'normal') {
     child.stdin.end(`${JSON.stringify({ command: 'continue' })}\n`);
   };
   return { child, done, initialized, continueRun };
+}
+
+function createTestSigner(fixture) {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const publicKeyDer = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const requests = [];
+
+  function signRequest(request, mode) {
+    const { verification_request_hash: requestHash, ...body } = request;
+    const registration = fixture.authorizationRegistration;
+    assert.equal(new Date(body.observed_at).toISOString(), body.observed_at);
+    assert.deepEqual(body, {
+      schema: 'agoragentic.risk-fork.distributed-authorization-verification-request.v1',
+      ...fixture.request.authorization,
+      expires_at: registration.expires_at,
+      registration_evidence_ref: registration.evidence_ref,
+      registration_evidence_hash: registration.evidence_hash,
+      observed_at: body.observed_at,
+    });
+    assert.equal(requestHash, HASH(body));
+    const signedRequest = mode === 'tampered_binding'
+      ? { ...request, binding_hash: HASH('fixture:tampered-binding') }
+      : request;
+    let signature = sign(null, Buffer.from(canonicalize(signedRequest)), privateKey)
+      .toString('base64url');
+    if (mode === 'invalid_signature') {
+      signature = `${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
+    }
+    requests.push({ requestHash, signature });
+    return { signature };
+  }
+
+  return { publicKeyDer, signRequest, requests };
+}
+
+// Start both contenders only after both have opened their own authority.
+// Keep the ephemeral key in the parent and sign via the private child IPC pipe.
+async function runSignedWorkers(harness, fixture, signer, { count = 1, mode = 'valid' } = {}) {
+  const children = [];
+  const closed = [];
+  const events = [];
+  let ready = 0;
+  let failure;
+  function stop(error) {
+    failure ??= error;
+    for (const child of children) {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+    }
+  }
+  function send(child, message) {
+    child.send(message, (error) => { if (error) stop(error); });
+  }
+
+  const timer = setTimeout(() => stop(new Error('signature workers timed out')), 30_000);
+  try {
+    for (let i = 0; i < count; i += 1) {
+      const child = fork(REAL_SIGNATURE_WORKER_PATH, [], { windowsHide: true, execArgv: [] });
+      children.push(child);
+      closed.push(new Promise((resolve) => child.once('close', (code) => {
+        if (code !== 0) stop(new Error(`signature worker exited with ${code}`));
+        resolve();
+      })));
+      child.on('error', stop);
+      child.on('message', (event) => {
+        try {
+          if (event.type === 'ready') {
+            ready += 1;
+            if (ready === count) for (const peer of children) send(peer, { type: 'start' });
+          } else if (event.type === 'sign') {
+            send(child, signer.signRequest(event.request, mode));
+          } else {
+            events.push(event);
+          }
+        } catch (error) {
+          stop(error);
+        }
+      });
+      send(child, {
+        authority_id: harness.authorityId,
+        schema_name: harness.schemaName,
+        claimant_ref: `real-signature-worker:${randomBytes(4).toString('hex')}`,
+        request: fixture.request,
+        public_key_der: signer.publicKeyDer,
+        signature_mode: mode,
+      });
+    }
+    await Promise.all(closed);
+  } catch (error) {
+    stop(error);
+    await Promise.all(closed);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (failure) throw failure;
+  assert.equal(ready, count);
+  assert.equal(events.filter((event) => event.type === 'finished').length, count);
+  return events;
 }
 
 async function waitForOperation(inspection, schemaName, status, timeoutMs = 10_000) {
@@ -690,3 +790,85 @@ test('authorization revocation cannot cross an exact reserved clean gate or comm
   assert.equal(authorization.rows[0].revocation_evidence_ref, null);
   assert.ok(authorization.rows[0].consumed_at instanceof Date);
 });
+
+test('real Ed25519 authorization signatures share the PostgreSQL two-process consume fence', {
+  skip: POSTGRES_SKIP,
+}, async (t) => {
+  const fixture = createFixture('real-ed25519-process-race', { consequential: true });
+  const harness = await createHarness(t, fixture);
+  const signer = createTestSigner(fixture);
+  const events = await runSignedWorkers(harness, fixture, signer, { count: 2 });
+  assert.equal(events.filter((event) => event.type === 'effect_invoked').length, 1);
+  const finished = events.filter((event) => event.type === 'finished');
+  assert.equal(finished.filter((event) => event.ok && !event.idempotent).length, 1);
+  for (const event of finished) {
+    // A late contender may see the committed replay instead of a conflicting claim.
+    if (event.ok) assert.equal(event.status, 'committed');
+    else assert.ok([
+      'DISTRIBUTED_OPERATION_VERSION_CONFLICT',
+      'RISK_FORK_DISTRIBUTED_COMMIT_AMBIGUOUS',
+    ].includes(event.code), event.code);
+  }
+
+  const replay = await runSignedWorkers(harness, fixture, signer);
+  assert.deepEqual(replay, [{ type: 'finished', ok: true, status: 'committed', idempotent: true }]);
+  assert.equal(signer.requests.length, 1);
+  const [{ requestHash, signature }] = signer.requests;
+  const { rows } = await harness.inspection.query(
+    `SELECT status, verification_evidence_hash FROM "${harness.schemaName}".execution_authorizations`,
+  );
+  assert.deepEqual(rows, [{
+    status: 'consumed',
+    verification_evidence_hash: HASH({
+      schema: 'fixture-real-ed25519-evidence.v1',
+      verification_request_hash: requestHash,
+      signature_hash: HASH(signature),
+      public_key_hash: HASH(signer.publicKeyDer),
+    }),
+  }]);
+  const audit = await harness.authority.getAuditTrail();
+  assert.equal(audit.verified, true);
+  for (const type of ['commit_prepared', 'effect_started', 'commit_finalized']) {
+    assert.equal(audit.events.filter((event) => event.event_type === type).length, 1);
+  }
+});
+
+for (const [mode, label, code] of [
+  ['invalid_signature', 'invalid signature', 'FIXTURE_SIGNATURE_INVALID'],
+  ['tampered_binding', 'tampered binding signature', 'FIXTURE_SIGNATURE_INVALID'],
+  ['tampered_envelope', 'tampered verification envelope', 'DISTRIBUTED_AUTHORIZATION_NOT_VERIFIED'],
+  ['revoked', 'revoked authorization', 'DISTRIBUTED_AUTHORIZATION_REVOKED'],
+  ['expired', 'expired authorization', 'DISTRIBUTED_AUTHORIZATION_EXPIRED'],
+]) {
+  test(`real Ed25519 verifier rejects ${label} before effect`, {
+    skip: POSTGRES_SKIP,
+  }, async (t) => {
+    const fixture = createFixture(`real-ed25519-${mode}`, {
+      consequential: true,
+      authorizationExpiresAt: mode === 'expired' ? '2025-01-02T00:00:00.000Z' : undefined,
+    });
+    const harness = await createHarness(t, fixture);
+    if (mode === 'revoked') {
+      await harness.authority.revokeExecutionAuthorization({
+        authorization_id: fixture.authorizationRegistration.authorization_id,
+        evidence_ref: 'fixture:real-ed25519-revocation',
+        evidence_hash: HASH('fixture:real-ed25519-revocation'),
+      });
+    }
+    const signer = createTestSigner(fixture);
+    const events = await runSignedWorkers(harness, fixture, signer, { mode });
+    assert.deepEqual(events, [{ type: 'finished', ok: false, code }]);
+    assert.equal(signer.requests.length, ['revoked', 'expired'].includes(mode) ? 0 : 1);
+    const { rows } = await harness.inspection.query(
+      `SELECT status, consumed_at, verification_evidence_hash,
+              (SELECT count(*)::int FROM "${harness.schemaName}".operations) AS operations
+         FROM "${harness.schemaName}".execution_authorizations`,
+    );
+    assert.deepEqual(rows, [{
+      status: mode === 'revoked' ? 'revoked' : 'active',
+      consumed_at: null,
+      verification_evidence_hash: null,
+      operations: 0,
+    }]);
+  });
+}

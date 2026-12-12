@@ -105,6 +105,24 @@ Initialization fails closed unless TLS is active, `fsync=on`, `synchronous_commi
 
 Do not enable routing merely because initialization returned. Activation requires the deployment-specific approval and evidence checklist below.
 
+## Local real-signature test fixture
+
+With `RISK_FORK_TEST_POSTGRES_URL` set to an isolated test database, run
+`node --test test/postgres-distributed-authority.test.mjs test/postgres-real-signature-verifier.test.mjs`
+from `risk-fork/`. Check that the database cases ran without skips.
+
+The parent test process holds an ephemeral Ed25519 private key. Through child
+process IPC it signs the canonical verification request, including the database
+timestamp, after checking the request against the fixture. Two workers verify
+the signature with the public key and compete to commit one synthetic effect.
+The test checks the saved verification evidence, audit chain and exact replay.
+Separate cases check invalid signatures, altered bindings, altered proofs,
+revocation and authorization expiry while the capsule remains valid.
+
+This demonstrates the local callback contract. Production key custody, the
+deployment's trusted verifier and managed database drills require separate
+qualification.
+
 ## Read-only status and alerts
 
 `getAuthorityStatus()` accepts no input and returns the closed `agoragentic.risk-fork.postgres-authority-status.v2` record. It runs in a bounded read-only transaction, re-verifies the reviewed schema and production privileges, uses database time, and exposes only:
