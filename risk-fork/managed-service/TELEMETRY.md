@@ -471,11 +471,39 @@ delivery, provider qualification or production activation.
 
 ### Opt-in v5 HTTP budget-denial observations
 
-Set trusted `observeBudgetDenials:true` on `createManagedRequestPolicy` to
-observe authenticated **public HTTP** admission failures after the actual
-control-plane/store promise rejects. The local host uses the same public
-handler. Direct `controlPlane.admitInvocation()` and direct store calls remain
-unobserved. Omitting the option preserves the previous producer behavior.
+Set trusted `observeBudgetDenials:true` on `createManagedRequestPolicy` for
+authenticated public HTTP policy fallback. HTTP events are marked at the actual
+typed-error observation after admission rejects and dispatched asynchronously
+with the existing bounded telemetry path. The separate direct hook marks its
+own event at the actual cap branch. Omitting both options preserves the previous
+producer behavior.
+
+For one HTTP admission denial, the existing HTTP policy produces one closed v5
+packet. A separately enabled direct-programmatic hook may also notify with its
+own hash-only diagnostic event; these are distinct notifications, not duplicate
+v5 rows. The direct hook is not compatible with
+`createManagedTelemetryEvent`/the v5 recorder and is not a complete rejection
+ledger; local callback delivery does not establish durable counts, coverage,
+or hosted alert evidence. Hosts that need direct-admission durability must opt
+in separately with `recordBudgetDenial` and bind that branded recorder to the
+v5 telemetry store's `append` method.
+
+#### Separate direct-admission budget hook
+
+Pass `observeBudgetDenial` to the managed store only when a host wants this
+non-v5 diagnostic callback for direct programmatic admissions. It is bounded,
+best-effort, default-off, and never suppresses or replaces HTTP v5 telemetry.
+
+Direct observer events contain only stable, domain-separated `tenant_hash` and
+`invocation_hash` values (plus the request hash); raw tenant and invocation
+identifiers never cross the observer callback. Each installed observer owns an
+independent cap of 64 callbacks that have not actually settled. Dispatch never
+awaits the callback, absorbs synchronous throws and rejected promises, and
+attempts a given original error at most once per installed observer. A dropped
+dispatch does not alter HTTP policy telemetry; when only this diagnostic hook is
+configured, the opted-in HTTP policy constructs its own closed v5 packet after
+the admission denial. With `recordBudgetDenial`, it instead reuses the matching
+canonical packet.
 
 Only exact typed `INVOCATION_BUDGET_EXCEEDED` or `DAILY_BUDGET_EXCEEDED` errors
 with status 429 produce `invocation_budget_denied` or `daily_budget_denied`,
@@ -485,6 +513,22 @@ recovery fences and idempotency errors do not match. Global protocol/config
 input ceilings still reject invalid inputs as before; they are not reclassified
 as typed tenant budget denials. Accepted/replayed admissions and cost settlement
 do not emit this event. No budget/reservation/authority behavior is changed.
+
+`recordBudgetDenial` is distinct from `observeBudgetDenial`: it creates the
+closed v5 packet only after the store's authenticated authority check, measures
+the real monotonic store-admission interval, and preserves exact-error
+provenance. Compose its branded `health()` and `flush()` into host shutdown
+(for example, pass the store's `getBudgetDenialRecorder()` result as local-host
+`budgetDenialRecorder`). HTTP independently attempts the same packet only when
+its authenticated tenant/key tuple matches; exact `event_ref` replay in the
+existing telemetry store converges both attempts to one source/count. A failed,
+timed-out or unknown-commit direct append never suppresses HTTP or changes the
+original 429. The recorder callback receives the closed packet plus a bounded
+`{signal}`. On timeout the signal is aborted and the attempt is counted failed;
+late ACKs cannot become success, and the pending slot remains occupied until
+the callback actually settles. The local-host brand check requires the recorder
+to come from the same loaded source-module graph as the host; mixing a bundled
+store with a checkout host is unsupported.
 
 The handler retains its original policy decision and calls the original branded
 policy's `observeAdmissionDenial(decision,error)` method only after admission

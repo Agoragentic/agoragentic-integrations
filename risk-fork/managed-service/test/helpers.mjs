@@ -147,7 +147,8 @@ export async function createFixture(options = {}) {
     tenant_id: 'tenant_alpha',
     status: 'active',
     daily_budget_micros: options.dailyBudget ?? 1_000_000,
-    max_invocation_cost_micros: options.invocationBudget ?? 500_000,
+    max_invocation_cost_micros:
+      options.tenantInvocationBudget ?? options.invocationBudget ?? 500_000,
     max_concurrent_invocations: options.concurrency ?? 4,
   };
   const otherTenant = {
@@ -215,6 +216,8 @@ export async function createFixture(options = {}) {
     tenants: [tenant, otherTenant],
     credentials,
     eventRef: options.eventRef ?? (() => `evt_${String(++eventCounter).padStart(4, '0')}`),
+    observeBudgetDenial: options.observeBudgetDenial,
+    recordBudgetDenial: options.recordBudgetDenial,
   });
   const provider = options.provider ?? new TestProvider();
   const attestedResourceBindings = new Set();

@@ -25,6 +25,33 @@ const limits = Object.freeze({ maxEvents: 50,maxEventsPerTenant: 30,leaseMs: 10_
 const event = (tenant = 'a') => createManagedTelemetryEvent({ event: 'rate_denied',route_class: 'admission',status: 429,outcome: 'rate_limited',
   duration_ms: 8,tenant_hash: `sha256:${tenant.repeat(64)}`,key_hash: `sha256:${'b'.repeat(64)}` });
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve,ms));
+async function waitForDbDue(pool, schema, eventRef, dueColumn, timeoutMs = 10_000) {
+  if (!['lease_expires_ms', 'next_attempt_ms'].includes(dueColumn)) throw new TypeError('invalid due column');
+  if (!Number.isFinite(timeoutMs) || !Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+    throw new TypeError('timeoutMs must be a positive safe integer');
+  }
+  const deadline = performance.now() + timeoutMs;
+  for (;;) {
+    const rows = (await pool.query(`SELECT ${dueColumn} AS due_ms,
+      floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint AS now_ms
+      FROM ${schema}.telemetry_events WHERE event_ref=$1`, [eventRef])).rows;
+    assert.equal(rows.length, 1, 'due row must exist');
+    assert.notEqual(rows[0].due_ms, null, 'due timestamp must not be null');
+    assert.notEqual(rows[0].now_ms, null, 'database clock must not be null');
+    const due = Number(rows[0].due_ms), now = Number(rows[0].now_ms);
+    assert.equal(Number.isSafeInteger(due) && due >= 0, true, 'due timestamp must be a safe nonnegative integer');
+    assert.equal(Number.isSafeInteger(now) && now > 0, true, 'database clock must be a safe positive integer');
+    if (due <= now) {
+      assert.equal(performance.now() <= deadline, true, 'due predicate became true after wait deadline');
+      return { due, now };
+    }
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) assert.fail(`database due predicate did not become true for ${dueColumn}`);
+    // The disposable PG clock can advance more slowly than the Windows
+    // monotonic clock; poll the actual DB predicate instead of rewriting time.
+    await pause(Math.min(25, Math.max(1, Math.min(due - now, remaining))));
+  }
+}
 async function fixture(run, override = {}) {
   const schemaName = `telemetry_${randomUUID().replaceAll('-','')}`, s = qid(schemaName);
   const pool = new pg.Pool({ connectionString,max: 6 }); const stores = [];
@@ -158,8 +185,7 @@ test('DB-time lease expiry permits one new generation and fences the old sink ac
     await a.append(packet); const old = await a.claim({ claimToken: oldToken });
     const oldAck = await deliver(old.event); // The first observer exits after delivery, before acknowledgement.
     assert.equal(await b.claim({ claimToken: token() }),null);
-    const remaining = Number((await pool.query(`SELECT lease_expires_ms-floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS remaining FROM ${s}.telemetry_events WHERE event_ref=$1`,[packet.event_ref])).rows[0].remaining);
-    if (remaining > 0) await pause(remaining+25);
+    await waitForDbDue(pool, s, packet.event_ref, 'lease_expires_ms');
     assert.equal((await pool.query(`SELECT lease_expires_ms <= floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS expired FROM ${s}.telemetry_events WHERE event_ref=$1`,[packet.event_ref])).rows[0].expired,true);
     const next = createManagedTelemetryDrainer({ store: b,deliver,maxBatch: 1 });
     try { assert.equal((await next.runOnce()).delivered,1); } finally { await next.close(); }
@@ -224,8 +250,7 @@ for (const phase of ['claim','acknowledge','retry']) {
           assert.deepEqual(await b.acknowledge(exactAck),{ event_ref: packet.event_ref,acknowledged: true });
         } else {
           const due = phase === 'claim' ? 'lease_expires_ms' : 'next_attempt_ms';
-          const remaining = Number((await pool.query(`SELECT ${due}-floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS remaining FROM ${s}.telemetry_events WHERE event_ref=$1`,[packet.event_ref])).rows[0].remaining);
-          if (remaining > 0) await pause(remaining+25);
+          await waitForDbDue(pool, s, packet.event_ref, due);
           assert.equal((await next.runOnce()).delivered,1);
           const after = (await pool.query(`SELECT state,generation,attempts FROM ${s}.telemetry_events WHERE event_ref=$1`,[packet.event_ref])).rows[0];
           assert.equal(after.state,'acked'); assert.equal(Number(after.generation),2); assert.equal(after.attempts,2);

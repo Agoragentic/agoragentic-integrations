@@ -6,6 +6,7 @@ import { createManagedBacklogSnapshot, normalizeBacklogRead } from './backlog-sn
 import { normalizeAuditPageRequest, normalizeAuditWindowRequest, verifyAuditInvocationPage } from './audit-read.mjs';
 import { sha256Ref } from '../../src/canonical.mjs';
 import { validateChildOperation } from '../../src/child-operation.mjs';
+import { createBudgetDenialObserver, createBudgetDenialRecorder, markBudgetDenial } from './budget-observation.mjs';
 import {
   ACTIVE_INVOCATION_STATES,
   INVOCATION_STATES,
@@ -144,11 +145,16 @@ export class MemoryManagedServiceStore {
   #resourceJournalReceipts = new Map();
   #tail = Promise.resolve();
   #eventRef;
+  #observeBudgetDenial;
+  #recordBudgetDenial;
 
-  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}` } = {}) {
+  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}`, observeBudgetDenial: denialObserver,
+    recordBudgetDenial: denialRecorder } = {}) {
     assertDataArray(tenants, 'tenants', { maxLength: 10_000 });
     assertDataArray(credentials, 'credentials', { maxLength: 100_000 });
     if (typeof eventRef !== 'function') throw new TypeError('eventRef must be a function');
+    this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
+    this.#recordBudgetDenial = createBudgetDenialRecorder(denialRecorder);
     this.#eventRef = eventRef;
     for (const value of tenants) {
       const tenant = normalizeTenant(value);
@@ -300,6 +306,17 @@ export class MemoryManagedServiceStore {
   }
 
   async admitInvocation(input, { clock = () => new Date() } = {}) {
+    const admissionStarted = Math.round(performance.now());
+    try {
+      return await this.#admitInvocation(input, { clock, admissionStarted });
+    } catch (error) {
+      this.#observeBudgetDenial?.dispatch(error);
+      this.#recordBudgetDenial?.dispatch(error);
+      throw error;
+    }
+  }
+
+  async #admitInvocation(input, { clock = () => new Date(), admissionStarted = Math.round(performance.now()) } = {}) {
     if (typeof clock !== 'function') throw new TypeError('admission clock must be a function');
     return this.#exclusive(async () => {
       assertPlainRecord(input, 'admission');
@@ -307,6 +324,7 @@ export class MemoryManagedServiceStore {
       // Capture time after the exclusive wait, never from the earlier request.
       const now = requireIso(clock(), 'admission clock result');
       this.#requireActiveClaimant(tenantId, input.key_id, now, 'invocations:write', input.key_hash);
+      const principal = Object.freeze({ tenant_id: tenantId, key_id: requireOpaqueRef(input.key_id, 'admission.key_id') });
       assertManagedPrincipalWindow(input.principal_window, now);
       const invocationRef = requireInvocationRef(input.invocation_ref, 'invocation_ref');
       const requestHash = requireSha256(input.request_hash, 'request_hash');
@@ -367,7 +385,10 @@ export class MemoryManagedServiceStore {
         tenant.max_invocation_cost_micros,
       );
       if (estimatedCostMicros > invocationCap) {
-        throw managedError('Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429);
+        throw markBudgetDenial(managedError(
+          'Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429,
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash,
+          principal, started_ms: admissionStarted, ended_ms: Math.round(performance.now()), durable: this.#recordBudgetDenial !== undefined });
       }
       const concurrentCap = Math.min(
         input.limits.max_concurrent_invocations,
@@ -384,7 +405,10 @@ export class MemoryManagedServiceStore {
       const usage = this.#usage.get(key) ?? { reserved_micros: 0, spent_micros: 0 };
       const dailyCap = Math.min(input.limits.daily_budget_micros, tenant.daily_budget_micros);
       if (usage.reserved_micros + usage.spent_micros + estimatedCostMicros > dailyCap) {
-        throw managedError('Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429);
+        throw markBudgetDenial(managedError(
+          'Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429,
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash,
+          principal, started_ms: admissionStarted, ended_ms: Math.round(performance.now()), durable: this.#recordBudgetDenial !== undefined });
       }
       const record = {
         schema: MANAGED_INVOCATION_SCHEMA,
@@ -1259,6 +1283,13 @@ export class MemoryManagedServiceStore {
       complete: values.length <= limit,
       bindings: values.slice(0, limit),
     });
+  }
+
+  budgetDenialHealth() { return this.#recordBudgetDenial?.health() ?? Object.freeze({ enabled: false }); }
+  getBudgetDenialRecorder() { return this.#recordBudgetDenial; }
+
+  flushBudgetDenials(options) {
+    return this.#recordBudgetDenial?.flush(options) ?? Promise.resolve(Object.freeze({ settled: true, pending: 0 }));
   }
 
   async health(nowValue = new Date()) {

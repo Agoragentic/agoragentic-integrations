@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   assertAllowedKeys, assertPlainRecord, managedError, requireEnum,
   assertDataArray, requireOpaqueRef, requireTenantId, requireInvocationRef, requireInteger,
@@ -6,6 +5,8 @@ import {
 import { MANAGED_SCOPES } from './constants.mjs';
 import { assertManagedTelemetryAppend, createManagedTelemetryEvent } from './telemetry-event.mjs';
 import { createManagedDeadline } from './deadline.mjs';
+import { hashManagedPolicyRef } from './telemetry-identity.mjs';
+import { getBudgetDenialProvenance } from './budget-observation.mjs';
 
 const ROUTES = Object.freeze(['admission', 'execution', 'cleanup', 'recovery', 'read']);
 const EVENTS = Object.freeze(['control_denied', 'rate_denied', 'policy_error', 'policy_allowed', 'policy_candidate',
@@ -20,9 +21,7 @@ export function assertManagedRequestPolicy(value) {
   return value;
 }
 
-function hashRef(domain, value) {
-  return `sha256:${createHash('sha256').update(`agoragentic-risk-fork-policy-v1:${domain}\0`, 'utf8').update(value, 'utf8').digest('hex')}`;
-}
+const hashRef = hashManagedPolicyRef;
 
 function checkSignal(signal) {
   if (signal !== undefined && (!(signal instanceof AbortSignal) || signal.aborted)) {
@@ -109,12 +108,12 @@ export function createManagedRequestPolicy(options = {}) {
     pending.add(work);
   };
   const unavailable = () => managedError('Durable policy telemetry unavailable', 'POLICY_TELEMETRY_UNAVAILABLE', 503);
-  const telemetry = async (event, p, routeClass, status, outcome, started, signal, required = false) => {
+  const telemetry = async (event, p, routeClass, status, outcome, started, signal, required = false, existing = undefined) => {
     if (!EVENTS.includes(event) || !OUTCOMES.includes(outcome)) return false;
     let data;
     try {
       const durationMs = Math.max(0, Math.min(2_147_483_647, readClock() - started));
-      data = createManagedTelemetryEvent({ event, route_class: routeClass, status, outcome, duration_ms: durationMs,
+      data = existing ?? createManagedTelemetryEvent({ event, route_class: routeClass, status, outcome, duration_ms: durationMs,
         tenant_hash: hashRef('tenant', p.tenant_id), key_hash: hashRef('key', p.key_id) });
     }
     catch { failed = increment(failed); if (required) throw unavailable(); return false; }
@@ -220,7 +219,11 @@ export function createManagedRequestPolicy(options = {}) {
       const event = code === 'INVOCATION_BUDGET_EXCEEDED' ? 'invocation_budget_denied'
         : code === 'DAILY_BUDGET_EXCEEDED' ? 'daily_budget_denied' : null;
       if (event === null) return false;
-      telemetry(event, admitted, 'admission', 429, 'budget_limited', admitted.started);
+      const provenance = getBudgetDenialProvenance(error);
+      if (provenance && (provenance.tenant_id !== admitted.tenant_id || provenance.key_id !== admitted.key_id)) return false;
+      const matching = provenance && provenance.tenant_id === admitted.tenant_id && provenance.key_id === admitted.key_id
+        ? provenance.packet : undefined;
+      telemetry(event, admitted, 'admission', 429, 'budget_limited', admitted.started, undefined, false, matching);
       return true; // Attempted observation, not a durable append acknowledgement.
     },
     telemetryHealth() {

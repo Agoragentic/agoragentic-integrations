@@ -15,12 +15,13 @@ import { createManagedProviderRegistry } from '../src/provider-registry.mjs';
 import { createManagedServiceHttpHandler } from '../src/http-handler.mjs';
 import { createManagedRequestPolicy } from '../src/request-policy.mjs';
 import { migrateManagedServicePostgres } from '../src/postgres-migrator.mjs';
-import { PostgresManagedServiceStore } from '../src/postgres-store.mjs';
+import { PostgresManagedServiceStore, createPostgresManagedServiceStore } from '../src/postgres-store.mjs';
 import { createPostgresManagedTelemetryStore } from '../src/postgres-telemetry-store.mjs';
 import { migratePostgresManagedTelemetry } from '../src/postgres-telemetry-migrator.mjs';
 import { prunePostgresManagedTelemetry } from '../src/postgres-telemetry-maintenance.mjs';
 import { createManagedTelemetryDrainer } from '../src/telemetry-drainer.mjs';
 import { createManagedTelemetryEvent } from '../src/telemetry-event.mjs';
+import { hashManagedPolicyRef } from '../src/telemetry-identity.mjs';
 import { createFixture, TestProvider, TEST_TOKEN, invocationRequest } from './helpers.mjs';
 
 const connectionString = process.env.RISK_FORK_MANAGED_TEST_POSTGRES_URL;
@@ -79,7 +80,7 @@ async function fixture(run, extra = {}) {
   }
 }
 
-async function pgSource(pool, run) {
+async function pgSource(pool, run, { observeBudgetDenial = false, recordBudgetDenial = false } = {}) {
   const schemaName = `budget_source_${randomUUID().replaceAll('-', '')}`, s = qid(schemaName);
   try {
     await migrateManagedServicePostgres({ pool, schemaName, requireTls: false });
@@ -88,7 +89,12 @@ async function pgSource(pool, run) {
     await pool.query(`INSERT INTO ${s}.managed_api_keys (key_hash,key_id,tenant_id,scopes,not_before,expires_at)
       VALUES ($1,'key_alpha','tenant_alpha',$2,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 hour')`,
     [hashManagedApiKey(TEST_TOKEN), JSON.stringify(['invocations:write'])]);
-    const store = new PostgresManagedServiceStore({ pool, schemaName, requireTls: false });
+    const events = [], durable = [];
+    const store = new PostgresManagedServiceStore({ pool, schemaName, requireTls: false,
+      observeBudgetDenial: observeBudgetDenial ? (event) => events.push(event) : undefined,
+      recordBudgetDenial: recordBudgetDenial ? (typeof recordBudgetDenial === 'function' ? recordBudgetDenial : async (event, { signal }) => {
+        assert.equal(signal.aborted, false); durable.push(event); return { event_ref: event.event_ref, persisted: true };
+      }) : undefined });
     const auth = createManagedAuthenticator({ store });
     const registry = createManagedProviderRegistry([{ provider: new TestProvider(), enabled: true, adapter_digest: sha256Ref('budget fixture'),
       qualification_class: 'local_test', qualification_receipt_hash: sha256Ref('fixture only'), tenant_ids: ['tenant_alpha'],
@@ -103,7 +109,7 @@ async function pgSource(pool, run) {
       }
       return state;
     };
-    await run({ controlPlane, auth, snapshot });
+    await run({ controlPlane, auth, snapshot, events, durable, store });
   } finally {
     await pool.query(`DROP SCHEMA IF EXISTS ${s} CASCADE`);
     assert.equal((await pool.query('SELECT 1 FROM pg_namespace WHERE nspname=$1', [schemaName])).rowCount, 0);
@@ -142,6 +148,132 @@ test('real PostgreSQL HTTP budget producers record only after admission rollback
     assert.equal(JSON.stringify(budget).includes(TEST_TOKEN), false);
     assert.equal(JSON.stringify(budget).includes('estimated_cost_micros'), false);
   }));
+});
+
+test('real PostgreSQL direct admission observes only the rolled-back budget denial', { skip, timeout: 90000 }, async () => {
+  await fixture(async ({ pool }) => pgSource(pool, async ({ controlPlane, auth, snapshot, events }) => {
+    const principal = await auth.authenticate(`Bearer ${TEST_TOKEN}`, 'invocations:write');
+    const before = await snapshot();
+    await assert.rejects(
+      controlPlane.admitInvocation(principal, invocationRequest({ estimated_cost_micros: 100_000 })),
+      (error) => error.code === 'INVOCATION_BUDGET_EXCEEDED' && error.status === 429,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(events.length, 1);
+    assert.equal(events[0].event, 'invocation_budget_denied');
+    assert.deepEqual(await snapshot(), before);
+  }, { observeBudgetDenial: true }));
+});
+
+test('real PostgreSQL direct admission forwards one closed packet to the configured recorder callback', { skip, timeout: 90000 }, async () => {
+  await fixture(async ({ pool }) => pgSource(pool, async ({ controlPlane, auth, durable, store }) => {
+    const principal = await auth.authenticate(`Bearer ${TEST_TOKEN}`, 'invocations:write');
+    const http = [];
+    const policy = createManagedRequestPolicy({
+      readControl: async () => ({ enabled: true, epoch: 0 }),
+      consumeRateLimit: async () => ({ allowed: true, retry_after_seconds: 0 }),
+      observeBudgetDenials: true, emitTelemetry: (event) => http.push(event),
+    });
+    const decision = await policy.beforeMutation({ principal, routeClass: 'admission' });
+    let denial;
+    await assert.rejects(controlPlane.admitInvocation(principal, invocationRequest({ estimated_cost_micros: 100000 })),
+      (error) => { denial = error; return error.code === 'INVOCATION_BUDGET_EXCEEDED'; });
+    assert.equal(policy.observeAdmissionDenial(decision, denial), true);
+    await policy.flushTelemetry(); await store.flushBudgetDenials();
+    const budget = http.filter((event) => event.outcome === 'budget_limited');
+    assert.equal(durable.length, 1); assert.equal(budget.length, 1);
+    assert.equal(durable[0].event_ref, budget[0].event_ref);
+    assert.equal(durable[0].tenant_hash, budget[0].tenant_hash);
+    assert.equal(durable[0].key_hash, budget[0].key_hash);
+    assert.equal(Number.isSafeInteger(durable[0].duration_ms) && durable[0].duration_ms >= 0, true);
+  }, { recordBudgetDenial: true }));
+});
+
+test('real PostgreSQL recorder packet identity rejects cross-principal HTTP reuse', { skip, timeout: 90000 }, async () => {
+  await fixture(async ({ pool }) => pgSource(pool, async ({ controlPlane, auth, durable, store }) => {
+    const principal = await auth.authenticate(`Bearer ${TEST_TOKEN}`, 'invocations:write');
+    const other = { ...principal, tenant_id: 'tenant_other' };
+    const policy = createManagedRequestPolicy({
+      readControl: async () => ({ enabled: true, epoch: 0 }),
+      consumeRateLimit: async () => ({ allowed: true, retry_after_seconds: 0 }),
+      observeBudgetDenials: true, emitTelemetry: () => {},
+    });
+    const decision = await policy.beforeMutation({ principal: other, routeClass: 'admission' });
+    let denial;
+    await assert.rejects(controlPlane.admitInvocation(principal, invocationRequest({ estimated_cost_micros: 100000 })),
+      (error) => { denial = error; return error.code === 'INVOCATION_BUDGET_EXCEEDED'; });
+    assert.equal(policy.observeAdmissionDenial(decision, denial), false);
+    await store.flushBudgetDenials();
+    assert.equal(durable.length, 1);
+    assert.equal(durable[0].tenant_hash, hashManagedPolicyRef('tenant', 'tenant_alpha'));
+  }, { recordBudgetDenial: true }));
+});
+
+test('real PostgreSQL direct recorder failure keeps the independent HTTP fallback attempt', { skip, timeout: 90000 }, async () => {
+  const direct = [];
+  await fixture(async ({ pool }) => pgSource(pool, async ({ controlPlane, auth, store }) => {
+    const principal = await auth.authenticate(`Bearer ${TEST_TOKEN}`, 'invocations:write');
+    const http = [];
+    const policy = createManagedRequestPolicy({
+      readControl: async () => ({ enabled: true, epoch: 0 }),
+      consumeRateLimit: async () => ({ allowed: true, retry_after_seconds: 0 }),
+      observeBudgetDenials: true, emitTelemetry: (event) => http.push(event),
+    });
+    const decision = await policy.beforeMutation({ principal, routeClass: 'admission' });
+    let denial;
+    await assert.rejects(controlPlane.admitInvocation(principal, invocationRequest({ estimated_cost_micros: 100000 })),
+      (error) => { denial = error; return error.code === 'INVOCATION_BUDGET_EXCEEDED'; });
+    assert.equal(policy.observeAdmissionDenial(decision, denial), true);
+    await policy.flushTelemetry(); await store.flushBudgetDenials();
+    assert.equal(direct.length, 1);
+    assert.equal(http.filter((event) => event.outcome === 'budget_limited').length, 1);
+    assert.equal(http.find((event) => event.outcome === 'budget_limited').event_ref, direct[0].event_ref);
+  }, { recordBudgetDenial: async (event) => { direct.push(event); throw Object.assign(new Error('lost synthetic direct ACK'), { event_ref: event.event_ref }); } }));
+});
+
+test('PostgreSQL store factory validates observer before pool allocation and forwards it on TLS construction', { skip, timeout: 90000 }, async () => {
+  await assert.rejects(
+    createPostgresManagedServiceStore({ connectionString: 'not-a-url', observeBudgetDenial: 'invalid' }),
+    (error) => error instanceof TypeError && /observeBudgetDenial/.test(error.message),
+  );
+  const schemaName = `factory_budget_${randomUUID().replaceAll('-', '')}`;
+  const tls = { ca: process.env.RISK_FORK_TEST_POSTGRES_TLS_CA };
+  await migrateManagedServicePostgres({ connectionString, schemaName, requireTls: true, tls });
+  const pool = new pg.Pool({ connectionString, ssl: tls });
+  const s = qid(schemaName), events = [];
+  try {
+    await pool.query(`INSERT INTO ${s}.managed_tenants
+      (tenant_id,status,daily_budget_micros,max_invocation_cost_micros,max_concurrent_invocations)
+      VALUES ('tenant_alpha','active',75000,50000,4)`);
+    await pool.query(`INSERT INTO ${s}.managed_api_keys
+      (key_hash,key_id,tenant_id,scopes,not_before,expires_at)
+      VALUES ($1,'key_alpha','tenant_alpha',$2,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '1 hour')`,
+    [hashManagedApiKey(TEST_TOKEN), JSON.stringify(['invocations:write'])]);
+    const store = await createPostgresManagedServiceStore({ connectionString, schemaName, tls,
+      observeBudgetDenial: (event) => events.push(event) });
+    assert.equal(store.constructor, PostgresManagedServiceStore);
+    const auth = createManagedAuthenticator({ store });
+    const registry = createManagedProviderRegistry([{ provider: new TestProvider(), enabled: true,
+      adapter_digest: sha256Ref('factory budget fixture'), qualification_class: 'local_test',
+      qualification_receipt_hash: sha256Ref('factory fixture only'), tenant_ids: ['tenant_alpha'],
+      verify_resource_binding: async () => true, verify_cleanup_evidence: async () => true,
+      verify_recovery_absence: async () => true }]);
+    const controlPlane = createManagedRiskForkControlPlane({ store,
+      config: createManagedServiceConfig({ enabled: true, environment: 'local_test',
+        limits: { max_invocation_cost_micros: 500000, daily_budget_micros: 1000000 } }),
+      providerRegistry: registry, requirePrincipal: auth.requirePrincipal });
+    const principal = await auth.authenticate(`Bearer ${TEST_TOKEN}`, 'invocations:write');
+    const before = await pool.query(`SELECT count(*)::int AS count FROM ${s}.managed_invocations`);
+    await assert.rejects(controlPlane.admitInvocation(principal, invocationRequest({ estimated_cost_micros: 100000 })),
+      (error) => error.code === 'INVOCATION_BUDGET_EXCEEDED' && error.status === 429);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(events.length, 1);
+    assert.equal(events[0].event, 'invocation_budget_denied');
+    assert.equal((await pool.query(`SELECT count(*)::int AS count FROM ${s}.managed_invocations`)).rows[0].count,
+      before.rows[0].count);
+    assert.equal((await pool.query(`SELECT count(*)::int AS count FROM ${s}.managed_usage_buckets`)).rows[0].count, 0);
+    await store.close();
+  } finally { try { await pool.query(`DROP SCHEMA IF EXISTS ${s} CASCADE`); } finally { await pool.end(); } }
 });
 
 test('v5 exact replay, unknown COMMIT/ACK, restart and pruning retain one count and alert custody', { skip, timeout: 90000 }, async () => {

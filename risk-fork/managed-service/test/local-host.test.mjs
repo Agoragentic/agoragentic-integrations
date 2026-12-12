@@ -115,6 +115,24 @@ test('local host is default-off and composes only explicitly supplied dependenci
   assert.equal(host.health().reaper.scheduled, false);
 });
 
+test('local host composes the store-owned budget recorder and reports bounded shutdown', async () => {
+  let release; const pending = new Promise((resolve) => { release = resolve; });
+  const fixture = await createFixture({ tenantInvocationBudget: 50_000,
+    recordBudgetDenial: async () => pending });
+  const recorder = fixture.store.getBudgetDenialRecorder();
+  assert.equal(typeof recorder.health, 'function');
+  await assert.rejects(fixture.controlPlane.admitInvocation(fixture.principal, invocationRequest()), { code: 'INVOCATION_BUDGET_EXCEEDED' });
+  assert.equal(recorder.health().pending, 1);
+  const host = createManagedRiskForkLocalHost({ ...hostOptions(fixture), budgetDenialRecorder: recorder });
+  await host.start();
+  try { assert.equal(host.health().budget_denials.pending, 1); }
+  finally { await host.close(); }
+  assert.equal(host.health().telemetry_close.budget_denials.settled, false);
+  assert.equal(host.health().budget_denials.pending, 1);
+  release({ event_ref: 'late', persisted: true });
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
 test('local host construction requires a host-owned delivery key and callbacks', async () => {
   const fixture = await createFixture();
   const options = hostOptions(fixture);

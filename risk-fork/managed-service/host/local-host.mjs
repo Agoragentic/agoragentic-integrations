@@ -17,6 +17,7 @@ import { createManagedRiskForkWorker } from '../src/worker.mjs';
 import { isManagedTelemetryDrainer } from '../src/telemetry-drainer.mjs';
 import { isManagedLifecycleObserver } from '../src/lifecycle-observer.mjs';
 import { createManagedDeadline } from '../src/deadline.mjs';
+import { isManagedBudgetDenialRecorder } from '../src/budget-observation.mjs';
 
 const WORKER_OPTIONS = [
   'leaseMs', 'maxAttempts', 'clock', 'loadPrepareInput', 'invokeProvider',
@@ -50,13 +51,17 @@ export function createManagedRiskForkLocalHost(options = {}) {
     'providerRegistry', 'executionPrincipal', 'cleanupPrincipal', 'recoveryPrincipal',
     'workerId', 'deliveryStore', 'deliveryEncryptionKey', 'deliveryKeyId', 'deliveryRetiredDecryptionKeys',
     'deliveryNamespace', 'workerOptions', 'reaperOptions', 'publicPort', 'workerPort',
-    'maxBodyBytes', 'maxConnections', 'deadlineMs', 'requestPolicy', 'telemetryDrainer','lifecycleObserver','lifecycleDrainer','alertDrainer',
+    'maxBodyBytes', 'maxConnections', 'deadlineMs', 'requestPolicy', 'budgetDenialRecorder', 'telemetryDrainer','lifecycleObserver','lifecycleDrainer','alertDrainer',
   ], 'local host options');
   if (options.enabled !== undefined && typeof options.enabled !== 'boolean') {
     throw new TypeError('enabled must be boolean');
   }
   if (options.enabled !== true) return disabledHost();
   const requestPolicy = options.requestPolicy, telemetryDrainer = options.telemetryDrainer;
+  const budgetDenialRecorder = options.budgetDenialRecorder;
+  if (budgetDenialRecorder !== undefined && !isManagedBudgetDenialRecorder(budgetDenialRecorder)) {
+    throw new TypeError('An original managed budget denial recorder is required');
+  }
   const lifecycleObserver = options.lifecycleObserver, lifecycleDrainer = options.lifecycleDrainer;
   const alertDrainer = options.alertDrainer;
   if (alertDrainer !== undefined && !isManagedTelemetryDrainer(alertDrainer)) throw new TypeError('An original managed alert drainer is required');
@@ -196,10 +201,12 @@ export function createManagedRiskForkLocalHost(options = {}) {
       try { workerDiagnostics = await worker.flushDiagnostics({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
       try { lifecycle = await lifecycleObserver?.close({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
       try { recording = await requestPolicy?.flushTelemetry({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
+      let budgetDenials;
+      try { budgetDenials = await budgetDenialRecorder?.flush({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
       try { observer = await telemetryDrainer?.close({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
       try { lifecycleDelivery = await lifecycleDrainer?.close({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
       try { alertDelivery = await alertDrainer?.close({ timeoutMs: 1000 }); } catch (error) { errors.push(error); }
-      telemetryClose = Object.freeze({ recording,observer,lifecycle,lifecycle_delivery: lifecycleDelivery,alert_delivery: alertDelivery,
+      telemetryClose = Object.freeze({ recording,budget_denials: budgetDenials,observer,lifecycle,lifecycle_delivery: lifecycleDelivery,alert_delivery: alertDelivery,
         worker_diagnostics: workerDiagnostics });
       if (errors.length) throw errors[0];
     })();
@@ -253,6 +260,7 @@ export function createManagedRiskForkLocalHost(options = {}) {
         worker_close: workerClose,
         reaper: reaper.health(),
         telemetry: requestPolicy?.telemetryHealth(),
+        budget_denials: budgetDenialRecorder?.health(),
         telemetry_delivery: telemetryDrainer?.health(),
         lifecycle_observer: lifecycleObserver?.health(),
         lifecycle_delivery: lifecycleDrainer?.health(),

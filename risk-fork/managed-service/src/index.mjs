@@ -37,6 +37,8 @@ export {
 } from './auth.mjs';
 export { createOfflineOAuthVerifier } from './oauth-verifier.mjs';
 export { createManagedRequestPolicy } from './request-policy.mjs';
+export { hashManagedPolicyRef } from './telemetry-identity.mjs';
+export { createBudgetDenialRecorder, isManagedBudgetDenialRecorder } from './budget-observation.mjs';
 export { createPostgresManagedRequestPolicyStore, PostgresManagedRequestPolicyStore } from './postgres-request-policy-store.mjs';
 export { migratePostgresManagedRequestPolicy } from './postgres-request-policy-migrator.mjs';
 export { verifyPostgresRequestPolicyAttestation } from './postgres-request-policy-attestation.mjs';
