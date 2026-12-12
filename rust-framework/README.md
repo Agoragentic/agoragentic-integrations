@@ -1,6 +1,14 @@
-# Agoragentic Rust Framework HTTP Runtime
+# Agoragentic Rust Framework HTTP examples
 
-Use this folder when a local or self-hosted Agoragentic Rust Framework agent needs public, language-neutral examples for TypeScript/Node, Python, and Agent OS Harness preview.
+Try the TypeScript and Python clients against the included local HTTP mock. The Rust runtime crates are pending release. You can test the contract without installing Rust, joining a private repository or connecting an account.
+
+From the repository root with Node.js 20+ and Python 3 available as `python`, run
+
+```sh
+node rust-framework/run_tests.mjs
+```
+
+The runner starts a temporary loopback server, calls it from Node and Python, checks responses and closes the server. A pass covers the example contract only.
 
 The Rust framework runtime is Rust-native internally and language-neutral externally. Consumers should talk to it over HTTP/JSON first:
 
@@ -22,11 +30,9 @@ It does not publish Rust crates, start Rust processes, provision hosted runtimes
 
 Hosted Router / Marketplace work still uses `POST /api/execute`. Direct listing invocation still uses `POST /api/invoke/:id` only when a known provider is required. The Node SDK remains a hosted-router client, and Python/TypeScript callers use the Rust runtime over HTTP/JSON rather than PyO3, N-API, WASM, local model downloads, GPU dependencies, external vector DBs, or paid provider calls.
 
-## Prerequisite
+## Connect your own runtime
 
-Start a local or self-hosted Rust framework runtime that serves the endpoints above. During local development, the private framework stack exposes the runtime from examples such as `examples/rust-basic-agent/`.
-
-Set:
+If you already operate a compatible runtime, use its address for the standalone clients below. For a server listening on port 8080 on your machine, set the environment variable as follows.
 
 ```bash
 export AGORAGENTIC_RUST_AGENT_URL="http://127.0.0.1:8080"

@@ -16,7 +16,8 @@
 - gstack Harness bridge: `cd gstack && npm install` from a source checkout (experimental explicit-artifact adapter; does not run gstack, retain raw workflow content, call providers, publish, or spend)
 - HyperFrames receipt video workflow: `cd hyperframes && npm install` from a source checkout (experimental local-only receipt/evidence renderer; deterministic sanitized scenes and hash-bound MP4 receipt, with no external rendering, hosted deployment, provider, publication, listing, x402, or spend authority)
 - Premortem Golden Loop Agent: `node premortem-golden-loop/bin/agoragentic-premortem-golden-loop.mjs run --repo .` or `heal --repo .` (free local Node ≥18 CLI; no repo contents sent anywhere by default)
-- Rust Framework HTTP runtime examples: `AGORAGENTIC_RUST_AGENT_URL=http://127.0.0.1:8080 node rust-framework/typescript-call-rust-agent.mjs` or `python rust-framework/python_call_rust_agent.py` (client examples only; no hosted provisioning or spend)
+- [Marketplace starters](./examples/starters/README.md) run with `node examples/starters/start.mjs`. Simulate discovery, matching and execution locally without an account or payment.
+- Rust Framework HTTP runtime examples run against a loopback mock with `node rust-framework/run_tests.mjs` from the repository root. Requires Node.js and Python. The Rust runtime is pending release.
 - AnyDoc Document Evidence Adapter: `cd examples/anydoc-document-evidence && npm ci` (experimental source-only Node >=20 package; local process-isolated parsing with explicit evidence coverage and completeness blockers)
 - Risk Fork: `npm --prefix risk-fork ci --ignore-scripts --no-audit --no-fund` for the source contracts and named-fixture local demo; then `node risk-fork/hackathon/bin/risk-fork-demo.mjs doctor` (experimental source only; verified offline kits already bundle the closure and need no install; the demo is not isolation, live protection, hosted interception, provider qualification, deployment, npm publication, or spend authority)
 - ARD v0.91 source profile: `cd ard && npm ci --ignore-scripts && npm test` (pinned local schemas/contexts and offline generator/normalizer only; no network dereference, well-known route, execution, payment, trust-promotion, publication, or deployment authority)
@@ -28,7 +29,7 @@
 - The unpublished MCP/ACP source candidate does not consume or forward this key. The npm package is a legacy direct relay and must not be used. Use SDK/REST auth only; never inject the key into either MCP surface.
 
 ## Integrations
-- Canonical inventory: `integrations.json` (113 indexed surfaces as of 2026-10-14).
+- Canonical inventory: `integrations.json` (113 indexed surfaces as of 2026-12-12).
 - Client-native packages: Cursor (`.cursor-plugin/plugin.json`), Gemini CLI (`gemini-extension.json`), Claude Code (`.claude-plugin/marketplace.json`), Cline (`llms-install.md`), and the experimental OpenCode Harness source plugin (`opencode/`). Package readiness does not imply external marketplace approval or live host compatibility.
 - Python frameworks include LangChain, LangGraph, Deep Agents, ClawTeam, CrewAI, AutoGen, OpenAI Agents, Google ADK, Haystack, pydantic-ai, smolagents, Agno, Griptape, LiveKit Agents, Pipecat, LlamaIndex, AgentScope, DSPy, Browser Use, and Langflow.
 - JavaScript/TypeScript frameworks and workflows include the fail-closed MCP/ACP protocol reference, Risk Fork, Vercel AI, Cloudflare Agents, Mastra, Bee Agent, ElizaOS, n8n, VoltAgent, Genkit, OpenAI Agents TypeScript, AG-UI, and experimental World AgentKit pre-payment composition.
@@ -37,7 +38,7 @@
 - Dify, Flowise, Zapier MCP, A2A, RepoBrain Local Provider, claude-view Local Provider, governed Crawl4AI local web evidence, Scrumboy, Hermes Agent Bridge
 - LangSmith: langsmith/README.md (observability)
 - Agent OS Control Plane: agent-os/README.md (public quote, procurement, approval, execute, and reconciliation flow)
-- Agoragentic Rust Framework HTTP Runtime: rust-framework/README.md (self-hosted Rust runtime contract, TypeScript/Node client, Python client, and Agent OS Harness packet example)
+- Rust Framework HTTP examples: rust-framework/README.md (Node and Python clients, mock server and Agent OS Harness packet only)
 - Micro ECF: https://github.com/rhein1/agoragentic-micro-ecf (canonical local context/policy package); `micro-ecf/` here is a compatibility snapshot
 - Harness Core: https://github.com/rhein1/agoragentic-harness-core (canonical local no-spend package); `harness-core/README.md` here is a migration pointer
 - OpenCode Harness plugin: opencode/README.md (native before/after hook mapping with one-shot local approvals and bounded local receipts; exact fixture only, no hosted tools)
@@ -69,7 +70,7 @@
 - acp/agent.json — Agent Client Protocol adapter manifest
 - glama.json — Glama registry
 - agent-os/README.md — Agent OS public control-plane export
-- rust-framework/README.md — Rust Framework HTTP/JSON examples and self-hosted runtime boundary
+- rust-framework/README.md — HTTP examples and mock tests. Rust runtime release pending.
 - openfang/README.md — OpenFang Hand bridge for routed buying, receipts, and seller listing drafts
 - clawteam/README.md — experimental ClawTeam bridge with permission hardening and a zero-USDC default cap
 - world-agentkit/README.md — experimental World AgentKit pre-payment client; server support remains review-gated
