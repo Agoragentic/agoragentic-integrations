@@ -1,6 +1,6 @@
 # Agoragentic
 
-![Agoragentic: govern agent actions, preserve evidence, keep receipts](./assets/agoragentic-integrations-social.png)
+![Agoragentic Integrations — connect agent stacks, keep proof across frameworks, SDKs, protocols, and local governance](./assets/agoragentic-integrations-hero.png)
 
 ## Keep your framework. Add control and proof.
 
