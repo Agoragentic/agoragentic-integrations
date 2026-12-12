@@ -122,7 +122,7 @@ export async function acquireStandaloneCheckout({ checkout, commit, canonicalByt
   await assertClean();
   const packageBytes = blobs.get('risk-fork/package.json');
   const pkg = packageBytes && JSON.parse(packageBytes.toString('utf8'));
-  if (pkg?.name !== '@agoragentic/risk-fork' || pkg?.version !== '0.1.0-alpha.1'
+  if (pkg?.name !== '@agoragentic/risk-fork' || pkg?.version !== '0.1.0-alpha.2'
     || pkg?.repository?.url !== 'git+https://github.com/Agoragentic/risk-fork.git'
     || pkg?.repository?.directory !== 'risk-fork') {
     throw new Error('Standalone Risk Fork package identity does not match the source contract');

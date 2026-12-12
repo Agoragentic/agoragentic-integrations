@@ -1,6 +1,6 @@
 {
   "name": "@agoragentic/risk-fork",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Provider-neutral fork-before-risk contracts, deterministic controls, and local reference tooling for agent execution.",
   "type": "module",
   "license": "Apache-2.0",

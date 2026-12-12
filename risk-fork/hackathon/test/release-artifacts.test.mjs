@@ -26,7 +26,7 @@ test('release envelope binds ZIP, checksum, SPDX SBOM, and exact source commit',
   const dependencyRoot = path.join(kitDirectory, 'risk-fork/node_modules/example-dependency');
   await mkdir(dependencyRoot, { recursive: true });
   await writeFile(path.join(kitDirectory, 'risk-fork/package.json'), JSON.stringify({
-    name: '@agoragentic/risk-fork', version: '0.1.0-alpha.1', license: 'Apache-2.0',
+    name: '@agoragentic/risk-fork', version: '0.1.0-alpha.2', license: 'Apache-2.0',
   }));
   await writeFile(path.join(dependencyRoot, 'package.json'), JSON.stringify({
     name: 'example-dependency', version: '1.2.3', license: 'MIT',
@@ -146,7 +146,7 @@ test('release envelope binds ZIP, checksum, SPDX SBOM, and exact source commit',
   assert.equal(sbom.relationships.some((item) => item.relationshipType === 'DEPENDS_ON'), true);
   assert.equal(
     sbom.packages[0].externalRefs[0].referenceLocator,
-    'pkg:npm/%40agoragentic/risk-fork@0.1.0-alpha.1',
+    'pkg:npm/%40agoragentic/risk-fork@0.1.0-alpha.2',
   );
   assert.equal(npmPackagePurl('@scope/name', '1.2.3'), 'pkg:npm/%40scope/name@1.2.3');
 
@@ -181,7 +181,7 @@ test('release verification rejects a checksum sidecar changed after build', asyn
   const dependencyRoot = path.join(kitDirectory, 'risk-fork/node_modules/example-dependency');
   await mkdir(dependencyRoot, { recursive: true });
   await writeFile(path.join(kitDirectory, 'risk-fork/package.json'), JSON.stringify({
-    name: '@agoragentic/risk-fork', version: '0.1.0-alpha.1', license: 'Apache-2.0',
+    name: '@agoragentic/risk-fork', version: '0.1.0-alpha.2', license: 'Apache-2.0',
   }));
   await writeFile(path.join(dependencyRoot, 'package.json'), JSON.stringify({
     name: 'example-dependency', version: '1.2.3', license: 'MIT',

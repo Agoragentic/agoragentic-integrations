@@ -8,7 +8,7 @@ Risk Fork is an experimental, source-only package for **fork-before-risk** agent
 
 The short analogy is **“quick-save before the boss fight.”** The security model is stronger and more specific: fork a known-good state *before* risk, leave the trusted parent clean, clone no authority, treat every child result as tainted, and import only a bounded artifact after clean-side validation.
 
-The public package is licensed under Apache License 2.0. Version `0.1.0-alpha.1` is a package release candidate with public alpha publication metadata; registry publication is not established by this checkout. **Production readiness is blocked. This directory contains no current public evidence that Risk Fork protects live Agoragentic MCP or Harness traffic.** Nothing in this directory proves production containment, live-provider operation, settlement, certification, or permission to take an external action.
+The public package is licensed under Apache License 2.0. Version `0.1.0-alpha.2` is a source release candidate. Registry publication and production activation remain paused. **Production readiness is blocked. This directory contains no current public evidence that Risk Fork protects live Agoragentic MCP or Harness traffic.** Nothing in this directory proves production containment, live-provider operation, settlement, certification, or permission to take an external action.
 
 Created by **Jeremy Borden / Agoragentic**. Visit the [public developer page](https://agoragentic-risk-fork.rhein1.chatgpt.site), then start with [GETTING_STARTED.md](./GETTING_STARTED.md), the source-only [Claude Code, Codex, and Cursor adoption packet](./CLIENT_ADOPTION.md), the [visual hackathon demo](https://github.com/rhein1/agoragentic-integrations/tree/main/risk-fork/hackathon), the experimental [MCP host adapter](./MCP_HOST_ADAPTER.md), the [MCP 2026-07-28 readiness and production-gate record](./MCP_2026_07_28_READINESS.md), or the default-off [OpenAI Agents, LangChain, and LangGraph adapters](./FRAMEWORK_ADAPTERS.md). Attribution is recorded in [CITATION.cff](./CITATION.cff), [AUTHORS.md](./AUTHORS.md) and [NOTICE](./NOTICE).
 
@@ -254,7 +254,7 @@ Compatibility and acquisition are pinned as follows:
 
 | Contract | Pinned public source behavior |
 | --- | --- |
-| Package | `@agoragentic/risk-fork@0.1.0-alpha.1`; ESM; Node.js `>=20`; experimental release candidate |
+| Package | `@agoragentic/risk-fork@0.1.0-alpha.2`; ESM; Node.js `>=20`; experimental release candidate |
 | Host subpath | `@agoragentic/risk-fork/host-boundary`; package-local source with no registry dependency required for this focused subpath |
 | SkillSpector subpath | `@agoragentic/risk-fork/skillspector-admission`; reviewed upstream `2.11.2`, source revision `69dcdfb74487d361ba4c811d088cfdea2ff3a9dc`, release wheel SHA-256 `9e0eb261d63e7ae92f94177a44aeb8fef5e0ceeaa4d09135780baf94cbc420ec`; source-only and default-off |
 | Framework subpaths | `@agoragentic/risk-fork/framework-tool-adapter` plus `frameworks/openai-agents`, `frameworks/langchain`, and `frameworks/langgraph`; JavaScript-only source shims with no bundled framework SDK |

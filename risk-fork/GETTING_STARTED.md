@@ -24,7 +24,7 @@ they are intentionally excluded from the core npm tarball.
 
 ## Install a local package candidate
 
-The candidate package is `@agoragentic/risk-fork@0.1.0-alpha.1`, ESM, Node 20+.
+The candidate package is `@agoragentic/risk-fork@0.1.0-alpha.2`, ESM, Node 20+.
 The optional E2B 2.64.0 adapter requires Node >=22.19.0 and a separately
 installed exact SDK; it fails closed on older runtimes before loading the SDK.
 Core imports, local execution and offline demonstrations remain Node 20+.

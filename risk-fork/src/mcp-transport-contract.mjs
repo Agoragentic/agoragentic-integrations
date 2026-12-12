@@ -30,7 +30,7 @@ export const RISK_FORK_MCP_RUNNER_REJECTION_SCHEMA =
 export const RISK_FORK_MCP_PROTOCOL_VERSION = '2026-07-28';
 export const RISK_FORK_MCP_CLIENT_INFO = Object.freeze({
   name: '@agoragentic/risk-fork',
-  version: '0.1.0-alpha.1',
+  version: '0.1.0-alpha.2',
 });
 export const RISK_FORK_MCP_PHASES = Object.freeze([
   'server/discover',

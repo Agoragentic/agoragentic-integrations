@@ -114,7 +114,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
 const EXPECTED_SOURCES = Object.freeze({
   managed_service: { name: '@agoragentic/risk-fork-managed-service-source', version: '0.1.0-alpha.0', private: true },
   mcp: { name: 'agoragentic-mcp', version: '2.0.0' },
-  risk_fork: { name: '@agoragentic/risk-fork', version: '0.1.0-alpha.1' },
+  risk_fork: { name: '@agoragentic/risk-fork', version: '0.1.0-alpha.2' },
 });
 const EXPECTED_PACKAGE_SOURCE_PATHS = Object.freeze([
   'risk-fork-hosted-mcp/src/index.mjs',
