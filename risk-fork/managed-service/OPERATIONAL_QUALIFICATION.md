@@ -340,12 +340,32 @@ As database owner, apply the dedicated
 [control-plane database bootstrap](./ops/postgres/control-plane-owner-bootstrap.sql.template)
 before migration 001. It removes PUBLIC database CONNECT/CREATE/TEMPORARY,
 grants CONNECT/CREATE to the migrator and CONNECT only to the runtime. The
-disposable runtime-role test exercises this exact artifact. Then apply
-immutable control-plane migrations 001–003 as the migration owner, then
-the dedicated control-plane role template. Worker delivery uses its own schema,
-ledger and role template; never combine their migration numbering. Both grant
-templates remove the dedicated migrator's global PUBLIC function-EXECUTE default
-within this database. Do not run them as a shared migrator.
+disposable runtime-role test exercises this exact artifact.
+
+Use the reviewed source checkout for the managed-service migrators and SQL.
+The core npm package includes this guide and role templates but omits the
+managed-service runtime and migrations. Run `migrateManagedServicePostgres()`
+as the dedicated migration owner. Verify the ordered versions and hashes in
+`managed_schema_migrations` against the PostgreSQL 16 control-plane catalog v2.
+
+| Control-plane version | Migration file |
+| --- | --- |
+| 1 | `001_managed_control_plane.pg.sql` |
+| 2 | `002_journal_purpose.pg.sql` |
+| 3 | `003_control_plane_lock_helpers.pg.sql` |
+| 4 | `008_managed_cancellation.pg.sql` |
+
+The cancellation migration is version 4. Files 004 through 007 belong to
+other migration ledgers. After all four migrations, apply the
+[control-plane grants](./ops/postgres/control-plane-roles.sql.template)
+as the same migration owner.
+
+Worker delivery has its own schema and ledger. Its disposable `local_test`
+procedure uses the [delivery database bootstrap](./ops/postgres/owner-bootstrap.sql.template),
+`migratePostgresWorkerDelivery()` with `002_worker_delivery.pg.sql` as version 1,
+then the [delivery grants](./ops/postgres/worker-delivery-roles.sql.template).
+Both grant templates revoke the migrator's global PUBLIC function-EXECUTE
+default in the respective database. Use dedicated migrators for each.
 
 Construct stores with `expectedOwner`; retain catalog and role reports. Prove
 runtime API-key/tenant UPDATE, DDL, grants, memberships, DELETE/TRUNCATE, ledger

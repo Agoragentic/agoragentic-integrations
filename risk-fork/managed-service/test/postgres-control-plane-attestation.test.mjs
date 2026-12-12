@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { sha256Ref } from '../../src/canonical.mjs';
 import manifest from '../src/postgres-control-plane-catalog-v2.json' with { type: 'json' };
 import { verifyPostgresControlPlaneAttestation } from '../src/postgres-control-plane-attestation.mjs';
 
@@ -37,6 +39,22 @@ function fixture(){
   };
   return {client:{query},mutate:(mutation)=>{state.mutation=mutation;}};
 }
+
+test('the qualification runbook lists the attested control-plane ledger in order', async () => {
+  const guide = await readFile(new URL('../OPERATIONAL_QUALIFICATION.md', import.meta.url), 'utf8');
+  const table = guide.split(/\r?\n\r?\n/).find(block => block.startsWith('| Control-plane version |'));
+  assert.ok(table, 'missing control-plane migration table');
+  const rows = table.split(/\r?\n/).slice(2);
+  assert.equal(rows.length, manifest.migration_hashes.length, 'control-plane migration count');
+  for (const [index, row] of rows.entries()) {
+    const match = /^\|\s*(\d+)\s*\|\s*`([a-z0-9_]+\.pg\.sql)`\s*\|\s*$/.exec(row);
+    assert.ok(match, row);
+    const [, version, file] = match;
+    assert.equal(Number(version), index + 1, file);
+    const sql = await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8');
+    assert.equal(sha256Ref(sql.replace(/\r\n?/g, '\n')), manifest.migration_hashes[index], file);
+  }
+});
 
 test('control-plane attestation accepts provider-free reviewed baseline',async()=>{
   const f=fixture();
