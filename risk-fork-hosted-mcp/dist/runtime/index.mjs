@@ -66424,7 +66424,18 @@ async function loadPoolConstructor() {
 }
 async function createPostgresAuthorityPool(options = {}) {
   const Pool2 = await loadPoolConstructor();
-  return new Pool2(buildPostgresAuthorityPoolConfig(options));
+  const pool = new Pool2(buildPostgresAuthorityPoolConfig(options));
+  let warned = false;
+  function reportConnectionLoss() {
+    if (warned) return;
+    warned = true;
+    process.emitWarning("Risk Fork PostgreSQL connection lost", {
+      code: "RISK_FORK_POSTGRES_CONNECTION_LOST"
+    });
+  }
+  pool.on("connect", (client) => client.on("error", reportConnectionLoss));
+  pool.on("error", reportConnectionLoss);
+  return pool;
 }
 async function verifyPostgresAuthorityClientTransport(client, options = {}) {
   if (!client || typeof client.query !== "function") {
@@ -97427,7 +97438,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:5a6f9e85f19e6015a683b1f9ba96adbb9a6f3bd291a46270ae18ae6ec934b5dd" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:49f962dfb520d22c01a51120a8f5c107650029cbbf486eefbd45254e7ebe490a" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

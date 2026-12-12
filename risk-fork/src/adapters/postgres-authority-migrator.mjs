@@ -264,7 +264,22 @@ async function loadPoolConstructor() {
 
 export async function createPostgresAuthorityPool(options = {}) {
   const Pool = await loadPoolConstructor();
-  return new Pool(buildPostgresAuthorityPoolConfig(options));
+  const pool = new Pool(buildPostgresAuthorityPoolConfig(options));
+  // pg removes its idle error listener during checkout. A socket loss then
+  // rejects pending queries AND emits an error on the physical client. Handle
+  // both event paths once per connection, leaving rejection and eviction to pg.
+  // Never retry here. A lost COMMIT response has an unknown outcome.
+  let warned = false;
+  function reportConnectionLoss() {
+    if (warned) return;
+    warned = true;
+    process.emitWarning('Risk Fork PostgreSQL connection lost', {
+      code: 'RISK_FORK_POSTGRES_CONNECTION_LOST',
+    });
+  }
+  pool.on('connect', (client) => client.on('error', reportConnectionLoss));
+  pool.on('error', reportConnectionLoss);
+  return pool;
 }
 
 export async function verifyPostgresAuthorityClientTransport(

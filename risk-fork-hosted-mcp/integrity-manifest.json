@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:5a6f9e85f19e6015a683b1f9ba96adbb9a6f3bd291a46270ae18ae6ec934b5dd"
+    "sha256": "sha256:49f962dfb520d22c01a51120a8f5c107650029cbbf486eefbd45254e7ebe490a"
   },
   "reviewed_sources": [
     {
@@ -514,8 +514,8 @@
     },
     {
       "path": "risk-fork/src/adapters/postgres-authority-migrator.mjs",
-      "bytes": 44911,
-      "sha256": "sha256:d7c0907bd41ad3ce25a5f367dd4b5ecfd55d2c198e0bae369c1533bcc63820e8"
+      "bytes": 45585,
+      "sha256": "sha256:ebadfc82b69dfe974bf93bdbc9ba2b8ef980190c3c59923012568b788fb9eb33"
     },
     {
       "path": "risk-fork/src/adapters/postgres-authority.mjs",
@@ -3059,8 +3059,8 @@
     {
       "path": "risk-fork/src/adapters/postgres-authority-migrator.mjs",
       "source": "reviewed_source",
-      "bytes": 44911,
-      "sha256": "sha256:d7c0907bd41ad3ce25a5f367dd4b5ecfd55d2c198e0bae369c1533bcc63820e8"
+      "bytes": 45585,
+      "sha256": "sha256:ebadfc82b69dfe974bf93bdbc9ba2b8ef980190c3c59923012568b788fb9eb33"
     },
     {
       "path": "risk-fork/src/adapters/postgres-authority.mjs",
@@ -3458,8 +3458,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4151860,
-    "sha256": "sha256:27cadd98e158f112b9af40433d67d76b069e7671c7c299d0bb632194931a5446"
+    "bytes": 4152227,
+    "sha256": "sha256:8354b8aaf2968c8d6233e3ebed8b6cc21659c8c389f67bc177e1c94ab586cc67"
   },
   "packaged_assets": [
     {
