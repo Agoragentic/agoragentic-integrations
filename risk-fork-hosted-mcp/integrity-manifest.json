@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:5a6f9e85f19e6015a683b1f9ba96adbb9a6f3bd291a46270ae18ae6ec934b5dd"
+    "sha256": "sha256:79055b999a994e18408281a46fee1304a9538726f77e09b0399ad7c7d793483a"
   },
   "reviewed_sources": [
     {
@@ -19,8 +19,8 @@
     },
     {
       "path": "mcp/mcp-server.js",
-      "bytes": 118138,
-      "sha256": "sha256:9129eddad56f80e29b86f59c5968be007271f57b121ac754218c8820360bdd5e"
+      "bytes": 118725,
+      "sha256": "sha256:da6bfdf3367710beb58cb7486a4322bef35edee0af2edf182d59ed0cf169b13c"
     },
     {
       "path": "mcp/package.json",
@@ -989,8 +989,8 @@
     {
       "path": "mcp/mcp-server.js",
       "source": "reviewed_source",
-      "bytes": 118138,
-      "sha256": "sha256:9129eddad56f80e29b86f59c5968be007271f57b121ac754218c8820360bdd5e"
+      "bytes": 118725,
+      "sha256": "sha256:da6bfdf3367710beb58cb7486a4322bef35edee0af2edf182d59ed0cf169b13c"
     },
     {
       "path": "mcp/package.json",
@@ -3458,8 +3458,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4151860,
-    "sha256": "sha256:27cadd98e158f112b9af40433d67d76b069e7671c7c299d0bb632194931a5446"
+    "bytes": 4152394,
+    "sha256": "sha256:99e2d59b1a6965dda4311555d4a15a909c01cd283dffadba815c676c2a5ec1bd"
   },
   "packaged_assets": [
     {
