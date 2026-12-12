@@ -63071,6 +63071,55 @@ function validateChildOperation(value, field = "child operation") {
   return deepFreeze2(canonical);
 }
 
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/budget-observation.mjs
+var denialEvents = /* @__PURE__ */ new WeakMap();
+var MAX_PENDING = 64;
+function identityHash(kind, value) {
+  return sha256Ref({ domain: "agoragentic.managed-service.budget-denial.v1", kind, value });
+}
+function eventFor(error, context) {
+  if (!(error instanceof Error)) return null;
+  const event = error.code === "INVOCATION_BUDGET_EXCEEDED" ? "invocation_budget_denied" : error.code === "DAILY_BUDGET_EXCEEDED" ? "daily_budget_denied" : null;
+  if (event === null) return null;
+  return Object.freeze({
+    event,
+    route_class: "admission",
+    status: 429,
+    outcome: "budget_limited",
+    tenant_hash: identityHash("tenant", requireTenantId(context.tenant_id)),
+    invocation_hash: identityHash("invocation", requireInvocationRef(context.invocation_ref, "invocation_ref")),
+    request_hash: requireSha256(context.request_hash, "request_hash")
+  });
+}
+function markBudgetDenial(error, context) {
+  if (!(error instanceof Error)) return error;
+  try {
+    const event = eventFor(error, context);
+    if (event !== null) denialEvents.set(error, event);
+  } catch {
+  }
+  return error;
+}
+function createBudgetDenialObserver(callback) {
+  if (callback === void 0) return void 0;
+  if (typeof callback !== "function") throw new TypeError("observeBudgetDenial must be a function");
+  let pending = 0;
+  const attempted = /* @__PURE__ */ new WeakSet();
+  return Object.freeze({
+    dispatch(error) {
+      const event = denialEvents.get(error);
+      if (!event || attempted.has(error) || pending >= MAX_PENDING) return false;
+      attempted.add(error);
+      pending += 1;
+      Promise.resolve().then(() => callback(event)).catch(() => {
+      }).finally(() => {
+        pending -= 1;
+      });
+      return true;
+    }
+  });
+}
+
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/invocation-integrity.mjs
 function managedClientRequestHash({ providerId, operation, estimatedCostMicros }) {
   return sha256Ref({
@@ -63473,10 +63522,12 @@ var MemoryManagedServiceStore = class {
   #resourceJournalReceipts = /* @__PURE__ */ new Map();
   #tail = Promise.resolve();
   #eventRef;
-  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}` } = {}) {
+  #observeBudgetDenial;
+  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}`, observeBudgetDenial: denialObserver } = {}) {
     assertDataArray(tenants, "tenants", { maxLength: 1e4 });
     assertDataArray(credentials, "credentials", { maxLength: 1e5 });
     if (typeof eventRef !== "function") throw new TypeError("eventRef must be a function");
+    this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
     this.#eventRef = eventRef;
     for (const value of tenants) {
       const tenant = normalizeTenant(value);
@@ -63622,6 +63673,14 @@ var MemoryManagedServiceStore = class {
     });
   }
   async admitInvocation(input, { clock = () => /* @__PURE__ */ new Date() } = {}) {
+    try {
+      return await this.#admitInvocation(input, { clock });
+    } catch (error) {
+      this.#observeBudgetDenial?.dispatch(error);
+      throw error;
+    }
+  }
+  async #admitInvocation(input, { clock = () => /* @__PURE__ */ new Date() } = {}) {
     if (typeof clock !== "function") throw new TypeError("admission clock must be a function");
     return this.#exclusive(async () => {
       assertPlainRecord(input, "admission");
@@ -63685,7 +63744,11 @@ var MemoryManagedServiceStore = class {
         tenant.max_invocation_cost_micros
       );
       if (estimatedCostMicros > invocationCap) {
-        throw managedError("Invocation cost cap exceeded", "INVOCATION_BUDGET_EXCEEDED", 429);
+        throw markBudgetDenial(managedError(
+          "Invocation cost cap exceeded",
+          "INVOCATION_BUDGET_EXCEEDED",
+          429
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash });
       }
       const concurrentCap = Math.min(
         input.limits.max_concurrent_invocations,
@@ -63702,7 +63765,11 @@ var MemoryManagedServiceStore = class {
       const usage = this.#usage.get(key) ?? { reserved_micros: 0, spent_micros: 0 };
       const dailyCap = Math.min(input.limits.daily_budget_micros, tenant.daily_budget_micros);
       if (usage.reserved_micros + usage.spent_micros + estimatedCostMicros > dailyCap) {
-        throw managedError("Tenant daily budget exceeded", "DAILY_BUDGET_EXCEEDED", 429);
+        throw markBudgetDenial(managedError(
+          "Tenant daily budget exceeded",
+          "DAILY_BUDGET_EXCEEDED",
+          429
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash });
       }
       const record = {
         schema: MANAGED_INVOCATION_SCHEMA,
@@ -67411,13 +67478,15 @@ var PostgresManagedServiceStore = class {
   #expectedOwner;
   #maxClockSkewMs;
   #closed = false;
+  #observeBudgetDenial;
   constructor({
     pool,
     schemaName = "risk_fork_managed",
     requireTls = true,
     maxClockSkewMs = 5e3,
     eventRef = () => `evt_${randomUUID3()}`,
-    expectedOwner
+    expectedOwner,
+    observeBudgetDenial: denialObserver
   } = {}) {
     if (!pool || typeof pool.connect !== "function") {
       throw new TypeError("PostgreSQL managed store requires pool.connect()");
@@ -67445,6 +67514,7 @@ var PostgresManagedServiceStore = class {
     this.#expectedOwner = expectedOwner;
     this.#requireTls = requireTls;
     this.#eventRef = eventRef;
+    this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
   }
   async #withClient(callback) {
     if (this.#closed) throw managedError("PostgreSQL store is closed", "MANAGED_STORE_CLOSED", 503);
@@ -67832,7 +67902,11 @@ var PostgresManagedServiceStore = class {
           pgInteger(tenant.max_invocation_cost_micros, "tenant max invocation cost")
         );
         if (estimated > invocationCap) {
-          throw managedError("Invocation cost cap exceeded", "INVOCATION_BUDGET_EXCEEDED", 429);
+          throw markBudgetDenial(managedError(
+            "Invocation cost cap exceeded",
+            "INVOCATION_BUDGET_EXCEEDED",
+            429
+          ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
         }
         const active = await client.query(
           `SELECT count(*)::integer AS active_count
@@ -67867,7 +67941,11 @@ var PostgresManagedServiceStore = class {
         );
         const projected = pgInteger(usage.reserved_micros, "reserved budget") + pgInteger(usage.spent_micros, "spent budget") + estimated;
         if (projected > dailyCap) {
-          throw managedError("Tenant daily budget exceeded", "DAILY_BUDGET_EXCEEDED", 429);
+          throw markBudgetDenial(managedError(
+            "Tenant daily budget exceeded",
+            "DAILY_BUDGET_EXCEEDED",
+            429
+          ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
         }
         await client.query(
           `UPDATE ${this.#schema}.managed_usage_buckets
@@ -67941,6 +68019,7 @@ var PostgresManagedServiceStore = class {
           503
         );
       }
+      this.#observeBudgetDenial?.dispatch(error);
       throw error;
     }
   }
@@ -69277,8 +69356,10 @@ async function createPostgresManagedServiceStore(options = {}) {
     "statementTimeoutMs",
     "maxClockSkewMs",
     "eventRef",
-    "expectedOwner"
+    "expectedOwner",
+    "observeBudgetDenial"
   ], "managed PostgreSQL store options");
+  createBudgetDenialObserver(options.observeBudgetDenial);
   const pool = await createPostgresAuthorityPool({
     connectionString: options.connectionString,
     requireTls: true,
@@ -69297,7 +69378,8 @@ async function createPostgresManagedServiceStore(options = {}) {
       requireTls: true,
       maxClockSkewMs: options.maxClockSkewMs,
       eventRef: options.eventRef,
-      expectedOwner: options.expectedOwner
+      expectedOwner: options.expectedOwner,
+      observeBudgetDenial: options.observeBudgetDenial
     });
     await store.initialize();
     return store;
@@ -97137,7 +97219,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:1a3045e487defb03ffbd99acb81585b0f5526d04582774ed1c1a0658d3198349" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:03f4163c265447b65fb44a4c3863c5da2c2c1b68d58e24e6fd5c64d6f4561d75" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",

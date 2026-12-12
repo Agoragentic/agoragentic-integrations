@@ -471,11 +471,35 @@ delivery, provider qualification or production activation.
 
 ### Opt-in v5 HTTP budget-denial observations
 
-Set trusted `observeBudgetDenials:true` on `createManagedRequestPolicy` to
-observe authenticated **public HTTP** admission failures after the actual
-control-plane/store promise rejects. The local host uses the same public
-handler. Direct `controlPlane.admitInvocation()` and direct store calls remain
-unobserved. Omitting the option preserves the previous producer behavior.
+Set trusted `observeBudgetDenials:true` on `createManagedRequestPolicy` for
+authenticated public HTTP policy fallback. HTTP events are marked at the actual
+typed-error observation after admission rejects and dispatched asynchronously
+with the existing bounded telemetry path. The separate direct hook marks its
+own event at the actual cap branch. Omitting both options preserves the previous
+producer behavior.
+
+For one HTTP admission denial, the existing HTTP policy produces one closed v5
+packet. A separately enabled direct-programmatic hook may also notify with its
+own hash-only diagnostic event; these are distinct notifications, not duplicate
+v5 rows. The direct hook is not compatible with
+`createManagedTelemetryEvent`/the v5 recorder and is not a complete rejection
+ledger; local callback delivery does not establish durable counts, coverage,
+or hosted alert evidence.
+
+#### Separate direct-admission budget hook
+
+Pass `observeBudgetDenial` to the managed store only when a host wants this
+non-v5 diagnostic callback for direct programmatic admissions. It is bounded,
+best-effort, default-off, and never suppresses or replaces HTTP v5 telemetry.
+
+Direct observer events contain only stable, domain-separated `tenant_hash` and
+`invocation_hash` values (plus the request hash); raw tenant and invocation
+identifiers never cross the observer callback. Each installed observer owns an
+independent cap of 64 callbacks that have not actually settled. Dispatch never
+awaits the callback, absorbs synchronous throws and rejected promises, and
+attempts a given original error at most once per installed observer. A dropped
+dispatch does not alter HTTP policy telemetry; an opted-in HTTP policy always
+constructs its own closed v5 packet after the admission denial.
 
 Only exact typed `INVOCATION_BUDGET_EXCEEDED` or `DAILY_BUDGET_EXCEEDED` errors
 with status 429 produce `invocation_budget_denied` or `daily_budget_denied`,

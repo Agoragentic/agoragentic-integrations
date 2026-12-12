@@ -76,6 +76,23 @@ test('budget observations are default-off and direct programmatic admissions rem
   await p.flushTelemetry(); assert.equal(denied(events).length, 0);
 });
 
+test('combined direct hook and HTTP policy preserve separate observer contracts', async () => {
+  const storeEvents = [], policyEvents = [];
+  const f = await createFixture({ invocationBudget: 50_000, dailyBudget: 75_000,
+    observeBudgetDenial: (event) => storeEvents.push(event) });
+  const controlPlane = createManagedRiskForkControlPlane({ store: f.store, providerRegistry: f.providerRegistry,
+    requirePrincipal: f.authenticator.requirePrincipal, clock: () => new Date('2026-09-05T12:00:00Z'),
+    config: createManagedServiceConfig({ enabled: true,
+      environment: 'local_test', limits: { max_invocation_cost_micros: 500_000, daily_budget_micros: 1_000_000 } }) });
+  const p = policy(policyEvents);
+  const handler = createManagedServiceHttpHandler({ controlPlane, authenticator: f.authenticator, requestPolicy: p });
+  const result = await handler(request(invocationRequest({ estimated_cost_micros: 100_000 })));
+  assert.equal(result.status, 429);
+  await p.flushTelemetry();
+  assert.equal(storeEvents.length, 1);
+  assert.equal(policyEvents.filter((event) => event.outcome === 'budget_limited').length, 1);
+});
+
 test('budget vocabulary has closed route/status/outcome and explicit v5 rule selection', () => {
   const event = createManagedTelemetryEvent({ event: 'daily_budget_denied', route_class: 'admission', status: 429,
     outcome: 'budget_limited', duration_ms: 0, tenant_hash: `sha256:${'a'.repeat(64)}`, key_hash: `sha256:${'b'.repeat(64)}` });

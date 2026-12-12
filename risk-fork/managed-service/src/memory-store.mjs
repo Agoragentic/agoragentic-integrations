@@ -6,6 +6,7 @@ import { createManagedBacklogSnapshot, normalizeBacklogRead } from './backlog-sn
 import { normalizeAuditPageRequest, normalizeAuditWindowRequest, verifyAuditInvocationPage } from './audit-read.mjs';
 import { sha256Ref } from '../../src/canonical.mjs';
 import { validateChildOperation } from '../../src/child-operation.mjs';
+import { createBudgetDenialObserver, markBudgetDenial } from './budget-observation.mjs';
 import {
   ACTIVE_INVOCATION_STATES,
   INVOCATION_STATES,
@@ -144,11 +145,13 @@ export class MemoryManagedServiceStore {
   #resourceJournalReceipts = new Map();
   #tail = Promise.resolve();
   #eventRef;
+  #observeBudgetDenial;
 
-  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}` } = {}) {
+  constructor({ tenants = [], credentials = [], eventRef = () => `evt_${randomUUID()}`, observeBudgetDenial: denialObserver } = {}) {
     assertDataArray(tenants, 'tenants', { maxLength: 10_000 });
     assertDataArray(credentials, 'credentials', { maxLength: 100_000 });
     if (typeof eventRef !== 'function') throw new TypeError('eventRef must be a function');
+    this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
     this.#eventRef = eventRef;
     for (const value of tenants) {
       const tenant = normalizeTenant(value);
@@ -300,6 +303,15 @@ export class MemoryManagedServiceStore {
   }
 
   async admitInvocation(input, { clock = () => new Date() } = {}) {
+    try {
+      return await this.#admitInvocation(input, { clock });
+    } catch (error) {
+      this.#observeBudgetDenial?.dispatch(error);
+      throw error;
+    }
+  }
+
+  async #admitInvocation(input, { clock = () => new Date() } = {}) {
     if (typeof clock !== 'function') throw new TypeError('admission clock must be a function');
     return this.#exclusive(async () => {
       assertPlainRecord(input, 'admission');
@@ -367,7 +379,9 @@ export class MemoryManagedServiceStore {
         tenant.max_invocation_cost_micros,
       );
       if (estimatedCostMicros > invocationCap) {
-        throw managedError('Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429);
+        throw markBudgetDenial(managedError(
+          'Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429,
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash });
       }
       const concurrentCap = Math.min(
         input.limits.max_concurrent_invocations,
@@ -384,7 +398,9 @@ export class MemoryManagedServiceStore {
       const usage = this.#usage.get(key) ?? { reserved_micros: 0, spent_micros: 0 };
       const dailyCap = Math.min(input.limits.daily_budget_micros, tenant.daily_budget_micros);
       if (usage.reserved_micros + usage.spent_micros + estimatedCostMicros > dailyCap) {
-        throw managedError('Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429);
+        throw markBudgetDenial(managedError(
+          'Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429,
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: requestHash });
       }
       const record = {
         schema: MANAGED_INVOCATION_SCHEMA,

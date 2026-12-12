@@ -52,6 +52,7 @@ import {
   managedClientRequestHash,
   normalizeManagedResourceJournalReceipt,
 } from './invocation-integrity.mjs';
+import { createBudgetDenialObserver, markBudgetDenial } from './budget-observation.mjs';
 
 const trustedCaPinnedPools = new WeakSet();
 const managedOwnedPools = new WeakSet();
@@ -272,6 +273,7 @@ export class PostgresManagedServiceStore {
   #expectedOwner;
   #maxClockSkewMs;
   #closed = false;
+  #observeBudgetDenial;
 
   constructor({
     pool,
@@ -280,6 +282,7 @@ export class PostgresManagedServiceStore {
     maxClockSkewMs = 5_000,
     eventRef = () => `evt_${randomUUID()}`,
     expectedOwner,
+    observeBudgetDenial: denialObserver,
   } = {}) {
     if (!pool || typeof pool.connect !== 'function') {
       throw new TypeError('PostgreSQL managed store requires pool.connect()');
@@ -307,6 +310,7 @@ export class PostgresManagedServiceStore {
     this.#expectedOwner = expectedOwner;
     this.#requireTls = requireTls;
     this.#eventRef = eventRef;
+    this.#observeBudgetDenial = createBudgetDenialObserver(denialObserver);
   }
 
   async #withClient(callback) {
@@ -716,7 +720,9 @@ export class PostgresManagedServiceStore {
         pgInteger(tenant.max_invocation_cost_micros, 'tenant max invocation cost'),
       );
       if (estimated > invocationCap) {
-        throw managedError('Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429);
+        throw markBudgetDenial(managedError(
+          'Invocation cost cap exceeded', 'INVOCATION_BUDGET_EXCEEDED', 429,
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
       }
       const active = await client.query(
         `SELECT count(*)::integer AS active_count
@@ -753,7 +759,9 @@ export class PostgresManagedServiceStore {
         + pgInteger(usage.spent_micros, 'spent budget')
         + estimated;
       if (projected > dailyCap) {
-        throw managedError('Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429);
+        throw markBudgetDenial(managedError(
+          'Tenant daily budget exceeded', 'DAILY_BUDGET_EXCEEDED', 429,
+        ), { tenant_id: tenantId, invocation_ref: invocationRef, request_hash: input.request_hash });
       }
       await client.query(
         `UPDATE ${this.#schema}.managed_usage_buckets
@@ -829,6 +837,7 @@ export class PostgresManagedServiceStore {
           503,
         );
       }
+      this.#observeBudgetDenial?.dispatch(error);
       throw error;
     }
   }
@@ -2131,7 +2140,9 @@ export async function createPostgresManagedServiceStore(options = {}) {
     'maxClockSkewMs',
     'eventRef',
     'expectedOwner',
+    'observeBudgetDenial',
   ], 'managed PostgreSQL store options');
+  createBudgetDenialObserver(options.observeBudgetDenial);
   const pool = await createPostgresAuthorityPool({
     connectionString: options.connectionString,
     requireTls: true,
@@ -2151,6 +2162,7 @@ export async function createPostgresManagedServiceStore(options = {}) {
       maxClockSkewMs: options.maxClockSkewMs,
       eventRef: options.eventRef,
       expectedOwner: options.expectedOwner,
+      observeBudgetDenial: options.observeBudgetDenial,
     });
     await store.initialize();
     return store;
