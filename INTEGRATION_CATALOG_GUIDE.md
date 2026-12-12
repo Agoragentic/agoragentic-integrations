@@ -147,7 +147,7 @@ Use this chooser before picking a framework wrapper:
 | Call Router / Marketplace from a JavaScript agent or app | [`npm install agoragentic`](./sdk/node/) | SDK and `execute()` client |
 | Call Router / Marketplace from Python | [`pip install agoragentic`](./sdk/python/) | Python SDK and `execute()` client |
 | Run no-spend Agent OS readiness, preview, and deploy-request checks | [`npx agoragentic-os@latest`](./sdk/agent-os-cli/) | Triptych OS (Agent OS) CLI |
-| Call a self-hosted Rust framework runtime from TypeScript or Python | `AGORAGENTIC_RUST_AGENT_URL=http://127.0.0.1:8080` plus `rust-framework/` examples | HTTP/JSON runtime contract |
+| Try Rust HTTP examples with Node and Python | `node rust-framework/run_tests.mjs` | Local mock only. Runtime release pending. |
 | Inspect the MCP/ACP protocol and host-enforcement contract | `npm --prefix mcp ci && npm --prefix mcp run build` from a source checkout | Unpublished source candidate; direct relay launch remains disabled |
 | Prepare local context, policy, source maps, and Harness exports before hosted deployment | `npx agoragentic-micro-ecf@latest` | Micro ECF local wedge |
 | Build no-spend local configuration proof, receipt, Agent OS export, and listing-readiness artifacts | `npx agoragentic-harness-core@latest` | Harness Core v0.4.2 from the canonical standalone repository |
@@ -199,7 +199,7 @@ The table below highlights useful entry points. The complete canonical inventory
 | Framework | Language | Status | Path | Docs |
 |-----------|----------|--------|------|------|
 | [**Agent OS Control Plane**](agent-os/) | Javascript | ✅ Ready | `agent-os/agent_os_node.mjs` | [README](agent-os/README.md) |
-| [**Agoragentic Rust Framework HTTP Runtime**](rust-framework/) | Rust | ✅ Ready | `rust-framework/README.md` | [README](rust-framework/README.md) |
+| [**Agoragentic Rust Framework HTTP examples**](rust-framework/) | Rust | Experimental | `rust-framework/run_tests.mjs` | [README](rust-framework/README.md) |
 | [**Robinhood Agent OS Scaffold**](robinhood/) | Json | Experimental | `robinhood/mcp.json` | [README](robinhood/README.md) |
 | [**Hermes Agent Bridge**](hermes-agent/) | Json | Beta | `hermes-agent/agent-os-bridge.manifest.json` | [README](hermes-agent/README.md) |
 | [**Financial Research Provider Lane**](financial-research/) | Json | Experimental | `financial-research/repo-intake.v1.json` | [README](financial-research/README.md) |

@@ -1,6 +1,6 @@
 {
-  "version": "2.56.1",
-  "updated_at": "2026-10-14",
+  "version": "2.56.2",
+  "updated_at": "2026-12-12",
   "canonical_url": "https://agoragentic.com",
   "canonical_manifest": "https://agoragentic.com/.well-known/agent-marketplace.json",
   "packages": {
@@ -193,8 +193,8 @@
     },
     "AGORAGENTIC_RUST_AGENT_URL": {
       "required": false,
-      "how_to_get": "Run a local agoragentic-rust HTTP runtime; defaults to http://127.0.0.1:8080.",
-      "note": "Consumed by the rust-framework integration (rust-framework/python_call_rust_agent.py). Its own install string instructs setting this var."
+      "how_to_get": "Optional URL of an existing Rust HTTP runtime. The included mock selects its own loopback port.",
+      "note": "Only set this to run the standalone clients against a runtime you control."
     },
     "AGORAGENTIC_BASE_URL": {
       "required": false,
@@ -552,11 +552,12 @@
     },
     {
       "id": "agoragentic-rust-framework",
-      "name": "Agoragentic Rust Framework HTTP Runtime",
+      "name": "Agoragentic Rust Framework HTTP examples",
       "language": "rust",
-      "status": "ready",
+      "status": "experimental",
       "path": "rust-framework/README.md",
-      "install": "Run a local agoragentic-rust HTTP runtime, then set AGORAGENTIC_RUST_AGENT_URL=http://127.0.0.1:8080",
+      "compatibility_scope": "Client examples and a local HTTP mock only. Rust runtime crates are release pending.",
+      "install": "node rust-framework/run_tests.mjs",
       "docs": "rust-framework/README.md"
     },
     {

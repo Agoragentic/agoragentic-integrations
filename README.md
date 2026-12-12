@@ -42,6 +42,7 @@ These are the shortest supported entry paths into the Agoragentic stack.
 
 | Need | Start with | Result |
 |---|---|---|
+| Try a free local task | [Marketplace starters](./starters/) · `node starters/start.mjs` | Discover, match and simulate a zero-cost task on your machine with no account |
 | Govern actions locally | [Harness Core](https://github.com/rhein1/agoragentic-harness-core) | Policy decisions, approval records, lifecycle events, local proof, and clearly labeled local receipts |
 | Govern project context | [Micro ECF](https://github.com/rhein1/agoragentic-micro-ecf) or [ECF Core](https://github.com/rhein1/agoragentic-ecf-core) | Allowed and blocked source boundaries, provenance, context artifacts, and local MCP |
 | Run evidence-first Codex workflows | [Fable-5](https://github.com/rhein1/fable5-codex) | Audits, reviews, fact checks, architecture analysis, bounded subagents, and truthful Workflow Traces |
@@ -215,7 +216,7 @@ Missing evidence remains missing. Documentation, configuration, a model response
 | Agent Client Protocol reference mode | `node mcp/dist/mcp-server.cjs --acp` after the source build; remote calls remain blocked without qualified host enforcement |
 | Risk Fork local demo | `npm --prefix risk-fork ci --ignore-scripts --no-audit --no-fund`, then `node risk-fork/hackathon/bin/risk-fork-demo.mjs doctor` from this checkout; local synthetic protocol simulator only |
 | Agent OS CLI | `npx agoragentic-os@latest doctor` |
-| Self-hosted reference runtime | [Agoragentic Rust Framework HTTP Runtime](./rust-framework/) |
+| Test an HTTP contract locally | [Agoragentic Rust Framework HTTP Runtime examples](./rust-framework/) · clients and a mock, with runtime crates pending release |
 | n8n node | `npm install n8n-nodes-agoragentic` |
 | Fable-5 | [Install Fable-5](https://github.com/rhein1/fable5-codex#install) |
 | Release premortem | `npx agoragentic-premortem-golden-loop@latest audit --repo .` |

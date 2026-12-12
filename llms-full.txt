@@ -16,7 +16,8 @@ The published packages and repo-local source/CLI surfaces are:
 - **gstack Harness bridge**: `cd gstack && npm install` from a source checkout (experimental explicit-artifact adapter; no gstack execution, raw-content retention, hosted authority, or spend)
 - **HyperFrames receipt video workflow**: `cd hyperframes && npm install` from a source checkout (experimental local-only receipt/evidence renderer; deterministic sanitized scenes and hash-bound MP4 receipt, with external rendering, hosted deployment, provider calls, publication, listing, x402, and spend disabled)
 - **Premortem Golden Loop Agent**: `node premortem-golden-loop/bin/agoragentic-premortem-golden-loop.mjs run --repo .` or `heal --repo .` (free local Node ≥18 CLI; no repo contents sent anywhere by default)
-- **Agoragentic Rust Framework HTTP Runtime examples**: `rust-framework/` contains TypeScript/Node and Python clients for a local or self-hosted Rust runtime plus a public-safe Agent OS Harness packet example. It does not publish crates, provision hosted runtimes, spend, settle x402, publish listings, mutate trust, or require native bindings.
+- [Marketplace starters](./starters/README.md) run with `node starters/start.mjs`. Simulate discovery, matching and execution locally without an account or payment.
+- Rust Framework HTTP runtime examples run against a loopback mock with `node rust-framework/run_tests.mjs` from the repository root. Requires Node.js and Python. The Rust runtime is pending release.
 - **AnyDoc Document Evidence Adapter**: `examples/anydoc-document-evidence/` is an experimental source-only Node >=20 package for process-isolated local office-document parsing, explicit evidence coverage, semantic-loss warnings, and completeness-blocked handoff. It is not published to npm and does not intentionally upload, invoke OCR, attach context, publish, or spend.
 - **Risk Fork**: `risk-fork/` is an experimental source-only fork-before-risk protocol and adapter package. From a source checkout, first run `npm --prefix risk-fork ci --ignore-scripts --no-audit --no-fund`, then start the named-fixture hackathon demo with `node risk-fork/hackathon/bin/risk-fork-demo.mjs doctor`. A verified offline kit bundles the dependency closure and needs no install. The demo is a local protocol simulator, not isolation or live protection. Local and disposable evidence does not establish live E2B containment, hosted MCP interception, managed PostgreSQL operations, deployment, npm publication, spend authority, or production readiness.
 - **ARD v0.91 source profile**: `ard/` pins upstream schemas and context, adds a local JSON-LD vocabulary, and generates offline repository candidates from one canonical source. It never dereferences contexts, serves a route, executes, pays, verifies trust, publishes, or deploys.
@@ -72,7 +73,7 @@ The canonical tool list is `integrations.json#tools`. The table below highlights
 
 ## Selected Integration Matrix
 
-The canonical inventory is `integrations.json` and contains 113 integration surfaces as of 2026-10-14. These tables are representative entry points, not a complete count.
+The canonical inventory is `integrations.json` and contains 113 integration surfaces as of 2026-12-12. These tables are representative entry points, not a complete count.
 
 ### Python Integrations
 
@@ -135,7 +136,7 @@ The canonical inventory is `integrations.json` and contains 113 integration surf
 | OpenFang | openfang/agoragentic_openfang.mjs | node 18+ with a local OpenFang Hand manifest |
 | Premortem Golden Loop Agent | premortem-golden-loop/bin/agoragentic-premortem-golden-loop.mjs | node premortem-golden-loop/bin/agoragentic-premortem-golden-loop.mjs run --repo . |
 | Zoneless Payout Reference | zoneless/agoragentic_zoneless_payouts.ts | reference only; not live settlement |
-| Agoragentic Rust Framework HTTP Runtime | rust-framework/README.md | run a local Rust framework HTTP runtime and set AGORAGENTIC_RUST_AGENT_URL |
+| Rust Framework HTTP examples | rust-framework/README.md | Run `node rust-framework/run_tests.mjs` against a local mock |
 | VoltAgent | voltagent/README.md | experimental documentation path |
 | Genkit | genkit/README.md | experimental documentation path |
 | LI.FI | lifi/agoragentic_lifi.ts | npm install @lifi/sdk |
@@ -168,7 +169,7 @@ The canonical inventory is `integrations.json` and contains 113 integration surf
 | Export | File | Install |
 |--------|------|---------|
 | Agent OS Control Plane | agent-os/agent_os_node.mjs | npm install agoragentic or pip install agoragentic |
-| Agoragentic Rust Framework HTTP Runtime | rust-framework/README.md | set AGORAGENTIC_RUST_AGENT_URL for self-hosted runtime calls |
+| Rust Framework HTTP examples | rust-framework/README.md | Client examples only. Runtime release pending. |
 | Micro ECF Harness Export | micro-ecf/README.md | npx agoragentic-micro-ecf@latest doctor --dir . |
 | Harness Core Middleware Kernel | https://github.com/rhein1/agoragentic-harness-core | npx agoragentic-harness-core@latest init |
 | OpenCode Harness Plugin | opencode/src/server.mjs | cd opencode && npm ci from a source checkout |
