@@ -212,8 +212,8 @@ async function createHarness(t, fixture) {
     verifyAuthorizationIntegrity: async (request) => authorizationProof(request),
     verifyReconciliation: async (request) => reconciliationProof(request),
   };
-  const createAuthority = async () => {
-    const authority = new PostgresDistributedCommitAuthority(authorityOptions);
+  const createAuthority = async (verifyReconciliation = authorityOptions.verifyReconciliation) => {
+    const authority = new PostgresDistributedCommitAuthority({ ...authorityOptions, verifyReconciliation });
     await authority.initialize();
     authorities.push(authority);
     return authority;
@@ -517,6 +517,94 @@ test('a process crash after the durable effect claim never auto-invokes again an
     audit.events.filter((event) => event.event_type === 'reconciliation_kept_ambiguous').length,
     2,
   );
+});
+
+test('a verifier outage and a stale reconciliation version preserve the unresolved claim', {
+  skip: POSTGRES_SKIP,
+}, async (t) => {
+  const fixture = createFixture('reconciliation-outage', { consequential: true });
+  const harness = await createHarness(t, fixture);
+  const outage = new Error('synthetic outcome verifier unavailable');
+  const requests = [];
+  const peer = await harness.createAuthority(async (request) => {
+    requests.push(request);
+    throw outage;
+  });
+
+  const crashed = await startWorker(harness, fixture, 'crash_after_effect_claim').done;
+  assert.equal(crashed.code, 72);
+  const [claim] = (await harness.authority.listUnresolved()).operations;
+  assert.equal(claim.status, 'effect_started');
+  assert.deepEqual(crashed.events, [{ type: 'effect_invoked', effect_key: claim.effect_key }]);
+
+  // A second observer advances the version without proving whether the effect succeeded.
+  const { operation } = await harness.authority.reconcileOperation({
+    operation_ref: claim.operation_ref,
+    expected_version: claim.version,
+    resolution: 'effect_absent',
+    requested_by: 'operator:reconciliation-outage',
+    outcome_evidence_ref: 'provider-outcome:point-in-time-absent',
+    outcome_evidence_hash: HASH('provider-outcome:point-in-time-absent'),
+  });
+  assert.equal(operation.status, 'ambiguous');
+  assert.equal(operation.version, claim.version + 1);
+  const audit = await harness.authority.getAuditTrail();
+  assert.equal(audit.verified, true);
+
+  async function assertStillReserved() {
+    assert.deepEqual(await harness.authority.getOperation(claim.operation_ref), operation);
+    const { rows } = await harness.inspection.query(
+      `SELECT p.head_hash, p.status AS parent_status, a.status AS approval_status,
+              e.status AS authorization_status, e.consumed_at, e.result_hash
+         FROM "${harness.schemaName}".parent_heads p
+         JOIN "${harness.schemaName}".commit_approvals a ON a.operation_ref = p.pending_operation_ref
+         JOIN "${harness.schemaName}".execution_authorizations e ON e.operation_ref = p.pending_operation_ref
+        WHERE p.pending_operation_ref = $1`,
+      [claim.operation_ref],
+    );
+    assert.deepEqual(rows, [{
+      head_hash: fixture.headHash,
+      parent_status: 'ambiguous',
+      approval_status: 'reserved',
+      authorization_status: 'ambiguous',
+      consumed_at: null,
+      result_hash: null,
+    }]);
+    assert.deepEqual(await harness.authority.getAuditTrail(), audit);
+  }
+
+  const lateResult = {
+    operation_ref: claim.operation_ref,
+    expected_version: claim.version,
+    resolution: 'effect_succeeded',
+    result: { outcome: 'unconfirmed' },
+    requested_by: 'operator:reconciliation-outage',
+    outcome_evidence_ref: 'provider-outcome:late-result',
+    outcome_evidence_hash: HASH('provider-outcome:late-result'),
+  };
+  await assert.rejects(peer.reconcileOperation(lateResult), {
+    code: 'DISTRIBUTED_RECONCILIATION_VERSION_CONFLICT',
+  });
+  assert.equal(requests.length, 0);
+  await assertStillReserved();
+
+  await assert.rejects(
+    peer.reconcileOperation({ ...lateResult, expected_version: operation.version }),
+    (error) => error === outage,
+  );
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].operation_version, operation.version);
+  assert.equal(requests[0].effect_key, claim.effect_key);
+  await assertStillReserved();
+
+  let effects = 0;
+  await assert.rejects(harness.authority.runCommit(fixture.request, {
+    claimant_ref: 'worker:replay-after-outage',
+    verifyUnderReservation: async (request) => gateProof(request),
+    performEffect: () => { effects += 1; },
+  }), { code: 'RISK_FORK_DISTRIBUTED_COMMIT_AMBIGUOUS' });
+  assert.equal(effects, 0);
+  await assertStillReserved();
 });
 
 test('point-in-time absence cannot release a one-use authorization while its effect callback is pending', {
