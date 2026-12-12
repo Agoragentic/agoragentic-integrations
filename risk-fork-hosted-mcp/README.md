@@ -1,6 +1,6 @@
 # Risk Fork Hosted MCP Runtime Bundle
 
-This directory builds the private, unpublished `@agoragentic/risk-fork-hosted-mcp@0.1.0-alpha.0` artifact. It bundles the reviewed `agoragentic-mcp` 2.0.0 enforcement/relay source and the fail-closed library surfaces of `@agoragentic/risk-fork@0.1.0-alpha.1` into one integrity-bound ESM file. Upstream source inputs are pinned by a sorted exact-digest inventory in `integrity-manifest.json`; packaged operational assets are independently exact-hashed. Reviewed UTF-8 source bytes canonicalize CRLF pairs to LF while preserving lone CR bytes. Ordinary builds require no Git history or object database, reject mismatched source, and accept a changed digest only through the explicit `--refresh-reviewed-sources` review action.
+This directory builds the private, unpublished `@agoragentic/risk-fork-hosted-mcp@0.1.0-alpha.0` artifact. It bundles the reviewed `agoragentic-mcp` 2.0.0 enforcement/relay source and the fail-closed library surfaces of `@agoragentic/risk-fork@0.1.0-alpha.2` into one integrity-bound ESM file. Upstream source inputs are pinned by a sorted exact-digest inventory in `integrity-manifest.json`; packaged operational assets are independently exact-hashed. Reviewed UTF-8 source bytes canonicalize CRLF pairs to LF while preserving lone CR bytes. Ordinary builds require no Git history or object database, reject mismatched source, and accept a changed digest only through the explicit `--refresh-reviewed-sources` review action.
 
 The artifact supplies library code only. It bundles the reviewed default-off
 child transport and E2B adapter source, but no bundled provider has a
@@ -212,11 +212,14 @@ npm run verify
 ### Offline standalone-source acquisition (opt-in, no cutover)
 
 An already available, clean standalone checkout may supply the Risk Fork source
-bytes to the **same builder**. No clone, fetch, provider call or package install
-is performed by this route:
+bytes to the **same builder**. This candidate requires an exact
+`@agoragentic/risk-fork@0.1.0-alpha.2` checkout with matching reviewed inputs.
+The default build uses Integrations. For the optional offline build, supply
+the full commit ID of a matching local checkout. No clone, fetch, provider
+call or package install is performed by this route:
 
 ```text
-node scripts/build.mjs --standalone-checkout /absolute/path/to/risk-fork-checkout --standalone-commit 5e5f68f4f67d0a5b300febafc34dbaff046e9814
+node scripts/build.mjs --standalone-checkout /absolute/path/to/risk-fork-checkout --standalone-commit <full-commit-sha>
 npm run verify:source
 ```
 

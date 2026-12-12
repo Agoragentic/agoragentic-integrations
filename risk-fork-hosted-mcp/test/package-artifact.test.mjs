@@ -366,7 +366,7 @@ test('build is deterministic and records exact source and artifact integrity', a
   assert.equal(manifest.package.name, '@agoragentic/risk-fork-hosted-mcp');
   assert.equal(manifest.package.version, '0.1.0-alpha.0');
   assert.equal(manifest.sources.mcp.version, '2.0.0');
-  assert.equal(manifest.sources.risk_fork.version, '0.1.0-alpha.1');
+  assert.equal(manifest.sources.risk_fork.version, '0.1.0-alpha.2');
   assert.deepEqual(manifest.sources.managed_service, {
     name: '@agoragentic/risk-fork-managed-service-source', version: '0.1.0-alpha.0', private: true,
   });
@@ -1773,7 +1773,7 @@ test('bundle exposes the reviewed relay and Risk Fork controller boundaries', as
     manifest.source_attestation.sha256,
   );
   assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.optional_e2b_peer_version, '2.64.0');
-  assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.risk_fork_source_version, '0.1.0-alpha.1');
+  assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.risk_fork_source_version, '0.1.0-alpha.2');
   assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.outbound_mcp_transport_qualified, false);
   assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.managed_postgres_qualified, false);
   assert.equal(api.HOSTED_MCP_BUNDLE_METADATA.e2b_live_qualified, false);

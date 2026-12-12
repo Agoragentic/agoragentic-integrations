@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.2 — release candidate
+
+This candidate uses the Integrations source tree. Publication and production
+activation remain paused.
+
+- Add an option for hosts to require a durable portable-handle boundary on
+  the MCP adapter with `require_portable_handle_boundary: true`.
+- Record direct admission budget denials in managed-service telemetry and
+  document the control-plane ledger in the PostgreSQL qualification runbook.
+- Extend PostgreSQL tests for signature verification and reconciliation
+  after an unavailable verifier or a stale result. Managed database
+  qualification still requires independent evidence.
 
 - Correct SkillSpector aggregate completed work to the pinned scanner's 10,000
   workflow-ledger ceiling and align schema/verifier bounds for every applicable

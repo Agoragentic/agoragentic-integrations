@@ -12,12 +12,20 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { RISK_FORK_MCP_CLIENT_INFO } from '../src/mcp-transport-contract.mjs';
+
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 
 test('a clean copied consumer can import and exercise the framework-neutral package subpath', async () => {
   const manifest = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
   assert.equal(manifest.name, '@agoragentic/risk-fork');
-  assert.equal(manifest.version, '0.1.0-alpha.1');
+  assert.equal(manifest.version, '0.1.0-alpha.2');
+  const lock = JSON.parse(await readFile(path.join(packageRoot, 'package-lock.json'), 'utf8'));
+  assert.equal(lock.version, manifest.version);
+  assert.equal(lock.packages[''].version, manifest.version);
+  assert.deepEqual(RISK_FORK_MCP_CLIENT_INFO, { name: manifest.name, version: manifest.version });
+  const citation = await readFile(path.join(packageRoot, 'CITATION.cff'), 'utf8');
+  assert.equal(/^version: (.+)$/m.exec(citation)?.[1], manifest.version);
   assert.equal(manifest.private, false);
   assert.equal(manifest.publishConfig.tag, 'alpha');
   assert.equal(manifest.publishConfig.provenance, true);

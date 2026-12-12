@@ -133,7 +133,7 @@ test('seeded request metadata and annotated header/body bindings reject substitu
       'io.modelcontextprotocol/clientCapabilities': {},
       'io.modelcontextprotocol/clientInfo': {
         name: '@agoragentic/risk-fork',
-        version: '0.1.0-alpha.1',
+        version: '0.1.0-alpha.2',
       },
       'io.modelcontextprotocol/protocolVersion': '2026-07-28',
     });

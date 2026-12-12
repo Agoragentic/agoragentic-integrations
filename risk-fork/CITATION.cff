@@ -8,7 +8,7 @@ abstract: >-
   typed tainted imports, verified cleanup, and clean-side one-use commit.
   The local reference adapter and hackathon demo are protocol simulations.
 license: Apache-2.0
-version: 0.1.0-alpha.1
+version: 0.1.0-alpha.2
 repository-code: "https://github.com/rhein1/agoragentic-integrations"
 url: "https://github.com/rhein1/agoragentic-integrations/tree/main/risk-fork"
 authors:

@@ -317,7 +317,7 @@ test('one phase performs one pinned direct Node HTTPS request and returns typed 
         'io.modelcontextprotocol/clientCapabilities': {},
         'io.modelcontextprotocol/clientInfo': {
           name: '@agoragentic/risk-fork',
-          version: '0.1.0-alpha.1',
+          version: '0.1.0-alpha.2',
         },
         'io.modelcontextprotocol/protocolVersion': '2026-07-28',
       },
@@ -442,7 +442,7 @@ test('all bounded methods carry self-describing 2026 headers and host-owned meta
       'io.modelcontextprotocol/clientCapabilities': {},
       'io.modelcontextprotocol/clientInfo': {
         name: '@agoragentic/risk-fork',
-        version: '0.1.0-alpha.1',
+        version: '0.1.0-alpha.2',
       },
       'io.modelcontextprotocol/protocolVersion': '2026-07-28',
     }, phase);

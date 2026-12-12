@@ -84132,7 +84132,7 @@ var RISK_FORK_MCP_RUNNER_REJECTION_SCHEMA = "agoragentic.risk-fork.runner-mcp-re
 var RISK_FORK_MCP_PROTOCOL_VERSION = "2026-07-28";
 var RISK_FORK_MCP_CLIENT_INFO = Object.freeze({
   name: "@agoragentic/risk-fork",
-  version: "0.1.0-alpha.1"
+  version: "0.1.0-alpha.2"
 });
 var RISK_FORK_MCP_PHASES = Object.freeze([
   "server/discover",
@@ -97427,12 +97427,12 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:ba00c8f9c022684573cc907078b78f5bdbb4a677d984abe5c0ec257f64334dbf" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:5a6f9e85f19e6015a683b1f9ba96adbb9a6f3bd291a46270ae18ae6ec934b5dd" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
   mcp_source_version: "2.0.0",
-  risk_fork_source_version: "0.1.0-alpha.1",
+  risk_fork_source_version: "0.1.0-alpha.2",
   managed_service_source_version: "0.1.0-alpha.0",
   reviewed_source_integrity: REVIEWED_SOURCE_INTEGRITY,
   optional_e2b_peer_version: "2.64.0",

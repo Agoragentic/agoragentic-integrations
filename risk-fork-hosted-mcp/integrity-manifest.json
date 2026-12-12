@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:ba00c8f9c022684573cc907078b78f5bdbb4a677d984abe5c0ec257f64334dbf"
+    "sha256": "sha256:5a6f9e85f19e6015a683b1f9ba96adbb9a6f3bd291a46270ae18ae6ec934b5dd"
   },
   "reviewed_sources": [
     {
@@ -465,7 +465,7 @@
     {
       "path": "risk-fork/package.json",
       "bytes": 6120,
-      "sha256": "sha256:3b7b4be103565f1832139c06027f24edaf77a848bd20133006de67bee2b838e4"
+      "sha256": "sha256:577ed1d1ffe50e60a58d7d398c98554bc7d9d850c4fb4f3b6e740d5e835c97ad"
     },
     {
       "path": "risk-fork/schema/e2b-qualification-evidence.v2.json",
@@ -645,7 +645,7 @@
     {
       "path": "risk-fork/src/mcp-transport-contract.mjs",
       "bytes": 39983,
-      "sha256": "sha256:1b4ffac45e47ad2b281d109b82d73a9769ee6dd1fef49718957310124c8ea5b3"
+      "sha256": "sha256:0f8100de5941175100962937677224722a6832b7495f9c41c03e3fb2d43d9264"
     },
     {
       "path": "risk-fork/src/provider.mjs",
@@ -775,7 +775,7 @@
     },
     "risk_fork": {
       "name": "@agoragentic/risk-fork",
-      "version": "0.1.0-alpha.1"
+      "version": "0.1.0-alpha.2"
     }
   },
   "build": {
@@ -2718,7 +2718,7 @@
       "path": "risk-fork-hosted-mcp/src/index.mjs",
       "source": "package_source",
       "bytes": 8251,
-      "sha256": "sha256:c017069f807effab3c2c95f487b36289f59c833c5b2e0b600da16f105e88f544"
+      "sha256": "sha256:549e16d25f0985041b93ba6210cbb9ecd90d8c45b2fe2c0b279d617f0876b6f9"
     },
     {
       "path": "risk-fork-hosted-mcp/src/pg-native-disabled.js",
@@ -3168,7 +3168,7 @@
       "path": "risk-fork/src/mcp-transport-contract.mjs",
       "source": "reviewed_source",
       "bytes": 39983,
-      "sha256": "sha256:1b4ffac45e47ad2b281d109b82d73a9769ee6dd1fef49718957310124c8ea5b3"
+      "sha256": "sha256:0f8100de5941175100962937677224722a6832b7495f9c41c03e3fb2d43d9264"
     },
     {
       "path": "risk-fork/src/provider.mjs",
@@ -3459,7 +3459,7 @@
   "artifact": {
     "path": "dist/runtime/index.mjs",
     "bytes": 4151860,
-    "sha256": "sha256:42f605ff5cf1aa1be9a73722340501c116c711f351b02d6247dd9f26aea6f59f"
+    "sha256": "sha256:27cadd98e158f112b9af40433d67d76b069e7671c7c299d0bb632194931a5446"
   },
   "packaged_assets": [
     {
@@ -3573,7 +3573,7 @@
       "path": "e2b-context/risk-fork/src/mcp-transport-contract.mjs",
       "source_path": "risk-fork/src/mcp-transport-contract.mjs",
       "bytes": 39983,
-      "sha256": "sha256:1b4ffac45e47ad2b281d109b82d73a9769ee6dd1fef49718957310124c8ea5b3"
+      "sha256": "sha256:0f8100de5941175100962937677224722a6832b7495f9c41c03e3fb2d43d9264"
     },
     {
       "path": "e2b-context/risk-fork/src/util.mjs",

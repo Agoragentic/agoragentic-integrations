@@ -508,6 +508,9 @@ function assertRiskForkClientAdoption(manifest) {
   }
 
   const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'risk-fork', 'package.json'), 'utf8'));
+  if (manifest.packages?.risk_fork?.version !== packageJson.version) {
+    fail('packages.risk_fork.version must match risk-fork/package.json');
+  }
   if (packageJson.exports?.[expected.package_subpath] !== './src/client-adoption.mjs') {
     fail('Risk Fork package must expose ./client-adoption from ./src/client-adoption.mjs');
   }
