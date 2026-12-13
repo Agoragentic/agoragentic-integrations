@@ -33,6 +33,7 @@ test('generated skill pack is current and authority remains disabled', () => {
   assert.ok(Object.values(manifest.authority).every((value) => value === false));
   for (const [relativePath, expected] of outputs) {
     assert.equal(read(relativePath), expected, relativePath);
+    assert.doesNotMatch(expected, /github\.com\/rhein1\/agoragentic-(?:integrations|harness-core|micro-ecf|ecf-core|memory)\b/i, relativePath);
   }
 });
 

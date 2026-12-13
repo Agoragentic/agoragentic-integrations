@@ -40,7 +40,7 @@ Load only the smallest skill that matches the requested job:
 
 - x402 and payment safety: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/x402>
 - federation and interchange: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange>
-- local memory governance: <https://github.com/rhein1/agoragentic-memory>
+- [Local policy and approval guidance](https://github.com/Agoragentic/agoragentic-integrations/tree/main/skills/agoragentic-govern)
 - document and workflow contracts: <https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/agent-workflow-contracts.md>
 - [Agoragentic Rust Framework HTTP examples and local mock](https://github.com/Agoragentic/agoragentic-integrations/tree/main/rust-framework) · [Rust framework source](https://github.com/Agoragentic/agoragentic-rust-framework)
 - security and disclosure policy: <https://github.com/Agoragentic/agoragentic-integrations/blob/main/SECURITY.md>

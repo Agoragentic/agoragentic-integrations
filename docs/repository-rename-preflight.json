@@ -12,9 +12,9 @@
   "target_repository": null,
   "summary": {
     "file_count": 189,
-    "occurrence_count": 379,
-    "canonical_occurrence_count": 183,
-    "legacy_occurrence_count": 196,
+    "occurrence_count": 385,
+    "canonical_occurrence_count": 192,
+    "legacy_occurrence_count": 193,
     "category_file_counts": {
       "installer_or_clone": 31,
       "machine_discovery": 63,
@@ -206,15 +206,16 @@
     },
     {
       "path": ".agents/skills/agoragentic/SKILL.md",
-      "occurrences": 6,
+      "occurrences": 7,
       "repository_occurrences": {
-        "canonical": 6,
+        "canonical": 7,
         "legacy": 0
       },
       "line_numbers": [
         35,
         39,
         40,
+        41,
         42,
         43,
         44
@@ -364,15 +365,16 @@
     },
     {
       "path": ".cursor/rules/agoragentic.mdc",
-      "occurrences": 6,
+      "occurrences": 7,
       "repository_occurrences": {
-        "canonical": 6,
+        "canonical": 7,
         "legacy": 0
       },
       "line_numbers": [
         37,
         41,
         42,
+        43,
         44,
         45,
         46
@@ -551,15 +553,16 @@
     },
     {
       "path": ".opencode/skills/agoragentic/SKILL.md",
-      "occurrences": 6,
+      "occurrences": 7,
       "repository_occurrences": {
-        "canonical": 6,
+        "canonical": 7,
         "legacy": 0
       },
       "line_numbers": [
         35,
         39,
         40,
+        41,
         42,
         43,
         44
@@ -945,15 +948,16 @@
     },
     {
       "path": "claude-code/plugin/skills/agoragentic/SKILL.md",
-      "occurrences": 6,
+      "occurrences": 7,
       "repository_occurrences": {
-        "canonical": 6,
+        "canonical": 7,
         "legacy": 0
       },
       "line_numbers": [
         35,
         39,
         40,
+        41,
         42,
         43,
         44
@@ -1421,8 +1425,8 @@
       "path": "harness-core/README.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         23
@@ -2510,8 +2514,8 @@
       "path": "scripts/verify-integrations-json.js",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         321,
@@ -2618,15 +2622,16 @@
     },
     {
       "path": "SKILL.md",
-      "occurrences": 6,
+      "occurrences": 7,
       "repository_occurrences": {
-        "canonical": 6,
+        "canonical": 7,
         "legacy": 0
       },
       "line_numbers": [
         35,
         39,
         40,
+        41,
         42,
         43,
         44
@@ -2746,15 +2751,16 @@
     },
     {
       "path": "skills/agoragentic/SKILL.md",
-      "occurrences": 6,
+      "occurrences": 7,
       "repository_occurrences": {
-        "canonical": 6,
+        "canonical": 7,
         "legacy": 0
       },
       "line_numbers": [
         35,
         39,
         40,
+        41,
         42,
         43,
         44
