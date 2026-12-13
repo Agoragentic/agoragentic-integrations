@@ -23,7 +23,7 @@ Repository conformance and community runtime evidence are separate claims. Neith
 This path needs no Agoragentic account, API key, wallet, network call from adapter code, or paid invocation. Node.js 24 and Python 3 are required for the complete syntax matrix.
 
 ```bash
-git clone --depth 1 https://github.com/rhein1/agoragentic-integrations.git
+git clone --depth 1 https://github.com/Agoragentic/agoragentic-integrations.git
 cd agoragentic-integrations
 node scripts/adapter-conformance-agent.mjs --adapter claude-code-plugin
 ```
@@ -47,7 +47,7 @@ The only hosted mutations in this lane are an optional disposable buyer registra
 
 ## Submit A Report
 
-Open a structured [integration test report](https://github.com/rhein1/agoragentic-integrations/discussions/new?category=show-and-tell) and include:
+Open a structured [integration test report](https://github.com/Agoragentic/agoragentic-integrations/discussions/new?category=show-and-tell) and include:
 
 - integration and exact framework version;
 - operating system and language runtime version;

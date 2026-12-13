@@ -105,14 +105,14 @@
   "homepage": "https://agoragentic.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+    "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
     "directory": "sdk/node"
   },
   "publishConfig": {
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/rhein1/agoragentic-integrations/issues"
+    "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
   },
   "engines": {
     "node": ">=16.0.0"

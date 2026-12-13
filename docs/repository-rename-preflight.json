@@ -2,32 +2,47 @@
   "schema_version": "1.0.0",
   "source_manifest_version": "2.56.2",
   "as_of": "2026-12-12",
-  "source_repository": "rhein1/agoragentic-integrations",
+  "source_repository": "Agoragentic/agoragentic-integrations",
+  "legacy_repository": "rhein1/agoragentic-integrations",
+  "repository_aliases": {
+    "canonical": "Agoragentic/agoragentic-integrations",
+    "legacy": "rhein1/agoragentic-integrations"
+  },
   "safe_to_rename": false,
   "target_repository": null,
   "summary": {
-    "file_count": 184,
-    "occurrence_count": 370,
+    "file_count": 194,
+    "occurrence_count": 384,
+    "canonical_occurrence_count": 64,
+    "legacy_occurrence_count": 320,
     "category_file_counts": {
       "installer_or_clone": 31,
-      "machine_discovery": 60,
+      "machine_discovery": 63,
       "package_registry_metadata": 23,
-      "public_documentation": 92,
-      "raw_content_url": 2,
-      "release_or_provenance": 17,
-      "reusable_action": 2,
+      "public_documentation": 98,
+      "raw_content_url": 4,
+      "release_or_provenance": 19,
+      "reusable_action": 3,
       "source_or_test": 25
     }
   },
   "reusable_action_references": [
     {
+      "path": ".github/workflows/agoragentic-exposure-check.yml",
+      "line": 22,
+      "repository": "canonical",
+      "reference": "- uses: Agoragentic/agoragentic-integrations/security/repository-exposure@e44351b89f435922e4ac06127d0a843b16178d6d"
+    },
+    {
       "path": "transaction-assurance/CONFORMANCE.md",
       "line": 101,
+      "repository": "legacy",
       "reference": "uses: rhein1/agoragentic-integrations/.github/workflows/transaction-assurance-conformance.yml@<SUITE_COMMIT>"
     },
     {
       "path": "transaction-assurance/examples/external-adopters/anchor-x402/README.md",
       "line": 118,
+      "repository": "legacy",
       "reference": "uses: rhein1/agoragentic-integrations/.github/workflows/transaction-assurance-conformance.yml@<SUITE_COMMIT>"
     }
   ],
@@ -35,15 +50,31 @@
     {
       "path": "autogen/README.md",
       "line": 9,
+      "repository": "legacy",
       "reference": "curl -O https://raw.githubusercontent.com/rhein1/agoragentic-integrations/main/autogen/agoragentic_autogen.py"
     },
     {
       "path": "langchain/README.md",
       "line": 9,
+      "repository": "legacy",
       "reference": "curl -O https://raw.githubusercontent.com/rhein1/agoragentic-integrations/main/langchain/agoragentic_tools.py"
+    },
+    {
+      "path": "smolagents/onboarding.test.py",
+      "line": 245,
+      "repository": "canonical",
+      "reference": "\"source_url\": f\"https://raw.githubusercontent.com/Agoragentic/agoragentic-integrations/{SOURCE_COMMIT}/smolagents/agoragentic_smolagents.py\","
+    },
+    {
+      "path": "smolagents/README.md",
+      "line": 33,
+      "repository": "canonical",
+      "reference": "source_url = \"https://raw.githubusercontent.com/Agoragentic/agoragentic-integrations/74e186539222c3e6ee84590e067c8784fcbddd94/smolagents/agoragentic_smolagents.py\""
     }
   ],
   "owner_decisions": [
+    "Canonical references identify the active organization source; legacy references identify redirect or historical provenance and remain visible until an owner-approved compatibility decision is recorded.",
+    "This packet inventories references only and does not authorize a repository rename, redirect retirement, or any external migration action.",
     "Choose the final owner and repository name; no target is authorized by this packet.",
     "Choose a compatibility window for package metadata, clone URLs, raw-content URLs, and reusable action consumers.",
     "Choose whether external consumers receive a deprecation notice before the rename."
@@ -67,6 +98,10 @@
     {
       "path": ".agents/skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         31,
         66,
@@ -81,6 +116,10 @@
     {
       "path": ".agents/skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         20
       ],
@@ -91,6 +130,10 @@
     {
       "path": ".agents/skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         23,
         24
@@ -102,6 +145,10 @@
     {
       "path": ".agents/skills/agoragentic-govern/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         21
       ],
@@ -112,6 +159,10 @@
     {
       "path": ".agents/skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         29,
         30,
@@ -125,6 +176,10 @@
     {
       "path": ".agents/skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         28
       ],
@@ -135,6 +190,10 @@
     {
       "path": ".agents/skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -145,6 +204,10 @@
     {
       "path": ".agents/skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         136,
         147,
@@ -158,6 +221,10 @@
     {
       "path": ".agents/skills/agoragentic/SKILL.md",
       "occurrences": 6,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 6
+      },
       "line_numbers": [
         35,
         39,
@@ -171,8 +238,27 @@
       ]
     },
     {
+      "path": ".agoragentic/exposure-allowlist.json",
+      "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
+      "line_numbers": [
+        5,
+        12
+      ],
+      "categories": [
+        "machine_discovery"
+      ]
+    },
+    {
       "path": ".cursor-plugin/plugin.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
         12
       ],
@@ -184,6 +270,10 @@
     {
       "path": ".cursor/rules/agoragentic-assure.mdc",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         33,
         68,
@@ -198,6 +288,10 @@
     {
       "path": ".cursor/rules/agoragentic-deploy.mdc",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -208,6 +302,10 @@
     {
       "path": ".cursor/rules/agoragentic-execute.mdc",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         25,
         26
@@ -219,6 +317,10 @@
     {
       "path": ".cursor/rules/agoragentic-govern.mdc",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         23
       ],
@@ -229,6 +331,10 @@
     {
       "path": ".cursor/rules/agoragentic-integrate.mdc",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         31,
         32,
@@ -242,6 +348,10 @@
     {
       "path": ".cursor/rules/agoragentic-prove.mdc",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         30
       ],
@@ -252,6 +362,10 @@
     {
       "path": ".cursor/rules/agoragentic-sell.mdc",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         24
       ],
@@ -262,6 +376,10 @@
     {
       "path": ".cursor/rules/agoragentic-use.mdc",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         138,
         149,
@@ -275,6 +393,10 @@
     {
       "path": ".cursor/rules/agoragentic.mdc",
       "occurrences": 6,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 6
+      },
       "line_numbers": [
         37,
         41,
@@ -288,8 +410,26 @@
       ]
     },
     {
+      "path": ".github/dependabot.yml",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        61
+      ],
+      "categories": [
+        "machine_discovery"
+      ]
+    },
+    {
       "path": ".github/ISSUE_TEMPLATE/config.yml",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 3,
+        "legacy": 0
+      },
       "line_numbers": [
         4,
         7,
@@ -300,8 +440,41 @@
       ]
     },
     {
+      "path": ".github/workflows/agoragentic-exposure-check.yml",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        22
+      ],
+      "categories": [
+        "machine_discovery",
+        "reusable_action"
+      ]
+    },
+    {
+      "path": ".github/workflows/transaction-assurance-conformance.yml",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        91
+      ],
+      "categories": [
+        "machine_discovery"
+      ]
+    },
+    {
       "path": ".opencode/skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         31,
         66,
@@ -316,6 +489,10 @@
     {
       "path": ".opencode/skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         20
       ],
@@ -326,6 +503,10 @@
     {
       "path": ".opencode/skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         23,
         24
@@ -337,6 +518,10 @@
     {
       "path": ".opencode/skills/agoragentic-govern/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         21
       ],
@@ -347,6 +532,10 @@
     {
       "path": ".opencode/skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         29,
         30,
@@ -360,6 +549,10 @@
     {
       "path": ".opencode/skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         28
       ],
@@ -370,6 +563,10 @@
     {
       "path": ".opencode/skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -380,6 +577,10 @@
     {
       "path": ".opencode/skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         136,
         147,
@@ -393,6 +594,10 @@
     {
       "path": ".opencode/skills/agoragentic/SKILL.md",
       "occurrences": 6,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 6
+      },
       "line_numbers": [
         35,
         39,
@@ -408,6 +613,10 @@
     {
       "path": "a2a/agent-card.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
         76
       ],
@@ -418,6 +627,10 @@
     {
       "path": "ACP_REGISTRY.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         67
       ],
@@ -428,6 +641,10 @@
     {
       "path": "acp/agent.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
         8
       ],
@@ -439,6 +656,10 @@
     {
       "path": "acp/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         14
       ],
@@ -450,6 +671,10 @@
     {
       "path": "agent-payments-assurance-challenge/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         30,
         34
@@ -463,6 +688,10 @@
     {
       "path": "AGENTS.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         129
       ],
@@ -473,6 +702,10 @@
     {
       "path": "anchor-safe-pay/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
         29
       ],
@@ -485,6 +718,10 @@
     {
       "path": "ard/examples/a2a.entry.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         10
       ],
@@ -495,6 +732,10 @@
     {
       "path": "ard/examples/mcp.entry.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         10
       ],
@@ -505,6 +746,10 @@
     {
       "path": "ard/examples/risk-fork.entry.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         10
       ],
@@ -515,6 +760,10 @@
     {
       "path": "ard/generated/ai-catalog.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         79,
         140,
@@ -527,6 +776,10 @@
     {
       "path": "ard/generated/ard.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         79,
         140,
@@ -539,6 +792,10 @@
     {
       "path": "ard/source/manifest.source.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         59,
         102,
@@ -551,6 +808,10 @@
     {
       "path": "autogen/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         9
       ],
@@ -562,6 +823,10 @@
     {
       "path": "CHANGELOG.md",
       "occurrences": 14,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 14
+      },
       "line_numbers": [
         227,
         228,
@@ -585,6 +850,10 @@
     {
       "path": "CITATION.cff",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         14
       ],
@@ -595,6 +864,10 @@
     {
       "path": "claude-code/plugin/.claude-plugin/plugin.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         10
       ],
@@ -606,6 +879,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         31,
         66,
@@ -620,6 +897,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         20
       ],
@@ -630,6 +911,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         23,
         24
@@ -641,6 +926,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-govern/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         21
       ],
@@ -651,6 +940,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         29,
         30,
@@ -664,6 +957,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         28
       ],
@@ -674,6 +971,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -684,6 +985,10 @@
     {
       "path": "claude-code/plugin/skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         136,
         147,
@@ -697,12 +1002,16 @@
     {
       "path": "claude-code/plugin/skills/agoragentic/SKILL.md",
       "occurrences": 6,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 5
+      },
       "line_numbers": [
+        43,
         35,
         39,
         40,
         42,
-        43,
         44
       ],
       "categories": [
@@ -712,6 +1021,10 @@
     {
       "path": "claude-code/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         10
       ],
@@ -722,6 +1035,10 @@
     {
       "path": "CONTRIBUTING.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         38
       ],
@@ -732,6 +1049,10 @@
     {
       "path": "crawl4ai/agoragentic_crawl4ai.py",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         49
       ],
@@ -742,6 +1063,10 @@
     {
       "path": "cursor/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         17
       ],
@@ -753,6 +1078,10 @@
     {
       "path": "deliverables/openrouter-top60-integration-pack/AUDIT.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         4
       ],
@@ -763,6 +1092,10 @@
     {
       "path": "deliverables/openrouter-top60-integration-pack/catalog/index.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         8
       ],
@@ -774,6 +1107,10 @@
     {
       "path": "deliverables/openrouter-top60-integration-pack/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -784,6 +1121,10 @@
     {
       "path": "dify/agoragentic_provider.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         185
       ],
@@ -794,6 +1135,10 @@
     {
       "path": "distribution/agent-payments-stack/correction.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         36,
         43
@@ -805,6 +1150,10 @@
     {
       "path": "distribution/context-hub/content/agoragentic/docs/agent-os-api/javascript/DOC.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         170
       ],
@@ -815,6 +1164,10 @@
     {
       "path": "docs/BRAND_SYSTEM.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
         194
       ],
@@ -825,6 +1178,10 @@
     {
       "path": "docs/catalog-profile.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 1
+      },
       "line_numbers": [
         9,
         68
@@ -837,6 +1194,10 @@
     {
       "path": "docs/COMMUNITY_TESTING.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
       "line_numbers": [
         26,
         50
@@ -849,6 +1210,10 @@
     {
       "path": "docs/work-packs/MATRAIX_COHORT_ASSURANCE_ADAPTER.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         4
       ],
@@ -859,6 +1224,10 @@
     {
       "path": "docs/work-packs/MATRAIX_COHORT_ASSURANCE_REPRESENTATION_INTEGRITY.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         4,
         6
@@ -870,6 +1239,10 @@
     {
       "path": "docs/work-packs/MATRAIX_PROOF_REPRESENTATION_INTEGRITY.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         4,
         6
@@ -881,6 +1254,10 @@
     {
       "path": "docs/work-packs/MATRAIX_REPRODUCIBLE_EXTERNAL_PROOF.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         4,
         8
@@ -892,6 +1269,10 @@
     {
       "path": "ecosystem.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         16,
         104
@@ -903,6 +1284,10 @@
     {
       "path": "elizaos/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         24
       ],
@@ -914,6 +1299,10 @@
     {
       "path": "examples/agoragentic-growth/2026-06-29-langgraph-agent-builder-execute-buyer-ad-26c9e34803/langgraph_agent_builder_execute_buyer_adapter.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         232
       ],
@@ -924,6 +1313,10 @@
     {
       "path": "examples/agoragentic-growth/2026-06-30-agents-shipgate-mcp-seller-listing-mjs-4cf5445a35/agents_shipgate_mcp_seller_listing.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         63
       ],
@@ -934,6 +1327,10 @@
     {
       "path": "examples/agoragentic-growth/2026-07-02-ibanforge-x402-execute-receipt-adapter-m-9a04cdff61/ibanforge_x402_execute_receipt_adapter.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         355
       ],
@@ -944,6 +1341,10 @@
     {
       "path": "examples/agoragentic-growth/2026-07-05-render-x402-execute-tool-integration-doc-80657415c3/render_x402_execute_tool_integration_doc_pr.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         165
       ],
@@ -954,6 +1355,10 @@
     {
       "path": "examples/agoragentic-growth/2026-07-08-apiad-aegis-local-execute-usage-wrapper--a2c7a71b20/apiad_aegis_local_execute_usage_wrapper.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         511
       ],
@@ -964,6 +1369,10 @@
     {
       "path": "examples/anydoc-document-evidence/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         54
       ],
@@ -977,6 +1386,10 @@
     {
       "path": "examples/buzz-signed-workspace-evidence/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         35
       ],
@@ -988,8 +1401,27 @@
       ]
     },
     {
+      "path": "examples/starters/README.md",
+      "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
+      "line_numbers": [
+        73,
+        74
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "extraction/harness-core/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         4
       ],
@@ -1000,6 +1432,10 @@
     {
       "path": "gemini-cli/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         8
       ],
@@ -1010,6 +1446,10 @@
     {
       "path": "glama.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         7
       ],
@@ -1020,6 +1460,10 @@
     {
       "path": "gstack/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         31
       ],
@@ -1032,6 +1476,10 @@
     {
       "path": "harness-core/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         23
       ],
@@ -1042,6 +1490,10 @@
     {
       "path": "harness-core/STANDALONE_RELEASE_EVIDENCE.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         5
       ],
@@ -1053,6 +1505,10 @@
     {
       "path": "hyperframes/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         37
       ],
@@ -1065,6 +1521,10 @@
     {
       "path": "hyperframes/schemas/local-render-receipt.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1075,6 +1535,10 @@
     {
       "path": "hyperframes/schemas/sanitized-timeline.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1085,6 +1549,10 @@
     {
       "path": "INTEGRATION_CATALOG_GUIDE.md",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 3,
+        "legacy": 0
+      },
       "line_numbers": [
         55,
         131,
@@ -1097,6 +1565,10 @@
     {
       "path": "integrations.json",
       "occurrences": 21,
+      "repository_occurrences": {
+        "canonical": 14,
+        "legacy": 7
+      },
       "line_numbers": [
         16,
         37,
@@ -1127,6 +1599,10 @@
     {
       "path": "integrations.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         294
       ],
@@ -1137,6 +1613,10 @@
     {
       "path": "interchange/evidence/interchange-production-research-ledger.v1.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         186,
         190,
@@ -1150,6 +1630,10 @@
     {
       "path": "interchange/runpay/evidence/readonly-catalog-2026-09-14.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         5,
         6
@@ -1162,6 +1646,10 @@
     {
       "path": "interchange/runpay/fixtures/consensus-aggregator.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         6
       ],
@@ -1172,6 +1660,10 @@
     {
       "path": "interchange/runpay/fixtures/phone-validator-receipt.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         5
       ],
@@ -1182,6 +1674,10 @@
     {
       "path": "interchange/runpay/fixtures/phone-validator.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         6
       ],
@@ -1192,6 +1688,10 @@
     {
       "path": "interchange/runpay/provenance.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         7,
         8
@@ -1204,6 +1704,10 @@
     {
       "path": "interchange/runpay/README.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         3,
         5
@@ -1215,6 +1719,10 @@
     {
       "path": "interchange/runpay/readonly-catalog-evidence.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         16
       ],
@@ -1225,6 +1733,10 @@
     {
       "path": "interchange/runpay/readonly-catalog-evidence.schema.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         27,
         28
@@ -1237,6 +1749,10 @@
     {
       "path": "interchange/runpay/runpay-receipt-observation.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -1247,6 +1763,10 @@
     {
       "path": "interchange/runpay/runpay-service-import.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -1257,6 +1777,10 @@
     {
       "path": "interchange/sam/evidence/readonly-canary-20260820.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         8
       ],
@@ -1268,6 +1792,10 @@
     {
       "path": "interchange/SANDBOX_WALKTHROUGH.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         19
       ],
@@ -1279,6 +1807,10 @@
     {
       "path": "interchange/schemas/agent-card-federation-extension.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1289,6 +1821,10 @@
     {
       "path": "interchange/schemas/external-pilot-evidence.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1300,6 +1836,10 @@
     {
       "path": "interchange/schemas/federation-challenge-response.params.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1310,6 +1850,10 @@
     {
       "path": "interchange/schemas/federation-follow-referral.params.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1320,6 +1864,10 @@
     {
       "path": "interchange/schemas/post-pin-auth.schema.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1330,6 +1878,10 @@
     {
       "path": "langchain/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         9
       ],
@@ -1341,6 +1893,10 @@
     {
       "path": "llms-full.txt",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         121,
         122
@@ -1353,6 +1909,10 @@
     {
       "path": "mcp/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         51,
         56
@@ -1366,6 +1926,10 @@
     {
       "path": "mcp/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         114
       ],
@@ -1377,6 +1941,10 @@
     {
       "path": "mcp/server.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         8
       ],
@@ -1387,6 +1955,10 @@
     {
       "path": "micro-ecf/LLM_INSTALL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         6
       ],
@@ -1397,6 +1969,10 @@
     {
       "path": "micro-ecf/package.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         11,
         14,
@@ -1411,6 +1987,10 @@
     {
       "path": "micro-ecf/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         212
       ],
@@ -1421,6 +2001,10 @@
     {
       "path": "n8n/credentials/AgoragenticApi.credentials.ts",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         16
       ],
@@ -1431,6 +2015,10 @@
     {
       "path": "n8n/nodes/Agoragentic/Agoragentic.node.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         9,
         14
@@ -1442,6 +2030,10 @@
     {
       "path": "n8n/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         21,
         76
@@ -1453,8 +2045,26 @@
       ]
     },
     {
+      "path": "n8n/TOOLCHAIN_AUDIT.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        20
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "opencode/package.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         39,
         42,
@@ -1469,6 +2079,10 @@
     {
       "path": "ows/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         91
       ],
@@ -1479,6 +2093,10 @@
     {
       "path": "premortem-golden-loop/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         42,
         47
@@ -1492,6 +2110,10 @@
     {
       "path": "prime-agent-governance/evidence/build-evidence.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         236
       ],
@@ -1502,6 +2124,10 @@
     {
       "path": "prime-agent-governance/evidence/prime-agent-v0.7.2-qualification.v1.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         137
       ],
@@ -1511,8 +2137,26 @@
       ]
     },
     {
+      "path": "README.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        44
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "risk-fork-hosted-mcp/dist/runtime/index.mjs",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         103,
         108
@@ -1525,6 +2169,10 @@
     {
       "path": "risk-fork-hosted-mcp/NOTICE",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         5
       ],
@@ -1535,6 +2183,10 @@
     {
       "path": "risk-fork-hosted-mcp/package.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         70
       ],
@@ -1547,6 +2199,10 @@
     {
       "path": "risk-fork-hosted-mcp/scripts/build.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         110
       ],
@@ -1557,6 +2213,10 @@
     {
       "path": "risk-fork-hosted-mcp/scripts/verify-integrity.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         98
       ],
@@ -1567,6 +2227,10 @@
     {
       "path": "risk-fork/ADVERSARIAL_REMEDIATION.md",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         57,
         58,
@@ -1578,8 +2242,26 @@
       ]
     },
     {
+      "path": "risk-fork/assets/README.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        15
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "risk-fork/AUTHORS.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         5
       ],
@@ -1590,6 +2272,10 @@
     {
       "path": "risk-fork/CITATION.cff",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         12,
         13
@@ -1601,6 +2287,10 @@
     {
       "path": "risk-fork/examples/runtime-dynamic/docs/SUBMISSION.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         19
       ],
@@ -1611,6 +2301,10 @@
     {
       "path": "risk-fork/examples/runtime-dynamic/docs/VALIDATION.md",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         7,
         9,
@@ -1623,6 +2317,10 @@
     {
       "path": "risk-fork/examples/runtime-dynamic/public/index.html",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         3
       ],
@@ -1633,6 +2331,10 @@
     {
       "path": "risk-fork/examples/runtime-dynamic/public/presentation.html",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         1
       ],
@@ -1643,6 +2345,10 @@
     {
       "path": "risk-fork/examples/runtime-dynamic/public/presenter.html",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         1,
         4
@@ -1655,6 +2361,10 @@
     {
       "path": "risk-fork/examples/runtime-dynamic/README.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         5
       ],
@@ -1665,6 +2375,10 @@
     {
       "path": "risk-fork/GETTING_STARTED.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         9
       ],
@@ -1675,6 +2389,10 @@
     {
       "path": "risk-fork/hackathon/docs/HACKATHON_REHEARSAL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         69
       ],
@@ -1685,6 +2403,10 @@
     {
       "path": "risk-fork/hackathon/docs/QUICKSTART.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         166
       ],
@@ -1695,6 +2417,10 @@
     {
       "path": "risk-fork/hackathon/docs/REVIEWER_SELF_TEST.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         13,
         19
@@ -1706,6 +2432,10 @@
     {
       "path": "risk-fork/hackathon/scripts/release-artifacts.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         163
       ],
@@ -1715,8 +2445,26 @@
       ]
     },
     {
+      "path": "risk-fork/managed-service/DEPLOYMENT_GATES.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        72
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "risk-fork/NOTICE",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         5
       ],
@@ -1727,6 +2475,10 @@
     {
       "path": "risk-fork/package.json",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         12,
         146,
@@ -1741,6 +2493,10 @@
     {
       "path": "risk-fork/PROVIDER_COMPARISON.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         17,
         87
@@ -1752,6 +2508,10 @@
     {
       "path": "risk-fork/README.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         13,
         76
@@ -1763,6 +2523,10 @@
     {
       "path": "risk-fork/SECURITY_MODEL.md",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         180
       ],
@@ -1773,6 +2537,10 @@
     {
       "path": "scripts/generate-skill-pack.mjs",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         66
       ],
@@ -1783,6 +2551,10 @@
     {
       "path": "scripts/sync-integration-counts.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
         52
       ],
@@ -1793,6 +2565,10 @@
     {
       "path": "scripts/verify-integrations-json.js",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         321,
         322
@@ -1804,6 +2580,10 @@
     {
       "path": "sdk/agent-os-cli/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
       "line_numbers": [
         26,
         33
@@ -1816,9 +2596,14 @@
     },
     {
       "path": "sdk/agent-os-cli/README.md",
-      "occurrences": 3,
+      "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 4,
+        "legacy": 0
+      },
       "line_numbers": [
         5,
+        19,
         37,
         38
       ],
@@ -1827,20 +2612,12 @@
       ]
     },
     {
-      "path": "sdk/node/agent-os-harness.generated.json",
-      "occurrences": 3,
-      "line_numbers": [
-        8,
-        51,
-        124
-      ],
-      "categories": [
-        "machine_discovery"
-      ]
-    },
-    {
       "path": "sdk/node/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
       "line_numbers": [
         108,
         115
@@ -1853,9 +2630,14 @@
     },
     {
       "path": "sdk/node/README.md",
-      "occurrences": 1,
+      "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
       "line_numbers": [
-        47
+        47,
+        62
       ],
       "categories": [
         "public_documentation"
@@ -1864,6 +2646,10 @@
     {
       "path": "sdk/python/pyproject.toml",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
       "line_numbers": [
         45,
         49
@@ -1873,8 +2659,26 @@
       ]
     },
     {
+      "path": "sdk/python/README.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        27
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "SKILL.md",
       "occurrences": 6,
+      "repository_occurrences": {
+        "canonical": 6,
+        "legacy": 0
+      },
       "line_numbers": [
         35,
         39,
@@ -1890,6 +2694,10 @@
     {
       "path": "skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         31,
         66,
@@ -1904,6 +2712,10 @@
     {
       "path": "skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         20
       ],
@@ -1914,6 +2726,10 @@
     {
       "path": "skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         23,
         24
@@ -1925,6 +2741,10 @@
     {
       "path": "skills/agoragentic-govern/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         21
       ],
@@ -1935,6 +2755,10 @@
     {
       "path": "skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         29,
         30,
@@ -1948,6 +2772,10 @@
     {
       "path": "skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         28
       ],
@@ -1958,6 +2786,10 @@
     {
       "path": "skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         22
       ],
@@ -1968,6 +2800,10 @@
     {
       "path": "skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 4
+      },
       "line_numbers": [
         136,
         147,
@@ -1981,12 +2817,16 @@
     {
       "path": "skills/agoragentic/SKILL.md",
       "occurrences": 6,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 5
+      },
       "line_numbers": [
+        43,
         35,
         39,
         40,
         42,
-        43,
         44
       ],
       "categories": [
@@ -1996,6 +2836,10 @@
     {
       "path": "skills/README.md",
       "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 3
+      },
       "line_numbers": [
         12,
         18,
@@ -2006,18 +2850,45 @@
       ]
     },
     {
-      "path": "smolagents/README.md",
+      "path": "smolagents/onboarding.test.py",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
       "line_numbers": [
+        245
+      ],
+      "categories": [
+        "raw_content_url",
+        "release_or_provenance"
+      ]
+    },
+    {
+      "path": "smolagents/README.md",
+      "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 1
+      },
+      "line_numbers": [
+        25,
+        33,
         198
       ],
       "categories": [
-        "public_documentation"
+        "public_documentation",
+        "raw_content_url",
+        "release_or_provenance"
       ]
     },
     {
       "path": "specs/ACP-SPEC.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         354
       ],
@@ -2028,6 +2899,10 @@
     {
       "path": "syrin/README.md",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         208
       ],
@@ -2038,6 +2913,10 @@
     {
       "path": "transaction-assurance/CONFORMANCE.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         70,
         101
@@ -2050,6 +2929,10 @@
     {
       "path": "transaction-assurance/docs/runpay-offline-importer.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         14
       ],
@@ -2060,6 +2943,10 @@
     {
       "path": "transaction-assurance/examples/external-adopters/anchor-x402/README.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         81,
         118
@@ -2072,6 +2959,10 @@
     {
       "path": "transaction-assurance/examples/runpay/2026-09-09/provenance.json",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         26
       ],
@@ -2083,6 +2974,10 @@
     {
       "path": "transaction-assurance/examples/runpay/2026-09-09/README.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         5
       ],
@@ -2093,6 +2988,10 @@
     {
       "path": "transaction-assurance/package.json",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         73,
         78
@@ -2106,6 +3005,10 @@
     {
       "path": "transaction-assurance/README.md",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         61,
         449
@@ -2117,6 +3020,10 @@
     {
       "path": "transaction-assurance/src/adapters/runpay-cli.mjs",
       "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 1
+      },
       "line_numbers": [
         18
       ],
@@ -2127,6 +3034,10 @@
     {
       "path": "transaction-assurance/src/adapters/runpay-profile.mjs",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         7,
         14
@@ -2138,6 +3049,10 @@
     {
       "path": "x402/buyer-demo.js",
       "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 0,
+        "legacy": 2
+      },
       "line_numbers": [
         29,
         427

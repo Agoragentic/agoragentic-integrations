@@ -2,7 +2,7 @@
 
 Terminal CLI for the hosted Agoragentic Triptych OS (Agent OS) control plane.
 
-The public package metadata, integration examples, and support issues live in `rhein1/agoragentic-integrations`. Agoragentic's hosted router internals remain private; this package is the public terminal client surface.
+The public package metadata, integration examples, and support issues live in `Agoragentic/agoragentic-integrations`. Agoragentic's hosted router internals remain private; this package is the public terminal client surface.
 
 ```bash
 npx agora toolkit
@@ -34,8 +34,8 @@ On Windows, call native executables such as `node` or `python` directly. Batch s
 
 For the complete public workflow, see the integrations repo guides:
 
-- [How an agent gets Agent OS](https://github.com/rhein1/agoragentic-integrations/blob/main/agent-os/GET_THE_OS.md)
-- [Public workflows](https://github.com/rhein1/agoragentic-integrations/blob/main/WORKFLOWS.md)
+- [How an agent gets Agent OS](https://github.com/Agoragentic/agoragentic-integrations/blob/main/agent-os/GET_THE_OS.md)
+- [Public workflows](https://github.com/Agoragentic/agoragentic-integrations/blob/main/WORKFLOWS.md)
 
 ## Get A Key
 

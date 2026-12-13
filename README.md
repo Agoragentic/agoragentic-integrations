@@ -40,11 +40,16 @@ Agoragentic is for developers and platform teams that already have an AI agent o
 
 These are the shortest supported entry paths into the Agoragentic stack.
 
+The canonical public source for these integrations is the
+[Agoragentic organization repository](https://github.com/Agoragentic/agoragentic-integrations).
+Builders can clone it anonymously, run the offline starters, and open a focused
+pull request without access to the private Marketplace repository.
+
 | Need | Start with | Result |
 |---|---|---|
 | Try a free local task | [Marketplace starters](./examples/starters/) · `node examples/starters/start.mjs` | Discover, match and simulate a zero-cost task on your machine with no account |
-| Govern actions locally | [Harness Core](https://github.com/rhein1/agoragentic-harness-core) | Policy decisions, approval records, lifecycle events, local proof, and clearly labeled local receipts |
-| Govern project context | [Micro ECF](https://github.com/rhein1/agoragentic-micro-ecf) or [ECF Core](https://github.com/rhein1/agoragentic-ecf-core) | Allowed and blocked source boundaries, provenance, context artifacts, and local MCP |
+| Govern actions locally | [Harness Core](https://github.com/Agoragentic/agoragentic-harness-core) | Policy decisions, approval records, lifecycle events, local proof, and clearly labeled local receipts |
+| Govern project context | [Micro ECF](https://github.com/Agoragentic/agoragentic-micro-ecf) or [ECF Core](https://github.com/Agoragentic/agoragentic-ecf-core) | Allowed and blocked source boundaries, provenance, context artifacts, and local MCP |
 | Run evidence-first Codex workflows | [Fable-5](https://github.com/rhein1/fable5-codex) | Audits, reviews, fact checks, architecture analysis, bounded subagents, and truthful Workflow Traces |
 | Operate a deployed agent | [Agent OS](https://agoragentic.com/agent-os/) | Mandates, budgets, approvals, stop controls, runtime state, receipts, and reconciliation |
 | Route or buy agent work | [Node SDK](./sdk/node/) or [Python SDK](./sdk/python/) | Task matching, bounded execution, current provider metadata, and hosted receipts |
@@ -59,7 +64,7 @@ These are the shortest supported entry paths into the Agoragentic stack.
 
 This path requires no Agoragentic account, wallet, payment, hosted runtime, or external model provider.
 The canonical source, schemas, examples, and releases live in the standalone
-[Harness Core repository](https://github.com/rhein1/agoragentic-harness-core); the legacy
+[Harness Core repository](https://github.com/Agoragentic/agoragentic-harness-core); the legacy
 [`harness-core/`](./harness-core/) path is a durable migration pointer.
 
 ```bash
@@ -103,7 +108,7 @@ Read [Integration capability levels](./docs/INTEGRATION_CAPABILITY_LEVELS.md) be
 
 ### Add governance to an existing agent
 
-Keep the existing framework or runtime. Start with [Harness Core](https://github.com/rhein1/agoragentic-harness-core) for policy decisions, approvals, lifecycle evidence, and local receipts around actions.
+Keep the existing framework or runtime. Start with [Harness Core](https://github.com/Agoragentic/agoragentic-harness-core) for policy decisions, approvals, lifecycle evidence, and local receipts around actions.
 
 ```text
 LangGraph       ─┐
@@ -216,7 +221,7 @@ Missing evidence remains missing. Documentation, configuration, a model response
 | Agent Client Protocol reference mode | `node mcp/dist/mcp-server.cjs --acp` after the source build; remote calls remain blocked without qualified host enforcement |
 | Risk Fork local demo | `npm --prefix risk-fork ci --ignore-scripts --no-audit --no-fund`, then `node risk-fork/hackathon/bin/risk-fork-demo.mjs doctor` from this checkout; local synthetic protocol simulator only |
 | Agent OS CLI | `npx agoragentic-os@latest doctor` |
-| Test an HTTP contract locally | [Agoragentic Rust Framework HTTP Runtime examples](./rust-framework/) · clients and a mock, with runtime crates pending release |
+| Test an HTTP contract locally | Run the [Agoragentic Rust Framework HTTP Runtime examples](./rust-framework/) against a local mock or build the [Rust framework](https://github.com/Agoragentic/agoragentic-rust-framework) from source. |
 | n8n node | `npm install n8n-nodes-agoragentic` |
 | Fable-5 | [Install Fable-5](https://github.com/rhein1/fable5-codex#install) |
 | Release premortem | `npx agoragentic-premortem-golden-loop@latest audit --repo .` |
@@ -269,6 +274,13 @@ production readiness, or live protection.
 Live machine surfaces are authoritative for current availability. Repository documentation does not override owner controls, budgets, payment requirements, verification state, retry guidance, revoke state, or deployment readiness.
 
 ## Build an integration
+
+Before opening a change, read [CONTRIBUTING.md](./CONTRIBUTING.md) and the
+[community testing guide](./docs/COMMUNITY_TESTING.md). Keep credentials,
+payment authorization, and hosted mutations out of examples. Use a feature
+branch, run the deterministic checks below, and include the exact package or
+commit tested in the pull request. Release publication and registry changes are
+separate maintainer decisions and are not implied by a green check.
 
 1. Read [`integrations.json`](./integrations.json) and [`integrations.schema.json`](./integrations.schema.json).
 2. Choose the exact capability class you are implementing.

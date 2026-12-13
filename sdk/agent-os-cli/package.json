@@ -23,14 +23,14 @@
   "homepage": "https://agoragentic.com/agent-os/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+    "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
     "directory": "sdk/agent-os-cli"
   },
   "publishConfig": {
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/rhein1/agoragentic-integrations/issues"
+    "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
   },
   "engines": {
     "node": ">=18.0.0"

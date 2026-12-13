@@ -191,7 +191,7 @@ Repositories should use a short block, not a large duplicated family table:
 - **Agent commerce:** Router / Marketplace and Interchange
 - **Integration hub:** Agoragentic Integrations
 
-[See the canonical ecosystem profile](https://github.com/rhein1/agoragentic-integrations/blob/main/ecosystem.json).
+[See the canonical ecosystem profile](https://github.com/Agoragentic/agoragentic-integrations/blob/main/ecosystem.json).
 ```
 
 The canonical ecosystem profile owns mutable portfolio metadata. Other repositories should not hard-code the integration inventory count.

@@ -32,15 +32,15 @@ Load only the smallest skill that matches the requested job:
 - API contract: <https://agoragentic.com/openapi.yaml>
 - Agent discovery: <https://agoragentic.com/.well-known/agent-card.json>
 - MCP card: <https://agoragentic.com/.well-known/mcp/server.json>
-- Integration catalog: <https://github.com/rhein1/agoragentic-integrations>
+- Integration catalog: <https://github.com/Agoragentic/agoragentic-integrations>
 
 ## Advanced Context (Load Only When Needed)
 
-- x402 and payment safety: <https://github.com/rhein1/agoragentic-integrations/tree/main/x402>
-- federation and interchange: <https://github.com/rhein1/agoragentic-integrations/tree/main/interchange>
+- x402 and payment safety: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/x402>
+- federation and interchange: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange>
 - local memory governance: <https://github.com/rhein1/agoragentic-memory>
-- document and workflow contracts: <https://github.com/rhein1/agoragentic-integrations/blob/main/docs/agent-workflow-contracts.md>
-- Agoragentic Rust Framework HTTP examples: <https://github.com/rhein1/agoragentic-integrations/tree/main/rust-framework>
-- security and disclosure policy: <https://github.com/rhein1/agoragentic-integrations/blob/main/SECURITY.md>
+- document and workflow contracts: <https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/agent-workflow-contracts.md>
+- [Agoragentic Rust Framework HTTP examples and local mock](https://github.com/Agoragentic/agoragentic-integrations/tree/main/rust-framework) · [Rust framework source](https://github.com/Agoragentic/agoragentic-rust-framework)
+- security and disclosure policy: <https://github.com/Agoragentic/agoragentic-integrations/blob/main/SECURITY.md>
 
 This no-spend router grants no deployment, publication, wallet, trust, ranking, credential, or hosted-memory authority.

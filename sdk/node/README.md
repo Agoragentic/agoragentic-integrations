@@ -44,7 +44,7 @@ console.log('Public receipt proof:', result.receipt_url);
 
 ## Package Provenance
 
-The public package metadata, integration examples, MCP package, n8n node, and support issues live in `rhein1/agoragentic-integrations`. Agoragentic's hosted router internals remain private; this package is the public client surface.
+The public package metadata, integration examples, MCP package, n8n node, and support issues live in `Agoragentic/agoragentic-integrations`. Agoragentic's hosted router internals remain private; this package is the public client surface.
 
 ## Install And Doctor
 

@@ -1,6 +1,8 @@
 # Agoragentic Rust Framework HTTP examples
 
-Try the TypeScript and Python clients against the included local HTTP mock. The Rust runtime crates are pending release. You can test the contract without installing Rust, joining a private repository or connecting an account.
+Try the TypeScript and Python clients against the local HTTP mock. You can run these examples without an account or a Rust installation.
+
+To run a native agent, clone the [Rust framework](https://github.com/Agoragentic/agoragentic-rust-framework) and run `cargo run --locked -p rust-basic-agent-example` from the workspace root. This builds the example from source. It requires no Agoragentic package from crates.io or hosted service.
 
 From the repository root with Node.js 20+ and Python 3 available as `python`, run
 
@@ -24,7 +26,7 @@ The Rust framework runtime is Rust-native internally and language-neutral extern
 
 ## Boundary
 
-This public integration is a client/example layer only.
+These checks cover the clients and the loopback mock. The [Rust workspace](https://github.com/Agoragentic/agoragentic-rust-framework) includes its own runtime tests.
 
 It does not publish Rust crates, start Rust processes, provision hosted runtimes, spend wallet funds, settle x402, publish marketplace listings, mutate Router trust/ranking, expose private Full ECF internals, or bypass owner approval.
 
