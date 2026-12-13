@@ -13,8 +13,8 @@
   "summary": {
     "file_count": 189,
     "occurrence_count": 385,
-    "canonical_occurrence_count": 192,
-    "legacy_occurrence_count": 193,
+    "canonical_occurrence_count": 195,
+    "legacy_occurrence_count": 190,
     "category_file_counts": {
       "installer_or_clone": 31,
       "machine_discovery": 63,
@@ -1918,8 +1918,8 @@
       "path": "micro-ecf/package.json",
       "occurrences": 3,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 3
+        "canonical": 3,
+        "legacy": 0
       },
       "line_numbers": [
         11,

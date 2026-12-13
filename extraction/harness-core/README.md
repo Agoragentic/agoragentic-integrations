@@ -7,8 +7,8 @@ release surfaces.
 
 Current canonical state:
 
-- Source: <https://github.com/rhein1/agoragentic-harness-core>
-- Current release: <https://github.com/rhein1/agoragentic-harness-core/releases/tag/v0.4.2>
+- Source: <https://github.com/Agoragentic/agoragentic-harness-core>
+- Current release: <https://github.com/Agoragentic/agoragentic-harness-core/releases/tag/v0.4.2>
 - npm: <https://www.npmjs.com/package/agoragentic-harness-core>
 - Historical `0.3.1` cutover evidence: [`../../harness-core/STANDALONE_RELEASE_EVIDENCE.json`](../../harness-core/STANDALONE_RELEASE_EVIDENCE.json)
 - Current `0.4.2` release evidence: [`../../harness-core/CURRENT_RELEASE_EVIDENCE.json`](../../harness-core/CURRENT_RELEASE_EVIDENCE.json)
