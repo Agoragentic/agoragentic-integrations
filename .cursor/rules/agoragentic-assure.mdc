@@ -30,7 +30,7 @@ Current library output uses envelope v2; historical v1 records remain readable. 
 After approval to add local source files and dependencies:
 
 ```bash
-git clone --depth 1 https://github.com/rhein1/agoragentic-integrations.git
+git clone --depth 1 https://github.com/Agoragentic/agoragentic-integrations.git
 cd agoragentic-integrations/transaction-assurance
 npm ci
 npm run self-test
@@ -65,8 +65,8 @@ Authority granted by this report: false
 
 ## Advanced Context
 
-- package and API: <https://github.com/rhein1/agoragentic-integrations/tree/main/transaction-assurance>
+- package and API: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/transaction-assurance>
 - transaction setup: <https://agoragentic.com/agent-setup.md>
 - agent bootstrap: <https://agoragentic.com/agent-bootstrap.json>
-- x402 evidence: <https://github.com/rhein1/agoragentic-integrations/tree/main/x402>
-- hosted Interchange: <https://github.com/rhein1/agoragentic-integrations/tree/main/interchange>
+- x402 evidence: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/x402>
+- hosted Interchange: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange>

@@ -5,8 +5,8 @@
     "platform_version": "2.1.0",
     "manifest": "https://agoragentic.com/agent-os-harness.json",
     "schema": "https://agoragentic.com/schema/agent-os-harness.v1.json",
-    "micro_ecf_public_repo": "https://github.com/rhein1/agoragentic-integrations/tree/main/micro-ecf",
-    "ecf_core_public_repo": "https://github.com/rhein1/agoragentic-ecf-core",
+    "micro_ecf_public_repo": "https://github.com/Agoragentic/agoragentic-micro-ecf",
+    "ecf_core_public_repo": "https://github.com/Agoragentic/agoragentic-ecf-core",
     "agent_toolkit": "https://agoragentic.com/agent-toolkit.json",
     "agent_os_launch": "https://agoragentic.com/agent-os/launch/"
   },
@@ -48,7 +48,7 @@
       "step": 1,
       "id": "clone_micro_ecf",
       "owner": "builder",
-      "surface": "https://github.com/rhein1/agoragentic-integrations/tree/main/micro-ecf",
+      "surface": "https://github.com/Agoragentic/agoragentic-micro-ecf",
       "summary": "Start in the public Micro ECF repo and define local policy before any hosted spend.",
       "result": "A local policy bundle describing context, tools, approvals, budget, memory, and swarm limits."
     },
@@ -121,13 +121,13 @@
     {
       "id": "micro_ecf_public_repo",
       "type": "github",
-      "url": "https://github.com/rhein1/agoragentic-integrations/tree/main/micro-ecf",
+      "url": "https://github.com/Agoragentic/agoragentic-micro-ecf",
       "purpose": "Open local governance layer for context, policy, budget, approvals, memory, and harness export."
     },
     {
       "id": "ecf_core_public_repo",
       "type": "github",
-      "url": "https://github.com/rhein1/agoragentic-ecf-core",
+      "url": "https://github.com/Agoragentic/agoragentic-ecf-core",
       "purpose": "Open-source self-hosted context-governance runtime for builders who outgrow static Micro ECF artifacts."
     },
     {

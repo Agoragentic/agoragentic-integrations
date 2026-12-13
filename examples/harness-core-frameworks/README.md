@@ -2,8 +2,8 @@
 
 The canonical framework-wrapping examples now ship with the standalone Harness Core repository:
 
-- Examples: <https://github.com/rhein1/agoragentic-harness-core/tree/main/examples/frameworks>
-- Source: <https://github.com/rhein1/agoragentic-harness-core>
+- Examples: <https://github.com/Agoragentic/agoragentic-harness-core/tree/main/examples/frameworks>
+- Source: <https://github.com/Agoragentic/agoragentic-harness-core>
 - npm: <https://www.npmjs.com/package/agoragentic-harness-core>
 
 This legacy path remains as a pointer so existing links do not fail. It intentionally contains no

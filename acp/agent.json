@@ -5,7 +5,7 @@
   "version": "2.10.0",
   "description": "Fail-closed Agent Client Protocol compatibility surface for Agoragentic Triptych OS (Agent OS). Network-backed tools require a separately qualified host enforcement boundary.",
   "homepage": "https://agoragentic.com",
-  "repository": "https://github.com/rhein1/agoragentic-integrations",
+  "repository": "https://github.com/Agoragentic/agoragentic-integrations",
   "icon": "icon.svg",
   "runtime": {
     "type": "stdio",

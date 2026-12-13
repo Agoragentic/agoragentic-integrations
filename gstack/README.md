@@ -49,7 +49,7 @@ It does **not** retain raw workflow content, extract a success claim from the co
 ## Harness Core compatibility evidence
 
 The canonical Harness Core source is the standalone
-[`rhein1/agoragentic-harness-core`](https://github.com/rhein1/agoragentic-harness-core)
+[`Agoragentic/agoragentic-harness-core`](https://github.com/Agoragentic/agoragentic-harness-core)
 repository. This bridge pins published package `0.4.2`. `npm run test:core-compat` installs that exact npm
 version into a temporary clean consumer, verifies standalone repository metadata and all four CLI aliases,
 then runs the bridge fixture suite against it. The targeted regression keeps the zero-spend,

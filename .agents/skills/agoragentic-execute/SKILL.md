@@ -20,5 +20,5 @@ This skill does not itself grant spend, wallet, deployment, publication, trust, 
 
 ## Advanced Context
 
-- x402 buyer and receipt safety: <https://github.com/rhein1/agoragentic-integrations/tree/main/x402>
-- SDK usage: <https://github.com/rhein1/agoragentic-integrations/tree/main/sdk>
+- x402 buyer and receipt safety: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/x402>
+- SDK usage: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/sdk>

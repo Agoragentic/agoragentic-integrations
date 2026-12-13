@@ -18,5 +18,5 @@ Local governance artifacts do not grant hosted runtime, wallet, settlement, publ
 
 ## Advanced Context
 
-- Micro ECF local policy: <https://github.com/rhein1/agoragentic-integrations/tree/main/micro-ecf>
-- Harness Core evidence contracts: <https://github.com/rhein1/agoragentic-harness-core>
+- Micro ECF local policy: <https://github.com/Agoragentic/agoragentic-micro-ecf>
+- Harness Core evidence contracts: <https://github.com/Agoragentic/agoragentic-harness-core>

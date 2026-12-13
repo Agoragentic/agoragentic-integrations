@@ -318,8 +318,8 @@ function assertDiscoveryParity(manifest) {
   );
   const hasCanonicalRepoUrl = nestedSkillUrls.some(
     (url) => url.origin === 'https://github.com'
-      && (url.pathname === '/rhein1/agoragentic-integrations'
-        || url.pathname.startsWith('/rhein1/agoragentic-integrations/')),
+      && (url.pathname === '/Agoragentic/agoragentic-integrations'
+        || url.pathname.startsWith('/Agoragentic/agoragentic-integrations/')),
   );
   if (!hasCanonicalSkillUrl || !hasCanonicalRepoUrl) {
     fail('nested distributable skill must point to canonical live and repository discovery surfaces');

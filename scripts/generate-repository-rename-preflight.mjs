@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sourceRepository = ['rhein1', 'agoragentic-integrations'].join('/');
+const canonicalRepository = ['Agoragentic', 'agoragentic-integrations'].join('/');
+const legacyRepository = ['rhein1', 'agoragentic-integrations'].join('/');
 const markdownPath = 'docs/REPOSITORY_RENAME_PREFLIGHT.md';
 const jsonPath = 'docs/repository-rename-preflight.json';
 const generatedPaths = new Set([markdownPath, jsonPath]);
@@ -65,7 +66,7 @@ function categoryForLine(filePath, line) {
   return [...categories];
 }
 
-function lineRecords(filePath, text, repositorySlug) {
+function lineRecords(filePath, text, repositorySlug, repositoryKind) {
   const records = [];
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     const occurrences = countOccurrences(line, repositorySlug);
@@ -73,6 +74,7 @@ function lineRecords(filePath, text, repositorySlug) {
     records.push({
       line: index + 1,
       occurrences,
+      repository: repositoryKind,
       categories: categoryForLine(filePath, line),
       text: line.trim(),
     });
@@ -80,36 +82,61 @@ function lineRecords(filePath, text, repositorySlug) {
   return records;
 }
 
-export function buildRepositoryRenamePreflight({ manifest, files, repositorySlug = sourceRepository }) {
+export function buildRepositoryRenamePreflight({
+  manifest,
+  files,
+  canonicalSlug = canonicalRepository,
+  legacySlug = legacyRepository,
+  repositorySlug,
+}) {
+  const effectiveLegacySlug = repositorySlug ?? legacySlug;
   const records = [];
   const reusableActionReferences = [];
   const rawContentUrls = [];
+  const repositories = [
+    { kind: 'canonical', slug: canonicalSlug },
+    { kind: 'legacy', slug: effectiveLegacySlug },
+  ].filter((repository, index, all) => all.findIndex((candidate) => candidate.slug === repository.slug) === index);
 
   for (const file of files) {
-    if (generatedPaths.has(file.path) || !file.text.includes(repositorySlug)) continue;
-    const lines = lineRecords(file.path, file.text, repositorySlug);
+    if (generatedPaths.has(file.path)) continue;
+    const lines = repositories.flatMap((repository) => (
+      file.text.includes(repository.slug)
+        ? lineRecords(file.path, file.text, repository.slug, repository.kind)
+        : []
+    ));
+    if (!lines.length) continue;
     const categories = [...new Set(lines.flatMap((line) => line.categories))].sort();
     const occurrences = lines.reduce((sum, line) => sum + line.occurrences, 0);
+    const repositoryOccurrences = Object.fromEntries(
+      repositories.map((repository) => [
+        repository.kind,
+        lines
+          .filter((line) => line.repository === repository.kind)
+          .reduce((sum, line) => sum + line.occurrences, 0),
+      ]),
+    );
     records.push({
       path: file.path,
       occurrences,
+      repository_occurrences: repositoryOccurrences,
       line_numbers: lines.map((line) => line.line),
       categories,
     });
 
     for (const line of lines) {
       if (line.categories.includes('reusable_action')) {
-        reusableActionReferences.push({ path: file.path, line: line.line, reference: line.text });
+        reusableActionReferences.push({ path: file.path, line: line.line, repository: line.repository, reference: line.text });
       }
       if (line.categories.includes('raw_content_url')) {
-        rawContentUrls.push({ path: file.path, line: line.line, reference: line.text });
+        rawContentUrls.push({ path: file.path, line: line.line, repository: line.repository, reference: line.text });
       }
     }
   }
 
   records.sort((left, right) => left.path.localeCompare(right.path));
-  reusableActionReferences.sort((left, right) => left.path.localeCompare(right.path) || left.line - right.line);
-  rawContentUrls.sort((left, right) => left.path.localeCompare(right.path) || left.line - right.line);
+  reusableActionReferences.sort((left, right) => left.path.localeCompare(right.path) || left.line - right.line || left.repository.localeCompare(right.repository));
+  rawContentUrls.sort((left, right) => left.path.localeCompare(right.path) || left.line - right.line || left.repository.localeCompare(right.repository));
 
   const categoryCounts = {};
   for (const record of records) {
@@ -120,17 +147,26 @@ export function buildRepositoryRenamePreflight({ manifest, files, repositorySlug
     schema_version: '1.0.0',
     source_manifest_version: manifest.version,
     as_of: manifest.updated_at,
-    source_repository: repositorySlug,
+    source_repository: canonicalSlug,
+    legacy_repository: effectiveLegacySlug,
+    repository_aliases: {
+      canonical: canonicalSlug,
+      legacy: effectiveLegacySlug,
+    },
     safe_to_rename: false,
     target_repository: null,
     summary: {
       file_count: records.length,
       occurrence_count: records.reduce((sum, record) => sum + record.occurrences, 0),
+      canonical_occurrence_count: records.reduce((sum, record) => sum + (record.repository_occurrences.canonical ?? 0), 0),
+      legacy_occurrence_count: records.reduce((sum, record) => sum + (record.repository_occurrences.legacy ?? 0), 0),
       category_file_counts: Object.fromEntries(Object.entries(categoryCounts).sort(([left], [right]) => left.localeCompare(right))),
     },
     reusable_action_references: reusableActionReferences,
     raw_content_urls: rawContentUrls,
     owner_decisions: [
+      'Canonical references identify the active organization source; legacy references identify redirect or historical provenance and remain visible until an owner-approved compatibility decision is recorded.',
+      'This packet inventories references only and does not authorize a repository rename, redirect retirement, or any external migration action.',
       'Choose the final owner and repository name; no target is authorized by this packet.',
       'Choose a compatibility window for package metadata, clone URLs, raw-content URLs, and reusable action consumers.',
       'Choose whether external consumers receive a deprecation notice before the rename.',
@@ -159,26 +195,27 @@ export function renderRepositoryRenamePreflight(report) {
     .map(([category, count]) => `| \`${category}\` | ${count} |`)
     .join('\n');
   const actionRows = report.reusable_action_references.length
-    ? report.reusable_action_references.map((item) => `| \`${item.path}:${item.line}\` | \`${item.reference.replaceAll('|', '\\|')}\` |`).join('\n')
-    : '| None found | None |';
+    ? report.reusable_action_references.map((item) => `| \`${item.path}:${item.line}\` | \`${item.repository}\` | \`${item.reference.replaceAll('|', '\\|')}\` |`).join('\n')
+    : '| None found | None | None |';
   const rawRows = report.raw_content_urls.length
-    ? report.raw_content_urls.map((item) => `| \`${item.path}:${item.line}\` | \`${item.reference.replaceAll('|', '\\|')}\` |`).join('\n')
-    : '| None found | None |';
+    ? report.raw_content_urls.map((item) => `| \`${item.path}:${item.line}\` | \`${item.repository}\` | \`${item.reference.replaceAll('|', '\\|')}\` |`).join('\n')
+    : '| None found | None | None |';
   const decisions = report.owner_decisions.map((item) => `- ${item}`).join('\n');
   const rollout = report.rollout.map((item, index) => `${index + 1}. ${item}`).join('\n');
   const rollback = report.rollback.steps.map((item, index) => `${index + 1}. ${item}`).join('\n');
 
   return `# Repository Rename Preflight\n\n` +
     `> **No repository rename has been executed or authorized.** This is a deterministic dependency inventory and rollback plan.\n\n` +
-    `- Source repository: \`${report.source_repository}\`\n` +
+    `- Canonical repository: \`${report.source_repository}\`\n` +
+    `- Legacy repository: \`${report.legacy_repository}\`\n` +
     `- Canonical manifest: \`${report.source_manifest_version}\` as of \`${report.as_of}\`\n` +
     `- Safe to rename now: **${report.safe_to_rename}**\n` +
     `- Authorized target: **none**\n` +
     `- Affected tracked files: **${report.summary.file_count}**\n` +
-    `- Exact repository references: **${report.summary.occurrence_count}**\n\n` +
+    `- Exact repository references: **${report.summary.occurrence_count}** (canonical **${report.summary.canonical_occurrence_count}**, legacy **${report.summary.legacy_occurrence_count}**)\n\n` +
     `## Reference Classes\n\n| Class | Files |\n|---|---:|\n${categoryRows}\n\n` +
-    `## Reusable Action Blockers\n\nThese consumers can fail immediately after a rename and must be migrated first.\n\n| Location | Reference |\n|---|---|\n${actionRows}\n\n` +
-    `## Raw Content URLs\n\n| Location | Reference |\n|---|---|\n${rawRows}\n\n` +
+    `## Reusable Action Blockers\n\nThese consumers can fail immediately after a rename and must be migrated first.\n\n| Location | Repository | Reference |\n|---|---|---|\n${actionRows}\n\n` +
+    `## Raw Content URLs\n\n| Location | Repository | Reference |\n|---|---|---|\n${rawRows}\n\n` +
     `## Owner Decisions\n\n${decisions}\n\n` +
     `## Rollout\n\n${rollout}\n\n` +
     `## Rollback\n\nTrigger: ${report.rollback.trigger}\n\n${rollback}\n\n` +

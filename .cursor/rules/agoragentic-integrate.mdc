@@ -28,7 +28,7 @@ compatibility. Never repoint the synthetic store at a live merchant.
 
 ## Advanced Context
 
-- Commerce fixture and qualification: <https://github.com/rhein1/agoragentic-integrations/tree/main/claude-agent-sdk/commerce>
-- agent workflow contracts: <https://github.com/rhein1/agoragentic-integrations/blob/main/docs/agent-workflow-contracts.md>
-- MCP adapter: <https://github.com/rhein1/agoragentic-integrations/tree/main/mcp>
-- federation and interchange: <https://github.com/rhein1/agoragentic-integrations/tree/main/interchange>
+- Commerce fixture and qualification: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/claude-agent-sdk/commerce>
+- agent workflow contracts: <https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/agent-workflow-contracts.md>
+- MCP adapter: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/mcp>
+- federation and interchange: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange>

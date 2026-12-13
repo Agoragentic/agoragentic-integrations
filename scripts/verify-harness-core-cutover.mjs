@@ -117,7 +117,7 @@ export function verifyHarnessCoreCutover({ root = defaultRoot } = {}) {
     check(
       exampleReadmeUrls.some(
         (url) => url.origin === 'https://github.com'
-          && url.pathname.replace(/\/+$/, '') === '/rhein1/agoragentic-harness-core/tree/main/examples/frameworks',
+          && url.pathname.replace(/\/+$/, '') === '/Agoragentic/agoragentic-harness-core/tree/main/examples/frameworks',
       ),
       'framework-example pointer does not target the standalone examples',
       errors,
@@ -126,7 +126,7 @@ export function verifyHarnessCoreCutover({ root = defaultRoot } = {}) {
 
   const readme = fs.readFileSync(path.join(pointerRoot, 'README.md'), 'utf8');
   for (const required of [
-    'https://github.com/rhein1/agoragentic-harness-core',
+    'https://github.com/Agoragentic/agoragentic-harness-core',
     'https://www.npmjs.com/package/agoragentic-harness-core',
     `releases/tag/v${CURRENT_VERSION}`,
     'CURRENT_RELEASE_EVIDENCE.json',
@@ -189,17 +189,17 @@ export function verifyHarnessCoreCutover({ root = defaultRoot } = {}) {
     check(entry?.docs === 'harness-core/README.md', `${id}.docs must resolve to the thin pointer`, errors);
     check(entry?.capability_record?.evidence?.evidence_ref === 'harness-core/CURRENT_RELEASE_EVIDENCE.json', `${id} must use the current release evidence`, errors);
   }
-  check(manifest.discovery?.harness_core_canonical_repository === 'https://github.com/rhein1/agoragentic-harness-core', 'discovery is missing the standalone repository', errors);
+  check(manifest.discovery?.harness_core_canonical_repository === 'https://github.com/Agoragentic/agoragentic-harness-core', 'discovery is missing the standalone repository', errors);
   check(manifest.discovery?.harness_core_npm === 'https://www.npmjs.com/package/agoragentic-harness-core', 'discovery is missing the npm package', errors);
-  check(manifest.discovery?.harness_core_release === `https://github.com/rhein1/agoragentic-harness-core/releases/tag/v${CURRENT_VERSION}`, `discovery is missing the v${CURRENT_VERSION} release`, errors);
+  check(manifest.discovery?.harness_core_release === `https://github.com/Agoragentic/agoragentic-harness-core/releases/tag/v${CURRENT_VERSION}`, `discovery is missing the v${CURRENT_VERSION} release`, errors);
   check(manifest.discovery?.harness_core_release_evidence === 'harness-core/CURRENT_RELEASE_EVIDENCE.json', 'discovery is missing current release evidence', errors);
   check(manifest.discovery?.harness_core_cutover_release === `https://github.com/rhein1/agoragentic-harness-core/releases/tag/v${CUTOVER_VERSION}`, 'discovery is missing the historical cutover release', errors);
   check(manifest.discovery?.harness_core_cutover_evidence === 'harness-core/STANDALONE_RELEASE_EVIDENCE.json', 'discovery is missing historical cutover evidence', errors);
 
   const ecosystem = readJson(path.join(root, 'ecosystem.json'));
   const product = ecosystem.products.find((entry) => entry.id === 'harness-core');
-  check(product?.repository === 'https://github.com/rhein1/agoragentic-harness-core', 'ecosystem Harness Core product still points to the monorepo', errors);
-  check(ecosystem.repositories.some((entry) => entry.url === 'https://github.com/rhein1/agoragentic-harness-core'), 'ecosystem repository inventory omits standalone Harness Core', errors);
+  check(product?.repository === 'https://github.com/Agoragentic/agoragentic-harness-core', 'ecosystem Harness Core product still points to the monorepo', errors);
+  check(ecosystem.repositories.some((entry) => entry.url === 'https://github.com/Agoragentic/agoragentic-harness-core'), 'ecosystem repository inventory omits standalone Harness Core', errors);
 
   for (const consumer of ['gstack', 'opencode']) {
     const packageJson = readJson(path.join(root, consumer, 'package.json'));

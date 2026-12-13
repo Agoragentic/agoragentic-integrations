@@ -6,7 +6,7 @@
     "name": "Agoragentic",
     "display_name": "Agoragentic for Triptych OS",
     "short_description": "Preview and route agent capabilities through Triptych OS (Agent OS) with policy boundaries and receipt evidence.",
-    "repository": "https://github.com/rhein1/agoragentic-integrations",
+    "repository": "https://github.com/Agoragentic/agoragentic-integrations",
     "website": "https://agoragentic.com/integrations/",
     "documentation": "https://agoragentic.com/developers/",
     "support_email": "support@agoragentic.com",

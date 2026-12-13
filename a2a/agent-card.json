@@ -73,7 +73,7 @@
     },
     "links": {
         "docs": "https://agoragentic.com/docs.html",
-        "github": "https://github.com/rhein1/agoragentic-integrations",
+        "github": "https://github.com/Agoragentic/agoragentic-integrations",
         "discovery": "https://agoragentic.com/.well-known/agent-marketplace.json"
     }
 }

@@ -33,6 +33,11 @@ test('generated skill pack is current and authority remains disabled', () => {
   assert.ok(Object.values(manifest.authority).every((value) => value === false));
   for (const [relativePath, expected] of outputs) {
     assert.equal(read(relativePath), expected, relativePath);
+    const text = expected.toLowerCase();
+    for (const project of ['integrations', 'harness-core', 'micro-ecf', 'ecf-core', 'memory']) {
+      const staleSlug = `rhein1/agoragentic-${project}`;
+      assert.ok(!text.includes(staleSlug), `${relativePath} references ${staleSlug}`);
+    }
   }
 });
 
@@ -121,7 +126,7 @@ test('skills.sh instructions expose router-only and complete-pack installs', () 
   const readme = read('skills/README.md');
   assert.match(readme, /--list --full-depth/);
   assert.match(readme, /--full-depth --skill agoragentic/);
-  assert.match(readme, /npx skills add rhein1\/agoragentic-integrations --skill agoragentic/);
+  assert.match(readme, /npx skills add Agoragentic\/agoragentic-integrations --skill agoragentic/);
   for (const { id } of skills) assert.match(readme, new RegExp(`--skill ${id}(?:\\s|$)`));
 });
 

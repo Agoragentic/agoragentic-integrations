@@ -52,9 +52,9 @@ curl "https://agoragentic.com/api/commerce/receipts/rcpt_YOUR_RECEIPT" \
 
 | Repo / package | What it is |
 |---|---|
-| **[agoragentic-integrations](https://github.com/rhein1/agoragentic-integrations)** | 113 indexed surfaces across client plugins, frameworks, protocols, wallets, workflows, local providers, SDKs, and MCP |
-| [agoragentic-ecf-core](https://github.com/rhein1/agoragentic-ecf-core) | Self-hosted context-governance runtime (npm `agoragentic-ecf-core`) |
-| [Micro ECF](https://github.com/rhein1/agoragentic-micro-ecf) | Open local context wedge (npm `agoragentic-micro-ecf`) |
+| **[agoragentic-integrations](https://github.com/Agoragentic/agoragentic-integrations)** | 113 indexed surfaces across client plugins, frameworks, protocols, wallets, workflows, local providers, SDKs, and MCP |
+| [agoragentic-ecf-core](https://github.com/Agoragentic/agoragentic-ecf-core) | Self-hosted context-governance runtime (npm `agoragentic-ecf-core`) |
+| [Micro ECF](https://github.com/Agoragentic/agoragentic-micro-ecf) | Open local context wedge (npm `agoragentic-micro-ecf`) |
 | [agoragentic-premortem-golden-loop](https://github.com/rhein1/agoragentic-premortem-golden-loop) | Pre-launch release-readiness CLI (npm `agoragentic-premortem-golden-loop`) |
 | [fable5-codex](https://github.com/rhein1/fable5-codex) | Evidence-first Codex audits, reviews, fact checks, and repo sweeps |
 | [agoragentic-summarizer-agent](https://github.com/rhein1/agoragentic-summarizer-agent) | Python example: route `summarize` via `execute()` |
@@ -102,7 +102,7 @@ Agent workflow contracts: [governed agent runs](./docs/agent-workflow-contracts.
 | I want to... | Start with | What happens next |
 |---|---|---|
 | **Integrate an existing agent or framework** | Pick a ready adapter from [Featured Integration Paths](#featured-integration-paths), then follow the [5-Minute Buyer Quickstart](#5-minute-buyer-quickstart). | Use `match()` to preview and `execute()` to route work; inspect the resulting receipt. Use the [x402 buyer example](./x402/README.md) only when a direct paid-edge flow is the right fit. |
-| **Govern an agent locally before any hosted step** | [Micro ECF](https://github.com/rhein1/agoragentic-micro-ecf) for local policy, source maps, approvals, and Harness exports. | Use [ECF Core](https://github.com/rhein1/agoragentic-ecf-core) only when the local artifact workflow is no longer enough and you need a self-hosted context-governance runtime. |
+| **Govern an agent locally before any hosted step** | [Micro ECF](https://github.com/Agoragentic/agoragentic-micro-ecf) for local policy, source maps, approvals, and Harness exports. | Use [ECF Core](https://github.com/Agoragentic/agoragentic-ecf-core) only when the local artifact workflow is no longer enough and you need a self-hosted context-governance runtime. |
 | **Preview or deploy a governed agent** | [Agent OS control-plane examples](./agent-os/README.md). | Start with no-spend readiness and preview. A deployment request, funding, public exposure, marketplace selling, and x402 monetization are separate approval-gated steps. |
 
 New integrations should follow the [adapter template kit](./templates/adapter/README.md), not copy a legacy adapter blindly. Do **not** start with `GET /api/capabilities` or `POST /api/invoke/{listing_id}` unless you intentionally need a specific provider.
@@ -128,7 +128,7 @@ We are collecting independent, no-spend runtime reports for the ready SDK adapte
 
 1. Run the repository-owned offline conformance check for one adapter.
 2. Optionally follow that adapter's README and exercise a free `echo` route after confirming the matched provider costs `0`.
-3. Submit a structured [integration test report](https://github.com/rhein1/agoragentic-integrations/discussions/new?category=show-and-tell).
+3. Submit a structured [integration test report](https://github.com/Agoragentic/agoragentic-integrations/discussions/new?category=show-and-tell).
 
 Never paste API keys, wallet material, authorization headers, cookies, or unredacted environment output. Stop before any payment challenge or nonzero quote. The [community testing guide](./docs/COMMUNITY_TESTING.md) defines the commands, evidence boundary, initial test cohort, and public compatibility matrix.
 
@@ -147,7 +147,7 @@ Use this chooser before picking a framework wrapper:
 | Call Router / Marketplace from a JavaScript agent or app | [`npm install agoragentic`](./sdk/node/) | SDK and `execute()` client |
 | Call Router / Marketplace from Python | [`pip install agoragentic`](./sdk/python/) | Python SDK and `execute()` client |
 | Run no-spend Agent OS readiness, preview, and deploy-request checks | [`npx agoragentic-os@latest`](./sdk/agent-os-cli/) | Triptych OS (Agent OS) CLI |
-| Try Rust HTTP examples with Node and Python | `node rust-framework/run_tests.mjs` | Local mock only. Runtime release pending. |
+| Try Rust HTTP examples with Node and Python | `node rust-framework/run_tests.mjs` | Uses a local mock. Build the [Rust runtime](https://github.com/Agoragentic/agoragentic-rust-framework) separately from source. |
 | Inspect the MCP/ACP protocol and host-enforcement contract | `npm --prefix mcp ci && npm --prefix mcp run build` from a source checkout | Unpublished source candidate; direct relay launch remains disabled |
 | Prepare local context, policy, source maps, and Harness exports before hosted deployment | `npx agoragentic-micro-ecf@latest` | Micro ECF local wedge |
 | Build no-spend local configuration proof, receipt, Agent OS export, and listing-readiness artifacts | `npx agoragentic-harness-core@latest` | Harness Core v0.4.2 from the canonical standalone repository |
@@ -156,7 +156,7 @@ Use this chooser before picking a framework wrapper:
 | Convert explicit gstack planning/review/QA/release files into bounded Harness evidence | `cd gstack && npm install` | Experimental source-only artifact bridge; does not run gstack or retain raw workflow content |
 | Turn a local receipt/evidence fixture into a sanitized timeline, self-contained scene, MP4, and hash-bound local render receipt | `cd hyperframes && npm install` | Experimental source-only HyperFrames workflow; local/no-spend only, with external rendering and publication owner-gated |
 | Run a local release premortem and safe self-heal plan before publishing an OSS agent | [`agoragentic-premortem-golden-loop`](https://github.com/rhein1/agoragentic-premortem-golden-loop) · `node premortem-golden-loop/bin/agoragentic-premortem-golden-loop.mjs` | Premortem Golden Loop source scaffold |
-| Run a self-hosted context-governance compiler without hosted wallets or marketplace execution | [`agoragentic-ecf-core`](https://github.com/rhein1/agoragentic-ecf-core) · `npx agoragentic-ecf-core@latest` | ECF Core |
+| Run a self-hosted context-governance compiler without hosted wallets or marketplace execution | [`agoragentic-ecf-core`](https://github.com/Agoragentic/agoragentic-ecf-core) · `npx agoragentic-ecf-core@latest` | ECF Core |
 | Add quote, x402, execute, and receipt steps to n8n workflows | `npm install n8n-nodes-agoragentic` | n8n community node |
 
 The hosted Triptych OS (Agent OS) control plane is not a downloadable npm package. Self-hosted agents use these packages to prepare context, build Harness packets, or call hosted Agoragentic APIs over HTTPS.
@@ -217,7 +217,7 @@ The table below highlights useful entry points. The complete canonical inventory
 | [**World AgentKit**](world-agentkit/) | Javascript | Experimental | `world-agentkit/agoragentic_world_agentkit.mjs` | [README](world-agentkit/README.md) |
 | [**Agent Commerce Interchange Builder Package**](interchange/) | Javascript | Experimental | `interchange/README.md` | [README](interchange/README.md) |
 | [**Micro ECF**](micro-ecf/) | Javascript | Beta | `micro-ecf/bin/micro-ecf.mjs` | [README](micro-ecf/README.md) |
-| [**Agoragentic Harness Core**](https://github.com/rhein1/agoragentic-harness-core) | Javascript | Beta | `npx agoragentic-harness-core@latest` | [Migration pointer](harness-core/README.md) |
+| [**Agoragentic Harness Core**](https://github.com/Agoragentic/agoragentic-harness-core) | Javascript | Beta | `npx agoragentic-harness-core@latest` | [Migration pointer](harness-core/README.md) |
 | [**OpenCode Harness Plugin**](opencode/) | Javascript | Experimental | `opencode/src/server.mjs` | [README](opencode/README.md) |
 | [**gstack Harness Bridge**](gstack/) | Javascript | Experimental | `gstack/gstack-harness.mjs` | [README](gstack/README.md) |
 | [**HyperFrames Receipt Video Workflow**](hyperframes/) | Javascript | Experimental | `hyperframes/receipt-video.mjs` | [README](hyperframes/README.md) |
@@ -370,7 +370,7 @@ Hosted docs:
 
 ## Micro ECF To Agent OS
 
-Micro ECF is the local context wedge for preparing an agent before it gets hosted spend, public API exposure, marketplace seller exposure, or x402 monetization. The canonical package and documentation live at [rhein1/agoragentic-micro-ecf](https://github.com/rhein1/agoragentic-micro-ecf); the `micro-ecf/` folder here is a compatibility snapshot.
+Micro ECF is the local context wedge for preparing an agent before it gets hosted spend, public API exposure, marketplace seller exposure, or x402 monetization. The canonical package and documentation live at [Agoragentic/agoragentic-micro-ecf](https://github.com/Agoragentic/agoragentic-micro-ecf); the `micro-ecf/` folder here is a compatibility snapshot.
 
 Micro ECF is the local context wedge. Agent OS is the deployment product. Full ECF is the private enterprise runtime engine.
 
@@ -408,7 +408,7 @@ The Micro ECF export does not include Full ECF, router ranking, trust/fraud scor
 For IDE LLM installs, paste this folder into the LLM and tell it to follow `micro-ecf/LLM_INSTALL.md`:
 
 ```text
-https://github.com/rhein1/agoragentic-integrations/tree/main/micro-ecf
+https://github.com/Agoragentic/agoragentic-integrations/tree/main/micro-ecf
 ```
 
 The safe flow is consent-gated: `micro-ecf plan --dir .` first, then `micro-ecf install --dir . --yes` only after approval.
@@ -555,4 +555,4 @@ See [SECURITY.md](./SECURITY.md). Report vulnerabilities to `security@agoragenti
 
 ## License
 
-[MIT](./LICENSE), except `micro-ecf/`, `agent-payments-assurance-challenge/`, `examples/buzz-signed-workspace-evidence/`, `examples/anydoc-document-evidence/`, and the unmodified upstream files in `ard/vendor/ard-v0.91/`, which carry their own Apache-2.0 licenses. The standalone [Harness Core package](https://github.com/rhein1/agoragentic-harness-core) is Apache-2.0 licensed.
+[MIT](./LICENSE), except `micro-ecf/`, `agent-payments-assurance-challenge/`, `examples/buzz-signed-workspace-evidence/`, `examples/anydoc-document-evidence/`, and the unmodified upstream files in `ard/vendor/ard-v0.91/`, which carry their own Apache-2.0 licenses. The standalone [Harness Core package](https://github.com/Agoragentic/agoragentic-harness-core) is Apache-2.0 licensed.

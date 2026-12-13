@@ -9,19 +9,19 @@ The repository preserves a root `SKILL.md` compatibility entry. skills.sh theref
 List the available skills:
 
 ```bash
-npx skills add rhein1/agoragentic-integrations --list --full-depth
+npx skills add Agoragentic/agoragentic-integrations --list --full-depth
 ```
 
 Install the router only:
 
 ```bash
-npx skills add rhein1/agoragentic-integrations --skill agoragentic
+npx skills add Agoragentic/agoragentic-integrations --skill agoragentic
 ```
 
 Install the complete focused pack:
 
 ```bash
-npx skills add rhein1/agoragentic-integrations --full-depth --skill agoragentic --skill agoragentic-execute --skill agoragentic-govern --skill agoragentic-prove --skill agoragentic-assure --skill agoragentic-deploy --skill agoragentic-sell --skill agoragentic-integrate --skill agoragentic-use
+npx skills add Agoragentic/agoragentic-integrations --full-depth --skill agoragentic --skill agoragentic-execute --skill agoragentic-govern --skill agoragentic-prove --skill agoragentic-assure --skill agoragentic-deploy --skill agoragentic-sell --skill agoragentic-integrate --skill agoragentic-use
 ```
 
 Choose a host explicitly with `--agent codex`, `--agent claude-code`, `--agent cursor`, `--agent opencode`, `--agent github-copilot`, or another skills.sh-supported Agent Skills host. Installation does not configure credentials or grant spend, deployment, publication, or trust authority.
