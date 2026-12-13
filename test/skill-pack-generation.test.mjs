@@ -33,7 +33,11 @@ test('generated skill pack is current and authority remains disabled', () => {
   assert.ok(Object.values(manifest.authority).every((value) => value === false));
   for (const [relativePath, expected] of outputs) {
     assert.equal(read(relativePath), expected, relativePath);
-    assert.doesNotMatch(expected, /github\.com\/rhein1\/agoragentic-(?:integrations|harness-core|micro-ecf|ecf-core|memory)\b/i, relativePath);
+    const text = expected.toLowerCase();
+    for (const project of ['integrations', 'harness-core', 'micro-ecf', 'ecf-core', 'memory']) {
+      const staleSlug = `rhein1/agoragentic-${project}`;
+      assert.ok(!text.includes(staleSlug), `${relativePath} references ${staleSlug}`);
+    }
   }
 });
 
