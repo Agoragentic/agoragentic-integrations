@@ -11,19 +11,19 @@
   "safe_to_rename": false,
   "target_repository": null,
   "summary": {
-    "file_count": 194,
-    "occurrence_count": 384,
-    "canonical_occurrence_count": 64,
-    "legacy_occurrence_count": 320,
+    "file_count": 189,
+    "occurrence_count": 379,
+    "canonical_occurrence_count": 183,
+    "legacy_occurrence_count": 196,
     "category_file_counts": {
       "installer_or_clone": 31,
       "machine_discovery": 63,
       "package_registry_metadata": 23,
-      "public_documentation": 98,
+      "public_documentation": 94,
       "raw_content_url": 4,
       "release_or_provenance": 19,
       "reusable_action": 3,
-      "source_or_test": 25
+      "source_or_test": 24
     }
   },
   "reusable_action_references": [
@@ -99,8 +99,8 @@
       "path": ".agents/skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         31,
@@ -117,8 +117,8 @@
       "path": ".agents/skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         20
@@ -131,8 +131,8 @@
       "path": ".agents/skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         23,
@@ -143,25 +143,11 @@
       ]
     },
     {
-      "path": ".agents/skills/agoragentic-govern/SKILL.md",
-      "occurrences": 1,
-      "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
-      },
-      "line_numbers": [
-        21
-      ],
-      "categories": [
-        "public_documentation"
-      ]
-    },
-    {
       "path": ".agents/skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         29,
@@ -177,8 +163,8 @@
       "path": ".agents/skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         28
@@ -191,8 +177,8 @@
       "path": ".agents/skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         22
@@ -205,8 +191,8 @@
       "path": ".agents/skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         136,
@@ -222,8 +208,8 @@
       "path": ".agents/skills/agoragentic/SKILL.md",
       "occurrences": 6,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 6
+        "canonical": 6,
+        "legacy": 0
       },
       "line_numbers": [
         35,
@@ -271,8 +257,8 @@
       "path": ".cursor/rules/agoragentic-assure.mdc",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         33,
@@ -289,8 +275,8 @@
       "path": ".cursor/rules/agoragentic-deploy.mdc",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         22
@@ -303,8 +289,8 @@
       "path": ".cursor/rules/agoragentic-execute.mdc",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         25,
@@ -315,25 +301,11 @@
       ]
     },
     {
-      "path": ".cursor/rules/agoragentic-govern.mdc",
-      "occurrences": 1,
-      "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
-      },
-      "line_numbers": [
-        23
-      ],
-      "categories": [
-        "source_or_test"
-      ]
-    },
-    {
       "path": ".cursor/rules/agoragentic-integrate.mdc",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         31,
@@ -349,8 +321,8 @@
       "path": ".cursor/rules/agoragentic-prove.mdc",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         30
@@ -363,8 +335,8 @@
       "path": ".cursor/rules/agoragentic-sell.mdc",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         24
@@ -377,8 +349,8 @@
       "path": ".cursor/rules/agoragentic-use.mdc",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         138,
@@ -394,8 +366,8 @@
       "path": ".cursor/rules/agoragentic.mdc",
       "occurrences": 6,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 6
+        "canonical": 6,
+        "legacy": 0
       },
       "line_numbers": [
         37,
@@ -472,8 +444,8 @@
       "path": ".opencode/skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         31,
@@ -490,8 +462,8 @@
       "path": ".opencode/skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         20
@@ -504,8 +476,8 @@
       "path": ".opencode/skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         23,
@@ -516,25 +488,11 @@
       ]
     },
     {
-      "path": ".opencode/skills/agoragentic-govern/SKILL.md",
-      "occurrences": 1,
-      "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
-      },
-      "line_numbers": [
-        21
-      ],
-      "categories": [
-        "public_documentation"
-      ]
-    },
-    {
       "path": ".opencode/skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         29,
@@ -550,8 +508,8 @@
       "path": ".opencode/skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         28
@@ -564,8 +522,8 @@
       "path": ".opencode/skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         22
@@ -578,8 +536,8 @@
       "path": ".opencode/skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         136,
@@ -595,8 +553,8 @@
       "path": ".opencode/skills/agoragentic/SKILL.md",
       "occurrences": 6,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 6
+        "canonical": 6,
+        "legacy": 0
       },
       "line_numbers": [
         35,
@@ -880,8 +838,8 @@
       "path": "claude-code/plugin/skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         31,
@@ -898,8 +856,8 @@
       "path": "claude-code/plugin/skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         20
@@ -912,8 +870,8 @@
       "path": "claude-code/plugin/skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         23,
@@ -924,25 +882,11 @@
       ]
     },
     {
-      "path": "claude-code/plugin/skills/agoragentic-govern/SKILL.md",
-      "occurrences": 1,
-      "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
-      },
-      "line_numbers": [
-        21
-      ],
-      "categories": [
-        "public_documentation"
-      ]
-    },
-    {
       "path": "claude-code/plugin/skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         29,
@@ -958,8 +902,8 @@
       "path": "claude-code/plugin/skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         28
@@ -972,8 +916,8 @@
       "path": "claude-code/plugin/skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         22
@@ -986,8 +930,8 @@
       "path": "claude-code/plugin/skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         136,
@@ -1003,15 +947,15 @@
       "path": "claude-code/plugin/skills/agoragentic/SKILL.md",
       "occurrences": 6,
       "repository_occurrences": {
-        "canonical": 1,
-        "legacy": 5
+        "canonical": 6,
+        "legacy": 0
       },
       "line_numbers": [
-        43,
         35,
         39,
         40,
         42,
+        43,
         44
       ],
       "categories": [
@@ -2538,8 +2482,8 @@
       "path": "scripts/generate-skill-pack.mjs",
       "occurrences": 3,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 3
+        "canonical": 3,
+        "legacy": 0
       },
       "line_numbers": [
         66
@@ -2695,8 +2639,8 @@
       "path": "skills/agoragentic-assure/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         31,
@@ -2713,8 +2657,8 @@
       "path": "skills/agoragentic-deploy/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         20
@@ -2727,8 +2671,8 @@
       "path": "skills/agoragentic-execute/SKILL.md",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         23,
@@ -2739,25 +2683,11 @@
       ]
     },
     {
-      "path": "skills/agoragentic-govern/SKILL.md",
-      "occurrences": 1,
-      "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
-      },
-      "line_numbers": [
-        21
-      ],
-      "categories": [
-        "public_documentation"
-      ]
-    },
-    {
       "path": "skills/agoragentic-integrate/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         29,
@@ -2773,8 +2703,8 @@
       "path": "skills/agoragentic-prove/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         28
@@ -2787,8 +2717,8 @@
       "path": "skills/agoragentic-sell/SKILL.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         22
@@ -2801,8 +2731,8 @@
       "path": "skills/agoragentic-use/SKILL.md",
       "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 4
+        "canonical": 4,
+        "legacy": 0
       },
       "line_numbers": [
         136,
@@ -2818,15 +2748,15 @@
       "path": "skills/agoragentic/SKILL.md",
       "occurrences": 6,
       "repository_occurrences": {
-        "canonical": 1,
-        "legacy": 5
+        "canonical": 6,
+        "legacy": 0
       },
       "line_numbers": [
-        43,
         35,
         39,
         40,
         42,
+        43,
         44
       ],
       "categories": [
@@ -2837,8 +2767,8 @@
       "path": "skills/README.md",
       "occurrences": 3,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 3
+        "canonical": 3,
+        "legacy": 0
       },
       "line_numbers": [
         12,

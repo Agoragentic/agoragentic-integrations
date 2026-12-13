@@ -121,7 +121,7 @@ test('skills.sh instructions expose router-only and complete-pack installs', () 
   const readme = read('skills/README.md');
   assert.match(readme, /--list --full-depth/);
   assert.match(readme, /--full-depth --skill agoragentic/);
-  assert.match(readme, /npx skills add rhein1\/agoragentic-integrations --skill agoragentic/);
+  assert.match(readme, /npx skills add Agoragentic\/agoragentic-integrations --skill agoragentic/);
   for (const { id } of skills) assert.match(readme, new RegExp(`--skill ${id}(?:\\s|$)`));
 });
 

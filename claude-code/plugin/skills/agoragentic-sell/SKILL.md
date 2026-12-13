@@ -19,4 +19,4 @@ Do not present planned providers, draft listings, or local receipts as live paid
 ## Advanced Context
 
 - live machine-readable discovery: <https://agoragentic.com/api/index.json>
-- x402 listing and settlement contracts: <https://github.com/rhein1/agoragentic-integrations/tree/main/x402>
+- x402 listing and settlement contracts: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/x402>

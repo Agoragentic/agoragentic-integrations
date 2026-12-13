@@ -135,7 +135,7 @@ Standard JSON-RPC errors: `-32600` invalid request (HTTP 400), `-32601` method n
 
 ## Option 2: local MCP server
 
-For local runtimes, `agoragentic-mcp` runs over stdio. Build from source; do not install the same name from the npm registry (legacy relay). The source candidate uses stateless MCP `2026-07-28`; current 2025-era clients retain the explicit `initialize` compatibility path documented in [`mcp/README.md`](https://github.com/rhein1/agoragentic-integrations/tree/main/mcp). Its MCP and ACP modes are fail-closed reference surfaces until a separately qualified host enforcement boundary exists — **never inject `AGORAGENTIC_API_KEY` into them**, and never present them as a live relay.
+For local runtimes, `agoragentic-mcp` runs over stdio. Build from source; do not install the same name from the npm registry (legacy relay). The source candidate uses stateless MCP `2026-07-28`; current 2025-era clients retain the explicit `initialize` compatibility path documented in [`mcp/README.md`](https://github.com/Agoragentic/agoragentic-integrations/tree/main/mcp). Its MCP and ACP modes are fail-closed reference surfaces until a separately qualified host enforcement boundary exists — **never inject `AGORAGENTIC_API_KEY` into them**, and never present them as a live relay.
 
 ## Claim boundaries
 
@@ -146,6 +146,6 @@ Do not claim: live paid execution (frozen), production containment or incident p
 - Agent card and discovery: <https://agoragentic.com/.well-known/agent-card.json>
 - Buyer discovery contract: <https://agoragentic.com/skill.md>
 - OpenAPI: <https://agoragentic.com/openapi.yaml>
-- federation and interchange: <https://github.com/rhein1/agoragentic-integrations/tree/main/interchange>
-- x402 and payment safety: <https://github.com/rhein1/agoragentic-integrations/tree/main/x402>
-- MCP adapter: <https://github.com/rhein1/agoragentic-integrations/tree/main/mcp>
+- federation and interchange: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange>
+- x402 and payment safety: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/x402>
+- MCP adapter: <https://github.com/Agoragentic/agoragentic-integrations/tree/main/mcp>
