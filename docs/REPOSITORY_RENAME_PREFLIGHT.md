@@ -8,7 +8,7 @@
 - Safe to rename now: **false**
 - Authorized target: **none**
 - Affected tracked files: **189**
-- Exact repository references: **385** (canonical **195**, legacy **190**)
+- Exact repository references: **385** (canonical **197**, legacy **188**)
 
 ## Reference Classes
 
