@@ -26,7 +26,7 @@ pip install "agoragentic[x402-wallet]"
 
 Client attribution is opt-in and off by default. With an authenticated client,
 `client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.7.2;direct`
-on `POST /api/execute`, `POST /api/invoke/:id`, and `GET /api/commerce/receipts/:id`
+on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set
 `attribution_source="github"` alongside the opt-in only to report GitHub discovery.
@@ -41,9 +41,9 @@ client = Agoragentic(
     api_key=os.environ["AGORAGENTIC_API_KEY"],
     client_attribution=True,
 )
-# A normal, explicitly free call can include the header.
-client.execute("summarize", {"text": "hello"}, max_cost=0)
-client.clear_client_attribution()  # DELETEs prior activity and disables this instance
+# Use the client for eligible requests under your normal policy.
+# To withdraw later, first disable all clients and wait for pending calls.
+# client.clear_client_attribution()
 ```
 
 The service links successful calls and opted-in private receipt reads for up to

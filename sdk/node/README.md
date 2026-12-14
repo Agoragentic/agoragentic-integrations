@@ -61,7 +61,7 @@ AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os doctor
 
 Client attribution is opt-in and off by default. With an authenticated client,
 `clientAttribution: true` sends only `X-Agoragentic-Attribution: v1;node_sdk;1.7.2;direct`
-on `POST /api/execute`, `POST /api/invoke/:id`, and `GET /api/commerce/receipts/:id`
+on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set
 `attributionSource: 'github'` alongside the opt-in only to report GitHub discovery.
@@ -70,9 +70,9 @@ reject redirects.
 
 ```js
 const client = agoragentic({ apiKey: process.env.AGORAGENTIC_API_KEY, clientAttribution: true });
-// A normal, explicitly free call can include the header.
-await client.execute('summarize', { text: 'hello' }, { max_cost: 0 });
-await client.clearClientAttribution(); // DELETEs prior activity and disables this instance
+// Use the client for eligible requests under your normal policy.
+// To withdraw later, first disable all clients and wait for pending calls.
+// await client.clearClientAttribution();
 ```
 
 The service links successful calls and opted-in private receipt reads for up to
