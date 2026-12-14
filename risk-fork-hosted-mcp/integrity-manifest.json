@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:49f962dfb520d22c01a51120a8f5c107650029cbbf486eefbd45254e7ebe490a"
+    "sha256": "sha256:b0e5c100f58364b548c01e0567d77216dcf77eb532096c4e8038d13a598da5f0"
   },
   "reviewed_sources": [
     {
@@ -19,8 +19,8 @@
     },
     {
       "path": "mcp/mcp-server.js",
-      "bytes": 118138,
-      "sha256": "sha256:9129eddad56f80e29b86f59c5968be007271f57b121ac754218c8820360bdd5e"
+      "bytes": 118490,
+      "sha256": "sha256:2836b3f233ca2e895662233fdae91748a481ea9239eefe157180cea8cfe86607"
     },
     {
       "path": "mcp/package.json",
@@ -634,8 +634,8 @@
     },
     {
       "path": "risk-fork/src/mcp-host-adapter.mjs",
-      "bytes": 55177,
-      "sha256": "sha256:b80a0b5004121a5cab4047371eaff0129498578607fcc665b4eebf416a8b6b63"
+      "bytes": 60173,
+      "sha256": "sha256:c806b5d450de124ebd67ff713015cb724961795f6d89bcabf61327a75484f1b6"
     },
     {
       "path": "risk-fork/src/mcp-portable-handle-boundary.mjs",
@@ -644,8 +644,8 @@
     },
     {
       "path": "risk-fork/src/mcp-transport-contract.mjs",
-      "bytes": 39983,
-      "sha256": "sha256:0f8100de5941175100962937677224722a6832b7495f9c41c03e3fb2d43d9264"
+      "bytes": 42492,
+      "sha256": "sha256:980bdf7e971c6a702bfbdc25f4bdc6460435ff9e44d8ce10ba5be74b9baed0d4"
     },
     {
       "path": "risk-fork/src/provider.mjs",
@@ -989,8 +989,8 @@
     {
       "path": "mcp/mcp-server.js",
       "source": "reviewed_source",
-      "bytes": 118138,
-      "sha256": "sha256:9129eddad56f80e29b86f59c5968be007271f57b121ac754218c8820360bdd5e"
+      "bytes": 118490,
+      "sha256": "sha256:2836b3f233ca2e895662233fdae91748a481ea9239eefe157180cea8cfe86607"
     },
     {
       "path": "mcp/package.json",
@@ -3155,8 +3155,8 @@
     {
       "path": "risk-fork/src/mcp-host-adapter.mjs",
       "source": "reviewed_source",
-      "bytes": 55177,
-      "sha256": "sha256:b80a0b5004121a5cab4047371eaff0129498578607fcc665b4eebf416a8b6b63"
+      "bytes": 60173,
+      "sha256": "sha256:c806b5d450de124ebd67ff713015cb724961795f6d89bcabf61327a75484f1b6"
     },
     {
       "path": "risk-fork/src/mcp-portable-handle-boundary.mjs",
@@ -3167,8 +3167,8 @@
     {
       "path": "risk-fork/src/mcp-transport-contract.mjs",
       "source": "reviewed_source",
-      "bytes": 39983,
-      "sha256": "sha256:0f8100de5941175100962937677224722a6832b7495f9c41c03e3fb2d43d9264"
+      "bytes": 42492,
+      "sha256": "sha256:980bdf7e971c6a702bfbdc25f4bdc6460435ff9e44d8ce10ba5be74b9baed0d4"
     },
     {
       "path": "risk-fork/src/provider.mjs",
@@ -3458,8 +3458,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4152227,
-    "sha256": "sha256:8354b8aaf2968c8d6233e3ebed8b6cc21659c8c389f67bc177e1c94ab586cc67"
+    "bytes": 4158501,
+    "sha256": "sha256:7d9c66f9d3badba01d23e628d8a058c690d822fe95f91cab09f679f8b0b0b166"
   },
   "packaged_assets": [
     {
@@ -3572,8 +3572,8 @@
     {
       "path": "e2b-context/risk-fork/src/mcp-transport-contract.mjs",
       "source_path": "risk-fork/src/mcp-transport-contract.mjs",
-      "bytes": 39983,
-      "sha256": "sha256:0f8100de5941175100962937677224722a6832b7495f9c41c03e3fb2d43d9264"
+      "bytes": 42492,
+      "sha256": "sha256:980bdf7e971c6a702bfbdc25f4bdc6460435ff9e44d8ce10ba5be74b9baed0d4"
     },
     {
       "path": "e2b-context/risk-fork/src/util.mjs",
