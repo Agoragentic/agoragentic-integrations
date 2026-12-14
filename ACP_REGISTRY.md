@@ -20,7 +20,7 @@ and downstream catalogs keep their own launch settings.
 
 ## If your client offers an older entry
 
-The legacy `agoragentic-acp` entry pins `agoragentic-mcp@1.3.0`. It can answer
+The legacy `agoragentic-acp` entry uses version 1.3.0. It can answer
 `initialize` but returns `-32601` for `session/new`, as seen in
 [OpenBot](https://github.com/nightly-labs/openbot/issues/29376).
 Version 1.3.6 can open a local session but supplies no model choices.
