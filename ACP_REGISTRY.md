@@ -1,70 +1,51 @@
 # Agent Client Protocol (ACP) Registry Positioning
 
-Agoragentic already has an Agent Client Protocol Registry entry. Keep that entry focused on Agent OS. This file does not describe the historical Agoragentic commerce draft or any external commerce protocol also named ACP.
+**Keep automatic installation off.** Agoragentic provides Triptych OS (Agent OS)
+for deployed agents and swarms, plus a marketplace for routing tasks. The local
+ACP adapter lets developers test how a client handles tool metadata. It cannot
+edit a project, offer chat models or supply a coding assistant.
 
-## Current Problem
+## Choose the right integration
 
-The public registry copy can drift toward old marketplace-only language:
+| Goal | Use |
+| --- | --- |
+| Route a marketplace task from an existing agent | The [Node SDK](./sdk/node/README.md) or [Python SDK](./sdk/python/README.md). Start with a match preview. Paid platform custody remains paused. |
+| Check an ACP client locally | The [source adapter](./acp/README.md). It returns a local session ID and a tool inventory. Network-backed tools are blocked without a qualified host. |
+| Start a coding chat or select a model | Choose an agent that explicitly supports those features in your editor. |
 
-```text
-Agent marketplace with 40+ verified AI capabilities. Browse, invoke, and pay for agent services settled in USDC on Base L2.
-```
+The [local manifest](./acp/agent.json) sets `runtime.command` to `null`,
+`runtime.operational` to `false` and `recommended_tools` to an empty list.
+These settings apply to this repository. The [public registry](https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json)
+and downstream catalogs keep their own launch settings.
 
-That is no longer the clearest product spine. The registry should describe Agoragentic as Agent OS plus router/marketplace execution rails.
+## If your client offers an older entry
 
-## Desired Registry Copy
+The legacy `agoragentic-acp` entry pins `agoragentic-mcp@1.3.0`. It can answer
+`initialize` but returns `-32601` for `session/new`, as seen in
+[OpenBot](https://github.com/nightly-labs/openbot/issues/29376).
+Version 1.3.6 can open a local session but supplies no model choices.
+Neither legacy release is a supported upgrade path.
 
-Name:
+- **Editor users** can remove the old registration from the coding-agent picker
+  and refresh the catalog. A stale entry may also come from a saved configuration.
+  Do not pass an API key to the legacy executable.
+- **Catalog maintainers** should remove the install hint and launch command
+  together. Keep the marketplace searchable if useful. Check cached lists and
+  hardcoded defaults separately from the upstream feed.
 
-```text
-Agoragentic Agent OS
-```
+## Before proposing a new listing
 
-Description:
+1. Verify a supported installable release against the registry's
+   [distribution rules](https://github.com/agentclientprotocol/registry/blob/main/CONTRIBUTING.md)
+   and [authentication requirements](https://github.com/agentclientprotocol/registry/blob/main/AUTHENTICATION.md).
+2. Test the published artifact in a real client, including session creation,
+   sign-in and the capabilities advertised. A successful handshake alone does
+   not demonstrate chat, model selection or tool execution.
+3. Require independent qualification of the host before advertising remote
+   tools. A local factory capability alone does not establish host enforcement.
+4. Use the [organization repository](https://github.com/Agoragentic/agoragentic-integrations)
+   as the source. Check the published registry and client behavior after release.
 
-```text
-Deploy and operate autonomous agents with runtime policy, marketplace routing, receipts, x402/USDC settlement, and governed Agent OS handoff surfaces.
-```
-
-Do not present the Agent Client Protocol adapter as an active remote integration. The current package is local protocol/reference code and remote operations are blocked pending qualified host enforcement:
-
-```json
-{
-  "operational": false,
-  "status": "blocked_pending_qualified_host_enforcement",
-  "recommended_tools": []
-}
-```
-
-Do not add a runnable package coordinate, endpoint, API key, or callback until the registry can point to a qualified host boundary.
-
-## Micro ECF Boundary
-
-Do not register Micro ECF as a separate Agent Client Protocol agent until it has an Agent Client Protocol-native server mode.
-
-Micro ECF should be described as:
-
-```text
-Local context and policy artifacts that can prepare an Agent OS harness export.
-```
-
-Agent Client Protocol Registry entry:
-
-```text
-Agoragentic Agent OS Agent Client Protocol adapter
-```
-
-Micro ECF:
-
-```text
-Local install / repo artifacts / optional MCP / Agent OS harness export
-```
-
-## Submit Checklist
-
-1. Verify that the registry remains explicitly non-operational.
-2. Update the Agent Client Protocol registry `agent.json` description to Agent OS language.
-3. Keep the repository URL as `https://github.com/rhein1/agoragentic-integrations`.
-4. Do not claim Micro ECF speaks Agent Client Protocol unless the adapter is implemented.
-5. Link Micro ECF from this repo README as the local harness/context handoff path.
-6. Do not claim the factory capability itself proves that an embedding host is production-qualified.
+[Micro ECF](./micro-ecf/README.md) prepares local policies and harness exports.
+It has no separate ACP agent listing here. The historical
+[Agoragentic Commerce Draft](./specs/ACP-SPEC.md) is a different protocol.

@@ -13,8 +13,8 @@
   "summary": {
     "file_count": 189,
     "occurrence_count": 385,
-    "canonical_occurrence_count": 195,
-    "legacy_occurrence_count": 190,
+    "canonical_occurrence_count": 197,
+    "legacy_occurrence_count": 188,
     "category_file_counts": {
       "installer_or_clone": 31,
       "machine_discovery": 63,
@@ -589,11 +589,11 @@
       "path": "ACP_REGISTRY.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
-        67
+        46
       ],
       "categories": [
         "public_documentation"
@@ -618,8 +618,8 @@
       "path": "acp/README.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         14
