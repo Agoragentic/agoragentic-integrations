@@ -6,7 +6,7 @@ import path from 'node:path';
 
 export const NODE_RC_VERSION = '1.8.0-rc.0';
 export const PYTHON_RC_VERSION = '1.8.0rc0';
-const SOURCE_VERSION = '1.7.1';
+const SOURCE_VERSION = '1.7.2';
 
 function parseOutputDirectory(argv) {
   const index = argv.indexOf('--output');

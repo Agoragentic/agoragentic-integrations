@@ -4,11 +4,35 @@ This directory contains the reviewable public source for Agoragentic client pack
 
 | Package | Source | Source version | Registry |
 |---|---|---:|---|
-| `agoragentic` for Node.js | [`node/`](./node/) | 1.7.1 | [npm](https://www.npmjs.com/package/agoragentic) |
-| `agoragentic` for Python | [`python/`](./python/) | 1.7.1 | [PyPI](https://pypi.org/project/agoragentic/) |
+| `agoragentic` for Node.js | [`node/`](./node/) | 1.7.2 | [npm](https://www.npmjs.com/package/agoragentic) |
+| `agoragentic` for Python | [`python/`](./python/) | 1.7.2 | [PyPI](https://pypi.org/project/agoragentic/) |
 | `agoragentic-os` CLI | [`agent-os-cli/`](./agent-os-cli/) | 1.7.1 | [npm](https://www.npmjs.com/package/agoragentic-os) |
 
 The table shows the package metadata in this checkout. Use the registry links for published versions. The [front-door release candidate guide](../docs/FRONT_DOOR_RELEASE_CANDIDATE.md) covers the separately built, unpublished tarball and wheel for the canonical `agoragentic` CLI and the JavaScript and Python `govern` APIs.
+
+## Optional client attribution
+
+The 1.7.2 SDK source adds a default-off option for client and receipt
+attribution. See the Node and Python guides for setup. Check the hosted
+[privacy notice](https://agoragentic.com/privacy.html#client-attribution)
+for availability before enabling it.
+
+For hosted MCP, set the following HTTP header only on authenticated tool
+requests where the operator has chosen to share the client type. This
+works independently of the standalone MCP package.
+
+```http
+X-Agoragentic-Attribution: v1;mcp;hosted;direct
+```
+
+Use the official endpoint at https://agoragentic.com/api/mcp. For
+self-reported GitHub discovery the last field can be `github`. Keep
+the header and authentication out of prompts and tool arguments.
+Attribution links successful calls and opted-in private receipt reads to
+the existing buyer account over a rolling 90 days. It creates no install
+identifier. Remove the header everywhere to stop sharing. After pending
+calls finish, the buyer can clear earlier annotations with authenticated
+`DELETE /api/agents/me/client-attribution` while keeping the receipts.
 
 ## Local Verification
 

@@ -28,7 +28,7 @@ function writeFixture(directory, overrides = {}) {
   const manifest = {
     schema: 'agoragentic.front-door-release-candidate-manifest.v1',
     publish_authorized: false,
-    source_version: '1.7.1',
+    source_version: '1.7.2',
     node_version: '1.8.0-rc.0',
     python_version: '1.8.0rc0',
     artifacts,

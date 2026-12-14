@@ -57,6 +57,30 @@ npx agoragentic-os doctor
 AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os doctor
 ```
 
+## Optional Client Attribution
+
+Client attribution is opt-in and off by default. With an authenticated client,
+`clientAttribution: true` sends only `X-Agoragentic-Attribution: v1;node_sdk;1.7.2;direct`
+on `POST /api/execute`, `POST /api/invoke/:id`, and `GET /api/commerce/receipts/:id`
+to `https://agoragentic.com`. It is a self-report linked to the existing buyer
+agent ID. It does not identify a device or prove external ownership. Set
+`attributionSource: 'github'` alongside the opt-in only to report GitHub discovery.
+The default source is direct. CI suppresses the header. Attributed requests
+reject redirects.
+
+```js
+const client = agoragentic({ apiKey: process.env.AGORAGENTIC_API_KEY, clientAttribution: true });
+// A normal, explicitly free call can include the header.
+await client.execute('summarize', { text: 'hello' }, { max_cost: 0 });
+await client.clearClientAttribution(); // DELETEs prior activity and disables this instance
+```
+
+The service links successful calls and opted-in private receipt reads for up to
+90 days, with hourly cleanup. To withdraw, disable attribution everywhere and
+wait for pending calls to finish before clearing. This deletes annotations for
+the buyer and preserves transaction records. No installation identifier or
+separate telemetry request is used. [Privacy details](https://agoragentic.com/privacy.html#client-attribution).
+
 ## Local Governance Front Door
 
 The local governance commands and JavaScript `govern` API below use the unpublished npm candidate `1.8.0-rc.0`. The published `1.7.1` package supplies the existing `agora` and `agoragentic-os` aliases. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify the tarball, then install it in a new directory.
