@@ -466,28 +466,21 @@ export async function runE2BTemplateBuild(options = {}) {
   const gate = assertE2BTemplateBuildGate(options.env ?? process.env);
   rejectEvidenceProducingTestSeams(options);
   assertE2BEvidencePlatformSecurity();
-  const sdkRuntime = await loadTemplateBuildSdk(gate);
-  const Template = sdkExport(sdkRuntime.module, 'Template');
-  const waitForFile = sdkExport(sdkRuntime.module, 'waitForFile');
-  if (typeof Template !== 'function'
-    || typeof Template.build !== 'function'
-    || typeof waitForFile !== 'function') {
-    throw new TypeError('Installed e2b@2.64.0 does not expose Template.build and waitForFile');
+  // Inspect the installed closure without evaluating it. A stale pin must
+  // fail without spending either local claim.
+  const sdk = await createE2BRuntimeSdkIntegrityVerifier().inspect();
+  if (sdk.integrity_hash !== gate.sdkIntegrityHash) {
+    throw new Error('E2B runtime SDK integrity binding mismatch');
   }
   const hashes = await runtimeHashes();
   const provenanceHash = sha256Ref({
-    sdk: sdkRuntime.binding,
+    sdk,
     runtime: hashes,
-  });
-  const template = createRiskForkE2BTemplate({
-    Template,
-    waitForFile,
-    contextRoot: path.resolve(PACKAGE_ROOT, '..'),
   });
   const startedAt = new Date();
   const attemptIntent = createTemplateBuildAttemptIntent({
     gate,
-    sdk: sdkRuntime.binding,
+    sdk,
     hashes,
     provenanceHash,
     claimedAt: startedAt,
@@ -496,6 +489,24 @@ export async function runE2BTemplateBuild(options = {}) {
     gate.evidenceDirectory,
     attemptIntent,
   );
+  // From here on any failure leaves both claims spent with unknown outcome.
+  // Loading rechecks the exact SDK binding before and after module evaluation.
+  const sdkRuntime = await loadTemplateBuildSdk(gate);
+  const Template = sdkExport(sdkRuntime.module, 'Template');
+  const waitForFile = sdkExport(sdkRuntime.module, 'waitForFile');
+  if (typeof Template !== 'function'
+    || typeof Template.build !== 'function'
+    || typeof waitForFile !== 'function') {
+    throw new TypeError('Installed e2b@2.64.0 does not expose Template.build and waitForFile');
+  }
+  const template = createRiskForkE2BTemplate({
+    Template,
+    waitForFile,
+    contextRoot: path.resolve(PACKAGE_ROOT, '..'),
+  });
+  if (sha256Ref({ sdk: sdkRuntime.binding, runtime: await runtimeHashes() }) !== provenanceHash) {
+    throw new Error('E2B template inputs changed after the attempt was recorded');
+  }
   const buildResult = await Template.build(template, gate.templateAlias, {
     cpuCount: 1,
     memoryMB: 512,
