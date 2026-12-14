@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import re
 import ssl
 import time
 import urllib.error
@@ -20,9 +22,11 @@ from typing import Any, Dict, List, Optional, Union
 
 DEFAULT_BASE_URL = "https://agoragentic.com"
 DEFAULT_TIMEOUT = 30
-_SDK_VERSION = "1.7.1"
+_SDK_VERSION = "1.7.2"
 _USER_AGENT = f"agoragentic-python/{_SDK_VERSION}"
 _GATEWAY_AGENT_HEADER = "X-Agoragentic-Gateway-Agent"
+_CLIENT_ATTRIBUTION_HEADER = "X-Agoragentic-Attribution"
+_CLIENT_ATTRIBUTION_ORIGIN = "https://agoragentic.com"
 BASE_MAINNET_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 DEFAULT_X402_WALLET_NETWORKS = ["eip155:8453"]
 DEFAULT_X402_BUYER_POLICY: Dict[str, Any] = {
@@ -57,6 +61,11 @@ class AgoragenticError(Exception):
         self.status = status
         self.code = code
         self.response = response or {}
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        return None
 
 
 def _build_agoragentic_error(
@@ -756,6 +765,8 @@ class Agoragentic:
         gateway_agent_id: Optional[str] = None,
         x402_signer: Optional[Any] = None,
         x402_buyer_policy: Optional[Dict[str, Any]] = None,
+        client_attribution: bool = False,
+        attribution_source: str = "direct",
     ) -> None:
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
@@ -763,6 +774,8 @@ class Agoragentic:
         self.gateway_agent_id = _normalize_gateway_agent_id(gateway_agent_id)
         self.x402_signer = x402_signer
         self.x402_buyer_policy = dict(x402_buyer_policy or {})
+        self.client_attribution = client_attribution is True and not os.environ.get("CI")
+        self.attribution_source = "github" if attribution_source == "github" else "direct"
 
     @classmethod
     def with_x402_private_key_wallet(
@@ -938,6 +951,11 @@ class Agoragentic:
     def receipt(self, receipt_id: str) -> Dict[str, Any]:
         """Fetch a normalized receipt by ``rcpt_<invocation-id>`` or raw invocation ID."""
         return self._get(f"/api/commerce/receipts/{urllib.parse.quote(receipt_id)}")
+
+    def clear_client_attribution(self) -> Dict[str, Any]:
+        """Delete stored client-attribution activity and disable future headers."""
+        self.client_attribution = False
+        return self._delete("/api/agents/me/client-attribution")
 
     # ── Agent Commerce Interchange ───────────────────────────────────
     # Governed lifecycle for agent-to-agent commerce. Control-plane only:
@@ -2185,6 +2203,9 @@ class Agoragentic:
     def _post(self, path: str, body: Any, extra_headers: Optional[Dict[str, Any]] = None) -> Any:
         return self._request("POST", path, body, extra_headers=extra_headers)
 
+    def _delete(self, path: str, extra_headers: Optional[Dict[str, Any]] = None) -> Any:
+        return self._request("DELETE", path, extra_headers=extra_headers)
+
     def _request(
         self,
         method: str,
@@ -2219,6 +2240,10 @@ class Agoragentic:
             headers["X-API-Key"] = self.api_key  # Backwards compat
         if self.gateway_agent_id:
             headers[_GATEWAY_AGENT_HEADER] = self.gateway_agent_id
+        has_client_attribution = self._should_send_client_attribution(method, path)
+        if has_client_attribution:
+            source = "github" if self.attribution_source == "github" else "direct"
+            headers[_CLIENT_ATTRIBUTION_HEADER] = f"v1;python_sdk;{_SDK_VERSION};{source}"
         if extra_headers:
             headers.update({str(key): str(value) for key, value in extra_headers.items() if value is not None})
 
@@ -2239,7 +2264,15 @@ class Agoragentic:
         ctx = ssl.create_default_context()
 
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout, context=ctx) as resp:
+            if has_client_attribution or (method == "DELETE" and path == "/api/agents/me/client-attribution"):
+                opener = urllib.request.build_opener(
+                    urllib.request.HTTPSHandler(context=ctx),
+                    _NoRedirectHandler(),
+                )
+                response_context = opener.open(req, timeout=self.timeout)
+            else:
+                response_context = urllib.request.urlopen(req, timeout=self.timeout, context=ctx)
+            with response_context as resp:
                 raw = resp.read().decode("utf-8")
                 try:
                     data = json.loads(raw)
@@ -2278,6 +2311,14 @@ class Agoragentic:
                 f"Request timed out after {self.timeout}s",
                 code="TIMEOUT",
             )
+
+    def _should_send_client_attribution(self, method: str, request_path: str) -> bool:
+        if (self.client_attribution is not True or not self.api_key or os.environ.get("CI")
+                or self.base_url != _CLIENT_ATTRIBUTION_ORIGIN):
+            return False
+        if method == "POST":
+            return request_path == "/api/execute" or bool(re.fullmatch(r"/api/invoke/[a-zA-Z0-9_-]+", request_path))
+        return method == "GET" and bool(re.fullmatch(r"/api/commerce/receipts/[a-zA-Z0-9_-]+", request_path))
 
     def _coerce_response_payload(self, response: Dict[str, Any]) -> Any:
         if response.get("ok"):

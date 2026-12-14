@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCE_VERSION = '1.7.1';
+const SOURCE_VERSION = '1.7.2';
 const NODE_RC_VERSION = '1.8.0-rc.0';
 const PYTHON_RC_VERSION = '1.8.0rc0';
 const EXPECTED_ARTIFACTS = Object.freeze([
