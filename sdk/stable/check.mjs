@@ -102,11 +102,16 @@ probe(['--input-type=module', '-e', `
   assert.equal(createRequire(import.meta.url)('agoragentic').AgoragenticClient, AgoragenticClient);
   const client = new AgoragenticClient({ baseUrl: 'https://unit.invalid' });
   const { runCli } = createRequire(import.meta.url)('agoragentic/agent-os');
+  const { writeFileSync } = await import('node:fs');
+  const longBase = new AgoragenticClient({ baseUrl: 'https://unit.invalid' + '/'.repeat(65536) });
+  assert.equal(longBase.baseUrl, 'https://unit.invalid');
   const agents = [];
+  const bodies = [];
   const redirects = [];
   globalThis.fetch = async (_, options) => {
     agents.push(options.headers['User-Agent']);
     redirects.push(options.redirect);
+    bodies.push(options.body);
     return { ok: true, status: 200, json: async () => ({}) };
   };
   const sink = { write() {} };
@@ -118,6 +123,27 @@ probe(['--input-type=module', '-e', `
   await runCli(review, { AGORAGENTIC_ADMIN_SECRET: 'offline-fixture' }, io);
   assert.equal(redirects.length, 3);
   assert.equal(redirects[2], 'error');
+  writeFileSync('input.json', '{"name":"sample"}');
+  writeFileSync('input.txt', '{"name":"unintended"}');
+  writeFileSync('true', '{"name":"shadow"}');
+  const env = { AGORAGENTIC_API_KEY: 'offline-fixture' };
+  for (const cmd of [['preview'], ['deploy', 'preview']]) {
+    assert.notEqual(await runCli([...cmd, '--input-json', 'input.json'], env, io), 0);
+    assert.notEqual(await runCli([...cmd, '--file', 'input.txt'], env, io), 0);
+  }
+  assert.equal(bodies.length, 3);
+  assert.equal(await runCli(['preview', '--file', 'input.json'], env, io), 0);
+  assert.equal(JSON.parse(bodies.at(-1)).name, 'sample');
+  assert.equal(await runCli(['deploy', 'preview', '--input-json', '{"name":"inline"}'], env, io), 0);
+  assert.equal(JSON.parse(bodies.at(-1)).name, 'inline');
+  assert.equal(await runCli(['arbiter', 'review', '--payload', 'true'],
+    { AGORAGENTIC_ADMIN_SECRET: 'offline-fixture' }, io), 0);
+  assert.equal(JSON.parse(bodies.at(-1)).name, undefined);
+  assert.equal(await runCli(['arbiter', 'review', '--payload', 'input.json'],
+    { AGORAGENTIC_ADMIN_SECRET: 'offline-fixture' }, io), 0);
+  assert.equal(JSON.parse(bodies.at(-1)).name, 'sample');
+  await client.deployPreview({ name: 'public' });
+  assert.deepEqual(redirects.slice(3), Array(5).fill('error'));
   const keys = [];
   client._post = async (_, body) => {
     keys.push(body.idempotency_key);

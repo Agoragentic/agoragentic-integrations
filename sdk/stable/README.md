@@ -13,6 +13,11 @@ The pack check pins all other fields to the 1.7.2 SHA-256 digest after
 parsing the toolkit JSON, removing those three keys and serializing with
 `JSON.stringify`.
 
+Use inline JSON with `--input-json`. File inputs such as `--input input.json`,
+`--file deployment.json` and `--payload payload.json` must be regular local
+`.json` files. Inline JSON takes precedence over a matching filename. Requests
+with a body reject HTTP redirects, so use the final API URL.
+
 Files unique to this release live here. [The shared file list](shared-files.json)
 pins the SHA-256 of each unchanged source in [node](../node/) and
 [agent-os-cli](../agent-os-cli/) with LF line endings. The build assembles

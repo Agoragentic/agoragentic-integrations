@@ -30,13 +30,6 @@ function stripTrailingSlashes(value) {
     return text.slice(0, end);
 }
 
-// Only treat a CLI-provided value as a file path when it cannot be a URL.
-// A URL-shaped value would never resolve to a local file anyway, so this
-// rejects remote-looking input before any filesystem access.
-function isLocalFilePath(value) {
-    return typeof value === 'string' && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(value);
-}
-
 // ── Auto-Signing Helpers ─────────────────────────────────
 
 /**
@@ -532,7 +525,7 @@ async function commandEnv(positionals, flags, env, { baseUrl }) {
     }
 
     const keyFile = stringFlag(flags, 'key-file');
-    const keyData = keyFile ? readJsonValue(keyFile, 'key file') : {};
+    const keyData = keyFile ? readJsonValue(keyFile, 'key file', { localKey: true }) : {};
     const apiKey = keyData.api_key || keyData.apiKey || keyData.AGORAGENTIC_API_KEY || stringFlag(flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
     const envVars = compact({
         AGORAGENTIC_BASE_URL: stringFlag(flags, 'base-url') || baseUrl,
@@ -738,18 +731,21 @@ async function commandSeller(client, positionals) {
     throw userError(`Unknown seller subcommand "${subcommand}". Use status, demand, health, activity, recommendations, or referrals.`);
 }
 
+function deploymentInputValue(flags, positional) {
+    const file = stringFlag(flags, 'file') || stringFlag(flags, 'input');
+    const inline = stringFlag(flags, 'input-json');
+    return readJsonValue(requiredArg(file || inline || positional, 'deployment file or JSON'),
+        'deployment input', { inlineOnly: !file && !!inline });
+}
+
 async function commandPreview(client, positionals, flags) {
-    const source = requiredArg(
-        stringFlag(flags, 'file') || stringFlag(flags, 'input') || stringFlag(flags, 'input-json') || positionals[0],
-        'Agent OS preview file or JSON'
-    );
-    return client.deployPreview(unwrapAgentOsDeploymentInput(readJsonValue(source, 'Agent OS preview input')));
+    return client.deployPreview(unwrapAgentOsDeploymentInput(deploymentInputValue(flags, positionals[0])));
 }
 
 async function commandDeploy(client, positionals, flags, { apiKey, baseUrl }) {
     const subcommand = positionals[0] || 'list';
     const deploymentId = stringFlag(flags, 'deployment') || stringFlag(flags, 'deployment-id') || stringFlag(flags, 'id') || positionals[1];
-    const input = () => readJsonValue(requiredArg(stringFlag(flags, 'file') || stringFlag(flags, 'input') || stringFlag(flags, 'input-json'), 'deployment file or JSON'), 'deployment input');
+    const input = () => deploymentInputValue(flags);
     const deploymentInput = () => unwrapAgentOsDeploymentInput(input());
     const maybeInput = () => {
         const hasInput = stringFlag(flags, 'file') || stringFlag(flags, 'input') || stringFlag(flags, 'input-json');
@@ -1224,27 +1220,30 @@ function parseArgs(argv) {
 }
 
 function readInput(flags) {
-    const raw = stringFlag(flags, 'input-json') || stringFlag(flags, 'input');
-    if (!raw) {
-        return {};
-    }
-
-    const filePath = isLocalFilePath(raw) && fs.existsSync(raw) && fs.statSync(raw).isFile() ? raw : null;
-    const content = filePath ? fs.readFileSync(filePath, 'utf8') : raw;
-    try {
-        return JSON.parse(content);
-    } catch (err) {
-        throw userError(`Input must be a JSON string or path to a JSON file: ${err.message}`);
-    }
+    const inline = stringFlag(flags, 'input-json');
+    const raw = inline || stringFlag(flags, 'input');
+    return raw ? readJsonValue(raw, 'input', { inlineOnly: !!inline }) : {};
 }
 
-function readJsonValue(value, label) {
-    const filePath = isLocalFilePath(value) && fs.existsSync(value) && fs.statSync(value).isFile() ? value : null;
-    const content = filePath ? fs.readFileSync(filePath, 'utf8') : value;
+function readJsonValue(value, label, { inlineOnly = false, localKey = false } = {}) {
+    // Inline JSON always wins, even when a local file happens to have that name.
     try {
-        return JSON.parse(content);
-    } catch (err) {
-        throw userError(`${label} must be a JSON string or path to a JSON file: ${err.message}`);
+        return JSON.parse(value);
+    } catch {
+        if (inlineOnly) throw userError('--input-json requires inline JSON.');
+    }
+
+    // Only the local env command accepts key files with a custom extension.
+    if (typeof value !== 'string' || (!localKey && !value.toLowerCase().endsWith('.json'))
+        || /^(?:[a-z][a-z0-9+.-]*:[\\/]{2}|[\\/]{2})/i.test(value)) {
+        throw userError(label + ' requires JSON or a local .json file.');
+    }
+    try {
+        if (!fs.lstatSync(value).isFile()) throw new Error('Not a regular file');
+        return JSON.parse(fs.readFileSync(value, 'utf8'));
+    } catch {
+        // Parser errors can contain excerpts of the user's input.
+        throw userError('Could not read ' + label + ' as a local JSON file.');
     }
 }
 
