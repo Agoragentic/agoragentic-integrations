@@ -6,6 +6,11 @@ const baseUrl = await mock.start();
 try {
   const result = await runLoopbackExample(baseUrl);
   console.log('Agoragentic starter kit (offline loopback)');
+  const { summary, sources, suggested_check_utc } = result.execution.output.echoed.sample;
+  console.log('Weekly project check (fictional example)');
+  console.log(summary);
+  console.log('Sources · ' + sources.join(' / '));
+  console.log('Suggested review · ' + suggested_check_utc + ' · Nothing scheduled.');
   console.log(`market mode: ${result.market.mode}; paid execution: ${result.market.paid_execution.enabled}`);
   console.log(`discovery: ${result.discovery.capabilities.length} synthetic capability`);
   console.log(`match: ${result.match.matches} provider at max_cost=0`);
