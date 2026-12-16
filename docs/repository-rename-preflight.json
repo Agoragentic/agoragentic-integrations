@@ -11,19 +11,19 @@
   "safe_to_rename": false,
   "target_repository": null,
   "summary": {
-    "file_count": 189,
-    "occurrence_count": 385,
-    "canonical_occurrence_count": 199,
+    "file_count": 194,
+    "occurrence_count": 394,
+    "canonical_occurrence_count": 208,
     "legacy_occurrence_count": 186,
     "category_file_counts": {
-      "installer_or_clone": 31,
-      "machine_discovery": 63,
-      "package_registry_metadata": 23,
-      "public_documentation": 94,
+      "installer_or_clone": 33,
+      "machine_discovery": 65,
+      "package_registry_metadata": 25,
+      "public_documentation": 96,
       "raw_content_url": 4,
       "release_or_provenance": 19,
       "reusable_action": 3,
-      "source_or_test": 24
+      "source_or_test": 25
     }
   },
   "reusable_action_references": [
@@ -2615,6 +2615,84 @@
       },
       "line_numbers": [
         57
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
+      "path": "sdk/stable/agent-os-cli/package.json",
+      "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
+      "line_numbers": [
+        25,
+        32
+      ],
+      "categories": [
+        "installer_or_clone",
+        "machine_discovery",
+        "package_registry_metadata"
+      ]
+    },
+    {
+      "path": "sdk/stable/agent-os-cli/README.md",
+      "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 3,
+        "legacy": 0
+      },
+      "line_numbers": [
+        5,
+        18,
+        19
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
+      "path": "sdk/stable/check.mjs",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        12
+      ],
+      "categories": [
+        "source_or_test"
+      ]
+    },
+    {
+      "path": "sdk/stable/node/package.json",
+      "occurrences": 2,
+      "repository_occurrences": {
+        "canonical": 2,
+        "legacy": 0
+      },
+      "line_numbers": [
+        95,
+        102
+      ],
+      "categories": [
+        "installer_or_clone",
+        "machine_discovery",
+        "package_registry_metadata"
+      ]
+    },
+    {
+      "path": "sdk/stable/node/README.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        31
       ],
       "categories": [
         "public_documentation"

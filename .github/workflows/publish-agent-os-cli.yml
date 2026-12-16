@@ -1,0 +1,71 @@
+name: Publish Agent OS CLI from stable sources
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-os-cli-npm-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: startsWith(github.event.release.tag_name, 'agent-os-cli-v') && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    outputs:
+      sha512: ${{ steps.pack.outputs.sha512 }}
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - name: Validate tag and test both installed archives offline
+        id: pack
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: node sdk/stable/check.mjs agent-os-cli-v
+      - name: Require the verified SDK release before publishing the CLI
+        env:
+          SDK_VERSION: ${{ steps.pack.outputs.version }}
+          EXPECTED: ${{ steps.pack.outputs.sdk_integrity }}
+        run: |
+          actual="$(npm view "agoragentic@$SDK_VERSION" dist.integrity --registry=https://registry.npmjs.org)"
+          test "$actual" = "$EXPECTED"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stable-cli
+          path: ${{ steps.pack.outputs.archive }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.1'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: stable-cli
+          path: package/
+      - name: Publish only the tested CLI archive with signed provenance
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA512: ${{ needs.build.outputs.sha512 }}
+        run: |
+          archive="./package/agoragentic-os-$VERSION.tgz"
+          [[ "$SHA512" =~ ^[0-9a-f]{128}$ ]]
+          printf '%s  %s\n' "$SHA512" "$archive" | sha512sum --check -
+          npm publish "$archive" --access public --ignore-scripts --provenance

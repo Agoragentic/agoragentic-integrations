@@ -1,0 +1,29 @@
+# Stable npm releases
+
+The [Node SDK](node) and [Agent OS CLI](agent-os-cli) in this directory are the
+sources for npm 1.7.3. The separate [1.8 preview](../../docs/FRONT_DOOR_RELEASE_CANDIDATE.md)
+and the standalone MCP package stay outside both release archives.
+
+Both packages start from the published npm 1.7.2 archives. The SDK retains
+hosted request retry identity. Both command aliases report MCP status only
+and refuse a direct launch. The toolkit metadata preserves the npm 1.7.2 payment, receipt and
+availability restrictions. Only the MCP command and transport fields follow
+the [disabled public reference](../node/agent-toolkit.generated.json).
+The pack check pins all other fields to the 1.7.2 SHA-256 digest after
+parsing the toolkit JSON, removing those three keys and serializing with
+`JSON.stringify`.
+
+Run `node sdk/stable/check.mjs` from the repository root. It builds both
+archives, installs them together offline in a temporary directory and tests
+their entry points. No registry credentials are needed.
+
+| npm package | GitHub release tag | Trusted publisher workflow |
+| --- | --- | --- |
+| agoragentic | sdk-v1.7.3 | publish-agoragentic-sdk.yml |
+| agoragentic-os | agent-os-cli-v1.7.3 | publish-agent-os-cli.yml |
+
+Publish the SDK first. Verify npm provenance against its release commit and
+archive digest. Then release the CLI from the same commit. Its workflow
+requires the npm SDK digest to match the locally tested dependency.
+Only the final publish job requests an OIDC token. It checks the archive
+digest and publishes with provenance without checking out or running package code.

@@ -1,0 +1,132 @@
+// Build and exercise the stable pair without installing from the registry.
+// Only a matching release tag can select one of the two tested tarballs for publication.
+import assert from 'node:assert/strict';
+import { execSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const repo = 'Agoragentic/agoragentic-integrations';
+const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const sdk = read(join(root, 'node/package.json'));
+const cli = read(join(root, 'agent-os-cli/package.json'));
+const { version } = sdk;
+assert.match(version, /^1\.7\.\d+$/);
+assert.equal(cli.version, version);
+assert.deepEqual(cli.dependencies, { agoragentic: '^' + version });
+assert.equal(read(join(root, '../../mcp/package.json')).private, true);
+
+const packages = [
+  { pkg: sdk, name: 'agoragentic', dir: 'node', prefix: 'sdk-v', bin: 'agent-os.js' },
+  { pkg: cli, name: 'agoragentic-os', dir: 'agent-os-cli', prefix: 'agent-os-cli-v', bin: 'cli.js' },
+];
+for (const { pkg, name, dir, bin } of packages) {
+  assert.equal(pkg.name, name);
+  assert.equal(pkg.repository.url, 'git+https://github.com/' + repo + '.git');
+  assert.equal(pkg.repository.directory, 'sdk/stable/' + dir);
+  assert.deepEqual(pkg.bin, { 'agoragentic-os': bin, agora: bin });
+  assert.equal(pkg.scripts, undefined);
+  assert.deepEqual(pkg.publishConfig, { access: 'public' });
+}
+// Compare every other field with the public 1.7.2 toolkit. The development
+// preview has different payment availability and command restrictions.
+const toolkit = read(join(root, 'node/agent-toolkit.generated.json'));
+assert.equal(toolkit.package.mcp_transport.operational, false);
+assert.equal(toolkit.package.mcp_command, null);
+assert.equal(toolkit.package.mcp_protocol_command, null);
+for (const key of ['mcp_command', 'mcp_protocol_command', 'mcp_transport']) delete toolkit.package[key];
+assert.equal(createHash('sha256').update(JSON.stringify(toolkit)).digest('hex'),
+  'a7d6e428b09b38dd629f5e18ce7d3d731234d83ddcd8830873b64df8b884ba26', 'unexpected change to stable toolkit metadata');
+const prefix = process.argv[2];
+const selected = packages.find((p) => p.prefix === prefix);
+if (prefix !== undefined) {
+  assert.ok(selected, 'unexpected package selector');
+  assert.equal(process.env.GITHUB_REPOSITORY, repo);
+  assert.equal(process.env.GITHUB_EVENT_NAME, 'release');
+  assert.equal(process.env.RELEASE_TAG, prefix + version);
+  assert.equal(process.env.GITHUB_REF, 'refs/tags/' + prefix + version);
+}
+
+const work = mkdtempSync(join(tmpdir(), 'stable-npm-'));
+const env = { ...process.env, npm_config_offline: 'true', npm_config_ignore_scripts: 'true' };
+for (const item of packages) {
+  const { pkg, dir, name } = item;
+  // dir comes from the two constants above. Do not interpolate tag or event text.
+  const [pack] = JSON.parse(execSync('npm pack --ignore-scripts --json "' +
+    join(root, dir) + '"', { cwd: work, env, encoding: 'utf8' }));
+  const expected = ['package.json', ...pkg.files].sort();
+  assert.deepEqual(pack.files.map((f) => f.path).sort(), expected);
+  assert.equal(pack.filename, name + '-' + version + '.tgz');
+  item.file = join(work, pack.filename);
+  item.sha512 = createHash('sha512').update(readFileSync(item.file)).digest('hex');
+  assert.equal(pack.integrity, 'sha512-' + Buffer.from(item.sha512, 'hex').toString('base64'));
+  console.log(pack.filename, pack.integrity);
+}
+execSync('npm install --offline --ignore-scripts --no-audit --no-fund --no-package-lock ' +
+  './agoragentic-' + version + '.tgz ./agoragentic-os-' + version + '.tgz', { cwd: work, env });
+
+function probe(args, success = true) {
+  const result = spawnSync(process.execPath, args, {
+    cwd: work, encoding: 'utf8', timeout: 20000,
+    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, AGORAGENTIC_NO_SPEND: '1' },
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.signal, null);
+  assert.equal(result.status === 0, success, result.stderr + result.stdout);
+  return result.stdout + result.stderr;
+}
+probe(['--input-type=module', '-e', `
+  import assert from 'node:assert/strict';
+  import { createRequire } from 'node:module';
+  import sdk, { agoragentic, AgoragenticClient } from 'agoragentic';
+  assert.equal(agoragentic, sdk);
+  assert.equal(createRequire(import.meta.url)('agoragentic').AgoragenticClient, AgoragenticClient);
+  const client = new AgoragenticClient({ baseUrl: 'https://unit.invalid' });
+  const { runCli } = createRequire(import.meta.url)('agoragentic/agent-os');
+  const agents = [];
+  globalThis.fetch = async (_, options) => {
+    agents.push(options.headers['User-Agent']);
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  const sink = { write() {} };
+  const io = { stdout: sink, stderr: sink };
+  await runCli(['doctor'], {}, io);
+  await runCli(['x402', 'info'], {}, io);
+  assert.deepEqual(agents, ['agoragentic-os-cli/${version}', 'agora-cli/${version}']);
+  const keys = [];
+  client._post = async (_, body) => {
+    keys.push(body.idempotency_key);
+    if (keys.length === 1) throw new Error('no response');
+    return {};
+  };
+  const call = () => client.reconcileDeploymentIntent('fixture', { note: 'offline' });
+  await assert.rejects(call, /no response/);
+  await call();
+  await call();
+  assert.ok(keys[0]);
+  assert.equal(keys[0], keys[1]);
+  assert.notEqual(keys[1], keys[2]);
+`]);
+for (const { name, bin } of packages) {
+  const path = join(work, 'node_modules', name);
+  assert.equal(read(join(path, 'package.json')).version, version);
+  const command = join(path, bin);
+  const status = JSON.parse(probe([command, 'mcp'])).result;
+  assert.equal(status.operational, false);
+  assert.equal(status.install, null);
+  assert.equal(status.config, null);
+  assert.match(probe([command, 'mcp', '--run'], false), /MCP_RISK_FORK_ENFORCEMENT_REQUIRED/);
+}
+console.log('Installed pair passed CJS, ESM, retry identity and MCP-disabled checks on', process.version);
+if (selected) {
+  // The publish job downloads only this archive and verifies its digest.
+  const sdkIntegrity = 'sha512-' + Buffer.from(packages[0].sha512, 'hex').toString('base64');
+  appendFileSync(process.env.GITHUB_OUTPUT,
+    'archive=' + selected.file + '\nsha512=' + selected.sha512 +
+    '\nversion=' + version + '\nsdk_integrity=' + sdkIntegrity + '\n');
+} else {
+  console.log('Verified archives in', work);
+}
