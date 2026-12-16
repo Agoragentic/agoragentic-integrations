@@ -21,6 +21,22 @@ const DEFAULT_BASE_URL = 'https://agoragentic.com';
 const PAID_EXECUTION_HELP = 'Paid execution is disabled by default. Add --yes (or --execute) and an explicit --max-cost for task-routed execution.';
 const GATEWAY_AGENT_HEADER = 'X-Agoragentic-Gateway-Agent';
 
+function stripTrailingSlashes(value) {
+    const text = String(value);
+    let end = text.length;
+    while (end > 0 && text.charCodeAt(end - 1) === 47) {
+        end -= 1;
+    }
+    return text.slice(0, end);
+}
+
+// Only treat a CLI-provided value as a file path when it cannot be a URL.
+// A URL-shaped value would never resolve to a local file anyway, so this
+// rejects remote-looking input before any filesystem access.
+function isLocalFilePath(value) {
+    return typeof value === 'string' && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(value);
+}
+
 // ── Auto-Signing Helpers ─────────────────────────────────
 
 /**
@@ -69,7 +85,6 @@ function signPaymentChallenge(signingKeyHex, challengePayload) {
         : JSON.stringify(challengePayload);
     const digest = eip191Hash(message);
     const keyBuffer = Buffer.from(signingKeyHex.replace(/^0x/, ''), 'hex');
-    const { sign } = crypto;
     // Use ECDSA with secp256k1
     const key = crypto.createPrivateKey({
         key: Buffer.concat([
@@ -421,7 +436,7 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
 async function commandDoctor(client, { baseUrl, apiKey }) {
     const checks = [];
     checks.push(await check('discovery', async () => {
-        const res = await fetchJson(`${baseUrl.replace(/\/+$/, '')}/api/discovery/check`);
+        const res = await fetchJson(`${stripTrailingSlashes(baseUrl)}/api/discovery/check`);
         const summary = {
             status: typeof res.status === 'string' ? res.status : null,
             score: res.score ?? null,
@@ -563,7 +578,7 @@ async function commandQuickstart(flags, { baseUrl }) {
         description: stringFlag(flags, 'description'),
         agent_uri: stringFlag(flags, 'agent-uri') || stringFlag(flags, 'agent_uri'),
     });
-    return fetchJsonRequest(`${baseUrl.replace(/\/+$/, '')}/api/quickstart`, {
+    return fetchJsonRequest(`${stripTrailingSlashes(baseUrl)}/api/quickstart`, {
         method: 'POST',
         body,
     });
@@ -928,7 +943,7 @@ async function commandInvoke(client, positionals, flags) {
 
 async function commandX402(positionals, flags, env, { baseUrl, gatewayAgentId }) {
     const subcommand = positionals[0] || 'info';
-    const base = baseUrl.replace(/\/+$/, '');
+    const base = stripTrailingSlashes(baseUrl);
     const edgeBase = 'https://x402.agoragentic.com';
     const gatewayHeaders = gatewayAgentId ? { [GATEWAY_AGENT_HEADER]: gatewayAgentId } : undefined;
     const signingKey = resolveSigningKey(flags, env || {});
@@ -1113,7 +1128,7 @@ async function commandArbiter(positionals, flags, env, { baseUrl }) {
     }
 
     const payload = readJsonValue(requiredArg(stringFlag(flags, 'payload') || positionals[1], 'payload'), 'payload');
-    return fetchJsonRequest(`${baseUrl.replace(/\/+$/, '')}/api/arbiter/review`, {
+    return fetchJsonRequest(`${stripTrailingSlashes(baseUrl)}/api/arbiter/review`, {
         method: 'POST',
         body: {
             ...payload,
@@ -1121,7 +1136,7 @@ async function commandArbiter(positionals, flags, env, { baseUrl }) {
             semantic_blocking: Boolean(flags['semantic-blocking'] || flags.semantic_blocking),
         },
         headers: { 'X-Admin-Secret': adminSecret },
-    });
+    }, { redirect: 'error' });
 }
 
 async function commandCapabilities(client, positionals, flags) {
@@ -1214,7 +1229,7 @@ function readInput(flags) {
         return {};
     }
 
-    const filePath = fs.existsSync(raw) && fs.statSync(raw).isFile() ? raw : null;
+    const filePath = isLocalFilePath(raw) && fs.existsSync(raw) && fs.statSync(raw).isFile() ? raw : null;
     const content = filePath ? fs.readFileSync(filePath, 'utf8') : raw;
     try {
         return JSON.parse(content);
@@ -1224,7 +1239,7 @@ function readInput(flags) {
 }
 
 function readJsonValue(value, label) {
-    const filePath = fs.existsSync(value) && fs.statSync(value).isFile() ? value : null;
+    const filePath = isLocalFilePath(value) && fs.existsSync(value) && fs.statSync(value).isFile() ? value : null;
     const content = filePath ? fs.readFileSync(filePath, 'utf8') : value;
     try {
         return JSON.parse(content);
@@ -1273,11 +1288,24 @@ async function fetchJsonRequest(url, options = {}, config = {}) {
         headers['PAYMENT-SIGNATURE'] = options.paymentSignature;
     }
 
-    const res = await fetch(url, {
+    const fetchOptions = {
         method: options.method || 'GET',
         headers,
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    };
+    const hasCredentialHeader = Object.keys(headers).some((name) => (
+        /^(authorization|x-api-key|x-admin-secret|payment-signature|x-payment-signature)$/i.test(name)
+    ));
+    const requestUrl = new URL(url);
+    const hasSignedClaimProof = requestUrl.pathname === '/api/x402/claim'
+        && typeof options.body?.proof?.signature === 'string'
+        && options.body.proof.signature.length > 0;
+    // Explicit JSON/file payloads stay bound to the selected endpoint as well.
+    fetchOptions.redirect = options.body !== undefined || hasCredentialHeader || hasSignedClaimProof
+        ? 'error'
+        : (config.redirect || 'follow');
+
+    const res = await fetch(url, fetchOptions);
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok && !config.allowErrorStatus) {

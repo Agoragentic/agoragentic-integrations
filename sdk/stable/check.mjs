@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,10 +54,26 @@ const work = mkdtempSync(join(tmpdir(), 'stable-npm-'));
 const env = { ...process.env, npm_config_offline: 'true', npm_config_ignore_scripts: 'true' };
 for (const item of packages) {
   const { pkg, dir, name } = item;
-  // dir comes from the two constants above. Do not interpolate tag or event text.
-  const [pack] = JSON.parse(execSync('npm pack --ignore-scripts --json "' +
-    join(root, dir) + '"', { cwd: work, env, encoding: 'utf8' }));
+  // Reuse byte-identical public sources. Never inherit a change to the
+  // development line without reviewing and updating its digest here.
+  const source = join(work, dir);
+  mkdirSync(source);
+  const shared = read(join(root, 'shared-files.json'))[dir];
   const expected = ['package.json', ...pkg.files].sort();
+  for (const file of Object.keys(shared)) assert.ok(expected.includes(file));
+  for (const file of expected) {
+    assert.match(file, /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/);
+    const pinned = Object.hasOwn(shared, file);
+    const input = join(root, pinned ? '..' : '.', dir, file);
+    const text = readFileSync(input, 'utf8').replace(/\r\n/g, '\n');
+    if (pinned) {
+      assert.equal(createHash('sha256').update(text).digest('hex'), shared[file],
+        'shared source changed: ' + dir + '/' + file);
+    }
+    writeFileSync(join(source, file), text, { flag: 'wx' });
+  }
+  const [pack] = JSON.parse(execSync('npm pack --ignore-scripts --json --pack-destination ..',
+    { cwd: source, env, encoding: 'utf8' }));
   assert.deepEqual(pack.files.map((f) => f.path).sort(), expected);
   assert.equal(pack.filename, name + '-' + version + '.tgz');
   item.file = join(work, pack.filename);
@@ -87,8 +103,10 @@ probe(['--input-type=module', '-e', `
   const client = new AgoragenticClient({ baseUrl: 'https://unit.invalid' });
   const { runCli } = createRequire(import.meta.url)('agoragentic/agent-os');
   const agents = [];
+  const redirects = [];
   globalThis.fetch = async (_, options) => {
     agents.push(options.headers['User-Agent']);
+    redirects.push(options.redirect);
     return { ok: true, status: 200, json: async () => ({}) };
   };
   const sink = { write() {} };
@@ -96,6 +114,10 @@ probe(['--input-type=module', '-e', `
   await runCli(['doctor'], {}, io);
   await runCli(['x402', 'info'], {}, io);
   assert.deepEqual(agents, ['agoragentic-os-cli/${version}', 'agora-cli/${version}']);
+  const review = ['arbiter', 'review', '--payload', '{}'];
+  await runCli(review, { AGORAGENTIC_ADMIN_SECRET: 'offline-fixture' }, io);
+  assert.equal(redirects.length, 3);
+  assert.equal(redirects[2], 'error');
   const keys = [];
   client._post = async (_, body) => {
     keys.push(body.idempotency_key);

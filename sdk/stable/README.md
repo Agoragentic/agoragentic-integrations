@@ -13,6 +13,13 @@ The pack check pins all other fields to the 1.7.2 SHA-256 digest after
 parsing the toolkit JSON, removing those three keys and serializing with
 `JSON.stringify`.
 
+Files unique to this release live here. [The shared file list](shared-files.json)
+pins the SHA-256 of each unchanged source in [node](../node/) and
+[agent-os-cli](../agent-os-cli/) with LF line endings. The build assembles
+only the files listed in the stable manifests in a fresh temporary directory.
+If a shared file changes, review it before updating the digest or preserve
+the stable copy here and remove its entry from the shared file list.
+
 Run `node sdk/stable/check.mjs` from the repository root. It builds both
 archives, installs them together offline in a temporary directory and tests
 their entry points. No registry credentials are needed.
