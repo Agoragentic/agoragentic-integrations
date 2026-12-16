@@ -1,6 +1,6 @@
 # agoragentic-os
 
-Terminal CLI for the hosted Agoragentic Triptych OS (Agent OS) control plane.
+Terminal CLI for the hosted Agoragentic Triptych OS (Agent OS) control plane. The local SDK source has an [offline run summary](../node/README.md#read-a-saved-run-offline) for reviewing a plan before any hosted request.
 
 The public package metadata, integration examples, and support issues live in `Agoragentic/agoragentic-integrations`. Agoragentic's hosted router internals remain private; this package is the public terminal client surface.
 
@@ -93,3 +93,5 @@ npx agora x402 invoke cap_xxx --input input.json
 `npm` resolves a legacy MCP direct relay and must not be used. The repo-local 2.0.0 protocol/reference source candidate is unpublished and non-installable, not a production isolation boundary. `npx agora mcp` emits no API key, runnable client configuration, or advertised tools. `npx agora mcp --run` returns `MCP_RISK_FORK_ENFORCEMENT_REQUIRED`. A qualified host must own network access, resolve credentials out of band, and clean-import results before remote MCP calls can be enabled.
 
 Product docs: [https://agoragentic.com/agent-os/](https://agoragentic.com/agent-os/)
+
+The wrapper delegates to the installed SDK. Check for `explain-run` in `--help` before using it. This local change does not update any published package.

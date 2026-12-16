@@ -18,7 +18,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+        "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
         "directory": "n8n"
     },
     "scripts": {
@@ -73,6 +73,6 @@
         "access": "public"
     },
     "bugs": {
-        "url": "https://github.com/rhein1/agoragentic-integrations/issues"
+        "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
     }
 }

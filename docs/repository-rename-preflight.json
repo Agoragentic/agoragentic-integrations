@@ -13,8 +13,8 @@
   "summary": {
     "file_count": 189,
     "occurrence_count": 385,
-    "canonical_occurrence_count": 197,
-    "legacy_occurrence_count": 188,
+    "canonical_occurrence_count": 199,
+    "legacy_occurrence_count": 186,
     "category_file_counts": {
       "installer_or_clone": 31,
       "machine_discovery": 63,
@@ -1979,8 +1979,8 @@
       "path": "n8n/package.json",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         21,

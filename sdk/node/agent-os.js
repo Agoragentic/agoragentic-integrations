@@ -214,6 +214,7 @@ function usage() {
 Usage:
   agoragentic init [--yes] [--force] [--policy agoragentic.yaml]
   agoragentic adapters
+  agoragentic-os explain-run --file snapshot.json   Read saved observations offline, without checking live status
   agoragentic run [--policy agoragentic.yaml] [--yes] -- <existing command>
   agoragentic-os doctor [--api-key amk_...] [--base-url URL]
   agora toolkit [commands|mcp|skills|exports|json]
@@ -288,6 +289,8 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
         io.stdout.write(usage());
         return 0;
     }
+
+    if (command === 'explain-run') return explainRun(parsed, io);
 
     const baseUrl = stringFlag(parsed.flags, 'base-url') || env.AGORAGENTIC_BASE_URL || DEFAULT_BASE_URL;
     const apiKey = stringFlag(parsed.flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
@@ -458,6 +461,85 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             response: err.response,
         });
         return status === 0 ? 1 : status;
+    }
+}
+
+// Read-only local presentation. A saved observation never establishes current liveness.
+function explainRun(parsed, io) {
+    const ids = new Set();
+    const runtimes = new Set();
+    let nodes = 0;
+    function requireRecord(condition) {
+        if (!condition) throw userError('Invalid or ambiguous run snapshot.');
+    }
+    const valid = s => typeof s === 'string' && s.trim() === s && s.length > 0 && s.length <= 160;
+    function describe(plan, depth) {
+        requireRecord(plan && typeof plan === 'object' && !Array.isArray(plan) && depth <= 8 && ++nodes <= 128);
+        const { owner, runtimeId, children = [], receipts = [], reviewReady = false } = plan;
+        requireRecord((owner == null || valid(owner)) && typeof reviewReady === 'boolean');
+        requireRecord(Array.isArray(children) && Array.isArray(receipts));
+        if (runtimeId != null) {
+            requireRecord(valid(runtimeId) && !runtimes.has(runtimeId));
+            runtimes.add(runtimeId);
+        }
+
+        let receipt = null;
+        const times = new Set();
+        for (const item of receipts) {
+            requireRecord(item && valid(owner) && valid(runtimeId) && item.owner === owner && item.runtimeId === runtimeId);
+            requireRecord(valid(item.id) && !ids.has(item.id) && ['deployed', 'running', 'stopped'].includes(item.state));
+            requireRecord(typeof item.at === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(item.at));
+            const when = Date.parse(item.at);
+            requireRecord(Number.isFinite(when) && new Date(when).toISOString() === (item.at.length === 20 ? item.at.slice(0, -1) + '.000Z' : item.at));
+            requireRecord(!times.has(when));
+            times.add(when);
+            ids.add(item.id);
+            if (!receipt || when > Date.parse(receipt.at)) {
+                receipt = { id: item.id, at: item.at, state: item.state };
+            }
+        }
+
+        const state = receipt?.state || (owner && reviewReady ? 'ready for review' : 'draft');
+        const parts = children.map(child => describe(child, depth + 1));
+        const incomplete = parts.some(child => child.state !== 'running' || child.incomplete);
+        const next = incomplete ? 'Inspect each child before proceeding.' : {
+            draft: 'Complete the plan.',
+            'ready for review': 'Request review before provisioning.',
+            deployed: 'Check for a start receipt.',
+            running: 'Review the last observation.',
+            stopped: 'Review the stop receipt.',
+        }[state];
+        return { owner: owner || 'Unassigned', runtimeId: runtimeId || null, receipt, state, incomplete, next, parts };
+    }
+    try {
+        const file = stringFlag(parsed.flags, 'file');
+        requireRecord(parsed.positionals.length === 1 && !parsed.separatorUsed && Object.keys(parsed.flags).length === 1);
+        requireRecord(file && isLocalFilePath(file) && !/^[\\/]{2}/.test(file) && /\.json$/i.test(file));
+        // Validate and read the same open file. Keep the read bounded even
+        // when the snapshot is still being written.
+        const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+        let result;
+        try {
+            const stat = fs.fstatSync(fd);
+            requireRecord(stat.isFile() && stat.size <= 1024 * 1024);
+            const data = Buffer.alloc(stat.size + 1);
+            let count = 0;
+            while (count < data.length) {
+                const n = fs.readSync(fd, data, count, data.length - count, null);
+                if (!n) break;
+                count += n;
+            }
+            requireRecord(count === stat.size);
+            result = describe(JSON.parse(data.toString('utf8', 0, count)), 0);
+        } finally {
+            fs.closeSync(fd);
+        }
+        writeJson(io.stdout, { ok: true, command: 'explain-run', source: 'local_snapshot', live_verified: false, result });
+        return 0;
+    } catch {
+        writeJson(io.stderr, { ok: false, command: 'explain-run', error: 'usage_error',
+            message: 'Use explain-run --file snapshot.json with one local plan and unambiguous, matching runtime receipts.' });
+        return 2;
     }
 }
 

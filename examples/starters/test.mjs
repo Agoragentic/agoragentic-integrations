@@ -31,6 +31,14 @@ try {
   assert.equal(result.execution.cost, 0);
   assert.equal(result.execution.payment_required, false);
   assert.equal(result.status.status, 'success');
+  const example = result.execution.output.echoed.sample;
+  assert.deepEqual(example.sources, ['Cedar · 8 Dec', 'Cedar · 15 Dec']);
+  assert.match(example.summary, /#42 changed from Under review to Checks failed/);
+  assert.equal(example.suggested_check_utc, '2026-12-22T10:00:00Z');
+  assert.equal(example.kind, 'fictional');
+  assert.equal(example.scheduled, false);
+  assert.equal(example.provider_calls, 0);
+  assert.equal(example.cost, 0);
 
   assert.equal(mock.server.address().address, '127.0.0.1');
   const remote = 'https://example.invalid';

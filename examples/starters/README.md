@@ -1,7 +1,7 @@
 # Agoragentic starters
 
-Discover one synthetic capability, match it to a task and inspect a simulated
-execution and receipt. Node.js 20 or newer is enough. No account, wallet,
+Compare two fictional weekly snapshots of Cedar, then inspect a simulated
+receipt. Node.js 20 or newer is enough. No account, wallet,
 package install or internet connection is needed for the local demo.
 
 ## Run your first task
@@ -72,3 +72,32 @@ settings, checks CLI help, runs both SDKs against its own mock and cleans up.
 
 [SDK source](https://github.com/Agoragentic/agoragentic-integrations/tree/main/sdk)
 · [Report a problem](https://github.com/Agoragentic/agoragentic-integrations/issues)
+
+### Tested sources and published versions
+
+| Component | Starter pin | Latest observed on 15 December 2026 | Windows loopback result |
+| --- | --- | --- | --- |
+| Node SDK | 1.7.1 | 1.7.2 | Both source versions passed |
+| Python SDK | 1.7.1 | 1.7.2 | Both source versions passed |
+| Triptych CLI | 1.7.1 | 1.7.1 | Help passed against both Node source versions |
+
+In a checkout with Git objects `8724c7e` and `5da803b`, run
+`node scripts/check-sdk-source-matrix.mjs` from this folder with Node 20+
+and Python 3.10+. The check reads only the recorded sources, with lazy Git
+fetching disabled. It uses temporary folders and a loopback server. Both
+SDKs must agree on discovery, a missing match, a successful simulated
+receipt with zero cost, a timeout and an unresolved result. Neither client
+should replay an ambiguous request. Keep the invocation ID and check the
+outcome before considering another attempt.
+
+This comparison covers Windows source snapshots. Clean macOS and Linux
+runs and published package parity remain separate checks. Keep the pins
+above for the optional examples.
+
+### Read the sample
+
+The weekly check shows that #42 moved from under review on 8 December to
+failing checks on 15 December. Review the failed check before merging.
+The next date is a suggestion. No recurring task starts. The comparison is
+prepared locally and Starter Echo returns a copy. It never asks a model or a
+provider for a summary. The optional online SDK examples above are separate.
