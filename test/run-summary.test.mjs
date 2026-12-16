@@ -64,6 +64,11 @@ test('ambiguous evidence and repeated child identities do not yield progress',as
     ]) assert.equal((await run(t,item)).code,2);
     assert.equal((await run(t,row('first'),['--yes'])).code,2);
 });
+test('saved runs accept exactly one MiB and reject a larger snapshot', async t => {
+    const padding = 1024 * 1024 - Buffer.byteLength(JSON.stringify({note:''}));
+    assert.equal((await run(t, {note:'a'.repeat(padding)})).code, 0);
+    assert.equal((await run(t, {note:'a'.repeat(padding + 1)})).code, 2);
+});
 test('recorded deployment remains separate from a running agent',async t=>{
     const r=await run(t,{...row('first'),receipts:[saved('first','deployed')]});
     assert.equal(r.result.state,'deployed');

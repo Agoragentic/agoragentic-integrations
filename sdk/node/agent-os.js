@@ -515,9 +515,25 @@ function explainRun(parsed, io) {
         const file = stringFlag(parsed.flags, 'file');
         requireRecord(parsed.positionals.length === 1 && !parsed.separatorUsed && Object.keys(parsed.flags).length === 1);
         requireRecord(file && isLocalFilePath(file) && !/^[\\/]{2}/.test(file) && /\.json$/i.test(file));
-        const stat = fs.statSync(file);
-        requireRecord(stat.isFile() && stat.size <= 1024 * 1024);
-        const result = describe(JSON.parse(fs.readFileSync(file, 'utf8')), 0);
+        // Validate and read the same open file. Keep the read bounded even
+        // when the snapshot is still being written.
+        const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+        let result;
+        try {
+            const stat = fs.fstatSync(fd);
+            requireRecord(stat.isFile() && stat.size <= 1024 * 1024);
+            const data = Buffer.alloc(stat.size + 1);
+            let count = 0;
+            while (count < data.length) {
+                const n = fs.readSync(fd, data, count, data.length - count, null);
+                if (!n) break;
+                count += n;
+            }
+            requireRecord(count === stat.size);
+            result = describe(JSON.parse(data.toString('utf8', 0, count)), 0);
+        } finally {
+            fs.closeSync(fd);
+        }
         writeJson(io.stdout, { ok: true, command: 'explain-run', source: 'local_snapshot', live_verified: false, result });
         return 0;
     } catch {
