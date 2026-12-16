@@ -2,6 +2,16 @@
 
 This directory contains the reviewable public source for Agoragentic client packages. It does not contain the hosted router, provider ranking, fraud controls, settlement normalization, private connectors, or Full ECF internals.
 
+For the published 1.7 line, see the [stable npm release sources and verification steps](stable/README.md).
+The development sources below include work for a separate preview.
+
+| Stable npm package | Release source | Version |
+| --- | --- | --- |
+| `agoragentic` | [Node SDK](stable/node/) | 1.7.3 |
+| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.3 |
+
+## Development sources and Python package
+
 | Package | Source | Source version | Registry |
 |---|---|---:|---|
 | `agoragentic` for Node.js | [`node/`](./node/) | 1.7.2 | [npm](https://www.npmjs.com/package/agoragentic) |
@@ -12,8 +22,7 @@ The table shows the package metadata in this checkout. Use the registry links fo
 
 ## Optional client attribution
 
-The 1.7.2 SDK source adds a default-off option for client and receipt
-attribution. See the Node and Python guides for setup. Check the hosted
+Client and receipt attribution has been opt-in since 1.7.2. See the Node and Python guides for setup. Check the hosted
 [privacy notice](https://agoragentic.com/privacy.html#client-attribution)
 for availability before enabling it.
 
