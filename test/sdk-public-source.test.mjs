@@ -22,14 +22,14 @@ test('public SDK source versions and repository paths are synchronized', () => {
   const pythonInit = read('sdk/python/src/agoragentic/__init__.py');
   const pythonClient = read('sdk/python/src/agoragentic/client.py');
 
-  assert.equal(nodePackage.version, '1.7.1');
+  assert.equal(nodePackage.version, '1.7.2');
   assert.equal(cliPackage.version, '1.7.1');
   assert.equal(cliPackage.dependencies.agoragentic, '^1.7.1');
   assert.equal(nodePackage.repository.directory, 'sdk/node');
   assert.equal(cliPackage.repository.directory, 'sdk/agent-os-cli');
-  assert.match(pythonProject, /^version = "1\.7\.1"$/m);
-  assert.match(pythonInit, /^__version__ = "1\.7\.1"$/m);
-  assert.match(pythonClient, /^_SDK_VERSION = "1\.7\.1"$/m);
+  assert.match(pythonProject, /^version = "1\.7\.2"$/m);
+  assert.match(pythonInit, /^__version__ = "1\.7\.2"$/m);
+  assert.match(pythonClient, /^_SDK_VERSION = "1\.7\.2"$/m);
 });
 
 test('Node ESM source imports and exposes the documented entry contract', async () => {
@@ -115,4 +115,57 @@ test('disabled MCP publication workflow remains a manual read-only guard', () =>
   assert.doesNotMatch(workflow, /^\s*(?:release|push|pull_request|schedule|workflow_run):\s*$/m);
   assert.doesNotMatch(workflow, /npm\s+publish/i);
   assert.doesNotMatch(workflow, /id-token:\s*write/i);
+});
+
+test('Node client attribution is explicit, endpoint-scoped, and redirect-safe', async () => {
+  const entry = path.join(sdkRoot, 'node', 'index.mjs');
+  const { AgoragenticClient } = await import(pathToFileURL(entry).href);
+  const previousFetch = globalThis.fetch;
+  const previousCi = process.env.CI;
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    delete process.env.CI;
+    const client = new AgoragenticClient({
+      apiKey: 'amk_test',
+      clientAttribution: true,
+    });
+    await client.execute('echo', { value: true });
+    await client.invoke('cap_test', { value: true });
+    await client.receipt('rcpt_test');
+    await client.match('echo');
+    await client.clearClientAttribution();
+    assert.equal(calls[0].options.headers['X-Agoragentic-Attribution'], 'v1;node_sdk;1.7.2;direct');
+    assert.equal(calls[1].options.headers['X-Agoragentic-Attribution'], 'v1;node_sdk;1.7.2;direct');
+    assert.equal(calls[2].options.headers['X-Agoragentic-Attribution'], 'v1;node_sdk;1.7.2;direct');
+    assert.equal(calls[0].options.redirect, 'error');
+    assert.equal(calls[3].options.headers['X-Agoragentic-Attribution'], undefined);
+    assert.equal(calls[4].options.method, 'DELETE');
+    assert.equal(calls[4].options.headers['X-Agoragentic-Attribution'], undefined);
+
+    const local = new AgoragenticClient({ apiKey: 'amk_test', clientAttribution: true, baseUrl: 'http://localhost:1' });
+    await local.execute('echo', {});
+    assert.equal(calls[5].options.headers['X-Agoragentic-Attribution'], undefined);
+
+    for (const flag of [undefined, false, 'false', 'true', 1]) {
+      const silent = new AgoragenticClient({ apiKey: 'amk_test', clientAttribution: flag });
+      assert.equal(silent._shouldSendClientAttribution('POST', '/api/execute'), false);
+    }
+    assert.equal(client._shouldSendClientAttribution('GET', '/api/commerce/receipts/abc'), false);
+    const viaGithub = new AgoragenticClient({ apiKey: 'amk_test', clientAttribution: true, attributionSource: 'github' });
+    await viaGithub.receipt('rcpt_test');
+    assert.equal(calls.at(-1).options.headers['X-Agoragentic-Attribution'], 'v1;node_sdk;1.7.2;github');
+
+    process.env.CI = 'true';
+    const ci = new AgoragenticClient({ apiKey: 'amk_test', clientAttribution: true });
+    await ci.execute('echo', {});
+    assert.equal(calls.at(-1).options.headers['X-Agoragentic-Attribution'], undefined);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousCi === undefined) delete process.env.CI;
+    else process.env.CI = previousCi;
+  }
 });
