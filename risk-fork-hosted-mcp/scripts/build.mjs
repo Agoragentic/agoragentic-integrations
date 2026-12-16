@@ -90,10 +90,10 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     prepublishOnly: 'node -e "throw new Error(\'RISK_FORK_HOSTED_MCP_PUBLISH_DISABLED\')"',
   },
   devDependencies: {
-    '@modelcontextprotocol/client': '2.4.0',
+    '@modelcontextprotocol/client': '2.5.0',
     '@modelcontextprotocol/node': '2.1.2',
     '@modelcontextprotocol/sdk': '1.32.0',
-    '@modelcontextprotocol/server': '2.4.0',
+    '@modelcontextprotocol/server': '2.5.0',
     ajv: '8.20.0',
     'ajv-formats': '3.0.1',
     esbuild: '0.28.1',
