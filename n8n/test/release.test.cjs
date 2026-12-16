@@ -17,14 +17,14 @@ test('0.1.4 release metadata is locked to the audited direct toolchain', () => {
 		'@n8n/eslint-plugin-community-nodes': '0.32.0',
 		eslint: '9.29.0',
 		'eslint-import-resolver-typescript': '4.4.6',
-		'eslint-plugin-import-x': '4.19.0',
+		'eslint-plugin-import-x': '4.20.1',
 		'eslint-plugin-n8n-nodes-base': '2.0.0',
 		'@n8n/expression-runtime': 'file:fixtures/zod4-compat/packages/expression-runtime',
-		'@typescript-eslint/typescript-estree': '8.74.0',
+		'@typescript-eslint/typescript-estree': '8.75.0',
 		'n8n-workflow': 'file:fixtures/zod4-compat/packages/n8n-workflow',
 		prettier: '3.10.2',
 		typescript: '5.9.2',
-		'typescript-eslint': '8.74.0',
+		'typescript-eslint': '8.75.0',
 		zod: '4.6.7',
 	};
 

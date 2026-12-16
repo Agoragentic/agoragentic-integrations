@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:b0e5c100f58364b548c01e0567d77216dcf77eb532096c4e8038d13a598da5f0"
+    "sha256": "sha256:c5923cf4aee96e85acb2f886ceec9fa8f431af824721c41926cdd25dd136ade9"
   },
   "reviewed_sources": [
     {
@@ -25,7 +25,7 @@
     {
       "path": "mcp/package.json",
       "bytes": 3356,
-      "sha256": "sha256:c8d5541ada2be520503b65f31187cd76ebaf3d4038122906eedf88ba837601c1"
+      "sha256": "sha256:93f734b8e2100c856b837dddd8508726585126e6fc856fadf9c63486031bba3d"
     },
     {
       "path": "risk-fork/LICENSE",
@@ -996,7 +996,7 @@
       "path": "mcp/package.json",
       "source": "reviewed_source",
       "bytes": 3356,
-      "sha256": "sha256:c8d5541ada2be520503b65f31187cd76ebaf3d4038122906eedf88ba837601c1"
+      "sha256": "sha256:93f734b8e2100c856b837dddd8508726585126e6fc856fadf9c63486031bba3d"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/LICENSE",
@@ -1025,8 +1025,8 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/package.json",
       "source": "workspace_dependency",
-      "bytes": 2639,
-      "sha256": "sha256:b98e66c50eae2a8bf234d929cd6114e091fd5027be201a4ad9057628efa449a9"
+      "bytes": 2663,
+      "sha256": "sha256:04b19403341ce6b09a6111c30dd42813df53bd6adae105f7f9a9ece45e2db049"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/LICENSE",
@@ -1035,10 +1035,10 @@
       "sha256": "sha256:0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DPYcD0gV.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DEEuOocJ.cjs",
       "source": "workspace_dependency",
-      "bytes": 296614,
-      "sha256": "sha256:960bfacda793d5ca7f3596daea88a7c3e5e9a258eac40dcf9062ae8a679c713a"
+      "bytes": 300170,
+      "sha256": "sha256:899fb519b83271da0d5aec144b867adc7e5da6e3099a3f5845c55d9566017dc5"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/chunk-Bnu9O96Y.cjs",
@@ -1055,44 +1055,320 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/index.cjs",
       "source": "workspace_dependency",
-      "bytes": 74456,
-      "sha256": "sha256:1736e3a4e6b2598e50fefdb678ac13acc990bcc2f57d757d4a06022b1bc8b288"
+      "bytes": 74561,
+      "sha256": "sha256:5630ba559dc5bb9f51faad9d1954c96ae575a1ce2226574f95ad5bd49833f04d"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dcw_aIh6.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dc_vevPs.cjs",
       "source": "workspace_dependency",
       "bytes": 16554,
-      "sha256": "sha256:65253156f7d5cc936b8ef6baa384e49f7bd5fa1eeac301b11b91d33509df3f24"
+      "sha256": "sha256:51e7ab6c12f3ee3bcf3247190edb9ce95da4abba93b31dd7ca4cd162c2131b26"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-uPg2RfP3.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-BAvBRc_4.cjs",
       "source": "workspace_dependency",
-      "bytes": 104467,
-      "sha256": "sha256:bef19389eb213dfb4d86a907162caaa79c879f7c9f48ea2b3402e25fa77cc1ad"
+      "bytes": 107129,
+      "sha256": "sha256:8646e9f4af9adb62df552d38c0c3e51779ff1028c61619435b5d22e9612b4448"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/shimsNode.cjs",
       "source": "workspace_dependency",
       "bytes": 425,
-      "sha256": "sha256:363b00ecef124fad45daa24afc5699bb66d927ec814b6a50bd28befe84a34b95"
+      "sha256": "sha256:7493075115a9165b965585792d479caf37f6a4f6d4187694dbdee9fc3cba4c1c"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-BvE2tDzk.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-ouF5icqn.cjs",
       "source": "workspace_dependency",
-      "bytes": 354999,
-      "sha256": "sha256:01ba19fcba14205d334c3a57a289269b87560eced96eeeb85985d7665c3693a3"
+      "bytes": 382684,
+      "sha256": "sha256:e8ad91a25dfbb2c0a8f74982f289c506527fd03ff7f786f452f4a66cc1114094"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/stdio.cjs",
       "source": "workspace_dependency",
-      "bytes": 22414,
-      "sha256": "sha256:175535c407e9aab76a49714b54ba6ae766b951f2f84f342440ba25837ee2ec7e"
+      "bytes": 22461,
+      "sha256": "sha256:8195a236bf04f85ac893ac2c245fa0cff76376657f2e9e6b8f67061d4e689b63"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/package.json",
       "source": "workspace_dependency",
-      "bytes": 5102,
-      "sha256": "sha256:c82767fbf0247c56e39a2b757245d56109a538a12ea0b6162fd65a1d3c0a3c52"
+      "bytes": 5282,
+      "sha256": "sha256:710bfd7fe143c7414c60807d7021356d154d575ca600002e1b2d7daddaf9a411"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/LICENSE",
+      "source": "workspace_dependency",
+      "bytes": 11357,
+      "sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/context.js",
+      "source": "workspace_dependency",
+      "bytes": 2329,
+      "sha256": "sha256:af5fef71f9eeb277925b2bd3e7fed1d021b71297bb187276f1331443bdca7a06"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/diag.js",
+      "source": "workspace_dependency",
+      "bytes": 3415,
+      "sha256": "sha256:a3d81c3751043237b8f8d711ee429ff3ac6b23b6a19a72db37ec58d06dbbcdf9"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/metrics.js",
+      "source": "workspace_dependency",
+      "bytes": 1512,
+      "sha256": "sha256:62990deaac6cf10a3964b2994888a71fde122d5493d93bd26c6a58c1c005cdc9"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/propagation.js",
+      "source": "workspace_dependency",
+      "bytes": 2829,
+      "sha256": "sha256:91b96f9ca8f609108cb86f22a0b0c3385e396b4ab51379f699c24d8ef8b8ae43"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/trace.js",
+      "source": "workspace_dependency",
+      "bytes": 2334,
+      "sha256": "sha256:f7726b527c2fb5a44584333ea6f18f62b04dd7dda1941c88cb03ddc56b007e5b"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/context-helpers.js",
+      "source": "workspace_dependency",
+      "bytes": 1309,
+      "sha256": "sha256:461287fee080c3ea9adf5e8ddd5deea7ab381ef363693ef3b8ea28bdd28ef7f3"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/internal/baggage-impl.js",
+      "source": "workspace_dependency",
+      "bytes": 1090,
+      "sha256": "sha256:bff56f4a6f14a9e5b66aac18e30e5d106a42733e6bcb0906a85b4da8f49052cf"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/internal/symbol.js",
+      "source": "workspace_dependency",
+      "bytes": 260,
+      "sha256": "sha256:214d3c7f348785e14b455e1b624f61fe2f0560913222cca06aac0fa3a0184e20"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/utils.js",
+      "source": "workspace_dependency",
+      "bytes": 1078,
+      "sha256": "sha256:95832782a42102cd5f51bc0fb7bdd29039584428dd7de8a2eec0ba76266d6ae7"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context-api.js",
+      "source": "workspace_dependency",
+      "bytes": 380,
+      "sha256": "sha256:a80b5a9032f0b57f00c844686a247a8148aec426641c36d66229b76766c44b43"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context/NoopContextManager.js",
+      "source": "workspace_dependency",
+      "bytes": 493,
+      "sha256": "sha256:8934f0a2c62ac4e989a0d774f2c1aa312775391ee747cf556a470fa91af5b9c4"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context/context.js",
+      "source": "workspace_dependency",
+      "bytes": 1662,
+      "sha256": "sha256:d506474bde12dd061d214cab9fad109cb514b945a1d547c24fb910a9bc87add9"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag-api.js",
+      "source": "workspace_dependency",
+      "bytes": 576,
+      "sha256": "sha256:dc79e9740e9e29c0db4e9484792be7ddb1ba06a0c18b64d8099e385139d421e0"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/ComponentLogger.js",
+      "source": "workspace_dependency",
+      "bytes": 1354,
+      "sha256": "sha256:7fdd6e4e2b11c4d62ec6302dd164dc8050f58e01ba1fd0c363ed3172b9b770d3"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/consoleLogger.js",
+      "source": "workspace_dependency",
+      "bytes": 2542,
+      "sha256": "sha256:17a99d639b3f30d7a79f43866d5f746dffbdaf58310c81a8f7f8874345aaacc8"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/internal/logLevelLogger.js",
+      "source": "workspace_dependency",
+      "bytes": 1028,
+      "sha256": "sha256:f7682355187f2d3fca407b0187f04371f87f7553c3c24ff0bd1a9d3b493152b9"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/types.js",
+      "source": "workspace_dependency",
+      "bytes": 1349,
+      "sha256": "sha256:f488c924076c7ae47c9d68b1a5c71d3c48b888b4f2c725319817dcf5a84af937"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/index.js",
+      "source": "workspace_dependency",
+      "bytes": 1755,
+      "sha256": "sha256:7f64d111c63ee84f9fcbc48aa08505d8495447910021686571cc7b2864873bc3"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/internal/global-utils.js",
+      "source": "workspace_dependency",
+      "bytes": 2165,
+      "sha256": "sha256:418ac827020f1392071224d5c316d2491758660b69156b446479c7f23318a3a0"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/internal/semver.js",
+      "source": "workspace_dependency",
+      "bytes": 4484,
+      "sha256": "sha256:f14f52d544700932493c15bbb09232f4394cc22857dce632ae7b0ba0a1dcbc36"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics-api.js",
+      "source": "workspace_dependency",
+      "bytes": 383,
+      "sha256": "sha256:37375a066886c816d513cb4952d34b0f5b97b4739fd4a85f5b5c25bd71c6171e"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/Metric.js",
+      "source": "workspace_dependency",
+      "bytes": 384,
+      "sha256": "sha256:fd892a62a833f22634308115187be05877ba2c8840a7516295d6fd1fac7df928"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeter.js",
+      "source": "workspace_dependency",
+      "bytes": 3063,
+      "sha256": "sha256:a02561fe285572a39e6974bcfce5f836999b30a41ee45d7200b893622b6c96f9"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeterProvider.js",
+      "source": "workspace_dependency",
+      "bytes": 463,
+      "sha256": "sha256:ac4deb270db7b4cd4a2ec5bcfd011665a8919ecc05fe75633ed54b2f4fb948ba"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation-api.js",
+      "source": "workspace_dependency",
+      "bytes": 407,
+      "sha256": "sha256:aa7ee0e2d163531841ec3e2d988062f376e5c3c1c7b64a0a25ab2e2e00889df7"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation/NoopTextMapPropagator.js",
+      "source": "workspace_dependency",
+      "bytes": 495,
+      "sha256": "sha256:611d4d366912da77092ab41588b100254d5cad2c560ba5ca6af0722666f4faf9"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation/TextMapPropagator.js",
+      "source": "workspace_dependency",
+      "bytes": 648,
+      "sha256": "sha256:58f23d4875ab477655b0a550adbac19b9533f31d759b1f3ffe2823cfa6d51baa"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace-api.js",
+      "source": "workspace_dependency",
+      "bytes": 371,
+      "sha256": "sha256:fd15af91ef8e3194eeee151a5d90ade6a7bda8a37beb9045ab421287809b190b"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NonRecordingSpan.js",
+      "source": "workspace_dependency",
+      "bytes": 1371,
+      "sha256": "sha256:fb16fd1b52330c96175a5be64759a5cc012b9efee88d7437829e70f234ac0dc1"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NoopTracer.js",
+      "source": "workspace_dependency",
+      "bytes": 2180,
+      "sha256": "sha256:cf8e909eead7a183f50d932df414db987d1a9f30ded9baffdd427f0d4ae5a49d"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NoopTracerProvider.js",
+      "source": "workspace_dependency",
+      "bytes": 449,
+      "sha256": "sha256:4c546516985352e0cac6ba0182d97f665a4ad10b11299f9d377ac1a2b982cbef"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracer.js",
+      "source": "workspace_dependency",
+      "bytes": 1262,
+      "sha256": "sha256:34eab6c2a3b3d268f28a20fdd86b006d5ee1fca75138e757822e5a2a48a820a7"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracerProvider.js",
+      "source": "workspace_dependency",
+      "bytes": 1455,
+      "sha256": "sha256:f7f08f474d0f795dd2d70d0055ad33f7dd1ff5a4a3abf53d1b53abd766dd9f37"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/SamplingResult.js",
+      "source": "workspace_dependency",
+      "bytes": 1029,
+      "sha256": "sha256:5da2dc9a480c2110422d9a3c15163bf20030739eba7c99c9eb1cb1b19dcfe38e"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/context-utils.js",
+      "source": "workspace_dependency",
+      "bytes": 1644,
+      "sha256": "sha256:763675875d182e0646445217fb01abda375f19b3e06719336a45997b45ca29f8"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/tracestate-impl.js",
+      "source": "workspace_dependency",
+      "bytes": 3427,
+      "sha256": "sha256:0c11c2ecc0e51e19f43b371deb4e76518257080cccbc0c14c15e15483a96b8e4"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/tracestate-validators.js",
+      "source": "workspace_dependency",
+      "bytes": 1315,
+      "sha256": "sha256:55b3c18f68b06fb14157425211a3fadda247775f43370d4beb2a85cfbe60c336"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/utils.js",
+      "source": "workspace_dependency",
+      "bytes": 292,
+      "sha256": "sha256:618fdeec47dd6e6132b6a7b42f7063c736a01da9786348715a545715983e02ee"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/invalid-span-constants.js",
+      "source": "workspace_dependency",
+      "bytes": 500,
+      "sha256": "sha256:18d91b3f9e6a001dc207ed97ed648462870d484ba215b5cb58b96e48c505b2a6"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/span_kind.js",
+      "source": "workspace_dependency",
+      "bytes": 1251,
+      "sha256": "sha256:9a995d23103ea4d2676733586ee190e639de5be854cda6063ae23c1975bea4ab"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/spancontext-utils.js",
+      "source": "workspace_dependency",
+      "bytes": 2047,
+      "sha256": "sha256:2f000337c1cf9e53bb5745ae763627802cf5cce38ba2b3a6c5385a6f59e141e6"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/status.js",
+      "source": "workspace_dependency",
+      "bytes": 687,
+      "sha256": "sha256:1af6c0c6b993d56ef90dc2351e5fb63a8cb5218abffa658264e08900a79665be"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/trace_flags.js",
+      "source": "workspace_dependency",
+      "bytes": 441,
+      "sha256": "sha256:01c3beb793d7d95fa8d4d81431409320094110396fd96935626a2a7143cee467"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/version.js",
+      "source": "workspace_dependency",
+      "bytes": 213,
+      "sha256": "sha256:6f5e43026e803452354d35f78dbb3e2e268a7ce481776dada5367a680f085478"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/package.json",
+      "source": "workspace_dependency",
+      "bytes": 2974,
+      "sha256": "sha256:c0d7c72331bc8cd456dd791f2f429ddafa1d0b5b8abeb4104e6deb12f18b4a86"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/ajv-formats/LICENSE",
@@ -3209,12 +3485,12 @@
   ],
   "third_party_notices": {
     "path": "THIRD_PARTY_NOTICES.txt",
-    "bytes": 56899,
-    "sha256": "sha256:5fef4a19c141c99556087f6619669ca3957c2a113e616e247ec2f7d7ae3a3ada",
+    "bytes": 68723,
+    "sha256": "sha256:6f4280d9b8a0083b4700258174fe8a50ff08945d85a2744d1a1d231b86c5adea",
     "sources": [
       {
         "package": "@modelcontextprotocol/core",
-        "version": "2.4.0",
+        "version": "2.5.0",
         "declared_license": "Apache-2.0",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/LICENSE",
@@ -3225,7 +3501,7 @@
       },
       {
         "package": "@modelcontextprotocol/server",
-        "version": "2.4.0",
+        "version": "2.5.0",
         "declared_license": "Apache-2.0",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/LICENSE",
@@ -3233,6 +3509,17 @@
         "source_sha256": "sha256:0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a",
         "notice_bytes": 12226,
         "notice_sha256": "sha256:f5854c00454b526e423bde71d45f2ae4d60678833360eac1327b900a79396ea6"
+      },
+      {
+        "package": "@opentelemetry/api",
+        "version": "1.9.1",
+        "declared_license": "Apache-2.0",
+        "method": "standalone_license_file",
+        "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/LICENSE",
+        "source_bytes": 11357,
+        "source_sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "notice_bytes": 11323,
+        "notice_sha256": "sha256:283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
       },
       {
         "package": "ajv",
@@ -3458,8 +3745,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4158501,
-    "sha256": "sha256:7d9c66f9d3badba01d23e628d8a058c690d822fe95f91cab09f679f8b0b0b166"
+    "bytes": 4244172,
+    "sha256": "sha256:001431b1396ab7498347fc1ee1f2147bfb17d1121364fa81461501bbcc5803ff"
   },
   "packaged_assets": [
     {
@@ -3482,8 +3769,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.txt",
-      "bytes": 56899,
-      "sha256": "sha256:5fef4a19c141c99556087f6619669ca3957c2a113e616e247ec2f7d7ae3a3ada"
+      "bytes": 68723,
+      "sha256": "sha256:6f4280d9b8a0083b4700258174fe8a50ff08945d85a2744d1a1d231b86c5adea"
     },
     {
       "path": "dist/migrations/001_managed_control_plane.pg.sql",

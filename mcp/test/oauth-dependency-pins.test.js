@@ -12,15 +12,15 @@ const sdkPins = Object.freeze({
     'claude-agent-sdk': '1.32.0',
 });
 const clientPins = Object.freeze({
-    mcp: '2.4.0',
-    'risk-fork-hosted-mcp': '2.4.0',
+    mcp: '2.5.0',
+    'risk-fork-hosted-mcp': '2.5.0',
     'claude-agent-sdk': '2.3.0',
 });
 const modernPins = Object.freeze({
-    '@modelcontextprotocol/client': '2.4.0',
+    '@modelcontextprotocol/client': '2.5.0',
     '@modelcontextprotocol/node': '2.1.2',
-    '@modelcontextprotocol/server': '2.4.0',
-    '@modelcontextprotocol/core': '2.4.0',
+    '@modelcontextprotocol/server': '2.5.0',
+    '@modelcontextprotocol/core': '2.5.0',
 });
 const load = (directory, name) => JSON.parse(readFileSync(
     path.join(repositoryRoot, directory, name), 'utf8',
