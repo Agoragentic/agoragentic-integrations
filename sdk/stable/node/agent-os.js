@@ -1239,8 +1239,23 @@ function readJsonValue(value, label, { inlineOnly = false, localKey = false } = 
         throw userError(label + ' requires JSON or a local .json file.');
     }
     try {
-        if (!fs.lstatSync(value).isFile()) throw new Error('Not a regular file');
-        return JSON.parse(fs.readFileSync(value, 'utf8'));
+        const { O_RDONLY, O_NONBLOCK = 0, O_NOFOLLOW = 0 } = fs.constants;
+        const fd = fs.openSync(value, O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
+        try {
+            const opened = fs.fstatSync(fd, { bigint: true });
+            if (!opened.isFile()) throw new Error('Not a regular file');
+            if (!O_NOFOLLOW) {
+                // Windows lacks O_NOFOLLOW. Check the name against the open file,
+                // then read only that handle even if the path is replaced later.
+                const named = fs.lstatSync(value, { bigint: true });
+                if (!named.isFile() || named.dev !== opened.dev || named.ino !== opened.ino) {
+                    throw new Error('Input changed');
+                }
+            }
+            return JSON.parse(fs.readFileSync(fd, 'utf8'));
+        } finally {
+            fs.closeSync(fd);
+        }
     } catch {
         // Parser errors can contain excerpts of the user's input.
         throw userError('Could not read ' + label + ' as a local JSON file.');

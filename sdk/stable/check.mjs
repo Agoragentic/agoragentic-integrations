@@ -124,6 +124,14 @@ probe(['--input-type=module', '-e', `
   assert.equal(redirects.length, 3);
   assert.equal(redirects[2], 'error');
   writeFileSync('input.json', '{"name":"sample"}');
+  const { mkdirSync, renameSync } = await import('node:fs');
+  mkdirSync('directory.json');
+  writeFileSync('broken.json', '{invalid');
+  if (process.platform !== 'win32') {
+    const { symlinkSync } = await import('node:fs');
+    symlinkSync('input.json', 'linked.json');
+    assert.notEqual(await runCli(['preview', '--file', 'linked.json'], { AGORAGENTIC_API_KEY: 'offline-fixture' }, io), 0);
+  }
   writeFileSync('input.txt', '{"name":"unintended"}');
   writeFileSync('true', '{"name":"shadow"}');
   const env = { AGORAGENTIC_API_KEY: 'offline-fixture' };
@@ -131,6 +139,10 @@ probe(['--input-type=module', '-e', `
     assert.notEqual(await runCli([...cmd, '--input-json', 'input.json'], env, io), 0);
     assert.notEqual(await runCli([...cmd, '--file', 'input.txt'], env, io), 0);
   }
+  for (const name of ['directory.json', 'broken.json', 'missing.json']) {
+    assert.notEqual(await runCli(['preview', '--file', name], env, io), 0);
+  }
+  renameSync('broken.json', 'rejected.json');
   assert.equal(bodies.length, 3);
   assert.equal(await runCli(['preview', '--file', 'input.json'], env, io), 0);
   assert.equal(JSON.parse(bodies.at(-1)).name, 'sample');
