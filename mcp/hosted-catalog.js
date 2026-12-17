@@ -16,7 +16,11 @@ const tools = require('./hosted-catalog.json').map((tool) => {
         throw new Error('Missing hosted catalog guidance for ' + tool.name);
     }
     const warning = tool.description.startsWith(pause) ? pause + ' ' : '';
-    return { ...tool, description: warning + guidance[tool.name] + ' ' + notice };
+    // These two hosted POSTs have effects that the offline adapter cannot perform.
+    const boundary = tool.name === 'agoragentic_register' || tool.name === 'agoragentic_x402_test'
+        ? 'Only the hosted endpoint performs this POST. The offline adapter refuses calls and accepts no credentials.'
+        : notice;
+    return { ...tool, description: warning + guidance[tool.name] + ' ' + boundary };
 });
 
 function catalogServer() {
