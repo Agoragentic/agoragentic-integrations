@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 150,
-    "sha256": "sha256:c5923cf4aee96e85acb2f886ceec9fa8f431af824721c41926cdd25dd136ade9"
+    "sha256": "sha256:080c6b2ecb4350efb41c831d483fa80a8e9e1359535f1fe10c58bc9da18e916f"
   },
   "reviewed_sources": [
     {
@@ -24,8 +24,8 @@
     },
     {
       "path": "mcp/package.json",
-      "bytes": 3356,
-      "sha256": "sha256:93f734b8e2100c856b837dddd8508726585126e6fc856fadf9c63486031bba3d"
+      "bytes": 3366,
+      "sha256": "sha256:c1b4c7dd9eb4460a2d7ad82a5b6f19f85e23108dc7cdf1a10cd39a71363b6e2b"
     },
     {
       "path": "risk-fork/LICENSE",
@@ -995,8 +995,8 @@
     {
       "path": "mcp/package.json",
       "source": "reviewed_source",
-      "bytes": 3356,
-      "sha256": "sha256:93f734b8e2100c856b837dddd8508726585126e6fc856fadf9c63486031bba3d"
+      "bytes": 3366,
+      "sha256": "sha256:c1b4c7dd9eb4460a2d7ad82a5b6f19f85e23108dc7cdf1a10cd39a71363b6e2b"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/LICENSE",
@@ -3745,8 +3745,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4244172,
-    "sha256": "sha256:001431b1396ab7498347fc1ee1f2147bfb17d1121364fa81461501bbcc5803ff"
+    "bytes": 4244182,
+    "sha256": "sha256:6bab8936bf0a2cf24b6ef0a0ef75c5f2b1bae4932375acb0d7101bbb9a0ccc63"
   },
   "packaged_assets": [
     {

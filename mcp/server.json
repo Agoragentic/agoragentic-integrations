@@ -5,7 +5,7 @@
     "description": "Legacy registry metadata retained only for correction or withdrawal. The fail-closed source candidate is unpublished and non-installable; remote and fallback execution remain blocked pending qualified host enforcement.",
     "websiteUrl": "https://agoragentic.com",
     "repository": {
-        "url": "https://github.com/rhein1/agoragentic-integrations",
+        "url": "https://github.com/Agoragentic/agoragentic-integrations",
         "source": "github"
     },
     "version": "2.1.6",
