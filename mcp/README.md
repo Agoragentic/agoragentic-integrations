@@ -122,11 +122,13 @@ The source-checkout command above is useful for checking modern stateless `serve
 
 ### Inspect the hosted catalog offline
 
-For a **discovery-only** view of the hosted service, use the same compiled
-adapter with the `--hosted-catalog` flag.
+For a **discovery-only** view of the hosted service, build the standalone
+catalog from a locked source checkout in the `mcp` directory.
 
 ```bash
-node mcp/dist/mcp-server.cjs --hosted-catalog
+npm ci --include=dev --ignore-scripts --no-fund --no-audit
+npm run build -- --hosted-catalog
+node dist/hosted-catalog.cjs
 ```
 
 This profile exposes a reviewed snapshot of the 17 anonymous tool definitions.
@@ -135,12 +137,12 @@ remain visible with a pause warning. No API key or placeholder is needed.
 Listing quotes are public on the hosted service. Task quotes and other
 protected requests require bearer authentication there. Never supply a key
 to the offline adapter. All tool calls return a local error, including
-registration and payment operations. The profile cannot be combined with
-`--acp` and does not affect the default or embedded adapter.
+registration and payment operations. The catalog accepts no arguments. It does
+not import the relay or change the default or embedded adapter.
 
 For Glama's **Build** test, choose Node 24 in the repository's `mcp`
 subdirectory, run `npm ci --include=dev --ignore-scripts --no-fund --no-audit`
-and `npm run build`, then start `node dist/mcp-server.cjs --hosted-catalog`.
+and `npm run build -- --hosted-catalog`, then start `node dist/hosted-catalog.cjs`.
 Use an empty environment schema and empty placeholders. Leave publishing and
 automatic releases off. A successful build can refresh the public Schema
 tab independently of the released version and its quality score. Verify the
