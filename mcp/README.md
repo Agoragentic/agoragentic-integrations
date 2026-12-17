@@ -111,7 +111,7 @@ Do not use the example as production qualification. The host implementation must
 ## Standalone protocol smoke
 
 ```bash
-git clone --depth 1 https://github.com/rhein1/agoragentic-integrations.git
+git clone --depth 1 https://github.com/Agoragentic/agoragentic-integrations.git
 cd agoragentic-integrations
 npm --prefix mcp ci
 npm --prefix mcp run build
@@ -217,9 +217,9 @@ versions retain the fixes for
 Checkout tests check every SDK lock entry for the exact reviewed version.
 
 The coordinated modern SDK inventory for MCP and the hosted bundle pins
-`@modelcontextprotocol/client@2.4.0`, `@modelcontextprotocol/server@2.4.0`, and
+`@modelcontextprotocol/client@2.5.0`, `@modelcontextprotocol/server@2.5.0`, and
 `@modelcontextprotocol/node@2.1.2`; both client and server use exactly
-`@modelcontextprotocol/core@2.4.0`. The hosted bundle's generated runtime,
+`@modelcontextprotocol/core@2.5.0`. The hosted bundle's generated runtime,
 source inventory, and third-party notices must match its reviewed dependency
 closure.
 

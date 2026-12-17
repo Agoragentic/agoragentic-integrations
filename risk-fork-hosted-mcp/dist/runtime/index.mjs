@@ -101,12 +101,12 @@ var require_package = __commonJS({
       license: "MIT",
       repository: {
         type: "git",
-        url: "git+https://github.com/rhein1/agoragentic-integrations.git",
+        url: "git+https://github.com/Agoragentic/agoragentic-integrations.git",
         directory: "mcp"
       },
       homepage: "https://agoragentic.com",
       bugs: {
-        url: "https://github.com/rhein1/agoragentic-integrations/issues"
+        url: "https://github.com/Agoragentic/agoragentic-integrations/issues"
       },
       devDependencies: {
         "@modelcontextprotocol/client": "2.5.0",
@@ -99955,7 +99955,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:c5923cf4aee96e85acb2f886ceec9fa8f431af824721c41926cdd25dd136ade9" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:080c6b2ecb4350efb41c831d483fa80a8e9e1359535f1fe10c58bc9da18e916f" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
