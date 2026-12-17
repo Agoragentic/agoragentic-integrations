@@ -69,3 +69,31 @@ test('candidate verifier rejects false source attribution and unmanifested files
     rmSync(extraFixture, { recursive: true, force: true });
   }
 });
+
+test('development CLI emits one JSON record without changing toolkit selection or approval boundaries', async () => {
+  const { runCli, parseArgs } = await import('../sdk/node/agent-os.js');
+  async function invoke(args, expected) {
+    let stdout = '', stderr = '';
+    const code = await runCli(args, {}, {
+      stdout: { write(chunk) { stdout += chunk; } },
+      stderr: { write(chunk) { stderr += chunk; } },
+    }, { spawn() { assert.fail('the fixture must never launch a child'); } });
+    assert.equal(code, expected);
+    assert.equal(code ? stdout : stderr, '');
+    const text = code ? stderr : stdout;
+    if (args.includes('--json')) assert.match(text, /^[^\r\n]+\n$/);
+    return JSON.parse(text);
+  }
+  const full = await invoke(['toolkit', 'json'], 0);
+  assert.deepEqual(await invoke(['toolkit', '--json'], 0), full);
+  assert.deepEqual(await invoke(['toolkit', 'commands'], 0).then(r => r.result.commands), full.result.commands);
+  assert.match((await invoke(['--json', 'help'], 0)).result, /--json/);
+  assert.equal((await invoke(['--json', 'unknown'], 2)).error, 'usage_error');
+  assert.equal((await invoke(['mcp', '--json'], 0)).result.operational, false);
+  assert.match((await invoke(['mcp', '--run', '--json'], 2)).message, /MCP_RISK_FORK_ENFORCEMENT_REQUIRED/);
+  assert.equal((await invoke(['explain-run', '--json', '--unexpected'], 2)).ok, false);
+  const child = parseArgs(['run', '--', 'node', '--json']);
+  assert.deepEqual(child.positionals, ['run', 'node', '--json']);
+  assert.equal(child.flags.json, undefined);
+  assert.equal(child.flags.yes, undefined);
+});

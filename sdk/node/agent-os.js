@@ -218,6 +218,8 @@ Usage:
   agoragentic run [--policy agoragentic.yaml] [--yes] -- <existing command>
   agoragentic-os doctor [--api-key amk_...] [--base-url URL]
   agora toolkit [commands|mcp|skills|exports|json]
+  --json   Compact JSON results and errors. Use before the -- separator.
+           toolkit --json continues to return the complete toolkit.
   agora env live --key-file ./key.json
   agora env sandbox
   agora mcp                 Print the fail-closed MCP security status
@@ -283,14 +285,20 @@ Safety:
 async function runCli(argv = process.argv.slice(2), env = process.env, io = defaultIo(), runtime = {}) {
     const parsed = parseArgs(argv);
     const command = parsed.positionals[0];
+    const singleLine = parsed.flags.json === true;
     const spawnProcess = runtime.spawn || spawn;
 
     if (!command || parsed.flags.help || command === 'help' || command === '--help' || command === '-h') {
-        io.stdout.write(usage());
+        if (singleLine) writeJson(io.stdout, { ok: true, command: 'help', result: usage() }, true);
+        else io.stdout.write(usage());
         return 0;
     }
 
-    if (command === 'explain-run') return explainRun(parsed, io);
+    if (command === 'explain-run') {
+        // Keep the offline reader's strict file-only allowlist.
+        if (singleLine) delete parsed.flags.json;
+        return explainRun(parsed, io, singleLine);
+    }
 
     const baseUrl = stringFlag(parsed.flags, 'base-url') || env.AGORAGENTIC_BASE_URL || DEFAULT_BASE_URL;
     const apiKey = stringFlag(parsed.flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
@@ -448,7 +456,7 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             command,
             base_url: baseUrl,
             result,
-        });
+        }, singleLine);
         return 0;
     } catch (err) {
         const status = err.status || err.exitCode || 1;
@@ -459,13 +467,13 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             message: err.message,
             status: err.status,
             response: err.response,
-        });
+        }, singleLine);
         return status === 0 ? 1 : status;
     }
 }
 
 // Read-only local presentation. A saved observation never establishes current liveness.
-function explainRun(parsed, io) {
+function explainRun(parsed, io, singleLine) {
     const ids = new Set();
     const runtimes = new Set();
     let nodes = 0;
@@ -534,11 +542,11 @@ function explainRun(parsed, io) {
         } finally {
             fs.closeSync(fd);
         }
-        writeJson(io.stdout, { ok: true, command: 'explain-run', source: 'local_snapshot', live_verified: false, result });
+        writeJson(io.stdout, { ok: true, command: 'explain-run', source: 'local_snapshot', live_verified: false, result }, singleLine);
         return 0;
     } catch {
         writeJson(io.stderr, { ok: false, command: 'explain-run', error: 'usage_error',
-            message: 'Use explain-run --file snapshot.json with one local plan and unambiguous, matching runtime receipts.' });
+            message: 'Use explain-run --file snapshot.json with one local plan and unambiguous, matching runtime receipts.' }, singleLine);
         return 2;
     }
 }
@@ -1363,6 +1371,10 @@ function parseArgs(argv) {
 
     for (let i = 0; i < argv.length; i += 1) {
         const token = argv[i];
+        if (token === '--json') {
+            flags.json = true;
+            continue;
+        }
         if (token === '--') {
             separatorUsed = true;
             positionals.push(...argv.slice(i + 1));
@@ -1591,8 +1603,8 @@ function escapePowerShell(value) {
     return String(value).replace(/`/g, '``').replace(/"/g, '`"');
 }
 
-function writeJson(stream, value) {
-    stream.write(`${JSON.stringify(value, null, 2)}\n`);
+function writeJson(stream, value, singleLine = false) {
+    stream.write(`${JSON.stringify(value, null, singleLine ? 0 : 2)}\n`);
 }
 
 function stringFlag(flags, name) {
