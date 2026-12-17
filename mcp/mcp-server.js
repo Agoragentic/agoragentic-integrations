@@ -2343,8 +2343,34 @@ async function runMcpRelay({ enforcementBoundary } = {}) {
         );
     }
 
+    // An explicit CLI-only view of the reviewed anonymous hosted contract.
+    // Never open an enforcement session or dispatch to the fallback executor.
+    function buildCatalogServer() {
+        const notice = 'Hosted reference only. This catalog cannot execute tools or accept credentials.';
+        const server = new Server(
+            { name: 'agoragentic-hosted-catalog', version: PACKAGE_VERSION },
+            {
+                capabilities: { tools: {} },
+                instructions: notice + ' Public discovery needs no key. Use secure bearer authentication only on protected hosted requests.',
+            },
+        );
+        const tools = require('./hosted-catalog.json').map((tool) => ({
+            ...tool,
+            description: tool.description + ' ' + notice,
+        }));
+        server.setRequestHandler('tools/list', modernEnvelopeGuard(server, async () => ({ tools })));
+        server.setRequestHandler('tools/call', modernEnvelopeGuard(server, async () => ({
+            isError: true,
+            content: [{ type: 'text', text: notice }],
+        })));
+        return server;
+    }
+
     async function buildRelayServer() {
         if (shutdownRequested) throw relayShuttingDownError();
+        if (require.main === module && process.argv.includes('--hosted-catalog')) {
+            return buildCatalogServer();
+        }
         let remoteSession = null;
         try {
             remoteSession = await openRemoteClient({ enforcementBoundary }, () => shutdownRequested);
@@ -2843,6 +2869,10 @@ async function runAcpAdapter({ enforcementBoundary } = {}) {
 const entrypoint = ACP_MODE ? runAcpAdapter : runMcpRelay;
 
 if (require.main === module) {
+    if (ACP_MODE && process.argv.includes('--hosted-catalog')) {
+        console.error('Choose either --acp or --hosted-catalog.');
+        process.exit(2);
+    }
     entrypoint().catch((error) => {
         const message = error instanceof Error ? error.stack || error.message : String(error);
         console.error(`[agoragentic-mcp] fatal: ${message}`);
