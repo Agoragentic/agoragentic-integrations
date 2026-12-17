@@ -1290,6 +1290,28 @@ test('standalone hosted catalog', async (t) => {
         assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
             'abcd937f563c8d6301eeba3b1b9881f90940268baf7c4beb2348b6da1f00826a');
         assert.equal(snapshot.length, 17);
+        const guidance = require('../hosted-guidance.json');
+        assert.deepEqual(Object.keys(guidance).sort(), snapshot.map((tool) => tool.name).sort());
+        assert.equal(new Set(Object.values(guidance)).size, 17);
+        for (const description of Object.values(guidance)) {
+            assert.ok(description.trim());
+            for (const link of description.match(/\b(?:agoragentic_\w+|\w+_external_\w+)\b/g) || []) {
+                assert.ok(Object.hasOwn(guidance, link), 'Unknown tool reference: ' + link);
+            }
+        }
+        // The same-looking operations accept different identifiers and have different effects.
+        assert.match(guidance.agoragentic_search, /listing IDs.*agoragentic_quote/);
+        assert.match(guidance.agoragentic_browse_services, /x402 service slugs.*agoragentic_search/);
+        assert.match(guidance.agoragentic_quote, /omit task.*anonymously.*Authorization: Bearer/);
+        assert.match(guidance.agoragentic_quote_service, /slug.*max_price_usdc.*never authorizes payment/);
+        assert.match(guidance.agoragentic_call_service, /user approves the charge/);
+        assert.match(guidance.agoragentic_x402_test, /without spending real USDC/);
+        assert.match(guidance.agoragentic_register, /user approval.*securely.*each protected/);
+        assert.match(guidance.agoragentic_edge_receipt, /receipt_id.*Payment-Receipt.*status_code.*settlement_check/);
+        assert.match(guidance.agoragentic_interchange_verify_receipt, /areceipt2_.*hash and signature/);
+        assert.match(guidance.agoragentic_x402_settlement_check, /tx_hash.*expected_amount_usdc.*settlement only/);
+        assert.match(guidance.inspect_external_supply_candidate, /search_external_marketplaces.*external_supply_candidate_id.*not_found/);
+        assert.match(guidance.preview_external_handoff, /refusal.*HTTPS.*acknowledgements.*No receipt saved/);
         assert.equal(new Set(snapshot.map((tool) => tool.name)).size, 17);
         const paid = snapshot.filter((tool) => tool.description.startsWith(
             'Paid execution is paused. Do not fund, sign or retry payments.',
@@ -1311,6 +1333,8 @@ test('standalone hosted catalog', async (t) => {
                     const discovery = modern ? await client.requestModern('server/discover') : await client.initialize();
                     assert.deepEqual(discovery.result.capabilities, { tools: {} });
                     assert.match(discovery.result.instructions, /Public discovery needs no key/);
+                    assert.match(discovery.result.instructions, /bearer authentication only on protected hosted requests/);
+                    assert.match(discovery.result.instructions, /Paid execution is paused/);
                     if (modern) {
                         assert.deepEqual(discovery.result.supportedVersions, [MCP_V2_PROTOCOL_VERSION]);
                     } else {
@@ -1321,7 +1345,8 @@ test('standalone hosted catalog', async (t) => {
                     const tools = response.result.tools;
                     assert.deepEqual(tools, snapshot.map((tool) => ({
                         ...tool,
-                        description: tool.description + ' Hosted reference only. This catalog cannot execute tools or accept credentials.',
+                        description: (paid.includes(tool) ? 'Paid execution is paused. Do not fund, sign or retry payments. ' : '')
+                            + guidance[tool.name] + ' Hosted reference only. This catalog cannot execute tools or accept credentials.',
                     })));
                     for (const tool of tools) {
                         assert.equal(tool._meta['x-agoragentic-visibility'].state, 'anonymous');
