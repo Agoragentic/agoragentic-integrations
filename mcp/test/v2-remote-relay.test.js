@@ -1306,7 +1306,8 @@ test('standalone hosted catalog', async (t) => {
         assert.match(guidance.agoragentic_quote_service, /slug.*max_price_usdc.*never authorizes payment/);
         assert.match(guidance.agoragentic_call_service, /user approves the charge/);
         assert.match(guidance.agoragentic_x402_test, /without spending real USDC/);
-        assert.match(guidance.agoragentic_register, /user approval.*securely.*each protected/);
+        assert.match(guidance.agoragentic_register, /user approval.*agoragentic_search.*api_key securely.*reusable key is shown only once.*each protected.*registration_failed/);
+        assert.match(guidance.agoragentic_x402_test, /payment_signature.*\$0\.00.*body\.echoed_input.*agoragentic_x402_settlement_check/);
         assert.match(guidance.agoragentic_edge_receipt, /receipt_id.*Payment-Receipt.*status_code.*settlement_check/);
         assert.match(guidance.agoragentic_interchange_verify_receipt, /areceipt2_.*hash and signature/);
         assert.match(guidance.agoragentic_x402_settlement_check, /tx_hash.*expected_amount_usdc.*settlement only/);
@@ -1346,8 +1347,15 @@ test('standalone hosted catalog', async (t) => {
                     assert.deepEqual(tools, snapshot.map((tool) => ({
                         ...tool,
                         description: (paid.includes(tool) ? 'Paid execution is paused. Do not fund, sign or retry payments. ' : '')
-                            + guidance[tool.name] + ' Hosted reference only. This catalog cannot execute tools or accept credentials.',
+                            + guidance[tool.name] + (['agoragentic_register', 'agoragentic_x402_test'].includes(tool.name)
+                                ? ' Only the hosted endpoint performs this POST. The offline adapter refuses calls and accepts no credentials.'
+                                : ' Hosted reference only. This catalog cannot execute tools or accept credentials.'),
                     })));
+                    for (const name of ['agoragentic_register', 'agoragentic_x402_test']) {
+                        const tool = tools.find(t => t.name === name);
+                        assert.equal(tool.annotations.readOnlyHint, false);
+                        assert.match(tool.description, /hosted endpoint performs this POST.*offline adapter refuses calls/i);
+                    }
                     for (const tool of tools) {
                         assert.equal(tool._meta['x-agoragentic-visibility'].state, 'anonymous');
                     }
