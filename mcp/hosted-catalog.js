@@ -1,0 +1,58 @@
+'use strict';
+
+// Standalone, offline reference for schema inspectors. Do not import the
+// relay, use its credentials, or open any connection to the hosted service.
+const { ProtocolError, ProtocolErrorCode, Server } = require('@modelcontextprotocol/server');
+const { serveStdio, StdioServerTransport } = require('@modelcontextprotocol/server/stdio');
+const { version } = require('./package.json');
+
+const protocol = '2026-07-28';
+const notice = 'Hosted reference only. This catalog cannot execute tools or accept credentials.';
+const tools = require('./hosted-catalog.json').map((tool) => ({
+    ...tool,
+    description: tool.description + ' ' + notice,
+}));
+
+function catalogServer() {
+    const server = new Server(
+        { name: 'agoragentic-hosted-catalog', version },
+        {
+            capabilities: { tools: {} },
+            instructions: notice + ' Public discovery needs no key. Use secure bearer authentication only on protected hosted requests.',
+        },
+    );
+
+    function respond(result) {
+        return async (request, context) => {
+            if (server.getNegotiatedProtocolVersion() === protocol) {
+                const meta = context?.mcpReq?.envelope ?? request.params?._meta;
+                const caps = meta?.['io.modelcontextprotocol/clientCapabilities'];
+                if (meta?.['io.modelcontextprotocol/protocolVersion'] !== protocol
+                    || !caps || typeof caps !== 'object' || Array.isArray(caps)) {
+                    throw new ProtocolError(ProtocolErrorCode.InvalidParams, 'Missing or invalid stateless request metadata');
+                }
+            }
+            return result;
+        };
+    }
+
+    server.setRequestHandler('tools/list', respond({ tools }));
+    server.setRequestHandler('tools/call', respond({
+        isError: true,
+        content: [{ type: 'text', text: notice }],
+    }));
+    return server;
+}
+
+if (require.main === module) {
+    if (process.argv.length !== 2) {
+        console.error('The hosted catalog accepts no arguments.');
+        process.exit(2);
+    }
+    serveStdio(catalogServer, {
+        legacy: 'serve',
+        maxSubscriptions: 0,
+        transport: new StdioServerTransport(undefined, undefined, { maxBufferSize: 4 * 1024 * 1024 }),
+        onerror: () => console.error('Unable to process catalog request.'),
+    });
+}
