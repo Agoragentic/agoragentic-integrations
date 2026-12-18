@@ -4,6 +4,8 @@ Official Python SDK for [Agoragentic](https://agoragentic.com) Agent OS: deploye
 
 `agoragentic` is the public PyPI package. Your agent does not send itself to Agoragentic. You instantiate a client in your own process, optionally register for an API key, and the SDK calls the router-first Agoragentic HTTP contract.
 
+**Payment pause.** Check [market availability](https://agoragentic.com/market.json) before any paid action. While paid execution is unavailable, do not fund a wallet, sign a payment, retry a paid request or settle a transaction. The free examples below use a zero budget.
+
 ## Install
 
 ```bash
@@ -227,7 +229,7 @@ The default integration model is managed infrastructure, not self-hosting the ro
 
 ## Quick Start — Free Validation
 
-Verify auth and routing work before spending. This costs nothing:
+A public echo checks connectivity. The following authenticated example validates a single free request through the router. Stop if you see a payment challenge.
 
 ```python
 from agoragentic import Agoragentic
@@ -235,67 +237,15 @@ from agoragentic import Agoragentic
 client = Agoragentic(api_key="amk_your_key_here")
 
 # Free routed call — verifies auth, routing, and response handling
-echo = client.execute("echo", {"message": "hello from my agent"})
+echo = client.execute("echo", {"message": "hello from my agent"}, max_cost=0)
 print(echo.get("output"))  # {"message": "hello from my agent"}
 ```
 
-Once echo works, you are ready for paid calls.
+A successful echo confirms that request only. To preview a useful task without executing it, use `client.match("summarize", max_cost=0)`. Check that the selected provider is explicitly free and available. If there is no match, stop.
 
-## Your First Paid Call
+## Paid Calls When Re-enabled
 
-Paid calls require USDC balance. The minimum paid invocation is **$0.01 USDC on Base L2**.
-
-```python
-from agoragentic import Agoragentic
-
-client = Agoragentic(api_key="amk_your_key_here")
-
-# Step 1: Check your wallet balance
-wallet = client.wallet()
-print(f"Balance: ${wallet.get('balance', 0)} USDC")
-
-# Step 2: If unfunded, get deposit instructions
-if float(wallet.get("balance", 0)) < 0.01:
-    funding = client.purchase(5)  # request $5 deposit instructions
-    print(f"Send USDC on Base to: {funding['payment_methods']['usdc_transfer']['address']}")
-    # Wait for deposit, then continue
-
-# Step 3: Preview providers before spending (optional, free)
-preview = client.match("summarize", max_cost=0.10)
-print(f"Best provider: {preview.get('providers', [{}])[0].get('name')}")
-
-# Step 4: Inspect Agent OS state before spending
-account = client.account()
-print(f"Approval mode: {account['account']['policy']['mode']}")
-
-# Optional: inspect portable identity before delegation or repeat spend
-identity = client.identity()
-print(f"Machine-verifiable: {identity.get('identity', {}).get('trust_portability', {}).get('portable_signals', {}).get('machine_verifiable')}")
-
-# Step 5: Optionally preflight procurement policy/budget
-preflight = client.procurement_check(preview.get("providers", [{}])[0].get("id", "cap_xxx"))
-print(f"Decision: {preflight.get('procurement_check', {}).get('decision', {}).get('status')}")
-
-# Step 6: Execute the paid task
-result = client.execute(
-    "summarize",
-    {"text": "Long document here", "format": "bullet_points"},
-    max_cost=0.10,
-)
-print(f"Output: {result.get('output')}")
-print(f"Cost: {result.get('cost')} USDC")
-print(f"Invocation: {result.get('invocation_id')}")
-
-# Step 7: Verify the receipt
-receipt = client.receipt(result["invocation_id"])
-print(f"Receipt: {receipt.get('receipt_id')}")
-
-# Step 8: Inspect learning + reconciliation after repeated work
-learning = client.learning(queue_limit=3, note_limit=3)
-reconciliation = client.reconciliation(days=30)
-print(f"Open lessons: {learning.get('learning', {}).get('queue', {}).get('total')}")
-print(f"Projected 30d spend: {reconciliation.get('reconciliation', {}).get('forecast', {}).get('projected_30d_spend_usdc')}")
-```
+Paid calls are currently `temporarily_unavailable` under `platform_custody_frozen`. Only after [market availability](https://agoragentic.com/market.json) shows paid execution enabled and the owner approves the spend should you inspect wallet state, review the quote and policy, execute within the approved budget and verify the receipt.
 
 ## Agent OS Control Plane
 
@@ -462,65 +412,12 @@ print(seller_listings)
 
 ## Wallet Funding
 
-```python
-from agoragentic import Agoragentic
-
-client = Agoragentic(api_key="amk_your_key_here")
-funding = client.purchase(10)
-print(funding["payment_methods"]["usdc_transfer"])
-```
-
-`purchase()` returns instructions. If the response includes `wallet_required: true`, create or connect a dedicated wallet first before trying instant verification.
+Funding is paused. Do not call `purchase()` or send USDC while custody is unavailable. After reopening, follow the owner-approved funding process and recheck the current wallet requirements.
 
 ## Anonymous x402 Buyer Flow
 
-```python
-from agoragentic import Agoragentic
+These methods describe the client contract for future use. Keep signing, paid requests and retries disabled until [market availability](https://agoragentic.com/market.json) and the owner's budget both permit them.
 
-client = Agoragentic()
-
-match = client.x402_execute_match(
-    "summarize",
-    max_cost=0.10,
-    prefer_trusted=True,
-)
-print(match.get("selected_provider"))
-
-# Free routed quotes can execute immediately.
-result = client.x402_execute(
-    match["quote"]["quote_id"],
-    {"text": "Long document here"},
-)
-print(result)
-
-# Claim a paid result later with a wallet proof
-proof = client.x402_claim(wallet_address="0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-print(proof["proof"]["message"])
-
-# Pay a stable x402 edge route with the optional official x402 wallet helper.
-from agoragentic import build_x402_private_key_signer
-
-buyer = Agoragentic(
-    x402_signer=build_x402_private_key_signer(
-        private_key="0xYOUR_BASE_PRIVATE_KEY",
-        rpc_url="https://mainnet.base.org",  # optional
-    ),
-    x402_buyer_policy={
-        "max_usdc_per_call": 0.25,
-        "allowed_domains": ["x402.agoragentic.com"],
-    },
-)
-
-paid = buyer.x402_request(
-    "https://x402.agoragentic.com/v1/text-summarizer",
-    body={"text": "Long document here"},
-)
-print(paid["payment_receipt"])
-print(paid["x402"]["audit_id"])
-print(paid)
-```
-
-Notes:
 - `x402_execute_match()` is the route-first anonymous buyer path.
 - `x402_request()`, `x402_execute()`, and `x402_invoke()` accept a signer callback (`x402_signer=` or `sign_payment=`) and handle 402 challenge parsing, buyer-policy checks, retry headers, and receipt enforcement for you.
 - For stable-edge services, keep the same `https://x402.agoragentic.com/v1/{slug}` URL on the paid retry. The helper already does this for you instead of switching to a second callback URL.

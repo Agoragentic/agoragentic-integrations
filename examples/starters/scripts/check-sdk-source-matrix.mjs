@@ -1,6 +1,8 @@
 // Compare actual SDK source snapshots without installing anything or contacting a provider.
 // Run from a checkout containing both git objects. The working folders and pins stay intact.
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { assembleStable } from '../../../sdk/stable/assemble.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, execFile } from 'node:child_process';
@@ -16,6 +18,53 @@ const target = new Map([
   ['1.7.1','8724c7e020f8ac5b23a9f935518b649d23de5061'],
   ['1.7.2','5da803b32db72a383003a101a0b22f77ab1f3d32']
 ]);
+// The released snapshots below require the string workaround. Exercise the
+// actual working SDK and CLI sources separately so a numeric zero cannot vanish.
+async function checkMatchBudgets() {
+  const require = createRequire(import.meta.url);
+  const originalFetch = globalThis.fetch;
+  const baseUrl = 'http://127.0.0.1:1';
+  const apiKey = 'starter_offline_key';
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'starter-match-'));
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    const target = new URL(url);
+    assert.equal(target.origin, baseUrl);
+    assert.equal(target.pathname, '/api/execute/match');
+    assert.equal(target.searchParams.get('task'), 'echo');
+    assert.equal(init.method, 'GET');
+    requests.push(target.searchParams.getAll('max_cost'));
+    return Response.json({ task: 'echo', providers: [], matches: 0 });
+  };
+  try {
+    for (const dir of ['sdk/stable/node', 'sdk/node']) {
+      const source = dir === 'sdk/node' ? path.join(root, dir) : assembleStable(work, 'node').source;
+      const sdk = require(path.join(source, 'index.js'));
+      const { runCli } = require(path.join(source, 'agent-os.js'));
+      const client = sdk({ baseUrl, apiKey });
+      for (const budget of [0, '0', 0.01, undefined, null]) {
+        const expected = budget == null ? [] : [String(budget)];
+        await client.match('echo', budget === undefined ? {} : { max_cost: budget });
+        assert.deepEqual(requests.splice(0), [expected], dir + ' SDK budget ' + budget);
+        if (budget === null || typeof budget === 'string') continue;
+        const args = ['match', '--task', 'echo'];
+        if (budget !== undefined) args.push('--max-cost', String(budget));
+        const cliEnv = { AGORAGENTIC_API_KEY: apiKey, AGORAGENTIC_BASE_URL: baseUrl };
+        const io = { stdout: { write() {} }, stderr: { write() {} } };
+        assert.equal(await runCli(args, cliEnv, io), 0);
+        assert.deepEqual(requests.splice(0), [expected], dir + ' CLI budget ' + budget);
+      }
+      console.log('PASS', dir, 'SDK and CLI match budgets');
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
+await checkMatchBudgets();
+if (process.argv.includes('--current-only')) process.exit(0);
+
 const sandbox = fs.mkdtempSync(path.join(os.tmpdir(),'starter-parity-'));
 const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>
   /^(PATH|SystemRoot|ComSpec|PATHEXT|WINDIR|TEMP|TMP|TMPDIR)$/i.test(key)));

@@ -23,13 +23,17 @@ This integration is represented as a local-provider listing contract:
 - Listing ID: `repobrain.retrieve_context`
 - Listing type: `service`
 - Pricing model: `free`
-- Runtime mode: local/self-hosted
+- Runtime mode: educational use only, local/self-hosted
 - Public endpoint: none by default
 - Primary use: retrieve ranked repository context for an agent planning or reviewing code work
 
 See [`repobrain.retrieve_context.manifest.json`](./repobrain.retrieve_context.manifest.json) for the machine-readable contract.
 
+The [partner's v1 adapter](https://github.com/hieuchaydi/RepoBrain/tree/2b43d9d7ec492e4a231337469ab4abef3f2a76de/integrations/agoragentic_v1) returns `repobrain-local` and `educational_only`. Consumers of the earlier draft should replace the old source and provider value `repobrain` and mode `local_only`. Commercial use is outside this contract.
+
 ## Request Shape
+
+Trim the query and use 1–2,000 characters. Select 1–20 results (default 8). Keep the selected repository inside the owner-approved workspace. The examples below are synthetic.
 
 ```json
 {
@@ -48,16 +52,19 @@ See [`repobrain.retrieve_context.manifest.json`](./repobrain.retrieve_context.ma
     {
       "path": "server/routes/auth.js",
       "score": 0.91,
-      "source": "repobrain",
+      "source": "repobrain-local",
+      "confidence": 0.85,
       "snippet": "..."
     }
   ],
   "metadata": {
-    "provider": "repobrain",
-    "mode": "local_only"
+    "provider": "repobrain-local",
+    "mode": "educational_only"
   }
 }
 ```
+
+Snippets are optional and limited to 420 characters. Run `python repobrain/test_contract.py` from the repository root with `jsonschema` installed to validate the examples and boundaries offline.
 
 ## Guardrails
 

@@ -1,7 +1,8 @@
 # Stable npm releases
 
 The [Node SDK](node) and [Agent OS CLI](agent-os-cli) in this directory are the
-sources for npm 1.7.3. The separate [1.8 preview](../../docs/FRONT_DOOR_RELEASE_CANDIDATE.md)
+1.7.3 release line. The working sources include an unpublished fix for
+numeric zero in match requests. The published packages have not changed. The separate [1.8 preview](../../docs/FRONT_DOOR_RELEASE_CANDIDATE.md)
 and the standalone MCP package stay outside both release archives.
 
 Both packages start from the published npm 1.7.2 archives. The SDK retains
