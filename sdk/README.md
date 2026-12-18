@@ -7,8 +7,8 @@ The development sources below include work for a separate preview.
 
 | Stable npm package | Release source | Version |
 | --- | --- | --- |
-| `agoragentic` | [Node SDK](stable/node/) | 1.7.4 |
-| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.4 |
+| `agoragentic` | [Node SDK](stable/node/) | 1.7.5 |
+| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.5 |
 
 ## Development sources and Python package
 
