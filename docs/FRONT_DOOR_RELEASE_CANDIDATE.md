@@ -28,7 +28,9 @@ local policy through the installed umbrella CLI, executes an installed Python
 tool through the governance boundary, and verifies that its local receipt does
 not retain the fixture payload.
 
-The build emits a SHA-256 manifest with `publish_authorized: false`. The
+The v2 SHA-256 manifest records Node and Python source versions separately.
+Verify older v1 artifacts with the verifier from their build revision.
+The manifest keeps `publish_authorized: false`. The
 candidate workflow has read-only repository permissions and retains the
 verified files as a short-lived workflow artifact. Registry publication and a
 post-publication `npx`/`pip` new-user trial remain separate owner-reviewed

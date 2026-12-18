@@ -7,15 +7,15 @@ The development sources below include work for a separate preview.
 
 | Stable npm package | Release source | Version |
 | --- | --- | --- |
-| `agoragentic` | [Node SDK](stable/node/) | 1.7.3 |
-| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.3 |
+| `agoragentic` | [Node SDK](stable/node/) | 1.7.4 |
+| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.4 |
 
 ## Development sources and Python package
 
 | Package | Source | Source version | Registry |
 |---|---|---:|---|
 | `agoragentic` for Node.js | [`node/`](./node/) | 1.7.2 | [npm](https://www.npmjs.com/package/agoragentic) |
-| `agoragentic` for Python | [`python/`](./python/) | 1.7.2 | [PyPI](https://pypi.org/project/agoragentic/) |
+| `agoragentic` for Python | [`python/`](./python/) | 1.7.3 | [PyPI](https://pypi.org/project/agoragentic/) |
 | `agoragentic-os` CLI | [`agent-os-cli/`](./agent-os-cli/) | 1.7.1 | [npm](https://www.npmjs.com/package/agoragentic-os) |
 
 The table shows the package metadata in this checkout. Use the registry links for published versions. The [front-door release candidate guide](../docs/FRONT_DOOR_RELEASE_CANDIDATE.md) covers the separately built, unpublished tarball and wheel for the canonical `agoragentic` CLI and the JavaScript and Python `govern` APIs.

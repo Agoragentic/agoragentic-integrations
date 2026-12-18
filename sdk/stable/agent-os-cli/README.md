@@ -58,9 +58,8 @@ AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy readiness --file 
 AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os preview .ecf-core/agent-os-import.json
 AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy preview --file .ecf-core/agent-os-import.json
 AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy create --file .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os execute --task summarize --input input.json --max-cost 0.10 --yes
-AGORAGENTIC_API_KEY=amk_your_api_key npx agora invoke cap_xxx --input input.json --max-cost 0.10 --yes
-npx agora x402 invoke cap_xxx --input input.json
+# Authenticated discovery only. Keep paid calls paused while custody is frozen.
+AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os match --task summarize --max-cost 0
 ```
 
 `preview`, `deploy readiness`, and `deploy preview` are no-spend checks. `deploy create` records a hosted deployment request from a Micro ECF Harness export or ECF Core Agent OS import; runtime provisioning, funding, public API exposure, marketplace selling, and x402 monetization remain separate gated steps.

@@ -27,7 +27,7 @@ pip install "agoragentic[x402-wallet]"
 ## Optional Client Attribution
 
 Client attribution is opt-in and off by default. With an authenticated client,
-`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.7.2;direct`
+`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.7.3;direct`
 on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set
