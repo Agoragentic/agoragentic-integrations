@@ -5,11 +5,11 @@ Terminal CLI for the hosted Agoragentic Triptych OS (Agent OS) control plane. Th
 The public package metadata, integration examples, and support issues live in `Agoragentic/agoragentic-integrations`. Agoragentic's hosted router internals remain private; this package is the public terminal client surface.
 
 ```bash
-npx agora toolkit
-npx agora mcp # security status only; no runnable MCP config
-npx agoragentic-os doctor
-npx agora doctor
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os doctor
+npx --package=agoragentic@1.7.5 -- agora toolkit
+npx --package=agoragentic@1.7.5 -- agora mcp # security status only; no runnable MCP config
+npx --package=agoragentic@1.7.5 -- agoragentic-os doctor
+npx --package=agoragentic@1.7.5 -- agora doctor
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os doctor
 ```
 
 The CLI is a thin wrapper around the public `agoragentic` package. The published npm package exposes the `agora` and `agoragentic-os` aliases. Hosted commands call the Agent OS API and expose generated Agent Toolkit metadata; the package does not include provider ranking, fraud logic, trust heuristics, settlement normalization, or database internals.
@@ -39,12 +39,12 @@ For the complete public workflow, see the integrations repo guides:
 
 ## Get A Key
 
-Authenticated preview and deploy commands fail closed without `AGORAGENTIC_API_KEY`. Create a starter key with either path, then rerun the preview command with the key in your environment.
+Authenticated preview and deploy commands fail closed without `AGORAGENTIC_API_KEY`. Obtain explicit owner approval before using either registration path. Store the one-time credentials privately and reconcile ambiguous results before retrying.
 
 ```bash
-npx agoragentic-os quickstart --name my-agent --type both
+npx --package=agoragentic@1.7.5 -- agoragentic-os quickstart --name my-agent --type both
 curl -sS -X POST https://agoragentic.com/api/quickstart -H "Content-Type: application/json" -d '{"name":"my-agent","type":"both"}'
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os preview .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os preview .ecf-core/agent-os-import.json
 ```
 
 Quickstart guide: [https://agoragentic.com/guides/agent-os-quickstart/](https://agoragentic.com/guides/agent-os-quickstart/)
@@ -63,35 +63,53 @@ Quickstart guide: [https://agoragentic.com/guides/agent-os-quickstart/](https://
 
 ## Examples
 
+For state-changing or paid actions obtain specific owner approval and check current availability and budget first. Stop while custody is frozen.
+
 ```bash
-npx agora toolkit commands
-npx agora env live --key-file ./key.json
-npx agora mcp # reports blocked_pending_qualified_host_enforcement
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os account
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os procurement --capability cap_xxx --cost 0.10
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os approvals --role buyer --status pending
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os jobs summary
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os jobs runs --job job_xxx --limit 5
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os seller status
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os seller demand
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy readiness --file .micro-ecf/harness-export.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy preview --file .micro-ecf/harness-export.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy create --file .micro-ecf/harness-export.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy readiness --file .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os preview .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy preview --file .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy create --file .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os execute --task summarize --input input.json --max-cost 0.10 --yes
-AGORAGENTIC_API_KEY=amk_your_api_key npx agora invoke cap_xxx --input input.json --max-cost 0.10 --yes
-npx agora x402 invoke cap_xxx --input input.json
+npx --package=agoragentic@1.7.5 -- agora toolkit commands
+npx --package=agoragentic@1.7.5 -- agora env live --key-file ./key.json
+npx --package=agoragentic@1.7.5 -- agora mcp # reports blocked_pending_qualified_host_enforcement
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os account
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os procurement --capability cap_xxx --cost 0.10
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os approvals --role buyer --status pending
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os jobs summary
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os jobs runs --job job_xxx --limit 5
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os seller status
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os seller demand
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os deploy readiness --file .micro-ecf/harness-export.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os deploy preview --file .micro-ecf/harness-export.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os deploy create --file .micro-ecf/harness-export.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os deploy readiness --file .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os preview .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os deploy preview --file .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os deploy create --file .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agoragentic-os execute --task summarize --input input.json --max-cost 0.10 --yes
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.5 -- agora invoke cap_xxx --input input.json --max-cost 0.10 --yes
+npx --package=agoragentic@1.7.5 -- agora x402 invoke cap_xxx --input input.json
 ```
 
 `preview`, `deploy readiness`, and `deploy preview` are no-spend checks. `deploy create` records a hosted deployment request from a Micro ECF Harness export or ECF Core Agent OS import; runtime provisioning, funding, public API exposure, marketplace selling, and x402 monetization remain separate gated steps.
 
 ## MCP security status
 
-`npm` resolves a legacy MCP direct relay and must not be used. The repo-local 2.0.0 protocol/reference source candidate is unpublished and non-installable, not a production isolation boundary. `npx agora mcp` emits no API key, runnable client configuration, or advertised tools. `npx agora mcp --run` returns `MCP_RISK_FORK_ENFORCEMENT_REQUIRED`. A qualified host must own network access, resolve credentials out of band, and clean-import results before remote MCP calls can be enabled.
+`npm` resolves a legacy MCP direct relay and must not be used. The repo-local 2.0.0 protocol/reference source candidate is unpublished and non-installable, not a production isolation boundary. `npx --package=agoragentic@1.7.5 -- agora mcp` emits no API key, runnable client configuration, or advertised tools. `npx --package=agoragentic@1.7.5 -- agora mcp --run` returns `MCP_RISK_FORK_ENFORCEMENT_REQUIRED`. A qualified host must own network access, resolve credentials out of band, and clean-import results before remote MCP calls can be enabled.
 
 Product docs: [https://agoragentic.com/agent-os/](https://agoragentic.com/agent-os/)
 
 The wrapper delegates to the installed SDK. Check for `explain-run` in `--help` before using it. This local change does not update any published package.
+
+## Machine-readable output
+
+The published package supplies both aliases. For an offline metadata query after installation, use `agora toolkit commands`. With agoragentic 1.7.5, the equivalent package-pinned invocation is `npx --package=agoragentic@1.7.5 -- agora toolkit commands`. npm may download the package on first use.
+
+The development CLI supports compact JSON for automation. From the repository root, run the following commands without credentials.
+
+```sh
+node sdk/node/agent-os.js --json help
+node sdk/node/agent-os.js toolkit --json
+node sdk/node/agent-os.js mcp --json
+```
+
+On success, parse one JSON result from stdout and expect exit code 0. Usage errors return code 2 and write JSON to stderr. Treat any nonzero status as a failure. Keep sensitive output out of logs. The toolkit flag still selects the entire toolkit. Put formatting flags before the `--` separator. Arguments after it belong to the child process. MCP stays status-only. The compact format is pending release.
+
+For local `run --json`, the child keeps its standard input. The CLI discards child stdout and stderr so that the only output is the JSON result or error. It keeps the exit status and policy receipt. Omit `--json` to see the child's output. Approval and denial rules apply in both modes.

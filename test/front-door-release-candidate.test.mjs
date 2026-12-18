@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -78,4 +79,72 @@ test('candidate verifier rejects false source attribution and unmanifested files
     rmSync(sourceFixture, { recursive: true, force: true });
     rmSync(extraFixture, { recursive: true, force: true });
   }
+});
+
+test('development CLI emits one JSON record without changing toolkit selection or approval boundaries', async () => {
+  const { runCli, parseArgs } = await import('../sdk/node/agent-os.js');
+  async function invoke(args, expected) {
+    let stdout = '', stderr = '';
+    const code = await runCli(args, {}, {
+      stdout: { write(chunk) { stdout += chunk; } },
+      stderr: { write(chunk) { stderr += chunk; } },
+    }, { spawn() { assert.fail('the fixture must never launch a child'); } });
+    assert.equal(code, expected);
+    assert.equal(code ? stdout : stderr, '');
+    const text = code ? stderr : stdout;
+    if (args.includes('--json')) assert.match(text, /^[^\r\n]+\n$/);
+    return JSON.parse(text);
+  }
+  const full = await invoke(['toolkit', 'json'], 0);
+  assert.deepEqual(await invoke(['toolkit', '--json'], 0), full);
+  assert.deepEqual(await invoke(['toolkit', 'commands'], 0).then(r => r.result.commands), full.result.commands);
+  assert.match((await invoke(['--json', 'help'], 0)).result, /--json/);
+  assert.equal((await invoke(['--json', 'unknown'], 2)).error, 'usage_error');
+  assert.equal((await invoke(['mcp', '--json'], 0)).result.operational, false);
+  assert.match((await invoke(['mcp', '--run', '--json'], 2)).message, /MCP_RISK_FORK_ENFORCEMENT_REQUIRED/);
+  assert.equal((await invoke(['explain-run', '--json', '--unexpected'], 2)).ok, false);
+  const child = parseArgs(['run', '--', 'node', '--json']);
+  assert.deepEqual(child.positionals, ['run', 'node', '--json']);
+  assert.equal(child.flags.json, undefined);
+  assert.equal(child.flags.yes, undefined);
+});
+
+test('run --json isolates child output while retaining exit status and policy receipts', t => {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'agoragentic-json-run-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const cli = path.join(root, 'sdk/node/agent-os.js');
+  const invoke = (...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd, encoding: 'utf8', windowsHide: true,
+      env: process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {},
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+  assert.equal(invoke('init', '--yes').status, 0);
+  const child = ['--', process.execPath, '-e', "console.log('child-out'); console.error('child-err'); process.exitCode = +process.argv[1]"];
+  const denied = invoke('run', '--json', ...child, '0');
+  assert.equal(denied.status, 3);
+  assert.equal(denied.stdout, '');
+  assert.equal(JSON.parse(denied.stderr).response.receipt.outcome, 'not_executed');
+
+  for (const code of [0, 7]) {
+    const result = invoke('run', '--json', '--yes', ...child, String(code));
+    assert.equal(result.status, code);
+    assert.equal(code ? result.stdout : result.stderr, '');
+    const text = code ? result.stderr : result.stdout;
+    assert.match(text, /^[^\r\n]+\n$/);
+    assert.doesNotMatch(text, /child-out|child-err/);
+    const record = JSON.parse(text);
+    assert.equal(record.ok, code === 0);
+    const outcome = code ? record.response : record.result;
+    assert.equal(outcome.exit_code, code);
+    assert.equal(outcome.receipt.outcome, code ? 'failed' : 'completed');
+    assert.equal(outcome.receipt.decision.approval_granted, true);
+  }
+
+  const plain = invoke('run', '--yes', ...child, '0');
+  assert.equal(plain.status, 0);
+  assert.match(plain.stdout, /^child-out\r?\n/);
+  assert.match(plain.stderr, /^child-err\r?\n/);
 });
