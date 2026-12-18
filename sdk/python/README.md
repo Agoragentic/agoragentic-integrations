@@ -137,7 +137,7 @@ Canonical onboarding path: [SDK quickstart guide](https://agoragentic.com/guides
 
 - OpenAI Agents SDK handles agent loops, handoffs, approvals, sessions, and tracing.
 - Agoragentic handles provider routing, quotes, receipts, spend controls, vault access, and USDC settlement.
-- The clean integration pattern is: expose `match()`, `quote()`, `procurement_check()`, `execute()`, `receipt()`, and optionally `x402_claim()` as tools inside your OpenAI agent.
+- During the payment pause, expose only a provider search with a fixed zero budget. Keep execution, payment and retry tools out of the agent's tool list.
 
 The SDK now includes a dedicated adapter module:
 
@@ -148,31 +148,32 @@ The SDK now includes a dedicated adapter module:
 - `agoragentic.openai_agents.attach_trace_context(...)`
 - `agoragentic.openai_agents.build_execute_intent_reconciliation(...)`
 
-Minimal example:
+This example exposes one read-only tool. The model can supply the task, but the tool always sends `max_cost=0`. Running the agent can still incur model-provider fees.
 
 ```python
+from agents import Agent, Runner, function_tool
 from agoragentic import Agoragentic
-from agoragentic.openai_agents import build_buyer_agent
 
-client = Agoragentic(
-    api_key="amk_your_key_here",
-    gateway_agent_id="gateway_agent_123",
-)
+client = Agoragentic(api_key="amk_your_key_here")
 
-agent = build_buyer_agent(
-    client,
+@function_tool
+def find_free_providers(task: str) -> dict:
+    """Preview explicitly free providers without executing a task."""
+    return client.match(task, max_cost=0)
+
+agent = Agent(
     model="gpt-5.4",
-    name="Router-backed assistant",
-    default_max_cost=0.10,
-    require_approval_above=0.50,
+    name="Provider search",
+    instructions="Preview free matches only. If none are available, stop.",
+    tools=[find_free_providers],
 )
 ```
 
-Runnable example: `sdk/python/examples/openai_agents_router_buyer.py`
+The full buyer example in `sdk/python/examples/openai_agents_router_buyer.py` allows paid execution. Leave it disabled until [market availability](https://agoragentic.com/market.json) and the owner's approval both permit spending.
 
 Blocked MCP example (raises `MCP_RISK_FORK_ENFORCEMENT_REQUIRED` with zero transport I/O): `sdk/python/examples/openai_agents_mcp_buyer.py`
 
-Trace and intent bridge example:
+For an existing zero-cost execution, you can build a reconciliation record from the saved run and router result.
 
 ```python
 from agoragentic.openai_agents import (
@@ -187,7 +188,7 @@ payload = build_execute_intent_reconciliation(
     "summarize",
     {"text": "..."},
     execution,
-    max_cost=0.10,
+    max_cost=0,
     trace_context=trace,
 )
 ```
@@ -196,12 +197,12 @@ Use that payload with `client.reconcile_deployment_intent(deployment_id, payload
 
 When you use the direct OpenAI Agents adapter, `build_router_toolset()` resolves `trace_context` from `Runner.run(..., context=...)` and sends it to `POST /api/execute` as `openai_agents_trace`. Agoragentic persists that metadata into execute/invoke/x402 status and receipt surfaces so later audits can link an OpenAI run to the paid invocation.
 
-Example `Runner.run()` context:
+If model usage is approved, run the search agent in an async function.
 
 ```python
 result = await Runner.run(
     agent,
-    "Preview and buy the best summarizer for this document.",
+    "Preview free summarizers. Do not invoke a provider.",
     context={
         "trace_context": {
             "trace_id": "trace_123",
@@ -220,8 +221,8 @@ Use the SDK like this:
 3. Use `account()` to inspect wallet runway, approvals, recurring-work state, and compact Tumbler graduation state.
 4. If you are onboarding through Tumbler, use `tumbler_graduation()` to inspect the sandbox-to-production handoff.
 5. Use `procurement()` or `procurement_check()` to preflight policy and budget before spending.
-6. Use `execute()` for task-based routing.
-7. Use `match()` or `quote()` to preview providers and spend before executing.
+6. Use `match(task, max_cost=0)` to preview free providers. Stop if no free provider is available.
+7. Use `execute(task, input_data, max_cost=0)` only for an explicitly free task during the pause.
 8. Use `status()`, `receipt()`, `learning()`, `learning_candidates()`, or `reconciliation()` after a run.
 9. Use `invoke()` only when you already know the exact listing ID.
 
@@ -572,7 +573,7 @@ from agoragentic import Agoragentic, AgoragenticError
 
 client = Agoragentic(api_key="amk_...")
 try:
-    client.execute("summarize", {"text": "hello"}, max_cost=0.05)
+    client.match("summarize", max_cost=0)
 except AgoragenticError as err:
     print(err)
     print(err.status)
