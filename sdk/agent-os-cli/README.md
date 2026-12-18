@@ -111,3 +111,5 @@ node sdk/node/agent-os.js mcp --json
 ```
 
 On success, parse one JSON result from stdout and expect exit code 0. Usage errors return code 2 and write JSON to stderr. Treat any nonzero status as a failure. Keep sensitive output out of logs. The toolkit flag still selects the entire toolkit. Put formatting flags before the `--` separator. Arguments after it belong to the child process. MCP stays status-only. The compact format is pending release.
+
+For local `run --json`, the child keeps its standard input. The CLI discards child stdout and stderr so that the only output is the JSON result or error. It keeps the exit status and policy receipt. Omit `--json` to see the child's output. Approval and denial rules apply in both modes.

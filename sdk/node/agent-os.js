@@ -220,6 +220,7 @@ Usage:
   agora toolkit [commands|mcp|skills|exports|json]
   --json   Compact JSON results and errors. Use before the -- separator.
            toolkit --json continues to return the complete toolkit.
+           run --json suppresses child stdout and stderr and reports the exit status.
   agora env live --key-file ./key.json
   agora env sandbox
   agora mcp                 Print the fail-closed MCP security status
@@ -578,7 +579,7 @@ async function commandRun(positionals, flags, env, runtime = {}) {
             approved: flags.yes === true,
             env,
             spawn: runtime.spawn,
-            stdio: runtime.stdio,
+            stdio: flags.json === true ? ['inherit', 'ignore', 'ignore'] : runtime.stdio,
             now: runtime.now,
             randomUUID: runtime.randomUUID,
         }
