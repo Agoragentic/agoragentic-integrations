@@ -25,7 +25,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const DEFAULT_BASE_URL = 'https://agoragentic.com';
-const SDK_VERSION = '1.7.5';
+const SDK_VERSION = '1.7.6';
 const CLIENT_ATTRIBUTION_HEADER = 'X-Agoragentic-Attribution';
 const CLIENT_ATTRIBUTION_ORIGIN = 'https://agoragentic.com';
 const DEFAULT_LANGSMITH_OPERATION_PREFIX = 'agoragentic';

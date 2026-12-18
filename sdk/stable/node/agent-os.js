@@ -204,6 +204,8 @@ function usage() {
 Usage:
   agoragentic-os doctor [--api-key amk_...] [--base-url URL]
   agora toolkit [commands|mcp|skills|exports|json]
+  --json   Compact JSON results and errors. Use before the -- separator.
+           toolkit --json continues to return the complete toolkit.
   agora env live --key-file ./key.json
   agora env sandbox
   agora mcp                 Show MCP status only. Direct launch is disabled.
@@ -266,9 +268,11 @@ Safety:
 async function runCli(argv = process.argv.slice(2), env = process.env, io = defaultIo(), runtime = {}) {
     const parsed = parseArgs(argv);
     const command = parsed.positionals[0];
+    const singleLine = parsed.flags.json === true;
 
     if (!command || parsed.flags.help || command === 'help' || command === '--help' || command === '-h') {
-        io.stdout.write(usage());
+        if (singleLine) writeJson(io.stdout, { ok: true, command: 'help', result: usage() }, true);
+        else io.stdout.write(usage());
         return 0;
     }
 
@@ -409,7 +413,7 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             command,
             base_url: baseUrl,
             result,
-        });
+        }, singleLine);
         return 0;
     } catch (err) {
         const status = err.status || err.exitCode || 1;
@@ -421,7 +425,7 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             status: err.status,
             response: err.response,
             idempotency_key: err.idempotency_key,
-        });
+        }, singleLine);
         return status === 0 ? 1 : status;
     }
 }
@@ -1191,6 +1195,10 @@ function parseArgs(argv) {
 
     for (let i = 0; i < argv.length; i += 1) {
         const token = argv[i];
+        if (token === '--json') {
+            flags.json = true;
+            continue;
+        }
         if (token === '--') {
             positionals.push(...argv.slice(i + 1));
             break;
@@ -1436,8 +1444,8 @@ function escapePowerShell(value) {
     return String(value).replace(/`/g, '``').replace(/"/g, '`"');
 }
 
-function writeJson(stream, value) {
-    stream.write(`${JSON.stringify(value, null, 2)}\n`);
+function writeJson(stream, value, singleLine = false) {
+    stream.write(`${JSON.stringify(value, null, singleLine ? 0 : 2)}\n`);
 }
 
 function stringFlag(flags, name) {
