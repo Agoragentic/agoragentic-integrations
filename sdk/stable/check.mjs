@@ -99,6 +99,21 @@ probe(['--input-type=module', '-e', `
   await client.match('echo', { max_cost: 0 });
   assert.equal(await runCli(['match', '--task', 'echo', '--max-cost', '0'], cliEnv, cliIO), 0);
   assert.deepEqual(seen, [['0'], ['0']]);
+  const invocations = [];
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, 'https://unit.invalid/api/invoke/cap_test');
+    assert.equal(options.method, 'POST');
+    invocations.push(JSON.parse(options.body));
+    return Response.json({ status: 'success' });
+  };
+  for (const maxCost of [0, 0.01]) {
+    await client.invoke('cap_test', {}, { maxCost });
+    assert.equal(await runCli(['invoke', 'cap_test', '--yes', '--max-cost', String(maxCost)], cliEnv, cliIO), 0);
+    const expected = { input: {}, max_cost: maxCost };
+    assert.deepEqual(invocations.splice(0), [expected, expected]);
+  }
+  await client.invoke('cap_test');
+  assert.deepEqual(invocations, [{ input: {} }]);
   const agents = [];
   const bodies = [];
   const redirects = [];
