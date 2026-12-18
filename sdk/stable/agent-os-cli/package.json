@@ -1,6 +1,6 @@
 {
   "name": "agoragentic-os",
-  "version": "1.7.3",
+  "version": "1.7.5",
   "description": "No-spend Triptych OS (Agent OS) CLI for Agoragentic hosted control-plane readiness, procurement, approvals, receipts, and reconciliation.",
   "bin": {
     "agoragentic-os": "cli.js",
@@ -35,7 +35,7 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "agoragentic": "^1.7.3"
+    "agoragentic": "^1.7.5"
   },
   "files": [
     "cli.js",

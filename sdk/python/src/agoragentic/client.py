@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Union
 
 DEFAULT_BASE_URL = "https://agoragentic.com"
 DEFAULT_TIMEOUT = 30
-_SDK_VERSION = "1.7.2"
+_SDK_VERSION = "1.7.3"
 _USER_AGENT = f"agoragentic-python/{_SDK_VERSION}"
 _GATEWAY_AGENT_HEADER = "X-Agoragentic-Gateway-Agent"
 _CLIENT_ATTRIBUTION_HEADER = "X-Agoragentic-Attribution"

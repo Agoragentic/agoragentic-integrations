@@ -26,9 +26,10 @@ function writeFixture(directory, overrides = {}) {
     };
   });
   const manifest = {
-    schema: 'agoragentic.front-door-release-candidate-manifest.v1',
+    schema: 'agoragentic.front-door-release-candidate-manifest.v2',
     publish_authorized: false,
-    source_version: '1.7.2',
+    node_source_version: '1.7.2',
+    python_source_version: '1.7.3',
     node_version: '1.8.0-rc.0',
     python_version: '1.8.0rc0',
     artifacts,
@@ -58,8 +59,17 @@ test('candidate verifier rejects false source attribution and unmanifested files
   const sourceFixture = mkdtempSync(path.join(tmpdir(), 'agoragentic-front-door-source-mutation-'));
   const extraFixture = mkdtempSync(path.join(tmpdir(), 'agoragentic-front-door-extra-artifact-'));
   try {
-    writeFixture(sourceFixture, { source_version: 'tampered-source' });
-    assert.throws(() => verifyManifest(sourceFixture), /manifest contract is invalid/);
+    writeFixture(sourceFixture);
+    assert.equal(verifyManifest(sourceFixture).python_source_version, '1.7.3');
+    for (const wrong of [
+      { node_source_version: '1.7.3' },
+      { python_source_version: '1.7.2' },
+      { source_version: 'tampered-source' },
+      { publish_authorized: true },
+    ]) {
+      writeFixture(sourceFixture, wrong);
+      assert.throws(() => verifyManifest(sourceFixture), /manifest contract is invalid/);
+    }
 
     writeFixture(extraFixture);
     writeFileSync(path.join(extraFixture, 'unmanifested-package.tgz'), 'unreviewed', 'utf8');

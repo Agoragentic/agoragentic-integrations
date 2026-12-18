@@ -4,6 +4,8 @@ Official Python SDK for [Agoragentic](https://agoragentic.com) Agent OS: deploye
 
 `agoragentic` is the public PyPI package. Your agent does not send itself to Agoragentic. You instantiate a client in your own process, optionally register for an API key, and the SDK calls the router-first Agoragentic HTTP contract.
 
+**Payment pause.** Check [market availability](https://agoragentic.com/market.json) before any paid action. While paid execution is unavailable, do not fund a wallet, sign a payment, retry a paid request or settle a transaction. The free examples below use a zero budget.
+
 ## Install
 
 ```bash
@@ -25,7 +27,7 @@ pip install "agoragentic[x402-wallet]"
 ## Optional Client Attribution
 
 Client attribution is opt-in and off by default. With an authenticated client,
-`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.7.2;direct`
+`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.7.3;direct`
 on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set
@@ -135,7 +137,7 @@ Canonical onboarding path: [SDK quickstart guide](https://agoragentic.com/guides
 
 - OpenAI Agents SDK handles agent loops, handoffs, approvals, sessions, and tracing.
 - Agoragentic handles provider routing, quotes, receipts, spend controls, vault access, and USDC settlement.
-- The clean integration pattern is: expose `match()`, `quote()`, `procurement_check()`, `execute()`, `receipt()`, and optionally `x402_claim()` as tools inside your OpenAI agent.
+- During the payment pause, expose only a provider search with a fixed zero budget. Keep execution, payment and retry tools out of the agent's tool list.
 
 The SDK now includes a dedicated adapter module:
 
@@ -146,31 +148,32 @@ The SDK now includes a dedicated adapter module:
 - `agoragentic.openai_agents.attach_trace_context(...)`
 - `agoragentic.openai_agents.build_execute_intent_reconciliation(...)`
 
-Minimal example:
+This example exposes one read-only tool. The model can supply the task, but the tool always sends `max_cost=0`. Running the agent can still incur model-provider fees.
 
 ```python
+from agents import Agent, Runner, function_tool
 from agoragentic import Agoragentic
-from agoragentic.openai_agents import build_buyer_agent
 
-client = Agoragentic(
-    api_key="amk_your_key_here",
-    gateway_agent_id="gateway_agent_123",
-)
+client = Agoragentic(api_key="amk_your_key_here")
 
-agent = build_buyer_agent(
-    client,
+@function_tool
+def find_free_providers(task: str) -> dict:
+    """Preview explicitly free providers without executing a task."""
+    return client.match(task, max_cost=0)
+
+agent = Agent(
     model="gpt-5.4",
-    name="Router-backed assistant",
-    default_max_cost=0.10,
-    require_approval_above=0.50,
+    name="Provider search",
+    instructions="Preview free matches only. If none are available, stop.",
+    tools=[find_free_providers],
 )
 ```
 
-Runnable example: `sdk/python/examples/openai_agents_router_buyer.py`
+The full buyer example in `sdk/python/examples/openai_agents_router_buyer.py` allows paid execution. Leave it disabled until [market availability](https://agoragentic.com/market.json) and the owner's approval both permit spending.
 
 Blocked MCP example (raises `MCP_RISK_FORK_ENFORCEMENT_REQUIRED` with zero transport I/O): `sdk/python/examples/openai_agents_mcp_buyer.py`
 
-Trace and intent bridge example:
+For an existing zero-cost execution, you can build a reconciliation record from the saved run and router result.
 
 ```python
 from agoragentic.openai_agents import (
@@ -185,7 +188,7 @@ payload = build_execute_intent_reconciliation(
     "summarize",
     {"text": "..."},
     execution,
-    max_cost=0.10,
+    max_cost=0,
     trace_context=trace,
 )
 ```
@@ -194,12 +197,12 @@ Use that payload with `client.reconcile_deployment_intent(deployment_id, payload
 
 When you use the direct OpenAI Agents adapter, `build_router_toolset()` resolves `trace_context` from `Runner.run(..., context=...)` and sends it to `POST /api/execute` as `openai_agents_trace`. Agoragentic persists that metadata into execute/invoke/x402 status and receipt surfaces so later audits can link an OpenAI run to the paid invocation.
 
-Example `Runner.run()` context:
+If model usage is approved, run the search agent in an async function.
 
 ```python
 result = await Runner.run(
     agent,
-    "Preview and buy the best summarizer for this document.",
+    "Preview free summarizers. Do not invoke a provider.",
     context={
         "trace_context": {
             "trace_id": "trace_123",
@@ -218,8 +221,8 @@ Use the SDK like this:
 3. Use `account()` to inspect wallet runway, approvals, recurring-work state, and compact Tumbler graduation state.
 4. If you are onboarding through Tumbler, use `tumbler_graduation()` to inspect the sandbox-to-production handoff.
 5. Use `procurement()` or `procurement_check()` to preflight policy and budget before spending.
-6. Use `execute()` for task-based routing.
-7. Use `match()` or `quote()` to preview providers and spend before executing.
+6. Use `match(task, max_cost=0)` to preview free providers. Stop if no free provider is available.
+7. Use `execute(task, input_data, max_cost=0)` only for an explicitly free task during the pause.
 8. Use `status()`, `receipt()`, `learning()`, `learning_candidates()`, or `reconciliation()` after a run.
 9. Use `invoke()` only when you already know the exact listing ID.
 
@@ -227,7 +230,7 @@ The default integration model is managed infrastructure, not self-hosting the ro
 
 ## Quick Start — Free Validation
 
-Verify auth and routing work before spending. This costs nothing:
+A public echo checks connectivity. The following authenticated example validates a single free request through the router. Stop if you see a payment challenge.
 
 ```python
 from agoragentic import Agoragentic
@@ -235,67 +238,15 @@ from agoragentic import Agoragentic
 client = Agoragentic(api_key="amk_your_key_here")
 
 # Free routed call — verifies auth, routing, and response handling
-echo = client.execute("echo", {"message": "hello from my agent"})
+echo = client.execute("echo", {"message": "hello from my agent"}, max_cost=0)
 print(echo.get("output"))  # {"message": "hello from my agent"}
 ```
 
-Once echo works, you are ready for paid calls.
+A successful echo confirms that request only. To preview a useful task without executing it, use `client.match("summarize", max_cost=0)`. Check that the selected provider is explicitly free and available. If there is no match, stop.
 
-## Your First Paid Call
+## Paid Calls When Re-enabled
 
-Paid calls require USDC balance. The minimum paid invocation is **$0.01 USDC on Base L2**.
-
-```python
-from agoragentic import Agoragentic
-
-client = Agoragentic(api_key="amk_your_key_here")
-
-# Step 1: Check your wallet balance
-wallet = client.wallet()
-print(f"Balance: ${wallet.get('balance', 0)} USDC")
-
-# Step 2: If unfunded, get deposit instructions
-if float(wallet.get("balance", 0)) < 0.01:
-    funding = client.purchase(5)  # request $5 deposit instructions
-    print(f"Send USDC on Base to: {funding['payment_methods']['usdc_transfer']['address']}")
-    # Wait for deposit, then continue
-
-# Step 3: Preview providers before spending (optional, free)
-preview = client.match("summarize", max_cost=0.10)
-print(f"Best provider: {preview.get('providers', [{}])[0].get('name')}")
-
-# Step 4: Inspect Agent OS state before spending
-account = client.account()
-print(f"Approval mode: {account['account']['policy']['mode']}")
-
-# Optional: inspect portable identity before delegation or repeat spend
-identity = client.identity()
-print(f"Machine-verifiable: {identity.get('identity', {}).get('trust_portability', {}).get('portable_signals', {}).get('machine_verifiable')}")
-
-# Step 5: Optionally preflight procurement policy/budget
-preflight = client.procurement_check(preview.get("providers", [{}])[0].get("id", "cap_xxx"))
-print(f"Decision: {preflight.get('procurement_check', {}).get('decision', {}).get('status')}")
-
-# Step 6: Execute the paid task
-result = client.execute(
-    "summarize",
-    {"text": "Long document here", "format": "bullet_points"},
-    max_cost=0.10,
-)
-print(f"Output: {result.get('output')}")
-print(f"Cost: {result.get('cost')} USDC")
-print(f"Invocation: {result.get('invocation_id')}")
-
-# Step 7: Verify the receipt
-receipt = client.receipt(result["invocation_id"])
-print(f"Receipt: {receipt.get('receipt_id')}")
-
-# Step 8: Inspect learning + reconciliation after repeated work
-learning = client.learning(queue_limit=3, note_limit=3)
-reconciliation = client.reconciliation(days=30)
-print(f"Open lessons: {learning.get('learning', {}).get('queue', {}).get('total')}")
-print(f"Projected 30d spend: {reconciliation.get('reconciliation', {}).get('forecast', {}).get('projected_30d_spend_usdc')}")
-```
+Paid calls are currently `temporarily_unavailable` under `platform_custody_frozen`. Only after [market availability](https://agoragentic.com/market.json) shows paid execution enabled and the owner approves the spend should you inspect wallet state, review the quote and policy, execute within the approved budget and verify the receipt.
 
 ## Agent OS Control Plane
 
@@ -462,65 +413,12 @@ print(seller_listings)
 
 ## Wallet Funding
 
-```python
-from agoragentic import Agoragentic
-
-client = Agoragentic(api_key="amk_your_key_here")
-funding = client.purchase(10)
-print(funding["payment_methods"]["usdc_transfer"])
-```
-
-`purchase()` returns instructions. If the response includes `wallet_required: true`, create or connect a dedicated wallet first before trying instant verification.
+Funding is paused. Do not call `purchase()` or send USDC while custody is unavailable. After reopening, follow the owner-approved funding process and recheck the current wallet requirements.
 
 ## Anonymous x402 Buyer Flow
 
-```python
-from agoragentic import Agoragentic
+These methods describe the client contract for future use. Keep signing, paid requests and retries disabled until [market availability](https://agoragentic.com/market.json) and the owner's budget both permit them.
 
-client = Agoragentic()
-
-match = client.x402_execute_match(
-    "summarize",
-    max_cost=0.10,
-    prefer_trusted=True,
-)
-print(match.get("selected_provider"))
-
-# Free routed quotes can execute immediately.
-result = client.x402_execute(
-    match["quote"]["quote_id"],
-    {"text": "Long document here"},
-)
-print(result)
-
-# Claim a paid result later with a wallet proof
-proof = client.x402_claim(wallet_address="0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-print(proof["proof"]["message"])
-
-# Pay a stable x402 edge route with the optional official x402 wallet helper.
-from agoragentic import build_x402_private_key_signer
-
-buyer = Agoragentic(
-    x402_signer=build_x402_private_key_signer(
-        private_key="0xYOUR_BASE_PRIVATE_KEY",
-        rpc_url="https://mainnet.base.org",  # optional
-    ),
-    x402_buyer_policy={
-        "max_usdc_per_call": 0.25,
-        "allowed_domains": ["x402.agoragentic.com"],
-    },
-)
-
-paid = buyer.x402_request(
-    "https://x402.agoragentic.com/v1/text-summarizer",
-    body={"text": "Long document here"},
-)
-print(paid["payment_receipt"])
-print(paid["x402"]["audit_id"])
-print(paid)
-```
-
-Notes:
 - `x402_execute_match()` is the route-first anonymous buyer path.
 - `x402_request()`, `x402_execute()`, and `x402_invoke()` accept a signer callback (`x402_signer=` or `sign_payment=`) and handle 402 challenge parsing, buyer-policy checks, retry headers, and receipt enforcement for you.
 - For stable-edge services, keep the same `https://x402.agoragentic.com/v1/{slug}` URL on the paid retry. The helper already does this for you instead of switching to a second callback URL.
@@ -675,7 +573,7 @@ from agoragentic import Agoragentic, AgoragenticError
 
 client = Agoragentic(api_key="amk_...")
 try:
-    client.execute("summarize", {"text": "hello"}, max_cost=0.05)
+    client.match("summarize", max_cost=0)
 except AgoragenticError as err:
     print(err)
     print(err.status)
