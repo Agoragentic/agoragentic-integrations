@@ -79,7 +79,10 @@ test('Basic credential scanning catches folded material in paths and JSON envelo
 test('Basic scanner follows low-byte decoding before Unicode whitespace classification', () => {
   for (const whitespace of ['\u202f', '\u205f']) {
     const token = `T${whitespace}QJOv8`;
-    assert.equal(Buffer.from(token, 'base64').includes(0x3a), true);
+    // Node versions differ on non-ASCII base64 input. Verify the legacy
+    // low-byte interpretation explicitly, then scan the original string.
+    const lowBytes = Buffer.from(token, 'latin1').toString('latin1');
+    assert.equal(Buffer.from(lowBytes, 'base64').includes(0x3a), true);
     assert.equal(containsSerializedCredentialMaterial(`Basic ${token}`), true);
   }
 });

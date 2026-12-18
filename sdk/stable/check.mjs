@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { execSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { assembleStable } from './assemble.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,25 +54,8 @@ if (prefix !== undefined) {
 const work = mkdtempSync(join(tmpdir(), 'stable-npm-'));
 const env = { ...process.env, npm_config_offline: 'true', npm_config_ignore_scripts: 'true' };
 for (const item of packages) {
-  const { pkg, dir, name } = item;
-  // Reuse byte-identical public sources. Never inherit a change to the
-  // development line without reviewing and updating its digest here.
-  const source = join(work, dir);
-  mkdirSync(source);
-  const shared = read(join(root, 'shared-files.json'))[dir];
-  const expected = ['package.json', ...pkg.files].sort();
-  for (const file of Object.keys(shared)) assert.ok(expected.includes(file));
-  for (const file of expected) {
-    assert.match(file, /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/);
-    const pinned = Object.hasOwn(shared, file);
-    const input = join(root, pinned ? '..' : '.', dir, file);
-    const text = readFileSync(input, 'utf8').replace(/\r\n/g, '\n');
-    if (pinned) {
-      assert.equal(createHash('sha256').update(text).digest('hex'), shared[file],
-        'shared source changed: ' + dir + '/' + file);
-    }
-    writeFileSync(join(source, file), text, { flag: 'wx' });
-  }
+  const { dir, name } = item;
+  const { source, expected } = assembleStable(work, dir);
   const [pack] = JSON.parse(execSync('npm pack --ignore-scripts --json --pack-destination ..',
     { cwd: source, env, encoding: 'utf8' }));
   assert.deepEqual(pack.files.map((f) => f.path).sort(), expected);
@@ -105,6 +89,16 @@ probe(['--input-type=module', '-e', `
   const { writeFileSync } = await import('node:fs');
   const longBase = new AgoragenticClient({ baseUrl: 'https://unit.invalid' + '/'.repeat(65536) });
   assert.equal(longBase.baseUrl, 'https://unit.invalid');
+  const seen = [];
+  globalThis.fetch = async (url) => {
+    seen.push(new URL(url).searchParams.getAll('max_cost'));
+    return Response.json({ providers: [], matches: 0 });
+  };
+  const cliIO = { stdout: { write() {} }, stderr: { write() {} } };
+  const cliEnv = { AGORAGENTIC_API_KEY: 'offline-fixture', AGORAGENTIC_BASE_URL: 'https://unit.invalid' };
+  await client.match('echo', { max_cost: 0 });
+  assert.equal(await runCli(['match', '--task', 'echo', '--max-cost', '0'], cliEnv, cliIO), 0);
+  assert.deepEqual(seen, [['0'], ['0']]);
   const agents = [];
   const bodies = [];
   const redirects = [];
