@@ -68,7 +68,7 @@ for (const item of packages) {
 execSync('npm install --offline --ignore-scripts --no-audit --no-fund --no-package-lock ' +
   './agoragentic-' + version + '.tgz ./agoragentic-os-' + version + '.tgz', { cwd: work, env });
 
-function probe(args, success = true) {
+function probe(args, success = true, compact = false) {
   const result = spawnSync(process.execPath, args, {
     cwd: work, encoding: 'utf8', timeout: 20000,
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, AGORAGENTIC_NO_SPEND: '1' },
@@ -76,6 +76,13 @@ function probe(args, success = true) {
   if (result.error) throw result.error;
   assert.equal(result.signal, null);
   assert.equal(result.status === 0, success, result.stderr + result.stdout);
+  if (compact) {
+    assert.equal(result.status, success ? 0 : 2);
+    assert.equal(success ? result.stderr : result.stdout, '');
+    const line = success ? result.stdout : result.stderr;
+    assert.match(line, /^[^\r\n]+\n$/);
+    assert.equal(line, JSON.stringify(JSON.parse(line)) + '\n');
+  }
   return result.stdout + result.stderr;
 }
 probe(['--input-type=module', '-e', `
@@ -85,7 +92,8 @@ probe(['--input-type=module', '-e', `
   assert.equal(agoragentic, sdk);
   assert.equal(createRequire(import.meta.url)('agoragentic').AgoragenticClient, AgoragenticClient);
   const client = new AgoragenticClient({ baseUrl: 'https://unit.invalid' });
-  const { runCli } = createRequire(import.meta.url)('agoragentic/agent-os');
+  const { runCli, parseArgs } = createRequire(import.meta.url)('agoragentic/agent-os');
+  assert.deepEqual(parseArgs(['toolkit', '--', '--json']), { flags: {}, positionals: ['toolkit', '--json'] });
   const { writeFileSync } = await import('node:fs');
   const longBase = new AgoragenticClient({ baseUrl: 'https://unit.invalid' + '/'.repeat(65536) });
   assert.equal(longBase.baseUrl, 'https://unit.invalid');
@@ -96,6 +104,10 @@ probe(['--input-type=module', '-e', `
   };
   const cliIO = { stdout: { write() {} }, stderr: { write() {} } };
   const cliEnv = { AGORAGENTIC_API_KEY: 'offline-fixture', AGORAGENTIC_BASE_URL: 'https://unit.invalid' };
+  for (const args of [['execute', '--task', 'echo'], ['invoke', 'cap_test']]) {
+    assert.equal(await runCli([...args, '--max-cost', '0', '--json'], cliEnv, cliIO), 2);
+  }
+  assert.deepEqual(seen, []);
   await client.match('echo', { max_cost: 0 });
   assert.equal(await runCli(['match', '--task', 'echo', '--max-cost', '0'], cliEnv, cliIO), 0);
   assert.deepEqual(seen, [['0'], ['0']]);
@@ -183,7 +195,14 @@ for (const { name, bin } of packages) {
   const path = join(work, 'node_modules', name);
   assert.equal(read(join(path, 'package.json')).version, version);
   const command = join(path, bin);
+  const json = (args, success = true) => JSON.parse(probe([command, ...args], success, true));
+  assert.equal(json(['--json', 'help']).result, probe([command, 'help']));
+  assert.match(json(['help', '--json']).result, /--json/);
+  assert.deepEqual(json(['toolkit', '--json']), JSON.parse(probe([command, 'toolkit', 'json'])));
+  assert.equal(json(['--json', 'unknown'], false).error, 'usage_error');
+  assert.match(json(['mcp', '--run', '--json'], false).message, /MCP_RISK_FORK_ENFORCEMENT_REQUIRED/);
   const status = JSON.parse(probe([command, 'mcp'])).result;
+  assert.deepEqual(json(['mcp', '--json']).result, status);
   assert.equal(status.operational, false);
   assert.equal(status.install, null);
   assert.equal(status.config, null);

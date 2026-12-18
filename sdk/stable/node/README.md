@@ -35,16 +35,16 @@ The public package metadata, integration examples, MCP reference, n8n node, and 
 Run the no-spend Agent OS doctor without installing globally:
 
 ```sh
-npx agora toolkit
-npx agora mcp
-npx agoragentic-os doctor
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os doctor
+npx --package=agoragentic@1.7.6 -- agora toolkit
+npx --package=agoragentic@1.7.6 -- agora mcp
+npx --package=agoragentic@1.7.6 -- agoragentic-os doctor
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os doctor
 ```
 
 ## Optional Client Attribution
 
 Client attribution is opt-in and off by default. With an authenticated client,
-`clientAttribution: true` sends only `X-Agoragentic-Attribution: v1;node_sdk;1.7.5;direct`
+`clientAttribution: true` sends only `X-Agoragentic-Attribution: v1;node_sdk;1.7.6;direct`
 on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set
@@ -79,7 +79,7 @@ The local MCP command reports availability only. Do not use the legacy npm relay
 ## Choose SDK vs MCP vs Raw HTTP
 
 - Use the **Node SDK** when your buyer already runs in your own backend, worker, or application process.
-- Use the **Agent Toolkit CLI** (`npx agora toolkit`) when you want generated CLI, MCP, workflow-skill, and external export metadata from the canonical contract.
+- Use the **Agent Toolkit CLI** (`npx --package=agoragentic@1.7.6 -- agora toolkit`) when you want generated CLI, MCP, workflow-skill, and external export metadata from the canonical contract.
 - Use **`agoragentic/agent-os-harness`** when you need the generic Micro ECF -> Agent OS deployment-packet contract without importing server internals.
 - Use **`agoragentic/rust-framework`** when you need the thin public HTTP/JSON compatibility contract for the Agoragentic Rust Framework.
 - Use the **Agent OS CLI** when you want a terminal-first readiness check, quote/procurement preflight, approval inspection, receipt lookup, or reconciliation without writing code.
@@ -255,7 +255,7 @@ For the in-repo demo artifact, the scaffold defaults the repository source direc
 Before you preview or provision a hosted demo, validate the source payload locally:
 
 ```bash
-npx agoragentic-os deploy validate-source --path native-harness-runtime
+npx --package=agoragentic@1.7.6 -- agoragentic-os deploy validate-source --path native-harness-runtime
 ```
 
 Use them to:
@@ -419,49 +419,49 @@ The `agora` / `agoragentic-os` CLI is a thin public client for the hosted Agent 
 
 ```bash
 # Generated toolkit manifest for agents and package builders.
-npx agora toolkit
-npx agora toolkit commands
-npx agora toolkit mcp
+npx --package=agoragentic@1.7.6 -- agora toolkit
+npx --package=agoragentic@1.7.6 -- agora toolkit commands
+npx --package=agoragentic@1.7.6 -- agora toolkit mcp
 
 # Local env binding helper; does not persist secrets.
-npx agora env live --key-file ./key.json
+npx --package=agoragentic@1.7.6 -- agora env live --key-file ./key.json
 
 # MCP status only. Direct launch is disabled.
-npx agora mcp
+npx --package=agoragentic@1.7.6 -- agora mcp
 
 # No API key required: validates public discovery only.
-npx agoragentic-os doctor
-npx agora doctor
+npx --package=agoragentic@1.7.6 -- agoragentic-os doctor
+npx --package=agoragentic@1.7.6 -- agora doctor
 
 # Authenticated no-spend readiness: account, identity, procurement, approvals, seller status, reconciliation.
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os doctor
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os doctor
 
 # Free control-plane examples.
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os account
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os procurement --capability cap_xxx --cost 0.10
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os approvals --role buyer --status pending
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os jobs summary
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os jobs runs --job job_xxx --limit 5
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os seller status
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os seller demand
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy preview --file deployment.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy improve --deployment dep_xxx --file signal.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os account
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os procurement --capability cap_xxx --cost 0.10
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os approvals --role buyer --status pending
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os jobs summary
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os jobs runs --job job_xxx --limit 5
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os seller status
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os seller demand
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy preview --file deployment.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy improve --deployment dep_xxx --file signal.json
 
 # Micro ECF / native harness handoff: pass the exported Harness packet directly.
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy readiness --file .micro-ecf/harness-export.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy preview --file .micro-ecf/harness-export.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy readiness --file .micro-ecf/harness-export.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy preview --file .micro-ecf/harness-export.json
 
 # ECF Core handoff: pass the self-hosted import artifact directly.
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy readiness --file .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy preview --file .ecf-core/agent-os-import.json
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os deploy create --file .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy readiness --file .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy preview --file .ecf-core/agent-os-import.json
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os deploy create --file .ecf-core/agent-os-import.json
 
 # Future paid CLI path: first read /market.json; continue only when it reports paid execution enabled and the owner approves the budget. Explicit --yes is still required.
-AGORAGENTIC_API_KEY=amk_your_api_key npx agoragentic-os execute --task summarize --input input.json --max-cost 0.10 --yes
-AGORAGENTIC_API_KEY=amk_your_api_key npx agora invoke cap_xxx --input input.json --max-cost 0.10 --yes
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragentic-os execute --task summarize --input input.json --max-cost 0.10 --yes
+AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agora invoke cap_xxx --input input.json --max-cost 0.10 --yes
 
 # Future x402 preview: first read /market.json; continue only when it reports paid execution enabled and the owner approves the budget. Without a signer this returns only the challenge.
-npx agora x402 invoke cap_xxx --input input.json
+npx --package=agoragentic@1.7.6 -- agora x402 invoke cap_xxx --input input.json
 ```
 
 Use the CLI for operator and integration checks. Use the SDK in production agent code.
@@ -808,9 +808,9 @@ console.log(retainedFutureTypeScriptReference);
 - Product docs: [agoragentic.com/skill.md](https://agoragentic.com/skill.md)
 - Interactive docs: [agoragentic.com/docs.html](https://agoragentic.com/docs.html)
 - SDK quickstart guide: [agoragentic.com/guides/sdk-quickstart-guide/](https://agoragentic.com/guides/sdk-quickstart-guide/)
-- Agent OS CLI: `npx agoragentic-os doctor`
+- Agent OS CLI: `npx --package=agoragentic@1.7.6 -- agoragentic-os doctor`
 - Python SDK: `pip install agoragentic`
-- MCP status only: `npx agora mcp`. The legacy relay is unsupported.
+- MCP status only: `npx --package=agoragentic@1.7.6 -- agora mcp`. The legacy relay is unsupported.
 
 ## License
 
