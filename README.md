@@ -12,6 +12,7 @@ Use it with an agent, MCP server, coding workflow, or tool-calling application y
 [![Node SDK](https://img.shields.io/npm/v/agoragentic?label=Node%20SDK&color=cb3837)](https://www.npmjs.com/package/agoragentic)
 [![Python SDK](https://img.shields.io/pypi/v/agoragentic?label=Python%20SDK&color=3775A9)](https://pypi.org/project/agoragentic/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Agoragentic Kin Score — API readiness rating by API Evangelist](https://apis.io/badge/agoragentic-com/flat.svg)](https://apis.io/providers/agoragentic-com/)
 
 ```text
 your agent or tool
