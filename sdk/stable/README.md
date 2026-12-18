@@ -1,8 +1,8 @@
 # Stable npm releases
 
-The [Node SDK](node) and [Agent OS CLI](agent-os-cli) in this directory are the
-1.7.3 release line. The working sources include an unpublished fix for
-numeric zero in match requests. The published packages have not changed. The separate [1.8 preview](../../docs/FRONT_DOOR_RELEASE_CANDIDATE.md)
+Version 1.7.4 of the [Node SDK](node) and [Agent OS CLI](agent-os-cli)
+preserves a numeric zero budget in match requests. The CLI requires SDK
+1.7.4 or a compatible newer version. The separate [1.8 preview](../../docs/FRONT_DOOR_RELEASE_CANDIDATE.md)
 and the standalone MCP package stay outside both release archives.
 
 Both packages start from the published npm 1.7.2 archives. The SDK retains
@@ -32,8 +32,8 @@ their entry points. No registry credentials are needed.
 
 | npm package | GitHub release tag | Trusted publisher workflow |
 | --- | --- | --- |
-| agoragentic | sdk-v1.7.3 | publish-agoragentic-sdk.yml |
-| agoragentic-os | agent-os-cli-v1.7.3 | publish-agent-os-cli.yml |
+| agoragentic | sdk-v1.7.4 | publish-agoragentic-sdk.yml |
+| agoragentic-os | agent-os-cli-v1.7.4 | publish-agent-os-cli.yml |
 
 Publish the SDK first. Verify npm provenance against its release commit and
 archive digest. Then release the CLI from the same commit. Its workflow
