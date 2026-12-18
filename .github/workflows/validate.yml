@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: ['18', '22', '24']
+        node: ['18', '22', '24', '26.15.1']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -103,7 +103,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '26.15.1'
 
       - name: Validate source-only OpenRouter top-60 review pack
         env:
@@ -245,10 +245,10 @@ jobs:
           npm test
           npm pack --dry-run
 
-      - name: Setup Node 24 for n8n toolchain
+      - name: Setup Node 26.15.1 for n8n toolchain
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26.15.1'
 
       - name: Validate n8n community node
         working-directory: n8n
@@ -445,10 +445,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup Node 24 for native TypeScript contract tests
+      - name: Setup Node 26.15.1 for native TypeScript contract tests
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26.15.1'
       - name: Test payment safety contracts
         run: node --experimental-strip-types --test test/payment-safety-contracts.test.mjs
       - name: Test Solana payment safety contracts
@@ -468,10 +468,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup Node 24 for TypeScript syntax checks
+      - name: Setup Node 26.15.1 for TypeScript syntax checks
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26.15.1'
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
