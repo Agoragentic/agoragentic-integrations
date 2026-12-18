@@ -86742,6 +86742,15 @@ function exactKeys(value, keys, field) {
 function exactJson(left, right) {
   return safeEqual(sha256Ref(left), sha256Ref(right));
 }
+function assertMcpImplementation(value, field) {
+  const implementation = assertPlainObject(value, field);
+  for (const key of ["name", "version"]) {
+    if (typeof implementation[key] !== "string" || implementation[key].length < 1 || implementation[key].length > 1024) {
+      throw new TypeError(`${field}.${key} must be a bounded non-empty string`);
+    }
+  }
+  return implementation;
+}
 function requireMcpPhase(value) {
   if (!RISK_FORK_MCP_PHASES.includes(value)) {
     throw new TypeError("MCP wire-result phase is outside the closed protection profile");
@@ -86799,6 +86808,82 @@ function validateMcpWireResultRejectionEvidence(value, phaseValue) {
 function mcpWireResultRejectionCode(value, phaseValue) {
   const evidence = validateMcpWireResultRejectionEvidence(value, phaseValue);
   return rejectionCode(evidence.rejection_kind);
+}
+function createUnsupportedMcpWireResultError(wireResultValue, phaseValue) {
+  const wireResult = assertPlainObject(wireResultValue, "MCP JSON-RPC result");
+  const phase = requireMcpPhase(phaseValue);
+  const kind = rejectionKind(wireResult.resultType);
+  const evidence = deepFreeze2({
+    schema: RISK_FORK_MCP_WIRE_REJECTION_EVIDENCE_SCHEMA,
+    phase,
+    rejection_kind: kind,
+    reported_result_type: typeof wireResult.resultType === "string" && ["input_required", "task"].includes(wireResult.resultType) ? wireResult.resultType : "unsupported",
+    reported_result_type_hash: sha256Ref(
+      Object.hasOwn(wireResult, "resultType") ? wireResult.resultType : null
+    ),
+    wire_result_hash: sha256Ref(wireResult),
+    input_requests_hash: Object.hasOwn(wireResult, "inputRequests") ? sha256Ref(wireResult.inputRequests) : null,
+    request_state_hash: Object.hasOwn(wireResult, "requestState") ? sha256Ref(wireResult.requestState) : null,
+    automatic_retry: false,
+    task_extension_enabled: false,
+    subscription_stream_enabled: false
+  });
+  const messages = {
+    mrtr_input_required_unsupported: "MCP input_required result is not accepted by the no-retry protection profile",
+    task_extension_unsupported: "MCP task result is not accepted because the task extension is not enabled",
+    result_type_unsupported: "MCP JSON-RPC result requires resultType complete"
+  };
+  const error = new Error(messages[kind]);
+  error.name = "UnsupportedMcpWireResultError";
+  Object.defineProperties(error, {
+    code: { enumerable: true, value: rejectionCode(kind) },
+    rejection_evidence: { enumerable: true, value: evidence }
+  });
+  return error;
+}
+function createMcpWireResultMetadataEvidence(wireResultValue, phaseValue) {
+  const wireResult = assertPlainObject(wireResultValue, "MCP JSON-RPC result");
+  const phase = requireMcpPhase(phaseValue);
+  if (wireResult.resultType !== "complete") {
+    throw createUnsupportedMcpWireResultError(wireResult, phase);
+  }
+  const cacheableResult = RISK_FORK_MCP_CACHEABLE_PHASES.includes(phase);
+  const hasTtl = Object.hasOwn(wireResult, "ttlMs");
+  const hasScope = Object.hasOwn(wireResult, "cacheScope");
+  if (cacheableResult && (!hasTtl || !hasScope)) {
+    throw new TypeError(`MCP ${phase} complete result requires ttlMs and cacheScope`);
+  }
+  if (!cacheableResult && (hasTtl || hasScope)) {
+    throw new TypeError(`MCP ${phase} result must not claim cache metadata`);
+  }
+  if (hasTtl && (!Number.isSafeInteger(wireResult.ttlMs) || wireResult.ttlMs < 0)) {
+    throw new TypeError("MCP cache ttlMs must be a non-negative safe integer");
+  }
+  if (hasScope && !["public", "private"].includes(wireResult.cacheScope)) {
+    throw new TypeError("MCP cache cacheScope must be public or private");
+  }
+  let resultMetaHash = null;
+  if (Object.hasOwn(wireResult, "_meta")) {
+    const resultMeta = assertPlainObject(wireResult._meta, "MCP result _meta");
+    if (Object.hasOwn(resultMeta, "io.modelcontextprotocol/serverInfo")) {
+      assertMcpImplementation(
+        resultMeta["io.modelcontextprotocol/serverInfo"],
+        "MCP result _meta io.modelcontextprotocol/serverInfo"
+      );
+    }
+    resultMetaHash = sha256Ref(resultMeta);
+  }
+  const evidence = {
+    schema: RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA,
+    result_type: "complete",
+    cacheable_result: cacheableResult,
+    ttl_ms: hasTtl ? wireResult.ttlMs : null,
+    cache_scope: hasScope ? wireResult.cacheScope : null,
+    result_meta_hash: resultMetaHash,
+    metadata_hash: null
+  };
+  evidence.metadata_hash = sha256Ref(evidence);
+  return deepFreeze2(evidence);
 }
 function validateMcpWireResultMetadataEvidence(value, phaseValue) {
   const evidence = assertPlainObject(value, "MCP wire-result metadata evidence");
@@ -87344,6 +87429,29 @@ function validateMcpHttpPhaseOperation(value) {
     max: RISK_FORK_MCP_MAX_TIMEOUT_MS
   });
   return deepFreeze2(JSON.parse(canonicalize(operation)));
+}
+function createMcpTransportResult(operationValue, evidenceValue, mcpResult) {
+  const operation = validateMcpHttpPhaseOperation(operationValue);
+  const evidence = {
+    ...evidenceValue,
+    evidence_hash: null
+  };
+  evidence.evidence_hash = sha256Ref(evidence);
+  let importedResult = mcpResult;
+  if (isStaticPromptMatchSchema(operation.mcp_result_schema)) {
+    exactKeys(mcpResult, ["description", "messages"], "Static prompt wire result");
+    if (!safeEqual(sha256Ref({ resultType: "complete", ...mcpResult }), evidence.wire_result_hash)) {
+      throw new TypeError("Static prompt wire content mismatch");
+    }
+    importedResult = checkedStaticMatch(operation, evidence);
+  }
+  const result = deepFreeze2(JSON.parse(canonicalize({
+    schema: RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
+    transport_evidence: evidence,
+    mcp_result: importedResult
+  })));
+  verifyMcpTransportResult(result, operation);
+  return result;
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-host-adapter.mjs
@@ -88595,6 +88703,63 @@ function createRiskForkMcpHostAdapter(input = {}) {
 }
 function isRiskForkMcpHostAdapter(value) {
   return adapterRecords.has(value);
+}
+
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-source-test-evidence.mjs
+var RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA = "agoragentic.risk-fork.mcp-source-test-tool-evidence.v1";
+var SOURCE_TEST_TOOL_EVIDENCE_KEYS = Object.freeze([
+  "schema",
+  "phase",
+  "tool_name",
+  "arguments_hash",
+  "source_test_only",
+  "external_network_calls",
+  "protected_material_accesses",
+  "spend_usd"
+]);
+function createRiskForkMcpSourceTestToolEvidence(input = {}) {
+  assertPlainObject(input, "source-test tool evidence input");
+  assertAllowedKeys2(input, ["tool_name", "arguments_hash"], "source-test tool evidence input");
+  if (Object.keys(input).length !== 2) {
+    throw new TypeError("source-test tool evidence input requires tool_name and arguments_hash");
+  }
+  return validateRiskForkMcpSourceTestToolEvidence({
+    schema: RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+    phase: "tools/call",
+    tool_name: input.tool_name,
+    arguments_hash: input.arguments_hash,
+    source_test_only: true,
+    external_network_calls: 0,
+    protected_material_accesses: 0,
+    spend_usd: 0
+  });
+}
+function validateRiskForkMcpSourceTestToolEvidence(value) {
+  assertPlainObject(value, "source-test tool evidence");
+  assertAllowedKeys2(value, SOURCE_TEST_TOOL_EVIDENCE_KEYS, "source-test tool evidence");
+  for (const key of SOURCE_TEST_TOOL_EVIDENCE_KEYS) {
+    if (!Object.hasOwn(value, key)) {
+      throw new TypeError(`source-test tool evidence is missing ${key}`);
+    }
+  }
+  if (value.schema !== RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA || value.phase !== "tools/call" || value.source_test_only !== true || value.external_network_calls !== 0 || value.protected_material_accesses !== 0 || value.spend_usd !== 0) {
+    throw new TypeError("source-test tool evidence is invalid or claims protected authority");
+  }
+  return deepFreeze2({
+    schema: RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+    phase: "tools/call",
+    tool_name: requireOpaqueRef2(value.tool_name, "source-test tool evidence tool_name", {
+      maxLength: 500
+    }),
+    arguments_hash: requireSha256Ref(
+      value.arguments_hash,
+      "source-test tool evidence arguments_hash"
+    ),
+    source_test_only: true,
+    external_network_calls: 0,
+    protected_material_accesses: 0,
+    spend_usd: 0
+  });
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/e2b-node-runtime.mjs
@@ -99955,7 +100120,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:080c6b2ecb4350efb41c831d483fa80a8e9e1359535f1fe10c58bc9da18e916f" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:646291fef5306ba8a818a4b3c4014af9e893b973252480ed5aa5a3ae60f9af56" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
@@ -100018,7 +100183,10 @@ export {
   RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES,
   RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA,
   RISK_FORK_MCP_PHASE_PLAN_SCHEMA,
+  RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+  RISK_FORK_MCP_TRANSPORT_EVIDENCE_SCHEMA,
   RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
+  RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA,
   RISK_FORK_SKILLSPECTOR_VERIFIER_SCHEMA,
   RISK_FORK_TRUSTED_DESCRIPTOR_REQUEST_SCHEMA,
   RISK_FORK_TRUSTED_DESCRIPTOR_SCHEMA,
@@ -100074,6 +100242,8 @@ export {
   createMcpInterceptionPlan,
   createMcpPortableHandlePreEffectBoundary,
   createMcpPortableHandleRegistry,
+  createMcpTransportResult,
+  createMcpWireResultMetadataEvidence,
   createPostgresAuthorityPool,
   createPostgresManagedServiceStore,
   createPostgresWorkerDeliveryStore,
@@ -100083,6 +100253,7 @@ export {
   createRiskForkMcpChildOperation,
   createRiskForkMcpHostAdapter,
   createRiskForkMcpPhasePlan,
+  createRiskForkMcpSourceTestToolEvidence,
   createSavepointCapsule,
   createTrustedMcpServerVerifier,
   createTrustedRiskDescriptor,
@@ -100123,6 +100294,7 @@ export {
   validateCommitCandidate,
   validateE2BQualificationEvidence,
   validateHistoricalE2BQualificationEvidenceV2,
+  validateRiskForkMcpSourceTestToolEvidence,
   verifyCleanupVerificationEvidence,
   verifyCommitArtifact,
   verifyE2BExternalQualificationObservation,
