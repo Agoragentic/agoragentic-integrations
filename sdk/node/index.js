@@ -234,7 +234,7 @@ class AgoragenticClient {
      */
     async invoke(id, input = {}, opts = {}) {
         const body = { input };
-        if (opts.maxCost) body.max_cost = opts.maxCost;
+        if (opts.maxCost != null) body.max_cost = opts.maxCost;
         if (opts.quoteId) body.quote_id = opts.quoteId;
         const gatewayAgentId = normalizeGatewayAgentIdOption(opts.gateway_agent_id || opts.gatewayAgentId);
         if (gatewayAgentId) body.gateway_agent_id = gatewayAgentId;
