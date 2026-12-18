@@ -20,7 +20,7 @@ Repository conformance and community runtime evidence are separate claims. Neith
 
 ## Path A: Offline Conformance
 
-This path needs no Agoragentic account, API key, wallet, network call from adapter code, or paid invocation. Node.js 24 and Python 3 are required for the complete syntax matrix.
+This path needs no Agoragentic account, API key, wallet, network call from adapter code, or paid invocation. Node.js 26.15.1 (the current default) and Python 3 are recommended for local testing; CI also retains older Node compatibility lanes.
 
 ```bash
 git clone --depth 1 https://github.com/Agoragentic/agoragentic-integrations.git

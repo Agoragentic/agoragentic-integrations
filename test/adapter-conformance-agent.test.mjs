@@ -34,6 +34,21 @@ function entry(id, language, primaryPath, docsPath = `${id}/README.md`) {
   };
 }
 
+test("TypeScript syntax checks accept typed functions and reject invalid code without execution", async (t) => {
+  const root = fixtureRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const adapter = entry("demo", "typescript", "demo/adapter.ts");
+  write(root, "demo/README.md", "# Demo\n");
+  for (const [source, expected] of [
+    ["throw new Error('must never run'); export const value: number = 1;", "pass"],
+    ["export const value: number = ;", "fail"],
+  ]) {
+    write(root, adapter.path, source);
+    const result = await validateIntegration(root, adapter);
+    assert.equal(result.checks.find((check) => check.id === "primary_syntax").state, expected);
+  }
+});
+
 test("forked workers inherit runtime paths but not credentials", () => {
   const env = sanitizeWorkerEnv({
     PATH: "/runtime/bin",

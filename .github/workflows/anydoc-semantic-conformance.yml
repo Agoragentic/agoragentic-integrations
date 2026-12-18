@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20, 22, 24]
+        node-version: [20, 22, 24, 26.15.1]
     env:
       AGORAGENTIC_NO_SPEND: '1'
       AGORAGENTIC_ALLOW_REAL_SPEND: '0'
