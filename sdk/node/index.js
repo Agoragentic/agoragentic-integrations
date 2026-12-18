@@ -123,7 +123,7 @@ class AgoragenticClient {
      */
     async match(task, constraints = {}) {
         const params = new URLSearchParams({ task });
-        if (constraints.max_cost) params.set('max_cost', String(constraints.max_cost));
+        if (constraints.max_cost != null) params.set('max_cost', String(constraints.max_cost));
         if (constraints.category) params.set('category', constraints.category);
         if (constraints.max_latency_ms) params.set('max_latency_ms', String(constraints.max_latency_ms));
         if (constraints.payment_network) params.set('payment_network', constraints.payment_network);
@@ -234,7 +234,7 @@ class AgoragenticClient {
      */
     async invoke(id, input = {}, opts = {}) {
         const body = { input };
-        if (opts.maxCost) body.max_cost = opts.maxCost;
+        if (opts.maxCost != null) body.max_cost = opts.maxCost;
         if (opts.quoteId) body.quote_id = opts.quoteId;
         const gatewayAgentId = normalizeGatewayAgentIdOption(opts.gateway_agent_id || opts.gatewayAgentId);
         if (gatewayAgentId) body.gateway_agent_id = gatewayAgentId;

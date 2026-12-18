@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCE_VERSION = '1.7.2';
+const NODE_SOURCE_VERSION = '1.7.2';
+const PYTHON_SOURCE_VERSION = '1.7.3';
 const NODE_RC_VERSION = '1.8.0-rc.0';
 const PYTHON_RC_VERSION = '1.8.0rc0';
 const EXPECTED_ARTIFACTS = Object.freeze([
@@ -45,12 +46,14 @@ export function verifyManifest(directory) {
     'publish_authorized',
     'python_version',
     'schema',
-    'source_version',
+    'node_source_version',
+    'python_source_version',
   ].sort();
   if (JSON.stringify(manifestKeys) !== JSON.stringify(expectedManifestKeys)
-    || manifest.schema !== 'agoragentic.front-door-release-candidate-manifest.v1'
+    || manifest.schema !== 'agoragentic.front-door-release-candidate-manifest.v2'
     || manifest.publish_authorized !== false
-    || manifest.source_version !== SOURCE_VERSION
+    || manifest.node_source_version !== NODE_SOURCE_VERSION
+    || manifest.python_source_version !== PYTHON_SOURCE_VERSION
     || manifest.node_version !== NODE_RC_VERSION
     || manifest.python_version !== PYTHON_RC_VERSION
     || !Array.isArray(manifest.artifacts)) {

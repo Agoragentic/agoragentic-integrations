@@ -2,7 +2,7 @@
   "schema": "agoragentic.integration.local-provider.v1",
   "id": "repobrain.retrieve_context",
   "name": "RepoBrain Repository Context Retrieval",
-  "description": "Retrieve ranked repository or workspace context from a local RepoBrain runtime before an agent plans, reviews, or edits code.",
+  "description": "Educational, local-only v1 retrieval of ranked repository context from an owner-approved RepoBrain workspace.",
   "provider": {
     "name": "RepoBrain",
     "runtime": "local",
@@ -31,7 +31,9 @@
       "query": {
         "type": "string",
         "minLength": 1,
-        "description": "Natural-language search or planning query."
+        "maxLength": 2000,
+        "pattern": "\\S",
+        "description": "Trim surrounding whitespace before validation."
       },
       "repo_scope": {
         "type": "string",
@@ -40,7 +42,7 @@
       "top_k": {
         "type": "integer",
         "minimum": 1,
-        "maximum": 25,
+        "maximum": 20,
         "default": 8
       },
       "include_snippets": {
@@ -75,14 +77,18 @@
             },
             "source": {
               "type": "string",
-              "const": "repobrain"
+              "const": "repobrain-local"
             },
             "snippet": {
               "type": "string",
-              "maxLength": 600
+              "maxLength": 420
+            },
+            "confidence": {
+              "type": "number"
             }
           }
-        }
+        },
+        "maxItems": 20
       },
       "metadata": {
         "type": "object",
@@ -93,13 +99,11 @@
         "properties": {
           "provider": {
             "type": "string",
-            "const": "repobrain"
+            "const": "repobrain-local"
           },
           "mode": {
             "type": "string",
-            "enum": [
-              "local_only"
-            ]
+            "const": "educational_only"
           }
         }
       }
@@ -113,10 +117,12 @@
     },
     "expected": {
       "results": "array",
-      "metadata.provider": "repobrain"
+      "metadata.provider": "repobrain-local",
+      "metadata.mode": "educational_only"
     }
   },
   "guardrails": [
+    "Educational local retrieval only. No hosted endpoint or commercial terms in v1.",
     "Do not upload full repository contents by default.",
     "Do not return secrets, credentials, environment files, private keys, or raw token values.",
     "Keep retrieved snippets bounded and traceable to local paths.",

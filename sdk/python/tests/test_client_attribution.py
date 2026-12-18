@@ -60,11 +60,11 @@ class ClientAttributionTests(unittest.TestCase):
              patch("agoragentic.client.urllib.request.urlopen", return_value=FakeResponse()) as opened:
             client._request_response("POST", "/api/execute", {"task": "echo"})
             request = opened_requests[-1]
-            self.assertEqual(request.get_header("X-agoragentic-attribution"), "v1;python_sdk;1.7.2;direct")
+            self.assertEqual(request.get_header("X-agoragentic-attribution"), "v1;python_sdk;1.7.3;direct")
 
             client.attribution_source = "github"
             client.receipt("rcpt_test")
-            self.assertEqual(opened_requests[-1].get_header("X-agoragentic-attribution"), "v1;python_sdk;1.7.2;github")
+            self.assertEqual(opened_requests[-1].get_header("X-agoragentic-attribution"), "v1;python_sdk;1.7.3;github")
             client.clear_client_attribution()
             delete_request = opened_requests[-1]
             self.assertFalse(client._should_send_client_attribution("POST", "/api/execute"))

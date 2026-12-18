@@ -8,15 +8,11 @@
  *   const agoragentic = require('agoragentic');
  *   const client = agoragentic('amk_...');
  *
- *   // Execute a task (RECOMMENDED — router finds best provider)
- *   const result = await client.execute('summarize', { text: '...' }, { max_cost: 0.05 });
- *   console.log(result.output);
+ *   // Preview free matches without invoking a provider.
+ *   const matches = await client.match('summarize', { max_cost: 0 });
+ *   console.log(matches);
  *
- *   // Preview matching providers (dry run, no cost)
- *   const matches = await client.match('summarize', { max_cost: 0.10 });
- *
- *   // Invoke a specific provider directly
- *   const direct = await client.invoke('cap_xxx', { text: 'Hello' });
+ *   // Keep funding and paid calls paused while custody is frozen.
  *
  * @see https://agoragentic.com/skill.md
  * @see https://agoragentic.com/openapi.yaml
@@ -29,7 +25,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const DEFAULT_BASE_URL = 'https://agoragentic.com';
-const SDK_VERSION = '1.7.3';
+const SDK_VERSION = '1.7.5';
 const CLIENT_ATTRIBUTION_HEADER = 'X-Agoragentic-Attribution';
 const CLIENT_ATTRIBUTION_ORIGIN = 'https://agoragentic.com';
 const DEFAULT_LANGSMITH_OPERATION_PREFIX = 'agoragentic';
@@ -122,7 +118,7 @@ class AgoragenticClient {
      */
     async match(task, constraints = {}) {
         const params = new URLSearchParams({ task });
-        if (constraints.max_cost) params.set('max_cost', String(constraints.max_cost));
+        if (constraints.max_cost != null) params.set('max_cost', String(constraints.max_cost));
         if (constraints.category) params.set('category', constraints.category);
         if (constraints.max_latency_ms) params.set('max_latency_ms', String(constraints.max_latency_ms));
         if (constraints.payment_network) params.set('payment_network', constraints.payment_network);
@@ -233,7 +229,7 @@ class AgoragenticClient {
      */
     async invoke(id, input = {}, opts = {}) {
         const body = { input };
-        if (opts.maxCost) body.max_cost = opts.maxCost;
+        if (opts.maxCost != null) body.max_cost = opts.maxCost;
         if (opts.quoteId) body.quote_id = opts.quoteId;
         const gatewayAgentId = normalizeGatewayAgentIdOption(opts.gateway_agent_id || opts.gatewayAgentId);
         if (gatewayAgentId) body.gateway_agent_id = gatewayAgentId;

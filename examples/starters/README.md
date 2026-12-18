@@ -83,8 +83,11 @@ settings, checks CLI help, runs both SDKs against its own mock and cleans up.
 
 In a checkout with Git objects `8724c7e` and `5da803b`, run
 `node scripts/check-sdk-source-matrix.mjs` from this folder with Node 20+
-and Python 3.10+. The check reads only the recorded sources, with lazy Git
-fetching disabled. It uses temporary folders and a loopback server. Both
+and Python 3.10+. The check first verifies the working stable and development
+Node SDK and CLI sources with a mock transport, including numeric zero, omitted
+and positive budgets. Use `--current-only` to run just those checks in a shallow
+checkout. The historical SDKs still need a string zero. The full comparison
+reads the pinned Git objects with lazy fetching disabled. It uses temporary folders and a loopback server. Both
 SDKs must agree on discovery, a missing match, a successful simulated
 receipt with zero cost, a timeout and an unresolved result. Neither client
 should replay an ambiguous request. Keep the invocation ID and check the
@@ -93,6 +96,17 @@ outcome before considering another attempt.
 This comparison covers Windows source snapshots. Clean macOS and Linux
 runs and published package parity remain separate checks. Keep the pins
 above for the optional examples.
+
+### Interrupt and resume a local example
+
+From an Integrations checkout, run `node scripts/check-offline-recovery.mjs` here.
+A child process records a synthetic start, then stops before acknowledging it.
+The caller checks its pending step against a separate local log and uses the
+development CLI's `explain-run` command to inspect the matching observation.
+Missing, conflicting or invalid evidence leaves the step unresolved. With one
+matching record the example writes the summary and checks that the start ran
+exactly once. This demonstrates caller-managed recovery with synthetic data.
+The CLI cannot authenticate a live receipt or resume work for you.
 
 ### Read the sample
 

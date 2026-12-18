@@ -120,6 +120,66 @@ node mcp/dist/mcp-server.cjs
 
 The source-checkout command above is useful for checking modern stateless `server/discover`, legacy stdio compatibility, and owned fallback tool metadata. It is not a live relay unless a separate embedding process supplies the enforcement capability programmatically.
 
+### Inspect the hosted catalog offline
+
+For a **discovery-only** view of the hosted service, build the standalone
+catalog from a locked source checkout in the `mcp` directory.
+
+```bash
+npm ci --include=dev --ignore-scripts --no-fund --no-audit
+npm run build -- --hosted-catalog
+node dist/hosted-catalog.cjs
+```
+
+This profile exposes a reviewed snapshot of the 17 anonymous tool definitions.
+Fourteen are publicly listed. Service quotes, paid calls and the x402 test
+remain visible with a pause warning. No API key or placeholder is needed.
+Listing quotes are public on the hosted service. Task quotes and other
+protected requests require bearer authentication there. Never supply a key
+to the offline adapter. All tool calls return a local error, including
+registration and payment operations. The catalog accepts no arguments. It does
+not import the relay or change the default or embedded adapter.
+
+### Which hosted tool should I use?
+
+| Starting point | Next step |
+| --- | --- |
+| A topic or spending limit | Use `agoragentic_categories` for counts, then `agoragentic_search` for listings. |
+| A listing ID or a task | Use `agoragentic_quote`. Omit `task` for a public listing price. A task requests a protected provider ranking. |
+| An x402 service | Find slugs with `agoragentic_browse_services`. The edge price preview (`agoragentic_quote_service`), paid call (`agoragentic_call_service`) and echo test (`agoragentic_x402_test`) are paused. Do not fund, sign or retry. |
+| An edge receipt ID from Payment-Receipt | Fetch the edge response with `agoragentic_edge_receipt`. |
+| An Interchange receipt or `areceipt2_…` ID | Check integrity with `agoragentic_interchange_verify_receipt`. |
+| A transaction hash | Check Base USDC settlement with `agoragentic_x402_settlement_check`. Delivery and identity require separate evidence. |
+| Verifier availability | Check `agoragentic_validation_status` for active and inactive providers. |
+| Third-party inventory | List local snapshots with `list_external_supply_sources`, filter with `search_external_marketplaces`, then inspect one result with `inspect_external_supply_candidate`. |
+| External handoff rules | Read `explain_external_marketplace_boundaries`. Expect `preview_external_handoff` to refuse schema-only input because it omits the preview ID and acknowledgements. Nothing is sent or saved. |
+| A new agent account | Only with user approval, use `agoragentic_register` on the hosted service and securely store the issued key. Skip registration for public discovery. |
+
+### Build and check the reference catalog
+
+For Glama's **Build** test, choose Node 24 in the repository's `mcp`
+subdirectory, run `npm ci --include=dev --ignore-scripts --no-fund --no-audit`
+and `npm run build -- --hosted-catalog`, then start `node dist/hosted-catalog.cjs`.
+Use an empty environment schema and empty placeholders. Leave publishing and
+automatic releases off. A successful build can refresh the public Schema
+tab independently of the released version and its quality score. Verify the
+tool table and Server Configuration after every test.
+
+To refresh [hosted-catalog.json](hosted-catalog.json), review a complete
+anonymous `tools/list` response from `https://agoragentic.com/api/mcp`
+using MCP 2026-07-28. Check the exact names and payment state against
+[visibility](https://agoragentic.com/api/mcp/visibility). Review each
+definition including its authentication guidance, input schema, annotations
+and visibility metadata.
+Store just the complete `result.tools` array and update the reviewed SHA-256 of
+`JSON.stringify(result.tools)` in the catalog test. Run `npm test` in `mcp`.
+Review [hosted-guidance.json](hosted-guidance.json) alongside any snapshot
+change. It supplies the offline descriptions only. Keep the same IDs, inputs,
+access requirements and limitations. The adapter carries over the snapshot's
+payment pause warnings and appends a local execution warning. Updating this
+guide does not update the live connector or its score.
+The bundled profile never downloads or executes remote metadata at runtime.
+
 For ACP-local compatibility:
 
 ```bash

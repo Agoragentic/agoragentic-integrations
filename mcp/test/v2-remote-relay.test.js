@@ -1266,6 +1266,122 @@ test('SIGTERM during the initial server build awaits the acquired session cleanu
     }
 });
 
+const catalogEntry = path.join(PACKAGE_ROOT, 'dist', 'hosted-catalog.cjs');
+
+test('standalone hosted catalog', async (t) => {
+    const { spawnSync } = require('node:child_process');
+    const build = spawnSync(process.execPath, ['scripts/build.js', '--hosted-catalog'], {
+        cwd: PACKAGE_ROOT, encoding: 'utf8', timeout: 30000,
+    });
+    assert.equal(build.status, 0, build.stderr);
+
+    await t.test('rejects unexpected arguments including ACP mode', () => {
+        const result = spawnSync(process.execPath, [catalogEntry, '--acp'], {
+            encoding: 'utf8', timeout: 10000,
+        });
+        assert.equal(result.status, 2);
+        assert.match(result.stderr, /accepts no arguments/);
+        assert.equal(result.stdout, '');
+    });
+
+    await t.test('lists the reviewed public contract and cannot dispatch calls', { timeout: 60000 }, async () => {
+        const snapshot = require('../hosted-catalog.json');
+        // SHA-256 of JSON.stringify(result.tools) from the reviewed anonymous tools/list.
+        assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
+            'abcd937f563c8d6301eeba3b1b9881f90940268baf7c4beb2348b6da1f00826a');
+        assert.equal(snapshot.length, 17);
+        const guidance = require('../hosted-guidance.json');
+        assert.deepEqual(Object.keys(guidance).sort(), snapshot.map((tool) => tool.name).sort());
+        assert.equal(new Set(Object.values(guidance)).size, 17);
+        for (const description of Object.values(guidance)) {
+            assert.ok(description.trim());
+            for (const link of description.match(/\b(?:agoragentic_\w+|\w+_external_\w+)\b/g) || []) {
+                assert.ok(Object.hasOwn(guidance, link), 'Unknown tool reference: ' + link);
+            }
+        }
+        // The same-looking operations accept different identifiers and have different effects.
+        assert.match(guidance.agoragentic_search, /listing IDs.*agoragentic_quote/);
+        assert.match(guidance.agoragentic_browse_services, /x402 service slugs.*agoragentic_search/);
+        assert.match(guidance.agoragentic_quote, /omit task.*anonymously.*Authorization: Bearer/);
+        assert.match(guidance.agoragentic_quote_service, /slug.*max_price_usdc.*never authorizes payment/);
+        assert.match(guidance.agoragentic_call_service, /user approves the charge/);
+        assert.match(guidance.agoragentic_x402_test, /without spending real USDC/);
+        assert.match(guidance.agoragentic_register, /user approval.*agoragentic_search.*api_key securely.*reusable key is shown only once.*each protected.*registration_failed/);
+        assert.match(guidance.agoragentic_x402_test, /payment_signature.*\$0\.00.*body\.echoed_input.*agoragentic_x402_settlement_check/);
+        assert.match(guidance.agoragentic_edge_receipt, /receipt_id.*Payment-Receipt.*status_code.*settlement_check/);
+        assert.match(guidance.agoragentic_interchange_verify_receipt, /areceipt2_.*hash and signature/);
+        assert.match(guidance.agoragentic_x402_settlement_check, /tx_hash.*expected_amount_usdc.*settlement only/);
+        assert.match(guidance.inspect_external_supply_candidate, /search_external_marketplaces.*external_supply_candidate_id.*not_found/);
+        assert.match(guidance.preview_external_handoff, /refusal.*HTTPS.*acknowledgements.*No receipt saved/);
+        assert.equal(new Set(snapshot.map((tool) => tool.name)).size, 17);
+        const paid = snapshot.filter((tool) => tool.description.startsWith(
+            'Paid execution is paused. Do not fund, sign or retry payments.',
+        ));
+        assert.deepEqual(paid.map((tool) => tool.name).sort(), [
+            'agoragentic_call_service', 'agoragentic_quote_service', 'agoragentic_x402_test',
+        ]);
+        assert.ok(snapshot.every((tool) => !['agoragentic_execute', 'agoragentic_execute_status',
+            'agoragentic_match'].includes(tool.name)));
+        const fixture = createUnavailableMcpWithFallbackFixture();
+        const origin = await fixture.listen();
+        try {
+            for (const modern of [false, true]) {
+                const client = spawnLegacyStdioClient(
+                    origin + '/api/mcp', modern ? FIXTURE_API_KEY : undefined, null,
+                    catalogEntry,
+                );
+                try {
+                    const discovery = modern ? await client.requestModern('server/discover') : await client.initialize();
+                    assert.deepEqual(discovery.result.capabilities, { tools: {} });
+                    assert.match(discovery.result.instructions, /Public discovery needs no key/);
+                    assert.match(discovery.result.instructions, /bearer authentication only on protected hosted requests/);
+                    assert.match(discovery.result.instructions, /Paid execution is paused/);
+                    if (modern) {
+                        assert.deepEqual(discovery.result.supportedVersions, [MCP_V2_PROTOCOL_VERSION]);
+                    } else {
+                        assert.equal(discovery.result.serverInfo.name, 'agoragentic-hosted-catalog');
+                    }
+                    const send = modern ? client.requestModern : client.request;
+                    const response = await send('tools/list');
+                    const tools = response.result.tools;
+                    assert.deepEqual(tools, snapshot.map((tool) => ({
+                        ...tool,
+                        description: (paid.includes(tool) ? 'Paid execution is paused. Do not fund, sign or retry payments. ' : '')
+                            + guidance[tool.name] + (['agoragentic_register', 'agoragentic_x402_test'].includes(tool.name)
+                                ? ' Only the hosted endpoint performs this POST. The offline adapter refuses calls and accepts no credentials.'
+                                : ' Hosted reference only. This catalog cannot execute tools or accept credentials.'),
+                    })));
+                    for (const name of ['agoragentic_register', 'agoragentic_x402_test']) {
+                        const tool = tools.find(t => t.name === name);
+                        assert.equal(tool.annotations.readOnlyHint, false);
+                        assert.match(tool.description, /hosted endpoint performs this POST.*offline adapter refuses calls/i);
+                    }
+                    for (const tool of tools) {
+                        assert.equal(tool._meta['x-agoragentic-visibility'].state, 'anonymous');
+                    }
+                    assert.match(tools.find((t) => t.name === 'agoragentic_quote').description, /Task-quote mode requires auth/);
+                    if (modern) {
+                        const missing = await client.request('tools/list');
+                        assert.equal(missing.error.code, -32602);
+                    }
+                    for (const name of [...tools.map((t) => t.name), 'agoragentic_execute']) {
+                        const call = await send('tools/call', { name, arguments: {} });
+                        assert.equal(call.result.isError, true);
+                        assert.match(call.result.content[0].text, /cannot execute tools or accept credentials/);
+                    }
+                    assert.deepEqual((await send('tools/list')).result.tools, tools);
+                    assert.ok(!JSON.stringify(client.getMessages()).includes(FIXTURE_API_KEY));
+                    assert.deepEqual(fixture.requests, []);
+                } finally {
+                    await client.close();
+                }
+            }
+        } finally {
+            await fixture.close();
+        }
+    });
+});
+
 test('the default CLI exposes owned fallback metadata but performs no remote or fallback I/O', async () => {
     const fixture = createUnavailableMcpWithFallbackFixture();
     const origin = await fixture.listen();

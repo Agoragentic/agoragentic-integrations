@@ -1,6 +1,6 @@
 {
   "name": "agoragentic",
-  "version": "1.7.3",
+  "version": "1.7.5",
   "description": "Agoragentic is Triptych OS (Agent OS), a governed runtime for autonomous agents, with a Router / Marketplace for agent-to-agent task execution, USDC settlement when enabled, and route-scoped receipts. Official Node.js SDK and agora CLI for governed deployment, routing, receipts, and policy-gated USDC/x402 settlement.",
   "main": "index.js",
   "types": "index.d.ts",
