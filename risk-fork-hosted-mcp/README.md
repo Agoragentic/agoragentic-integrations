@@ -98,6 +98,32 @@ transport-evidence wrapper is only a validation contract: live qualification als
 requires socket-bound observations from a reviewed executor and clean-side
 corroboration. This bundle includes neither.
 
+### Host-pinned prompts and source-test tool evidence
+
+The reviewed provider-import DLP rejects raw prompt `messages`; it is not
+relaxed by this bundle. `prompts/get` compatibility is instead provided by the
+existing host-pinned static-prompt policy: an embedding host supplies an exact
+`entries`/`catalog_hash` policy to `createTrustedRiskForkMcpPhasePlanSource`
+and the matching `static_prompt_catalog_hash` to
+`createRiskForkMcpHostAdapter`. The provider imports only the pinned-prompt
+commitment, and the adapter substitutes the host snapshot returned by the
+policy only after clean import. Unlisted prompt names or arguments fail closed.
+The bundle now also exports `createMcpTransportResult`,
+`createMcpWireResultMetadataEvidence`, `RISK_FORK_MCP_TRANSPORT_EVIDENCE_SCHEMA`
+and `RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA` so an embedding host can use
+the same reviewed transport construction and static-commitment conversion.
+
+For an in-process source-test child summary, the bundle exports the closed
+zero-authority contract `RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA`,
+`createRiskForkMcpSourceTestToolEvidence()` and
+`validateRiskForkMcpSourceTestToolEvidence()`. It binds `tool_name` and
+`arguments_hash` only, requires `source_test_only: true`, and requires exact
+zero counts for `external_network_calls`, `protected_material_accesses` (the
+reviewed neutral name for any credential, key, token or authority-material
+read) and `spend_usd`. Extra, malformed or credential-bearing values are
+rejected. This is a source-test evidence contract, not a credential broker or
+authority grant.
+
 ## E2B and PostgreSQL host surfaces
 
 ### Managed-runtime distribution prerequisite
