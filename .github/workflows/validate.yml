@@ -245,10 +245,10 @@ jobs:
           npm test
           npm pack --dry-run
 
-      - name: Setup Node 26.15.1 for n8n toolchain
+      - name: Use Node 24.22.1 for n8n build dependencies (isolated-vm 6)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26.15.1'
+          node-version: '24.22.1'
 
       - name: Validate n8n community node
         working-directory: n8n
@@ -258,6 +258,11 @@ jobs:
           npm audit --omit=dev --audit-level=moderate
           npm run audit:dev
           npm pack --dry-run
+
+      - name: Restore Node 26.15.1 after the n8n build
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
 
       - name: Install ajv-cli
         run: npm install -g ajv-cli ajv-formats
@@ -463,6 +468,23 @@ jobs:
         run: node --test test/shipyard-inference-x402-receipt-flow.test.mjs
       - name: Test authentication tampering and selected JSON request boundaries
         run: node --test test/codeql-request-boundaries.test.mjs
+
+  native-adapter-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      - name: Test offline adapter parsing and worker ordering
+        run: node --test test/adapter-conformance-agent.test.mjs test/adapter-conformance-worker-order.test.mjs
 
   adapter-conformance:
     runs-on: ubuntu-latest
