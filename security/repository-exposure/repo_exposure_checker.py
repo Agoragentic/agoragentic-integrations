@@ -168,7 +168,7 @@ def scan_files(root,repo):
 def git_command(root,*args):
     return subprocess.run(["git","-c","core.quotePath=false","-C",str(root),*args],capture_output=True,check=True,timeout=120)
 
-def scan_git_head(root,repo,revision="HEAD",paths=None):
+def scan_git_head(root,repo,revision="HEAD",paths=None,*,archives=None):
     rows=[]
     coverage={"scope":"default-branch-HEAD","revision":None,"textFiles":0,"binaryFiles":0,"lfsPointers":0,"oversizeFiles":0,"symlinks":0,"submodules":0,"errors":0,"maxFileBytes":MAX_FILE}
     coverage["revision"]=git_command(root,"rev-parse","--verify",revision).stdout.decode().strip()
@@ -195,6 +195,10 @@ def scan_git_head(root,repo,revision="HEAD",paths=None):
             if len(reply)!=3 or reply[1]!=b"blob": raise RuntimeError("Git object read failed")
             blob=child.stdout.read(int(reply[2]))
             if child.stdout.read(1)!=b"\n": raise RuntimeError("Git object stream incomplete")
+            if archives is not None and filename.lower().endswith(b".tgz"):
+                rows.extend(archives.inspect(filename.decode("utf-8"),oid,blob))
+                coverage["packageArchives"]=coverage.get("packageArchives",0)+1
+                continue
             if b"\0" in blob:
                 coverage["binaryFiles"]+=1
                 continue
