@@ -140,6 +140,32 @@ class ChangeTests(unittest.TestCase):
         self.assertTrue(any(r["rule"].startswith("public-wallet") for r in report["findings"]))
         self.assertNotIn(added, json.dumps(report))
 
+    def check_archive_history(self, *, restore):
+        existing = ("0x" + "1" * 40).encode()
+        added = ("0x" + "2" * 40).encode()
+        base = self.commit(existing)
+        for introduced in (False, True):
+            with self.subTest(introduced=introduced):
+                self.commit(existing + b"\n" + (added if introduced else b"updated"))
+                if restore:
+                    head = self.commit(existing)
+                else:
+                    self.archive.unlink()
+                    head = self.commit()
+                report = self.scan(base, head)
+                self.assertFalse(report["partial"])
+                self.assertEqual(report["passed"], not introduced)
+                self.assertEqual(report["counts"]["blocking"], int(introduced))
+                self.assertEqual(report["coverage"]["base"].get("packageArchives"), 1)
+                self.assertNotIn(existing.decode(), json.dumps(report))
+                self.assertNotIn(added.decode(), json.dumps(report))
+
+    def test_modified_then_restored_archive_uses_base(self):
+        self.check_archive_history(restore=True)
+
+    def test_modified_then_deleted_archive_uses_base(self):
+        self.check_archive_history(restore=False)
+
     def test_intermediate_package_removed_before_head(self):
         (self.root / "plain.txt").write_text("original")
         base = self.commit()

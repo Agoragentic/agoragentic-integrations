@@ -103,6 +103,11 @@ class ArchiveScan:
         self.scans[key] = rows
         return rows
 
+    @property
+    def scanned_paths(self):
+        """Archive paths inspected so far, including transient versions."""
+        return {path for path, _ in self.scans}
+
     def history(self, root, base, head):
         # Gitleaks' Git mode scans text diffs. Include compressed snapshots
         # even if a later commit changed or removed them before the PR head.

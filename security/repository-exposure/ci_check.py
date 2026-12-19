@@ -27,9 +27,12 @@ def check_change(root,repo,base,head,binary):
     if base:
         git(root,'rev-parse','--verify',base)
         changed={p.decode('utf-8') for p in git(root,'diff','--no-renames','--name-only','-z','--no-ext-diff','--no-textconv','--diff-filter=ACMRT',base,head).stdout.split(b'\0') if p}
-        before,base_coverage=scan_git_head(root,repo,base,changed,archives=packages)
         current,coverage=scan_git_head(root,repo,head,changed,archives=packages)
         current.extend(packages.history(root,base,head))
+        # A restored or deleted archive can disappear from the final diff.
+        # Compare every scanned version against the same path at the base.
+        baseline_paths=changed | packages.scanned_paths
+        before,base_coverage=scan_git_head(root,repo,base,baseline_paths,archives=packages)
     else:
         changed=None
         before=[]
