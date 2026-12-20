@@ -1,0 +1,35 @@
+{
+  "google": {
+    "revision": "6868817518876de8fd170c6a8354daca273b6191",
+    "sha256": {
+      "harness2/__init__.py": "de20a79ef3cf3974bf32cb6afdbb32608655676e749a466ffd6c7c173bb7e26a",
+      "harness2/config.py": "9875d7b057f29967f96b1b108a9bf8bed17c649a051100977fc714372cebbf0a",
+      "harness2/core/__init__.py": "ce487673e00fd8921139e3afb688c566fc43d9b07acba048d2102663a81f7151",
+      "harness2/core/context.py": "63dd482e5d9467d7e659d186a11289fc7861d08c8aed603244ff0cee92de91f3",
+      "harness2/core/ledger.py": "7059de5d90fc9fb8d4b3b799ff075f09d34f182ba0fdb56eb9d8b8383d0bbf55",
+      "harness2/core/prompts.py": "d1f4f8db4ab4cb4addcbca175b548db2270375499fda727ac95d271c63cc2504",
+      "harness2/core/proposer.py": "ef1c0a50e24d832843f8e76fb4df7374bb0f073b3f089b94da26b2b9965e35a7",
+      "harness2/core/recursion.py": "8d689c4142d274479152951f16805561eb3bc0e144bca127e40a0a955c746105",
+      "harness2/core/spec.py": "f245ec9e314778e2a1a51594b906584255b9eed8340c073b864a8a6f2c8dc400",
+      "harness2/core/tree.py": "c2a15690b1b6b02156e922c5e0b1a215c5065d7bea5a3bae2e56b47309197552"
+    }
+  },
+  "desktop": {
+    "base": "3fe6adbfefaa1d839b052940623ca27a96020bd9",
+    "tree": "7f32f85404387c3d6b70b6a6e176394ac4bb9be4",
+    "sha256": {
+      "src/skill-replay.cjs": "9a75a31e2cce7a37d7e321b5f3d4b4144680ff2d7db08b27641852fb59dba5b5",
+      "src/room-synthesis.cjs": "768ee1e90edb63152c2d9c31c93efdd2e0dc88f6c9af7fe43932d9bd07b2b517",
+      "src/factual-answers.cjs": "55671e77174c5de20c1a79df7fe35c048ca11fe8b86b5ccf5d7cbe101d61ab44",
+      "src/skill-output-quality.cjs": "7dcfb7cf8ef8a70dd249af2864012eb1715a437801a67401f2716f1da50163df",
+      "src/answer-format.cjs": "8c14ac81ea5244521ba5c600f71c4e99c6a4b42d7a28d218f23b762536d506db",
+      "src/lab.cjs": "4ea0e2c4caf6b205d986511a2f7fe05b898d5062da7ac5ad2ce19407805ab60b"
+    }
+  },
+  "harness": {
+    "revision": "19b4d707996bc25cc67084c43a27687ac2c423a4",
+    "sha256": {
+      "src/evaluations/index.mjs": "38a49eb711006aee521bb48b96f8f1ede3182fe8bd394a9f9840a18c46d059f3"
+    }
+  }
+}
