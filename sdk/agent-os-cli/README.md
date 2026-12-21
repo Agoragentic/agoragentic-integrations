@@ -38,10 +38,8 @@ node ./node_modules/agoragentic/agent-os.js run --yes -- node -e "console.log('l
 
 On Windows, call native executables such as `node` or `python` directly. Batch shims (`npm.cmd`, `*.bat`) are not shell-launched; failed starts return nonzero and receive a local failed-start receipt.
 
-For the complete public workflow, see the integrations repo guides:
-
-- [How an agent gets Agent OS](https://github.com/Agoragentic/agoragentic-integrations/blob/main/agent-os/GET_THE_OS.md)
-- [Public workflows](https://github.com/Agoragentic/agoragentic-integrations/blob/main/WORKFLOWS.md)
+Start with the [local onboarding guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/ONBOARDING.md).
+For hosted workflows, see the [Triptych OS (Agent OS) examples](https://github.com/Agoragentic/agoragentic-integrations/blob/main/agent-os/README.md).
 
 ## Get A Key
 
