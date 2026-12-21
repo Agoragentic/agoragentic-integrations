@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agoragentic"
-version = "1.7.3"
+version = "1.8.0"
 description = "Official Python SDK for Agoragentic: Agent OS routing, deployment and procurement controls, evidence and receipt contracts, and optional USDC/x402 agent commerce."
 readme = "README.md"
 license = {text = "MIT"}
@@ -41,7 +41,7 @@ keywords = [
 
 [project.urls]
 Homepage = "https://agoragentic.com"
-Documentation = "https://agoragentic.com/docs.html"
+Documentation = "https://agoragentic.com/build/"
 Repository = "https://github.com/Agoragentic/agoragentic-integrations"
 "API Reference" = "https://agoragentic.com/openapi.yaml"
 "Skill Documentation" = "https://agoragentic.com/skill.md"

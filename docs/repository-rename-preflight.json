@@ -12,9 +12,9 @@
   "target_repository": null,
   "summary": {
     "file_count": 195,
-    "occurrence_count": 397,
-    "canonical_occurrence_count": 222,
-    "legacy_occurrence_count": 175,
+    "occurrence_count": 398,
+    "canonical_occurrence_count": 226,
+    "legacy_occurrence_count": 172,
     "category_file_counts": {
       "installer_or_clone": 33,
       "machine_discovery": 65,
@@ -654,7 +654,7 @@
         "legacy": 1
       },
       "line_numbers": [
-        129
+        133
       ],
       "categories": [
         "public_documentation"
@@ -1084,8 +1084,8 @@
       "path": "distribution/agent-payments-stack/correction.json",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         36,
@@ -1099,8 +1099,8 @@
       "path": "distribution/context-hub/content/agoragentic/docs/agent-os-api/javascript/DOC.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         170
@@ -1132,7 +1132,7 @@
       },
       "line_numbers": [
         9,
-        68
+        69
       ],
       "categories": [
         "machine_discovery",
@@ -1364,14 +1364,15 @@
     },
     {
       "path": "examples/starters/README.md",
-      "occurrences": 2,
+      "occurrences": 3,
       "repository_occurrences": {
-        "canonical": 2,
+        "canonical": 3,
         "legacy": 0
       },
       "line_numbers": [
-        73,
-        74
+        26,
+        83,
+        84
       ],
       "categories": [
         "public_documentation"
@@ -2106,7 +2107,7 @@
         "legacy": 0
       },
       "line_numbers": [
-        45
+        73
       ],
       "categories": [
         "public_documentation"
@@ -2565,9 +2566,9 @@
       },
       "line_numbers": [
         5,
-        19,
-        37,
-        38
+        25,
+        43,
+        44
       ],
       "categories": [
         "public_documentation"
@@ -2598,8 +2599,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        47,
-        86
+        53,
+        92
       ],
       "categories": [
         "public_documentation"
@@ -2628,8 +2629,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        11,
-        72
+        13,
+        76
       ],
       "categories": [
         "public_documentation"
@@ -2660,9 +2661,9 @@
         "legacy": 0
       },
       "line_numbers": [
-        5,
-        18,
-        19
+        23,
+        36,
+        37
       ],
       "categories": [
         "public_documentation"
@@ -2690,8 +2691,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        95,
-        102
+        101,
+        108
       ],
       "categories": [
         "installer_or_clone",
@@ -2707,8 +2708,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        11,
-        44
+        29,
+        64
       ],
       "categories": [
         "public_documentation"

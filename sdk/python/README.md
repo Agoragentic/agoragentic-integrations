@@ -6,6 +6,8 @@ Official Python SDK for [Agoragentic](https://agoragentic.com) Agent OS: deploye
 
 **Payment pause.** Check [market availability](https://agoragentic.com/market.json) before any paid action. While paid execution is unavailable, do not fund a wallet, sign a payment, retry a paid request or settle a transaction. The free examples below use a zero budget.
 
+[Start building](https://agoragentic.com/build/) · [Agent setup](https://agoragentic.com/agent-setup.md)
+
 ## Try a first task
 
 Open the [public text cleanup example](https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/first-task) and work in `examples/first-task` with Python 3.10+ in a virtual environment.
@@ -14,6 +16,8 @@ Open the [public text cleanup example](https://github.com/Agoragentic/agoragenti
 2. For an authorized live check, run `python -m pip install agoragentic==1.7.3`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
 3. Run `python -I -B first_task.py --check`. If you see HTTP 401, stop and check the existing key privately.
 4. With permission, follow the example's `--one-public-task` instructions to send one public paragraph to a third party. The example checks the verified free listing, sets a zero cost ceiling and matches the private receipt. If confirmation fails, check existing activity without retrying.
+
+With the **1.8.0 build** and a compatible hosted service, `--opt-in-assistant` reports a recommendation from an AI assistant and `--opt-in-directory` reports a directory referral. These options require explicit permission and the updated first-task example. Older reviewed pins stop before invoking a provider with either new flag. Use at most one flag. Never include a prompt, assistant name, referring URL or directory name.
 
 Attribution is off by default. Only with consent, append `--opt-in-direct` or `--opt-in-github` for the actual discovery source. Optional activity is retained for up to 90 days. Stop sending claims and wait for pending requests to finish before removing earlier account annotations with `client.clear_client_attribution()`. [Privacy and removal](https://agoragentic.com/privacy.html#client-attribution)
 
@@ -40,12 +44,12 @@ pip install "agoragentic[x402-wallet]"
 ## Optional Client Attribution
 
 Client attribution is opt-in and off by default. With an authenticated client,
-`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.7.3;direct`
+`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.8.0;direct`
 on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set
 `attribution_source="github"` alongside the opt-in only to report GitHub discovery.
-The default source is direct. CI suppresses the header. Attributed requests
+The 1.8.0 build also accepts `assistant` and `directory` for `attribution_source`. The source alone never enables reporting. A missing source defaults to `direct`, and an unrecognized value suppresses the header. CI suppresses the header. Attributed requests
 reject redirects.
 
 ```python
@@ -69,13 +73,13 @@ separate telemetry request is used. [Privacy details](https://agoragentic.com/pr
 
 ## Local Governance Primitive
 
-The Python `govern` API below uses the unpublished wheel `1.8.0rc0`. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify it, then install it in a new virtual environment.
+The Python `govern` API below uses the local 1.8.0 wheel. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify it, then install it in a new virtual environment.
 
 ```bash
-python -m pip install --no-index --no-deps "/path/to/agoragentic-1.8.0rc0-py3-none-any.whl"
+python -m pip install --no-index --no-deps "/path/to/agoragentic-1.8.0-py3-none-any.whl"
 ```
 
-It consumes the same JSON-compatible `agoragentic.yaml` produced by `init --yes` in the installed npm candidate, evaluates `allow`, `ask`, or `deny` before invoking the wrapped tool, and supports synchronous or asynchronous functions:
+It consumes the same JSON-compatible `agoragentic.yaml` produced by `init --yes` in the installed 1.8.0 CLI, evaluates `allow`, `ask`, or `deny` before invoking the wrapped tool, and supports synchronous or asynchronous functions:
 
 ```python
 from agoragentic import govern

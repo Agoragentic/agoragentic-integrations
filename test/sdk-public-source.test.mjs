@@ -27,9 +27,9 @@ test('public SDK source versions and repository paths are synchronized', () => {
   assert.equal(cliPackage.dependencies.agoragentic, '^1.7.1');
   assert.equal(nodePackage.repository.directory, 'sdk/node');
   assert.equal(cliPackage.repository.directory, 'sdk/agent-os-cli');
-  assert.match(pythonProject, /^version = "1\.7\.3"$/m);
-  assert.match(pythonInit, /^__version__ = "1\.7\.3"$/m);
-  assert.match(pythonClient, /^_SDK_VERSION = "1\.7\.3"$/m);
+  assert.match(pythonProject, /^version = "1\.8\.0"$/m);
+  assert.match(pythonInit, /^__version__ = "1\.8\.0"$/m);
+  assert.match(pythonClient, /^_SDK_VERSION = "1\.8\.0"$/m);
 });
 
 test('Node ESM source imports and exposes the documented entry contract', async () => {

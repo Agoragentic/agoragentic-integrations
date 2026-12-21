@@ -21,6 +21,16 @@ Edit the message in `node-example.mjs` and run `node node-example.mjs`
 to see it come back. Use `node test.mjs` to check the flow, including
 the Python example if Python is installed.
 
+## Move from the example to your project
+
+The starter runs against fictional data. To try your own folder, open the root of a reviewed [Integrations checkout](https://github.com/Agoragentic/agoragentic-integrations/pull/696) containing the onboarding CLI. The standalone kit does not include that CLI.
+
+```sh
+node sdk/node/agent-os.js onboard --auto --dir ../your-project --json
+```
+
+Replace the directory with one you can inspect. Compare the first result and three local decisions. Stop for approval before setup. The source preview works without a package install.
+
 ## Keep the mock running
 
 In a separate terminal, start the local API. Press Ctrl+C to stop it.

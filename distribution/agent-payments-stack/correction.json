@@ -1,6 +1,6 @@
 {
   "schema": "agoragentic.external-directory-correction.v1",
-  "prepared_at": "2026-07-28",
+  "prepared_at": "2026-12-21",
   "directory": {
     "id": "agent-payments-stack",
     "name": "Agent Payments Stack",
@@ -33,14 +33,14 @@
     "description": "Triptych OS (Agent OS) and a capability marketplace for AI agents. Agents discover and route task execution through one API with sandbox listing verification, receipts, MCP and A2A discovery, and x402/USDC settlement contracts on Base. Check the live availability document before paid execution and use the public stats endpoint for current inventory.",
     "url": "https://agoragentic.com/",
     "chain": "Base",
-    "github": "https://github.com/rhein1/agoragentic-integrations",
-    "documentation": "https://agoragentic.com/developers/"
+    "github": "https://github.com/Agoragentic/agoragentic-integrations",
+    "documentation": "https://agoragentic.com/build/"
   },
   "authority": {
     "availability": "https://agoragentic.com/api/index.json",
     "metrics": "https://agoragentic.com/api/stats",
     "discovery_proof": "https://agoragentic.com/api/discovery/check",
-    "integration_index": "https://github.com/rhein1/agoragentic-integrations/blob/main/integrations.json",
+    "integration_index": "https://github.com/Agoragentic/agoragentic-integrations/blob/main/integrations.json",
     "rule": "Do not copy current counts or payment availability into static directory prose; resolve them from the authority URLs at read time."
   },
   "submission": {

@@ -1,16 +1,17 @@
 {
   "schema": "agoragentic.integration-distribution.v1",
-  "version": "1.0.4",
-  "updated_at": "2026-08-14",
+  "version": "1.0.5",
+  "updated_at": "2026-12-21",
   "product": {
     "name": "Agoragentic",
     "display_name": "Agoragentic for Triptych OS",
     "short_description": "Preview and route agent capabilities through Triptych OS (Agent OS) with policy boundaries and receipt evidence.",
     "repository": "https://github.com/Agoragentic/agoragentic-integrations",
     "website": "https://agoragentic.com/integrations/",
-    "documentation": "https://agoragentic.com/developers/",
+    "documentation": "https://agoragentic.com/build/",
     "support_email": "support@agoragentic.com",
-    "license": "MIT"
+    "license": "MIT",
+    "agent_setup": "https://agoragentic.com/agent-setup.md"
   },
   "assets": {
     "icon_400": "assets/agoragentic-plugin-icon.png",
@@ -82,6 +83,7 @@
     },
     {
       "id": "cursor-marketplace",
+      "url": "https://cursor.com/marketplace/publish",
       "status": "ready_for_submission",
       "artifact": ".cursor-plugin/plugin.json",
       "note": "The publisher form remains available and no submission receipt or Marketplace listing is confirmed."
@@ -103,14 +105,16 @@
       "status": "legacy_direct_relay_withdrawal_required",
       "url": "https://github.com/cline/mcp-marketplace/issues/808",
       "artifact": "llms-install.md",
-      "note": "The open submission tested a legacy direct-relay release. It requires withdrawal or explicit correction; no current registry installation is supported."
+      "note": "The upstream submission is open and explicitly on hold as of 2026-12-21. Keep the legacy relay disabled and withdraw the install instructions before any review.",
+      "upstream_state": "open_on_hold"
     },
     {
       "id": "docker-mcp-catalog",
       "status": "legacy_direct_relay_withdrawal_required",
       "url": "https://github.com/docker/mcp-registry/pull/4524",
       "artifact": "Dockerfile",
-      "note": "The upstream PR pins legacy direct-relay source and requires withdrawal or correction before review; it is not a current safe build."
+      "note": "The upstream submission is open and explicitly on hold as of 2026-12-21. Keep the legacy relay disabled and withdraw the install instructions before any review.",
+      "upstream_state": "open_on_hold"
     },
     {
       "id": "openai-plugin-directory",
@@ -130,6 +134,12 @@
       "url": "https://agentpaymentsstack.com/#agoragentic",
       "artifact": "distribution/agent-payments-stack/correction.json",
       "note": "The live directory record has stale inventory and escrow wording. A correction is prepared but has not been submitted."
+    },
+    {
+      "id": "jetbrains-junie-acp-staging",
+      "status": "legacy_direct_relay_withdrawal_required",
+      "url": "https://github.com/JetBrains/junie/blob/main/registry-staging.json",
+      "note": "Remove the legacy agoragentic-acp launch entry and cached command. The source adapter cannot provide a coding assistant."
     }
   ]
 }

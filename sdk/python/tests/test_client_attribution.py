@@ -47,6 +47,17 @@ class ClientAttributionTests(unittest.TestCase):
         client = Agoragentic(api_key="amk_test", client_attribution=True)
         self.assertFalse(client._should_send_client_attribution("POST", "/api/execute"))
 
+    def test_source_is_bounded_and_does_not_grant_consent(self):
+        for value in ("assistant", "directory", "github", "direct"):
+            silent = Agoragentic(api_key="amk_test", attribution_source=value)
+            self.assertFalse(silent._should_send_client_attribution("POST", "/api/execute"))
+            opted = Agoragentic(api_key="amk_test", client_attribution=True, attribution_source=value)
+            self.assertTrue(opted._should_send_client_attribution("POST", "/api/execute"))
+            self.assertFalse(opted._should_send_client_attribution("GET", "/api/execute/match"))
+        for value in ("", "assistant;chat", "other", "Directory", None, 0, []):
+            opted.attribution_source = value
+            self.assertFalse(opted._should_send_client_attribution("POST", "/api/execute"))
+
     def test_requests_have_header_and_delete_never_does(self):
         client = Agoragentic(api_key="amk_test", client_attribution=True)
         opened_requests = []
@@ -60,11 +71,13 @@ class ClientAttributionTests(unittest.TestCase):
              patch("agoragentic.client.urllib.request.urlopen", return_value=FakeResponse()) as opened:
             client._request_response("POST", "/api/execute", {"task": "echo"})
             request = opened_requests[-1]
-            self.assertEqual(request.get_header("X-agoragentic-attribution"), "v1;python_sdk;1.7.3;direct")
+            self.assertEqual(request.get_header("X-agoragentic-attribution"), "v1;python_sdk;1.8.0;direct")
 
-            client.attribution_source = "github"
-            client.receipt("rcpt_test")
-            self.assertEqual(opened_requests[-1].get_header("X-agoragentic-attribution"), "v1;python_sdk;1.7.3;github")
+            for value in ("github", "assistant", "directory"):
+                client.attribution_source = value
+                client.receipt("rcpt_test")
+                self.assertEqual(opened_requests[-1].get_header("X-agoragentic-attribution"),
+                                 "v1;python_sdk;1.8.0;" + value)
             client.clear_client_attribution()
             delete_request = opened_requests[-1]
             self.assertFalse(client._should_send_client_attribution("POST", "/api/execute"))

@@ -36,9 +36,11 @@ Look for `receiptMatched` equal to true and `costUSDC` equal to zero. The authen
 
 ## Optional attribution and removal
 
+With the **1.8.0 build** and a compatible hosted service, `--opt-in-assistant` reports a recommendation from an AI assistant and `--opt-in-directory` reports a directory referral. These options require explicit permission and the updated first-task example. Older reviewed pins stop before invoking a provider with either new flag. Use at most one flag. Never include a prompt, assistant name, referring URL or directory name.
+
 Attribution is off by default. Only with affirmative consent, append `--opt-in-direct` to the task command, or use `--opt-in-github` if you discovered the project through GitHub. This links your declared client, version and source to the existing buyer account, invocation and private receipt lookup for up to 90 days. See the [privacy notice](https://agoragentic.com/privacy.html#client-attribution).
 
-To stop sharing, omit both flags and disable attribution in any other clients. Once pending calls finish, the authorized buyer can remove earlier annotations across the account with `await client.clearClientAttribution()` in Node or `client.clear_client_attribution()` in Python. This keeps the underlying receipts.
+To stop sharing, omit all attribution flags and disable attribution in any other clients. Once pending calls finish, the authorized buyer can remove earlier annotations across the account with `await client.clearClientAttribution()` in Node or `client.clear_client_attribution()` in Python. This keeps the underlying receipts.
 
 A verified first is the earliest retained eligible success individually reviewed as external for that buyer account. A return requires another reviewed success on a later UTC date within 7 or 30 days. Rates use complete observation windows. Receipt lookups are counted separately. Installs, echo checks, CI and offline fixtures do not establish adoption. Only return for real work with fresh permission.
 

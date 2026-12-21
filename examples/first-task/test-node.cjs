@@ -1,7 +1,7 @@
 'use strict';
 // Node built-ins only. All dependencies for external work are replaced with local fakes.
 const {strict:assert} = require('node:assert');
-const {run} = require('./first-task.cjs');
+const {run,checkSdkVersion} = require('./first-task.cjs');
 const listing = require('./listing.fixture.json');
 const scenario = async (change, args=['--one-public-task'], blocked=false) => {
   const c = {...structuredClone(listing),id:'local',review_status:'approved'};
@@ -40,7 +40,7 @@ const scenario = async (change, args=['--one-public-task'], blocked=false) => {
     assert.equal(output.receiptMatched,true);assert.equal(output.costUSDC,0);
     assert.equal(output.cleanedText,'Public copy');
     assert.equal(claims.clientAttribution,args.length===2);
-    assert.equal(claims.attributionSource,args[1]==='--opt-in-github'?'github':'direct');
+    assert.equal(claims.attributionSource,args[1]?.slice('--opt-in-'.length) ?? 'direct');
     assert.equal(claims.baseUrl,'https://agoragentic.com');
     assert.ok(!JSON.stringify(output).includes('local'));
   }
@@ -49,6 +49,14 @@ const scenario = async (change, args=['--one-public-task'], blocked=false) => {
   let n=0;
   for(const args of [['--check'],['--one-public-task'],['--one-public-task','--opt-in-github'],['--one-public-task','--opt-in-direct']]){
     await scenario(()=>{},args);n++;
+  }
+  for(const source of ['assistant','directory']){
+    const flag='--opt-in-'+source;
+    assert.throws(()=>checkSdkVersion('1.7.6',source),/1.8.0/);
+    assert.doesNotThrow(()=>checkSdkVersion('1.8.0',source));
+    await scenario(()=>{},['--one-public-task',flag]);n++;
+    await scenario(()=>{},['--check',flag],'pre');n++;
+    await scenario(()=>{},['--one-public-task',flag,'--opt-in-github'],'pre');n++;
   }
   for(const fn of [
     s=>s.io.input=()=> 'x'.repeat(3001),s=>s.io.ci=true,s=>s.io.key='',s=>s.io.active='suspended',

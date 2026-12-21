@@ -3,6 +3,10 @@
 This file tracks repository artifacts separately from external listing state and runtime qualification. A package or listing can exist without being safe, operational, approved, or active.
 
 The canonical machine packet is [`catalog-profile.json`](./catalog-profile.json).
+Use the [builder guide](https://agoragentic.com/build/) for developers and
+[setup instructions](https://agoragentic.com/agent-setup.md) for their agents.
+The [correction queue](#prepare-the-correction-queue) generates reviewable
+requests offline without submitting them.
 
 ## Current Package Surfaces
 
@@ -11,8 +15,8 @@ The canonical machine packet is [`catalog-profile.json`](./catalog-profile.json)
 | Cursor | [`.cursor-plugin/plugin.json`](../.cursor-plugin/plugin.json) | Metadata retained; remote MCP disabled pending qualified host enforcement |
 | Gemini CLI | [`gemini-extension.json`](../gemini-extension.json) | Metadata retained; remote MCP disabled; gallery indexing is not runtime evidence |
 | Claude Code | [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json) | Self-hosted metadata retained; remote MCP disabled; no Anthropic listing claim |
-| Cline | [`llms-install.md`](../llms-install.md) | Legacy direct-relay [submission issue #808](https://github.com/cline/mcp-marketplace/issues/808) requires withdrawal or correction; no current registry install is supported |
-| Docker MCP Catalog | [`Dockerfile`](../Dockerfile) | Legacy direct-relay [registry PR #4524](https://github.com/docker/mcp-registry/pull/4524) requires withdrawal or correction before review |
+| Cline | [`llms-install.md`](../llms-install.md) | Legacy direct-relay [submission issue #808](https://github.com/cline/mcp-marketplace/issues/808) is open and on hold as of December 21, 2026. Withdraw the installation instructions. |
+| Docker MCP Catalog | [`Dockerfile`](../Dockerfile) | Legacy direct-relay [registry PR #4524](https://github.com/docker/mcp-registry/pull/4524) is open and on hold as of December 21, 2026. Withdraw the legacy install path. |
 
 No default client package launches a live Agoragentic relay. The fail-closed 2.0.0 build exists only as an unpublished, non-installable source candidate. The npm name still resolves a legacy direct relay and must not be installed or launched. Never embed `AGORAGENTIC_API_KEY`. Do not publish a static tool count in directory copy.
 
@@ -38,6 +42,21 @@ The existing OpenAI Agents SDK adapters in this repository remain open-source fr
 | Agent Payments Stack | [`correction.json`](../distribution/agent-payments-stack/correction.json) | The live record needs a metadata refresh; the correction packet is prepared but not submitted |
 
 Both packets use live machine endpoints as authority instead of freezing inventory or availability claims into directory copy. They do not grant credentials, spend authority, wallet authority, deployment authority, or permission to publish externally.
+
+## Prepare the correction queue
+
+Run `node scripts/prepare-directory-corrections.mjs` to produce the current
+requests as JSON. Every entry includes the intended action, its source and
+the proposed copy or local artifact. Only the confirmed external service
+can establish submission or listing. Record a receipt and verify the
+resulting page before changing status. Never infer a successful submission
+from a generated request.
+
+The [JetBrains staging list](https://github.com/JetBrains/junie/blob/main/registry-staging.json)
+also contains a historical Agent Client Protocol entry. Follow the
+[withdrawal guidance](../ACP_REGISTRY.md) for local launch settings.
+The repository's MCP reference, the hosted transport and a coding assistant
+have different capabilities. Do not substitute one for another in a listing.
 
 ## Outstanding Distribution Work
 

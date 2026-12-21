@@ -1,3 +1,4 @@
+import './onboarding-cases.mjs';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -252,4 +253,28 @@ test('ESM governance entry exposes the same public primitive', async () => {
   const module = await import('../sdk/node/local-governance.mjs');
   assert.equal(typeof module.govern, 'function');
   assert.equal(module.POLICY_SCHEMA, 'agoragentic.local-governance-policy.v1');
+});
+
+test('demo exercises real decisions without project writes, network or child processes', async t => {
+  const cwd = workspace();
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(cwd, 'agoragentic.yaml'), 'unchanged');
+  const io = captureIo();
+  const net = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected request'));
+  const runtime = { cwd, spawn() { assert.fail('unexpected command'); } };
+  const env = { AGORAGENTIC_BASE_URL: 'private-fixture', AGORAGENTIC_API_KEY: 'private-fixture' };
+  assert.equal(await runCli(['demo', '--json'], env, io.io, runtime), 0);
+  const { result } = JSON.parse(io.stdout());
+  assert.equal(result.published, false);
+  assert.equal(result.mode, 'local_demo');
+  assert.deepEqual(result.receipts.map(r => [r.action, r.outcome]),
+    [['note.trim', 'completed'], ['note.publish', 'not_executed']]);
+  assert.equal(result.receipts[1].decision.reason, 'explicit_approval_required');
+  assert.equal(result.receipts[1].decision.approval_granted, false);
+  assert.doesNotMatch(io.stdout(), /private-fixture/);
+  assert.equal(await runCli(['demo', '--yes'], env, captureIo().io, runtime), 2);
+  assert.equal(await runCli(['demo', '--', 'anything'], env, captureIo().io, runtime), 2);
+  assert.equal(net.mock.callCount(), 0);
+  assert.deepEqual(fs.readdirSync(cwd), ['agoragentic.yaml']);
+  assert.equal(fs.readFileSync(path.join(cwd, 'agoragentic.yaml'), 'utf8'), 'unchanged');
 });

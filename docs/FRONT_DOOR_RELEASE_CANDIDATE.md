@@ -1,8 +1,84 @@
-# Front-door release candidate
+# Unified CLI and Python governance
 
-This repository prepares, but does not publish, the first package candidates
-that contain the canonical `agoragentic` CLI and the JavaScript and Python local
-governance APIs introduced for issue #334.
+[Start building](https://agoragentic.com/build/) · [Give this to your AI](ONBOARDING.md#give-this-to-a-coding-assistant) · [Agent setup](https://agoragentic.com/agent-setup.md)
+
+For a project-specific preview, use [local onboarding](ONBOARDING.md).
+The installed CLI checks all three aliases against the same local preview.
+
+From the source checkout, try `node sdk/node/agent-os.js demo`. The CLI runs two
+local policy decisions, prints the receipts, then removes its temporary files.
+Use `node sdk/node/agent-os.js init` to see a project policy before writing one.
+
+## Build and verify 1.8.0
+
+These sources prepare 1.8.0 packages. Confirm their publication separately on
+npm and PyPI. Use Node.js 24 and a fresh Python 3.12 or 3.13 virtual environment
+to run the checks from the repository root. Install the pinned build tools
+first. The remaining commands need no registry credentials or network.
+
+```sh
+python -m pip install --require-hashes --only-binary=:all: -r sdk/python/requirements-build.txt
+node sdk/stable/check.mjs
+```
+
+Set `ARCHIVES` to the temporary folder printed by the last command. Use a new
+empty directory for `DIST`. Keep the four archives together.
+
+```sh
+DIST="$(mktemp -d)"
+cp "$ARCHIVES/agoragentic-1.8.0.tgz" "$ARCHIVES/agoragentic-os-1.8.0.tgz" "$DIST/"
+python -m build --no-isolation --outdir "$DIST" sdk/python
+python scripts/verify-governance-release.py "$DIST"
+```
+
+The verifier installs the SDK and wrapper offline, tests all three aliases,
+creates a policy with the installed CLI, then runs Python against that same
+policy in a clean virtual environment. It checks that publishing stops before
+execution, trimming succeeds and two local receipts omit the fixture payload.
+Finally it compares package contents in the wheel with a fresh build of the
+source archive and prints the SHA-256 digests. Keep that output outside `DIST`.
+
+## Try the verified local packages
+
+Use fresh project and virtual environment directories. These commands install
+the CLI from the SDK alone and the Python client from its wheel.
+
+```sh
+npm install --offline --ignore-scripts --no-audit --no-fund "$DIST/agoragentic-1.8.0.tgz"
+npm exec --offline -- agoragentic demo
+npm exec --offline -- agoragentic init
+python -m pip install --no-index --no-deps "$DIST/agoragentic-1.8.0-py3-none-any.whl"
+```
+
+After reviewing the proposed policy, `agoragentic init --yes` writes it.
+The local run boundary covers the directly launched process. Python and
+JavaScript tools must be wrapped individually. These checks grant no
+deployment, payment, account creation or MCP relay authority.
+
+## Release checks for maintainers
+
+Use the existing [stable npm release process](../sdk/stable/README.md) and the
+[trusted Python publisher](../.github/workflows/publish-pypi.yml) only after
+the release commit and publication are approved. The package workflows run
+on published GitHub releases. Review all three tags against the same commit.
+
+| Package | Tag | Check before proceeding |
+| --- | --- | --- |
+| Node SDK and unified CLI | `sdk-v1.8.0` | Verify the npm integrity and provenance for this commit. |
+| Compatibility wrapper | `agent-os-cli-v1.8.0` | The SDK registry digest must match the tested dependency. |
+| Python SDK | `py-v1.8.0` | Confirm the PyPI trusted publisher, wheel and source distribution. |
+
+After publication, test the registry packages in a separate clean project.
+Check the provenance and the three CLI aliases. Confirm the Python package
+consumes the CLI policy. Only then recommend the published versions.
+If a check fails, stop promotion and retain the previous tested pins.
+
+## Earlier preview compatibility
+
+The read-only candidate workflow preserves the 1.8.0 preview format for
+issue #334. These artifacts are for regression testing only. The development
+CLI uses separate hosted client sources. Never promote a preview archive
+in place of the stable build above.
 
 The candidate versions are:
 

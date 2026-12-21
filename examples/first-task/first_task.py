@@ -87,6 +87,18 @@ class OneRequest:
             raise Stop("Unexpected request or redirect. Inspect activity privately. Do not rerun.")
 
 
+CONSENT_SOURCES = {"--opt-in-" + source: source for source in ("direct", "github", "assistant", "directory")}
+
+
+def check_sdk_version(version, source):
+    if version == "1.8.0":
+        return
+    if version != "1.7.3":
+        raise Stop("Use the reviewed Python SDK 1.7.3 or the verified 1.8.0 build.")
+    if source in ("assistant", "directory"):
+        raise Stop("This optional source needs SDK 1.8.0. No task was sent. Omit the flag to use 1.7.3 without attribution.")
+
+
 class Operator:
     def read(self, path, key=None):
         headers = {"Authorization": "Bearer " + key} if key else {}
@@ -101,8 +113,7 @@ class Operator:
 
     def sdk(self, **options):
         from importlib.metadata import version
-        if version("agoragentic") != "1.7.3":
-            raise Stop("Use the reviewed Python SDK 1.7.3.")
+        check_sdk_version(version("agoragentic"), options["attribution_source"])
         from agoragentic import Agoragentic
         self.client = Agoragentic(**options)
         # Python 1.7.3 uses urlopen without attribution. Limit this short-lived
@@ -147,7 +158,7 @@ def run(args, io, env):
     live = args[0] == "--one-public-task"
     consent = args[1] if len(args) == 2 else None
     if (not live and args != ["--check"]) or len(args) > 2 or (
-            consent is not None and consent not in ("--opt-in-direct", "--opt-in-github")):
+            consent is not None and consent not in CONSENT_SOURCES):
         raise Stop("Choose --check or --one-public-task with optional consent.")
     if env.get("CI"):
         raise Stop("CI disabled.")
@@ -163,7 +174,7 @@ def run(args, io, env):
     if not live:
         return dict(mode="check", active=True, listing="Text cleanup", maxCostUSDC=0, calls=0)
     sdk = io.sdk(api_key=key, base_url=ORIGIN, client_attribution=bool(consent),
-                 attribution_source="github" if consent == "--opt-in-github" else "direct")
+                 attribution_source=CONSENT_SOURCES.get(consent, "direct"))
     return dict(mode="single task", **process_task(sdk, target, text))
 
 

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NODE_SOURCE_VERSION = '1.7.2';
-const PYTHON_SOURCE_VERSION = '1.7.3';
+const PYTHON_SOURCE_VERSION = '1.8.0';
 const NODE_RC_VERSION = '1.8.0-rc.0';
 const PYTHON_RC_VERSION = '1.8.0rc0';
 const EXPECTED_ARTIFACTS = Object.freeze([
