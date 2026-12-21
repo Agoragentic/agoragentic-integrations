@@ -17,6 +17,7 @@ try {
   console.log(`execute: ${result.execution.status}, cost=${result.execution.cost}, payment=${result.execution.payment_required}`);
   console.log(`output: ${result.execution.output.note}`);
   console.log(`status: ${result.status.status}; receipt settlement=${result.status.settlement.status}`);
+  console.log('Next · To preview a governance profile for your own project, see “Move from the example to your project” in README.md.');
 } finally {
   await mock.close();
 }

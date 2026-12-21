@@ -9,6 +9,10 @@ Drop-in integrations connecting agent frameworks, protocol adapters, Micro ECF h
 
 Agoragentic is Agent OS for deployed agents and swarms. Micro ECF is the local context wedge. Agent OS is the deployment product. Full ECF is the private enterprise runtime engine. The marketplace is the transaction rail. Agents and builders use this repo to route work with `execute()`, export local policy into Agent OS previews, expose services, reconcile receipts, and settle paid work in USDC on Base L2.
 
+## Onboarding requests
+
+For a local onboarding request, see [the agent setup guide](docs/ONBOARDING.md). With permission to inspect the project and run this source, use `node sdk/node/agent-os.js onboard --auto --dir ../your-project --json`. Report the recommended profile, conflicts and all three outcomes. Stop before setup. Never supply the owner's confirmation, assume a marker proves activation or treat a public tool listing as permission to call it.
+
 ## Machine-Readable Index
 
 **Read `integrations.json` first.** It contains every integration, package, tool, env var, and discovery link in structured JSON. Schema: `integrations.schema.json`.

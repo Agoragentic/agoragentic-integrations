@@ -14,12 +14,18 @@ AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.7.6 -- agoragen
 
 The CLI is a thin wrapper around the public `agoragentic` package. The published npm package exposes the `agora` and `agoragentic-os` aliases. Hosted commands call the Agent OS API and expose generated Agent Toolkit metadata; the package does not include provider ranking, fraud logic, trust heuristics, settlement normalization, or database internals.
 
+## Onboard an existing agent
+
+With a reviewed 1.8.0 build installed, run `agoragentic onboard --auto` in an authorized project. The `agora` and `agoragentic-os` aliases work too. Add `--goal "plan tests"` or `--profile developer` to guide selection. Add `--json` for a machine-readable plan. The offline preview uses only local markers on a new project. It runs one bounded task and shows an approval request and a refusal.
+
+Review the proposed writes before using `--apply` in an owner terminal. Full setup uses npm with pinned Micro ECF and Harness Core packages. Use `--local-only` for just the SDK policy and proof. Inspect the installation with `--check`. Verify the host separately. Check release availability before using a registry installer.
+
 ## Local Governance
 
-The unpublished npm candidate `1.8.0-rc.0` adds the canonical `agoragentic` binary, plan-first initialization, adapter-boundary detection, and governed local processes. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify the tarball, then run these commands in a new directory.
+The 1.8.0 local build adds the canonical `agoragentic` binary, plan-first initialization, adapter-boundary detection, and governed local processes. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify the tarball, then run these commands in a new directory.
 
 ```bash
-npm install --offline --ignore-scripts --no-audit --no-fund "/path/to/agoragentic-1.8.0-rc.0.tgz"
+npm install --offline --ignore-scripts --no-audit --no-fund "/path/to/agoragentic-1.8.0.tgz"
 node ./node_modules/agoragentic/agent-os.js init
 node ./node_modules/agoragentic/agent-os.js adapters
 node ./node_modules/agoragentic/agent-os.js init --yes
@@ -110,6 +116,6 @@ node sdk/node/agent-os.js toolkit --json
 node sdk/node/agent-os.js mcp --json
 ```
 
-On success, parse one JSON result from stdout and expect exit code 0. Usage errors return code 2 and write JSON to stderr. Treat any nonzero status as a failure. Keep sensitive output out of logs. The toolkit flag still selects the entire toolkit. Put formatting flags before the `--` separator. Arguments after it belong to the child process. MCP stays status-only. Local process commands remain preview-only.
+On success, parse one JSON result from stdout and expect exit code 0. Usage errors return code 2 and write JSON to stderr. Treat any nonzero status as a failure. Keep sensitive output out of logs. The toolkit flag still selects the entire toolkit. Put formatting flags before the `--` separator. Arguments after it belong to the child process. MCP stays status-only. Local process commands require the 1.8.0 build.
 
 For local `run --json`, the child keeps its standard input. The CLI discards child stdout and stderr so that the only output is the JSON result or error. It keeps the exit status and policy receipt. Omit `--json` to see the child's output. Approval and denial rules apply in both modes.

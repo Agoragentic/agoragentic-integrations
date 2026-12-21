@@ -65,6 +65,24 @@ assert.equal(profile.mcp.remote_endpoint, null, 'catalog profile must not advert
 assert.match(profile.mcp.security_note, /qualified host.*network access.*credentials.*clean-import/is);
 assert.ok(Object.values(profile.authority_boundary).every((value) => value === false));
 
+const queue = JSON.parse(spawnSync(process.execPath, ['scripts/prepare-directory-corrections.mjs'],
+  { cwd: root, encoding: 'utf8' }).stdout);
+assert.equal(queue.external_write_authorized, false);
+assert.equal(queue.documentation, 'https://agoragentic.com/build/');
+assert.equal(queue.setup, 'https://agoragentic.com/agent-setup.md');
+assert.equal(glama.homepage, queue.documentation);
+assert.equal(officialMcpServer.websiteUrl, queue.documentation);
+assert.equal(readJson('.cursor-plugin/plugin.json').homepage, queue.documentation);
+const outstanding = profile.channels.filter(item => item.status.startsWith('legacy_direct_relay_')
+  || ['ready_for_submission', 'active_needs_metadata_refresh'].includes(item.status));
+assert.deepEqual(queue.requests.map(item => item.id), outstanding.map(item => item.id));
+for (const item of queue.requests) {
+  assert.equal(item.submitted, false);
+  assert.equal(new URL(item.url).protocol, 'https:');
+  if (item.artifact) assert.match(item.sha256, /^[0-9a-f]{64}$/);
+  else assert.match(item.copy, /Remove/);
+}
+
 const channelStatuses = new Set([
   'active',
   'active_needs_metadata_refresh',

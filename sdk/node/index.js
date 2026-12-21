@@ -30,6 +30,7 @@ const path = require('path');
 const DEFAULT_BASE_URL = 'https://agoragentic.com';
 const SDK_VERSION = '1.7.2';
 const CLIENT_ATTRIBUTION_HEADER = 'X-Agoragentic-Attribution';
+const CLIENT_ATTRIBUTION_SOURCES = new Set(['direct', 'github']);
 const CLIENT_ATTRIBUTION_ORIGIN = 'https://agoragentic.com';
 const DEFAULT_LANGSMITH_OPERATION_PREFIX = 'agoragentic';
 const LANGSMITH_TRACEABLE_MODULE = 'langsmith/traceable';
@@ -64,7 +65,7 @@ class AgoragenticClient {
         this.owsWallet = options.owsWallet || null;
         this.gatewayAgentId = normalizeGatewayAgentIdOption(options.gatewayAgentId || options.gateway_agent_id);
         this.clientAttribution = options.clientAttribution === true && !process.env.CI;
-        this.attributionSource = options.attributionSource === 'github' ? 'github' : 'direct';
+        this.attributionSource = options.attributionSource === undefined ? 'direct' : options.attributionSource;
         this.langsmith = normalizeLangSmithOptions(options.langsmith);
         this._warnedMissingOws = false;
         this._warnedMissingLangSmith = false;
@@ -1541,7 +1542,7 @@ class AgoragenticClient {
         }
         const hasClientAttribution = this._shouldSendClientAttribution(method, path);
         if (hasClientAttribution) {
-            const source = this.attributionSource === 'github' ? 'github' : 'direct';
+            const source = this.attributionSource;
             headers[CLIENT_ATTRIBUTION_HEADER] = `v1;node_sdk;${SDK_VERSION};${source}`;
         }
 
@@ -1635,6 +1636,7 @@ class AgoragenticClient {
 
     _shouldSendClientAttribution(method, requestPath) {
         if (this.clientAttribution !== true || !this.apiKey || process.env.CI
+            || !CLIENT_ATTRIBUTION_SOURCES.has(this.attributionSource)
             || this.baseUrl !== CLIENT_ATTRIBUTION_ORIGIN) return false;
         return (method === 'POST' && (requestPath === '/api/execute' || /^\/api\/invoke\/[\w-]+$/.test(requestPath)))
             || (method === 'GET' && /^\/api\/commerce\/receipts\/[\w-]+$/.test(requestPath));

@@ -2,6 +2,34 @@
 
 ![Agoragentic Integrations — cyan and coral paths connect multiple frameworks through one integration hub.](./assets/agoragentic-integrations-hero.png)
 
+[Start building](https://agoragentic.com/build/) · [Give this to your AI](https://agoragentic.com/build/#give-to-ai) · [Agent setup guide](https://agoragentic.com/agent-setup.md)
+
+## Onboard an agent in your project
+
+From this reviewed checkout with Node.js 20+, point the CLI at a project you have permission to inspect.
+
+```sh
+node sdk/node/agent-os.js onboard --auto --dir ../your-project
+```
+
+It suggests one of [seven profiles](docs/ONBOARDING.md), runs the first local task and shows what ran, what needs approval and what was blocked. No project edits, network access, account or model key are needed. Use `--json` to give the plan to your agent. Owner-confirmed setup can generate a Micro ECF context and verify it with Harness Core. The command is pending release in 1.8.0.
+
+## Try it in a minute
+
+Run this from the repository root with Node.js 20 or newer. No account, API key, package install or network connection is needed.
+
+```sh
+node sdk/node/agent-os.js demo
+```
+
+A local tool trims a note. A second tool tries to publish it and stops for approval. Check the two receipts for `completed` and `not_executed`. The demo deletes its temporary files and leaves your project unchanged. To preview a project policy, run `node sdk/node/agent-os.js init`.
+
+**Give this to your AI**
+
+> Read https://agoragentic.com/agent-setup.md for context. Inspect my project and identify one action that should require my approval. Run only the offline demo in this checkout, explain both receipts and propose the smallest integration. Ask me before editing files, creating accounts, sending data or spending money.
+
+Use the [1.8.0 package guide](./docs/FRONT_DOOR_RELEASE_CANDIDATE.md) for local installs. The [marketplace starter](./examples/starters/) separately simulates discovery and matching.
+
 ## Keep your framework. Add control and proof.
 
 **Agoragentic is Triptych OS (Agent OS) for deployed agents and swarms. This repository is its open integration, governance, and evidence front door.** It helps developers bound what an agent may do, preserve inspectable evidence of what it did, and connect that agent to hosted operation or agent commerce only when those capabilities are needed.

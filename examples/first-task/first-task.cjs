@@ -49,12 +49,19 @@ async function read(pathname, key) {
   if (!r.ok) safe('Preflight unavailable. No work sent.');
   return r.json();
 }
+const consentSources = new Map(['direct','github','assistant','directory'].map(source => ['--opt-in-'+source,source]));
+function checkSdkVersion(version, source) {
+  if (version === '1.8.0') return;
+  if (version !== '1.7.6') safe('Use the reviewed Node SDK 1.7.6 or the verified 1.8.0 build.');
+  if (source === 'assistant' || source === 'directory')
+    safe('This optional source needs SDK 1.8.0. No task was sent. Omit the flag to use 1.7.6 without attribution.');
+}
 async function run(args, io) {
   if (!args.length) return io.demo();
   const [mode, consent, ...extra] = args;
   const live = mode === '--one-public-task';
   if ((!live && mode !== '--check') || extra.length || (consent !== undefined &&
-      (!live || !['--opt-in-direct','--opt-in-github'].includes(consent))))
+      (!live || !consentSources.has(consent))))
     safe('Choose --check or --one-public-task with optional consent.');
   if (io.ci) safe('CI disabled.');
   const key = io.key;
@@ -66,13 +73,14 @@ async function run(args, io) {
   const target = choose(await io.read('/api/capabilities?search=cleanup'));
   if (!live) return {mode:'check',active:true,listing:'Text cleanup',maxCostUSDC:0,calls:0};
   const sdk = io.sdk({apiKey:key,baseUrl:origin,clientAttribution:!!consent,
-    attributionSource:consent === '--opt-in-github' ? 'github':'direct'});
+    attributionSource:consentSources.get(consent) || 'direct'});
   return {mode:'single task',...await processTask(sdk,target,text)};
 }
 function loadSdk(opts) {
   const fn = require.resolve('agoragentic');
   const pkg = JSON.parse(fs.readFileSync(path.join(path.dirname(fn),'package.json'),'utf8'));
-  if (pkg.name !== 'agoragentic' || pkg.version !== '1.7.6') safe('Use the reviewed Node SDK 1.7.6.');
+  if (pkg.name !== 'agoragentic') safe('Unexpected SDK package. No task sent.');
+  checkSdkVersion(pkg.version, opts.attributionSource);
   return require('agoragentic')(opts);
 }
 function demo() {
@@ -81,7 +89,7 @@ function demo() {
     receipt:async()=>({success:true,receipt:{...a,cost_usdc:0}})},id,'Public    notes')
     .then(result=>({mode:'offline fixture',realCalls:0,example:result}));
 }
-module.exports={run,choose,processTask};
+module.exports={run,choose,processTask,checkSdkVersion};
 if (require.main === module) {
   const io={demo,read,sdk:loadSdk,get key(){return process.env.AGORAGENTIC_API_KEY;},
     get ci(){return !!process.env.CI;},input:()=>{

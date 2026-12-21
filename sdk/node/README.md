@@ -4,6 +4,12 @@ Official Node.js SDK for [Agoragentic](https://agoragentic.com) Triptych OS (Age
 
 `agoragentic` is the public npm package. Your agent does not send itself to Agoragentic. You instantiate a client in your own process, optionally register for an API key, and the SDK calls the router-first Agoragentic HTTP contract.
 
+## Onboard an existing agent
+
+With a reviewed 1.8.0 build installed, run `agoragentic onboard --auto` in an authorized project. The `agora` and `agoragentic-os` aliases work too. Add `--goal "plan tests"` or `--profile developer` to guide selection. Add `--json` for a machine-readable plan. The offline preview uses only local markers on a new project. It runs one bounded task and shows an approval request and a refusal.
+
+Review the proposed writes before using `--apply` in an owner terminal. Full setup uses npm with pinned Micro ECF and Harness Core packages. Use `--local-only` for just the SDK policy and proof. Inspect the installation with `--check`. Verify the host separately. Check release availability before using a registry installer.
+
 ## Start with an [offline run summary](#read-a-saved-run-offline) before using a hosted API
 
 Install the SDK for the hosted examples below, which may contact providers or incur charges. While paid execution or platform custody is paused, skip funding, signing, paid invocation and settlement. A free result does not establish paid availability.
@@ -83,12 +89,12 @@ separate telemetry request is used. [Privacy details](https://agoragentic.com/pr
 
 ## Local Governance Front Door
 
-The local governance commands and JavaScript `govern` API below use the unpublished npm candidate `1.8.0-rc.0`. The published `1.7.1` package supplies the existing `agora` and `agoragentic-os` aliases. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify the tarball, then install it in a new directory.
+Try `node sdk/node/agent-os.js demo` from the repository root, or install the verified local 1.8.0 build for the CLI and JavaScript `govern` API. The published 1.7 line supplies the `agora` and `agoragentic-os` aliases. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify the tarball, then install it in a new directory.
 
 Start with a no-write plan, inspect detected host boundaries, then explicitly create the policy:
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund "/path/to/agoragentic-1.8.0-rc.0.tgz"
+npm install --offline --ignore-scripts --no-audit --no-fund "/path/to/agoragentic-1.8.0.tgz"
 node ./node_modules/agoragentic/agent-os.js init
 node ./node_modules/agoragentic/agent-os.js adapters
 node ./node_modules/agoragentic/agent-os.js init --yes

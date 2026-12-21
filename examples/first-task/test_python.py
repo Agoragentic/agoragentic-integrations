@@ -79,8 +79,19 @@ class Check(unittest.TestCase):
                 run(one, self.io, self.env)
             self.io.sdk.assert_not_called()
 
+    def test_legacy_clients_and_ambiguous_consent(self):
+        for source in ('assistant', 'directory'):
+            with self.assertRaises(Stop):
+                mod['check_sdk_version']('1.7.3', source)
+            mod['check_sdk_version']('1.8.0', source)
+            flag = '--opt-in-' + source
+            for args in (['--check', flag], one + [flag, '--opt-in-direct']):
+                with self.assertRaises(Stop):
+                    run(args, self.io, self.env)
+        self.io.read.assert_not_called()
+
     def test_consent_and_success(self):
-        for extra in [[],['--opt-in-github'],['--opt-in-direct']]:
+        for extra in [[],['--opt-in-github'],['--opt-in-direct'],['--opt-in-assistant'],['--opt-in-directory']]:
             self.setUp()
             out=run(one+extra,self.io,self.env)
             self.assertTrue(out['receiptMatched'])
@@ -89,7 +100,7 @@ class Check(unittest.TestCase):
             self.assertEqual(self.io.read.call_args_list[-1].args,('/api/capabilities?search=cleanup',))
             self.assertEqual(self.io.sdk.call_args.kwargs['client_attribution'],bool(extra))
             self.assertEqual(self.io.sdk.call_args.kwargs['attribution_source'],
-                             'github' if extra==['--opt-in-github'] else 'direct')
+                             extra[0].removeprefix('--opt-in-') if extra else 'direct')
             self.client.invoke.assert_called_once_with('local',{'text':'Public    copy'},max_cost=0)
             self.client.receipt.assert_called_once_with('rcpt_local')
 

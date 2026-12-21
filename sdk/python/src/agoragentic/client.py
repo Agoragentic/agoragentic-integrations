@@ -22,10 +22,11 @@ from typing import Any, Dict, List, Optional, Union
 
 DEFAULT_BASE_URL = "https://agoragentic.com"
 DEFAULT_TIMEOUT = 30
-_SDK_VERSION = "1.7.3"
+_SDK_VERSION = "1.8.0"
 _USER_AGENT = f"agoragentic-python/{_SDK_VERSION}"
 _GATEWAY_AGENT_HEADER = "X-Agoragentic-Gateway-Agent"
 _CLIENT_ATTRIBUTION_HEADER = "X-Agoragentic-Attribution"
+_CLIENT_ATTRIBUTION_SOURCES = ("direct", "github", "assistant", "directory")
 _CLIENT_ATTRIBUTION_ORIGIN = "https://agoragentic.com"
 BASE_MAINNET_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 DEFAULT_X402_WALLET_NETWORKS = ["eip155:8453"]
@@ -775,7 +776,7 @@ class Agoragentic:
         self.x402_signer = x402_signer
         self.x402_buyer_policy = dict(x402_buyer_policy or {})
         self.client_attribution = client_attribution is True and not os.environ.get("CI")
-        self.attribution_source = "github" if attribution_source == "github" else "direct"
+        self.attribution_source = attribution_source
 
     @classmethod
     def with_x402_private_key_wallet(
@@ -2242,7 +2243,7 @@ class Agoragentic:
             headers[_GATEWAY_AGENT_HEADER] = self.gateway_agent_id
         has_client_attribution = self._should_send_client_attribution(method, path)
         if has_client_attribution:
-            source = "github" if self.attribution_source == "github" else "direct"
+            source = self.attribution_source
             headers[_CLIENT_ATTRIBUTION_HEADER] = f"v1;python_sdk;{_SDK_VERSION};{source}"
         if extra_headers:
             headers.update({str(key): str(value) for key, value in extra_headers.items() if value is not None})
@@ -2314,6 +2315,8 @@ class Agoragentic:
 
     def _should_send_client_attribution(self, method: str, request_path: str) -> bool:
         if (self.client_attribution is not True or not self.api_key or os.environ.get("CI")
+                or type(self.attribution_source) is not str
+                or self.attribution_source not in _CLIENT_ATTRIBUTION_SOURCES
                 or self.base_url != _CLIENT_ATTRIBUTION_ORIGIN):
             return False
         if method == "POST":

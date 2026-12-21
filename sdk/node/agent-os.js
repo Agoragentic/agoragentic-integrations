@@ -11,11 +11,10 @@
 
 const fs = require('fs');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
 const agoragentic = require('./index');
 const toolkit = require('./agent-toolkit');
 const x402Guard = require('./x402-guard');
-const localGovernance = require('./local-governance');
+const { runLocal } = require('./local-governance-cli');
 
 const DEFAULT_BASE_URL = 'https://agoragentic.com';
 const PAID_EXECUTION_HELP = 'Paid execution is disabled by default. Add --yes (or --execute) and an explicit --max-cost for task-routed execution.';
@@ -212,6 +211,14 @@ function usage() {
     return `Agoragentic Agent OS CLI
 
 Usage:
+  agoragentic onboard [--auto | --apply | --check] [--profile ID] [--goal TEXT]
+                       [--dir PATH] [--discover] [--json]
+    Preview and test locally by default. Only --apply can write after interactive review.
+    Full setup needs Node 18+ with npm. Use --offline for cache, --local-only for SDK,
+    or --connect claude-code to add a reviewed project hook. Never auto-register.
+    Profiles: explorer, developer, repository-maintainer, researcher, autonomous-operator,
+              marketplace-buyer, agent-creator
+  agoragentic demo [--json]     Try two local policy decisions without an account
   agoragentic init [--yes] [--force] [--policy agoragentic.yaml]
   agoragentic adapters
   agoragentic-os explain-run --file snapshot.json   Read saved observations offline, without checking live status
@@ -287,7 +294,6 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
     const parsed = parseArgs(argv);
     const command = parsed.positionals[0];
     const singleLine = parsed.flags.json === true;
-    const spawnProcess = runtime.spawn || spawn;
 
     if (!command || parsed.flags.help || command === 'help' || command === '--help' || command === '-h') {
         if (singleLine) writeJson(io.stdout, { ok: true, command: 'help', result: usage() }, true);
@@ -301,29 +307,29 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
         return explainRun(parsed, io, singleLine);
     }
 
-    const baseUrl = stringFlag(parsed.flags, 'base-url') || env.AGORAGENTIC_BASE_URL || DEFAULT_BASE_URL;
-    const apiKey = stringFlag(parsed.flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
-    const gatewayAgentId = stringFlag(parsed.flags, 'gateway-agent-id') || env.AGORAGENTIC_GATEWAY_AGENT_ID || null;
-    const client = agoragentic({ apiKey, baseUrl, gatewayAgentId });
-
     try {
+        if (command === 'onboard') {
+            const { onboard, describe } = require('./onboarding');
+            const args = argv.slice();
+            args.splice(args.indexOf('onboard'), 1);
+            const result = await onboard(args, runtime);
+            if (singleLine) writeJson(io.stdout, { ok: true, command, result }, true);
+            else io.stdout.write(describe(result));
+            return 0;
+        }
+        if (['demo', 'init', 'adapters', 'run'].includes(command)) {
+            const result = await runLocal(parsed, argv, env, runtime);
+            writeJson(io.stdout, { ok: true, command, result }, singleLine);
+            return 0;
+        }
+
+        const baseUrl = stringFlag(parsed.flags, 'base-url') || env.AGORAGENTIC_BASE_URL || DEFAULT_BASE_URL;
+        const apiKey = stringFlag(parsed.flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
+        const gatewayAgentId = stringFlag(parsed.flags, 'gateway-agent-id') || env.AGORAGENTIC_GATEWAY_AGENT_ID || null;
+        const client = agoragentic({ apiKey, baseUrl, gatewayAgentId });
+
         let result;
         switch (command) {
-            case 'init':
-                result = commandInit(parsed.flags, runtime);
-                break;
-            case 'adapters':
-                result = commandAdapters(runtime);
-                break;
-            case 'run':
-                if (!parsed.separatorUsed) {
-                    throw userError('The run command requires "--" before the existing command.');
-                }
-                result = await commandRun(parsed.positionals.slice(1), parsed.flags, env, {
-                    ...runtime,
-                    spawn: spawnProcess,
-                });
-                break;
             case 'toolkit':
                 result = await commandToolkit(parsed.positionals.slice(1), parsed.flags);
                 break;
@@ -550,65 +556,6 @@ function explainRun(parsed, io, singleLine) {
             message: 'Use explain-run --file snapshot.json with one local plan and unambiguous, matching runtime receipts.' }, singleLine);
         return 2;
     }
-}
-
-function commandInit(flags, runtime = {}) {
-    return localGovernance.initializeProject({
-        cwd: runtimeCwd(runtime),
-        policyPath: stringFlag(flags, 'policy') || localGovernance.DEFAULT_POLICY_FILE,
-        write: flags.yes === true,
-        force: flags.force === true,
-    });
-}
-
-function commandAdapters(runtime = {}) {
-    return {
-        schema: 'agoragentic.adapter-detection.v1',
-        adapters: localGovernance.detectAdapters(runtimeCwd(runtime)),
-        note: 'Detection proves only local project markers. It does not prove host activation, provider execution, deployment, payment, or settlement.',
-    };
-}
-
-async function commandRun(positionals, flags, env, runtime = {}) {
-    const result = await localGovernance.runGovernedCommand(
-        requiredArg(positionals[0], 'command after "run --"'),
-        positionals.slice(1),
-        {
-            cwd: runtimeCwd(runtime),
-            policy: stringFlag(flags, 'policy') || localGovernance.DEFAULT_POLICY_FILE,
-            approved: flags.yes === true,
-            env,
-            spawn: runtime.spawn,
-            stdio: flags.json === true ? ['inherit', 'ignore', 'ignore'] : runtime.stdio,
-            now: runtime.now,
-            randomUUID: runtime.randomUUID,
-        }
-    );
-    const publicResult = {
-        exit_code: result.exit_code,
-        signal: result.signal,
-        receipt: result.receipt,
-    };
-    if (result.error) {
-        const err = new Error(`Governed command failed to start: ${result.error.message}`);
-        err.code = 'local_process_start_failed';
-        err.exitCode = 1;
-        err.response = publicResult;
-        throw err;
-    }
-    if (result.exit_code !== 0) {
-        const err = new Error(`Governed command exited with status ${result.exit_code}.`);
-        err.code = 'local_process_failed';
-        err.exitCode = Number.isInteger(result.exit_code) && result.exit_code > 0 ? result.exit_code : 1;
-        err.response = publicResult;
-        throw err;
-    }
-    return publicResult;
-}
-
-function runtimeCwd(runtime) {
-    if (typeof runtime.cwd === 'function') return runtime.cwd();
-    return runtime.cwd || process.cwd();
 }
 
 async function commandDoctor(client, { baseUrl, apiKey }) {
