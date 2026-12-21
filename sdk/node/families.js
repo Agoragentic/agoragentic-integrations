@@ -18,7 +18,7 @@ function createFamilyClient({ token, port = 47831 } = {}) {
     return new Promise((resolve, reject) => {
       const body = data ? JSON.stringify(data) : undefined;
       const req = http.request({ hostname: '127.0.0.1', port, path: route, agent: false,
-        method: data ? 'POST' : 'GET', signal: AbortSignal.timeout(15000),
+        method: data ? 'POST' : 'GET',
         headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
       }, res => {
         let bytes = 0;
@@ -35,6 +35,9 @@ function createFamilyClient({ token, port = 47831 } = {}) {
           catch { reject(Error('Invalid family response')); }
         });
       });
+      // One absolute deadline including the response body, also on Node 16.0.
+      const timer = setTimeout(() => req.destroy(Error('Family request timed out')), 15000);
+      req.once('close', () => clearTimeout(timer));
       req.on('error', reject);
       req.end(body);
     });
