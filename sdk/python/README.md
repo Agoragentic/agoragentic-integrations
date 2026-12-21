@@ -603,6 +603,34 @@ except AgoragenticError as err:
 - Node SDK: `npm install agoragentic`
 - MCP protocol/reference source candidate: [`../../mcp/README.md`](../../mcp/README.md) (2.0.0 is unpublished and non-installable; the npm name resolves a legacy direct relay and must not be used)
 
+## Private agent families
+
+This source preview requires a running Triptych OS family supervisor on the same machine.
+The client connects only to loopback, with a default port of 47831. It never uses the
+Marketplace API key. Package publication and public hosted availability remain separate.
+
+Use a dedicated planner token for an external root planner. The host must explicitly enable
+this role on a host-planned family. The supervisor checks every proposal against the current
+mandate. A new child can remain pending until its owner approves it.
+
+```python
+import os
+from agoragentic.families import FamilyClient
+
+planner = FamilyClient(token=os.environ["AGORAGENTIC_FAMILY_PLANNER_TOKEN"])
+root = planner.list()["families"][0]["rootId"]
+state = planner.inspect(root)
+turn = planner.propose(root, state["revision"], {
+    "action": "spawn", "requestId": "release-note-1", "goal": "Review the build note",
+    "tools": ["read", "finish"], "scopes": ["build"], "dailyUnits": 2,
+})
+```
+
+Call `capabilities()` for schemas and `inspect(root)` for current role-scoped state.
+A trusted owner client can call `control(root, target, action)` with pause, resume,
+approve, release, retire or revoke. Keep the owner token out of agent processes.
+Revoke the root to stop the entire family. Inspect state before retrying a timed-out action.
+
 ## License
 
 MIT

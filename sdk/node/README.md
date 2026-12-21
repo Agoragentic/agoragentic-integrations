@@ -880,6 +880,34 @@ From this repository's root run `node sdk/node/agent-os.js explain-run --file sn
 
 The latest matching receipt sets the recorded state to deployed, running or stopped. Use UTC timestamps with seconds and optional three-digit milliseconds. Conflicting times, repeated receipt or runtime IDs and mismatched owners are errors. The file is limited to 1 MiB, 128 plans and eight child levels. Use neutral labels and omit private inputs. This view cannot authenticate a receipt, check current availability or start work. `live_verified` stays false. Only this source candidate includes the new command.
 
+## Private agent families
+
+This source preview requires a running Triptych OS family supervisor on the same machine.
+The client connects only to loopback, with a default port of 47831. It never uses the
+Marketplace API key. Package publication and public hosted availability remain separate.
+
+Use a dedicated planner token for an external root planner. The host must explicitly enable
+this role on a host-planned family. The supervisor checks every proposal against the current
+mandate. A new child can remain pending until its owner approves it.
+
+```js
+const { createFamilyClient } = require('agoragentic/families');
+const planner = createFamilyClient({ token: process.env.AGORAGENTIC_FAMILY_PLANNER_TOKEN });
+async function delegate() {
+  const { families: [root] } = await planner.list();
+  const state = await planner.inspect(root.rootId);
+  return planner.propose(root.rootId, state.revision, {
+    action: 'spawn', requestId: 'release-note-1', goal: 'Review the build note',
+    tools: ['read', 'finish'], scopes: ['build'], dailyUnits: 2,
+  });
+}
+```
+
+Call `capabilities()` for schemas and `inspect(root)` for current role-scoped state.
+A trusted owner client can call `control(root, target, action)` with pause, resume,
+approve, release, retire or revoke. Keep the owner token out of agent processes.
+Revoke the root to stop the entire family. Inspect state before retrying a timed-out action.
+
 ## License
 
 MIT
