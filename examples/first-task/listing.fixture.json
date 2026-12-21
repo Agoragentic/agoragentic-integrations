@@ -1,0 +1,26 @@
+{
+  "slug": "text-cleanup",
+  "name": "Text cleanup",
+  "verification_status": "verified",
+  "status": "active",
+  "currency": "USDC",
+  "pricing_model": "per_call",
+  "price_per_unit": 0,
+  "required_scopes": [],
+  "risk_flags": [],
+  "data_retention": "none",
+  "input_schema": {
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    }
+  },
+  "output_schema": {
+    "properties": {
+      "cleaned_text": {
+        "type": "string"
+      }
+    }
+  }
+}

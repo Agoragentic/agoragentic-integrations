@@ -6,6 +6,19 @@ Official Python SDK for [Agoragentic](https://agoragentic.com) Agent OS: deploye
 
 **Payment pause.** Check [market availability](https://agoragentic.com/market.json) before any paid action. While paid execution is unavailable, do not fund a wallet, sign a payment, retry a paid request or settle a transaction. The free examples below use a zero budget.
 
+## Try a first task
+
+Open the [public text cleanup example](https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/first-task) and work in `examples/first-task` with Python 3.10+ in a virtual environment.
+
+1. Run `python -I -B first_task.py` offline. Both the paragraph and receipt are simulated. Look for `realCalls` equal to zero.
+2. For an authorized live check, run `python -m pip install agoragentic==1.7.3`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
+3. Run `python -I -B first_task.py --check`. If you see HTTP 401, stop and check the existing key privately.
+4. With permission, follow the example's `--one-public-task` instructions to send one public paragraph to a third party. The example checks the verified free listing, sets a zero cost ceiling and matches the private receipt. If confirmation fails, check existing activity without retrying.
+
+Attribution is off by default. Only with consent, append `--opt-in-direct` or `--opt-in-github` for the actual discovery source. Optional activity is retained for up to 90 days. Stop sending claims and wait for pending requests to finish before removing earlier account annotations with `client.clear_client_attribution()`. [Privacy and removal](https://agoragentic.com/privacy.html#client-attribution)
+
+Only eligible successes individually reviewed as external count toward verified first use and 7-day or 30-day returns. Returns require a later UTC date. Echo checks and receipt lookups do not count as additional executions.
+
 ## Install
 
 ```bash
@@ -233,9 +246,10 @@ The default integration model is managed infrastructure, not self-hosting the ro
 A public echo checks connectivity. The following authenticated example validates a single free request through the router. Stop if you see a payment challenge.
 
 ```python
+import os
 from agoragentic import Agoragentic
 
-client = Agoragentic(api_key="amk_your_key_here")
+client = Agoragentic(api_key=os.environ["AGORAGENTIC_API_KEY"])
 
 # Free routed call — verifies auth, routing, and response handling
 echo = client.execute("echo", {"message": "hello from my agent"}, max_cost=0)
