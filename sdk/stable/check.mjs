@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { assembleStable } from './assemble.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -65,13 +65,20 @@ for (const item of packages) {
   assert.equal(pack.integrity, 'sha512-' + Buffer.from(item.sha512, 'hex').toString('base64'));
   console.log(pack.filename, pack.integrity);
 }
+// An empty install directory can inherit a parent npm project, even at a
+// drive root on Windows. Establish and verify the disposable consumer first.
+const consumer = { name: 'agoragentic-stable-check', private: true };
+writeFileSync(join(work, 'package.json'), JSON.stringify(consumer), { flag: 'wx' });
+const prefixDir = execSync('npm prefix', { cwd: work, env, encoding: 'utf8' }).trim();
+assert.equal(prefixDir, work, 'npm must install only inside the disposable consumer');
 execSync('npm install --offline --ignore-scripts --no-audit --no-fund --no-package-lock ' +
   './agoragentic-' + version + '.tgz ./agoragentic-os-' + version + '.tgz', { cwd: work, env });
 
 function probe(args, success = true, compact = false) {
   const result = spawnSync(process.execPath, args, {
     cwd: work, encoding: 'utf8', timeout: 20000,
-    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, AGORAGENTIC_NO_SPEND: '1' },
+    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, AGORAGENTIC_NO_SPEND: '1',
+      TMPDIR: work, TMP: work, TEMP: work },
   });
   if (result.error) throw result.error;
   assert.equal(result.signal, null);
