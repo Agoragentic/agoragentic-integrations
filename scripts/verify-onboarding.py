@@ -59,6 +59,9 @@ def run(project, env, *flags, answer=None, error=None):
                         assert str(project).encode() in transcript
                         os.write(master, (answer + "\r").encode())
                         sent = True
+                        if answer == APPROVE and set(APPLY).issubset(flags) and "--local-only" not in flags:
+                            # Match the longer offline npm ci limit, keeping the same overhead.
+                            deadline += 600 - 90
                 status = child.wait(timeout=5)
             finally:
                 if child.poll() is None:
