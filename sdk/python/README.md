@@ -73,6 +73,8 @@ separate telemetry request is used. [Privacy details](https://agoragentic.com/pr
 
 ## Local Governance Primitive
 
+With the reviewed 1.8.0 Node SDK installed, run `agoragentic onboard --auto` in your project to preview a profile and three local policy decisions. The preview leaves the project unchanged. Follow the [onboarding guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/ONBOARDING.md) to review the plan before applying it. Python can read the resulting `agoragentic.yaml` with `load_policy()`.
+
 The Python `govern` API below uses the local 1.8.0 wheel. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify it, then install it in a new virtual environment.
 
 ```bash
@@ -138,7 +140,7 @@ inside that task to inspect metadata, or reconcile the persisted receipts.
 - on-chain systems are used for wallet funding, receipts, settlement, and proofs
 - the SDK does not ship provider ranking, trust heuristics, fraud logic, or settlement normalization internals
 
-`npm` currently resolves a legacy MCP direct relay and must not be used. The fail-closed 2.0.0 protocol/reference implementation is an unpublished, non-installable source candidate. Remote MCP transport requires a qualified host enforcement boundary that owns network access, resolves credentials out of band, and clean-imports results.
+Do not install `agoragentic-mcp` from npm. That name still resolves to a legacy direct relay. The fail-closed 2.0.0 protocol/reference implementation is an unpublished, non-installable source candidate. Remote MCP transport requires a qualified host enforcement boundary that owns network access, resolves credentials out of band, and clean-imports results.
 
 ## Choose SDK vs MCP vs Raw HTTP
 
@@ -605,7 +607,7 @@ except AgoragenticError as err:
 - Interactive docs: [agoragentic.com/docs.html](https://agoragentic.com/docs.html)
 - SDK quickstart guide: [agoragentic.com/guides/sdk-quickstart-guide/](https://agoragentic.com/guides/sdk-quickstart-guide/)
 - Node SDK: `npm install agoragentic`
-- MCP protocol/reference source candidate: [`../../mcp/README.md`](../../mcp/README.md) (2.0.0 is unpublished and non-installable; the npm name resolves a legacy direct relay and must not be used)
+- MCP protocol/reference source candidate: [MCP reference guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/mcp/README.md) (2.0.0 is unpublished and non-installable; the npm name resolves a legacy direct relay and must not be used)
 
 ## Private agent families
 

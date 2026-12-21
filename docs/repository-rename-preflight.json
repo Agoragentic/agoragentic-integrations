@@ -11,9 +11,9 @@
   "safe_to_rename": false,
   "target_repository": null,
   "summary": {
-    "file_count": 195,
-    "occurrence_count": 398,
-    "canonical_occurrence_count": 226,
+    "file_count": 197,
+    "occurrence_count": 402,
+    "canonical_occurrence_count": 230,
     "legacy_occurrence_count": 172,
     "category_file_counts": {
       "installer_or_clone": 33,
@@ -21,9 +21,9 @@
       "package_registry_metadata": 25,
       "public_documentation": 97,
       "raw_content_url": 4,
-      "release_or_provenance": 19,
+      "release_or_provenance": 20,
       "reusable_action": 3,
-      "source_or_test": 25
+      "source_or_test": 26
     }
   },
   "reusable_action_references": [
@@ -2526,6 +2526,20 @@
       ]
     },
     {
+      "path": "scripts/verify-governance-release.py",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        99
+      ],
+      "categories": [
+        "release_or_provenance"
+      ]
+    },
+    {
       "path": "scripts/verify-integrations-json.js",
       "occurrences": 2,
       "repository_occurrences": {
@@ -2567,8 +2581,8 @@
       "line_numbers": [
         5,
         25,
-        43,
-        44
+        41,
+        42
       ],
       "categories": [
         "public_documentation"
@@ -2623,14 +2637,16 @@
     },
     {
       "path": "sdk/python/README.md",
-      "occurrences": 2,
+      "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 2,
+        "canonical": 4,
         "legacy": 0
       },
       "line_numbers": [
         13,
-        76
+        76,
+        78,
+        610
       ],
       "categories": [
         "public_documentation"
@@ -2662,8 +2678,8 @@
       },
       "line_numbers": [
         23,
-        36,
-        37
+        34,
+        35
       ],
       "categories": [
         "public_documentation"
@@ -2939,6 +2955,20 @@
       ],
       "categories": [
         "public_documentation"
+      ]
+    },
+    {
+      "path": "test/verify-doc-links.test.mjs",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        67
+      ],
+      "categories": [
+        "source_or_test"
       ]
     },
     {

@@ -7,8 +7,8 @@
 - Canonical manifest: `2.56.2` as of `2026-12-12`
 - Safe to rename now: **false**
 - Authorized target: **none**
-- Affected tracked files: **195**
-- Exact repository references: **398** (canonical **226**, legacy **172**)
+- Affected tracked files: **197**
+- Exact repository references: **402** (canonical **230**, legacy **172**)
 
 ## Reference Classes
 
@@ -19,9 +19,9 @@
 | `package_registry_metadata` | 25 |
 | `public_documentation` | 97 |
 | `raw_content_url` | 4 |
-| `release_or_provenance` | 19 |
+| `release_or_provenance` | 20 |
 | `reusable_action` | 3 |
-| `source_or_test` | 25 |
+| `source_or_test` | 26 |
 
 ## Reusable Action Blockers
 

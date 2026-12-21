@@ -31,10 +31,8 @@ AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic-os@1.8.0 -- agora
 
 The CLI is a thin wrapper around the public `agoragentic` package. It calls the hosted Agent OS API, exposes generated Agent Toolkit metadata through the `agora` alias, and does not include provider ranking, fraud logic, trust heuristics, settlement normalization, or database internals.
 
-For the complete public workflow, see the integrations repo guides:
-
-- [How an agent gets Agent OS](https://github.com/Agoragentic/agoragentic-integrations/blob/main/agent-os/GET_THE_OS.md)
-- [Public workflows](https://github.com/Agoragentic/agoragentic-integrations/blob/main/WORKFLOWS.md)
+Start with the [local onboarding guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/ONBOARDING.md).
+For hosted workflows, see the [Triptych OS (Agent OS) examples](https://github.com/Agoragentic/agoragentic-integrations/blob/main/agent-os/README.md).
 
 ## Machine-readable output
 
