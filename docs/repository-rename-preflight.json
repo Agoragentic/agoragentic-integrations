@@ -11,15 +11,15 @@
   "safe_to_rename": false,
   "target_repository": null,
   "summary": {
-    "file_count": 194,
-    "occurrence_count": 394,
-    "canonical_occurrence_count": 219,
+    "file_count": 195,
+    "occurrence_count": 397,
+    "canonical_occurrence_count": 222,
     "legacy_occurrence_count": 175,
     "category_file_counts": {
       "installer_or_clone": 33,
       "machine_discovery": 65,
       "package_registry_metadata": 25,
-      "public_documentation": 96,
+      "public_documentation": 97,
       "raw_content_url": 4,
       "release_or_provenance": 19,
       "reusable_action": 3,
@@ -1349,6 +1349,20 @@
       ]
     },
     {
+      "path": "examples/first-task/README.md",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        3
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
       "path": "examples/starters/README.md",
       "occurrences": 2,
       "repository_occurrences": {
@@ -2608,13 +2622,14 @@
     },
     {
       "path": "sdk/python/README.md",
-      "occurrences": 1,
+      "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 1,
+        "canonical": 2,
         "legacy": 0
       },
       "line_numbers": [
-        59
+        11,
+        72
       ],
       "categories": [
         "public_documentation"
@@ -2686,13 +2701,14 @@
     },
     {
       "path": "sdk/stable/node/README.md",
-      "occurrences": 1,
+      "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 1,
+        "canonical": 2,
         "legacy": 0
       },
       "line_numbers": [
-        31
+        11,
+        44
       ],
       "categories": [
         "public_documentation"
