@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -92,6 +93,14 @@ assert {json.loads(r)["outcome"] for r in raw} == {"not_executed", "completed"}
              "--no-deps", "--wheel-dir", str(project), str(source)], project, capture=True)
         def payload(archive):
             with zipfile.ZipFile(archive) as package:
+                # PyPI resolves README links against pypi.org, outside the source tree.
+                metadata = package.read(f"agoragentic-{VERSION}.dist-info/METADATA").decode("utf8")
+                links = set(re.findall(r"\]\(([^)\s]+)", metadata))
+                repo = "https://github.com/Agoragentic/agoragentic-integrations/blob/main/"
+                if not {repo + "docs/ONBOARDING.md", repo + "mcp/README.md"} <= links:
+                    raise RuntimeError("Missing published onboarding or MCP guide link")
+                if any(link.startswith(("./", "../")) for link in links):
+                    raise RuntimeError("Repository-relative README link in Python distribution")
                 return {name: package.read(name) for name in package.namelist()
                         if name.startswith("agoragentic/")}
         if payload(wheel) != payload(project / wheel.name):
