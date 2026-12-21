@@ -38,6 +38,10 @@
     "./agent-os": {
       "require": "./agent-os.js"
     },
+    "./families": {
+      "types": "./families.d.ts",
+      "default": "./families.js"
+    },
     "./governance": {
       "require": "./local-governance.js",
       "import": "./local-governance.mjs",
@@ -122,6 +126,8 @@
     "index.mjs",
     "index.d.ts",
     "agent-os.js",
+    "families.js",
+    "families.d.ts",
     "local-governance.js",
     "local-governance.mjs",
     "local-governance.d.ts",
