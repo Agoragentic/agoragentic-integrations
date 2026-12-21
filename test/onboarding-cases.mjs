@@ -169,6 +169,60 @@ test('discovery failure leaves a usable local result without granting authority'
   }
 });
 
+test('only offline npm ci gets extra time and timeouts fail without retrying', async t => {
+  const calls = [];
+  let failure = { status: null, error: Object.assign(new Error('private detail'), { code: 'ETIMEDOUT' }) };
+  // Capture the fixed subprocess entry point without running npm or touching a real cache.
+  const child = require('node:child_process');
+  const original = child.spawnSync;
+  const id = require.resolve('../sdk/node/onboarding-tools.js');
+  const saved = require.cache[id];
+  let tools;
+  try {
+    child.spawnSync = (command, args, options) => {
+      calls.push({ command, args, options });
+      return failure;
+    };
+    delete require.cache[id];
+    tools = require(id);
+  } finally {
+    child.spawnSync = original;
+    if (saved) require.cache[id] = saved;
+    else delete require.cache[id];
+  }
+
+  const stopped = { code: 'onboard_verification_failed', exitCode: 2 };
+  for (const [offline, seconds] of [[true, 600], [false, 90]]) {
+    const dir = workspace(t);
+    await assert.rejects(tools.prepare({ dir, offline }), {
+      ...stopped, message: 'Setup stopped at npm ci after ' + seconds + ' seconds. The install timed out. Check disk activity and retry.',
+    });
+    assert.equal(calls.length, 1);
+    const { command, args, options } = calls.pop();
+    assert.equal(command, process.execPath);
+    assert.equal(path.basename(args[0]), 'npm-cli.js');
+    assert.equal(args[1], 'ci');
+    assert.ok(args.includes('--ignore-scripts') && args.includes('--no-bin-links'));
+    assert.ok(args.includes(offline ? '--offline' : '--prefer-offline'));
+    assert.ok(!args.includes(offline ? '--prefer-offline' : '--offline'));
+    assert.equal(options.cwd, dir);
+    assert.equal(options.shell, false);
+    assert.equal(options.timeout, seconds * 1000);
+  }
+
+  const dir = workspace(t);
+  assert.throws(() => tools.verifyHook(dir, dir, path.join(dir, 'WORKSPACE.md')), {
+    ...stopped, message: 'Setup stopped at boundary.cjs probe. Check Node, npm and the package cache.',
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls.pop().options.timeout, 90_000);
+  failure = { status: 1, stderr: 'private detail' };
+  await assert.rejects(tools.prepare({ dir: workspace(t), offline: true }), {
+    ...stopped, message: 'Setup stopped at npm-cli.js ci. Check Node, npm and the package cache.',
+  });
+  assert.equal(calls.length, 1);
+});
+
 test('CLI accepts project directories with spaces and rejects piped approval', t => {
   const cwd = workspace(t);
   fs.mkdirSync(path.join(cwd, 'my project'));

@@ -9,6 +9,8 @@ const { createHash } = require('node:crypto');
 const lock = require('./schema/onboarding-tools.json');
 
 const versions = lock.packages[''].dependencies;
+const childTimeoutMs = 90_000;
+const offlineInstallTimeoutMs = 600_000;
 const files = [
     'ECF.md', 'AGENTS.md', 'MICRO_ECF_LLM_BOOTSTRAP.md', 'agent.yaml', 'policy.yaml',
     '.micro-ecf/policy.json', '.micro-ecf/source-map.json', '.micro-ecf/context-packet.json',
@@ -18,19 +20,22 @@ const files = [
 const json = value => JSON.stringify(value, null, 2) + '\n';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const write = (dir, name, value) => fs.writeFileSync(path.join(dir, name), value, { flag: 'wx', mode: 0o600 });
-function requireCheck(ok, stage) {
-    if (!ok) throw Object.assign(new Error('Setup stopped at ' + stage + '. Check Node, npm and the package cache.'),
+function requireCheck(ok, stage, hint = 'Check Node, npm and the package cache.') {
+    if (!ok) throw Object.assign(new Error('Setup stopped at ' + stage + '. ' + hint),
         { code: 'onboard_verification_failed', exitCode: 2 });
 }
 
 // Run fixed Node entry points only. Do not resolve executables, npm settings,
 // host hooks or dependencies from the workspace being onboarded.
-function child(cwd, script, args, input, env = {}) {
+function child(cwd, script, args, input, env = {}, timeout = childTimeoutMs) {
     const result = spawnSync(process.execPath, [script, ...args], {
         cwd, env: { ...env, ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {}) },
-        input: input === undefined ? '' : JSON.stringify(input), encoding: 'utf8', timeout: 90000,
+        input: input === undefined ? '' : JSON.stringify(input), encoding: 'utf8', timeout,
         maxBuffer: 2 * 1024 * 1024, shell: false, windowsHide: true,
     });
+    if (args[0] === 'ci' && result.error?.code === 'ETIMEDOUT') {
+        requireCheck(false, 'npm ci after ' + timeout / 1000 + ' seconds', 'The install timed out. Check disk activity and retry.');
+    }
     requireCheck(!result.error && result.status === 0, path.basename(script) + ' ' + (args[0] || 'probe'));
     return result.stdout;
 }
@@ -55,7 +60,7 @@ function install(dir, offline) {
     child(dir, npm, ['ci', '--ignore-scripts', '--no-bin-links', '--no-audit', '--no-fund', '--fetch-retries=1',
         '--registry=https://registry.npmjs.org/', '--userconfig', config, '--globalconfig', path.join(dir, 'global.npmrc'),
         '--cache', cache, offline ? '--offline' : '--prefer-offline'], undefined,
-    { HOME: dir, USERPROFILE: dir, PATH: bin });
+    { HOME: dir, USERPROFILE: dir, PATH: bin }, offline ? offlineInstallTimeoutMs : childTimeoutMs);
     for (const [name, version] of Object.entries(versions)) {
         const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'node_modules', name, 'package.json'), 'utf8'));
         requireCheck(pkg.name === name && pkg.version === version, 'package versions');
