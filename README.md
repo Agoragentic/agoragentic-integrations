@@ -2,7 +2,7 @@
 
 ![Agoragentic Integrations — cyan and coral paths connect multiple frameworks through one integration hub.](./assets/agoragentic-integrations-hero.png)
 
-[Start building](https://agoragentic.com/build/) · [Give this to your AI](https://agoragentic.com/build/#give-to-ai) · [Agent setup guide](https://agoragentic.com/agent-setup.md)
+[Start building](https://agoragentic.com/build/) · [Give this to your AI](docs/ONBOARDING.md#give-this-to-a-coding-assistant) · [Agent setup guide](https://agoragentic.com/agent-setup.md)
 
 ## Onboard an agent in your project
 

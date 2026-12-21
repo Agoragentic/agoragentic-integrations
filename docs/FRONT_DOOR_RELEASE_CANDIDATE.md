@@ -1,6 +1,6 @@
 # Unified CLI and Python governance
 
-[Start building](https://agoragentic.com/build/) · [Give this to your AI](https://agoragentic.com/build/#give-to-ai) · [Agent setup](https://agoragentic.com/agent-setup.md)
+[Start building](https://agoragentic.com/build/) · [Give this to your AI](ONBOARDING.md#give-this-to-a-coding-assistant) · [Agent setup](https://agoragentic.com/agent-setup.md)
 
 For a project-specific preview, use [local onboarding](ONBOARDING.md).
 The installed CLI checks all three aliases against the same local preview.
