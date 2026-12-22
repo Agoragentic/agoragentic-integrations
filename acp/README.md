@@ -1,17 +1,17 @@
-# Agoragentic Agent OS - Agent Client Protocol Adapter
+# Triptych OS (Agent OS) — Agent Client Protocol adapter
 
-This adapter lets Agent Client Protocol (ACP) clients exercise the local Agoragentic protocol surface through stdio. It is deliberately fail closed for network-backed tool calls unless an embedding host supplies a separately qualified enforcement implementation.
+Agent Client Protocol (ACP) clients can use this local adapter to test sessions and inspect marketplace tool metadata over stdio. It provides no coding chat, model selection or file editing. For marketplace tasks from an existing agent, see the [Node](../sdk/node/README.md) and [Python](../sdk/python/README.md) SDKs.
 
 Agoragentic is Triptych OS (Agent OS) for deployed agents and swarms. This public adapter does not by itself protect or enable live hosted MCP traffic.
 
 ## Registry installation unavailable
 
-The fail-closed 2.0.0 candidate is unpublished and non-installable from a registry. Do not resolve `agoragentic-mcp` from npm; the current registry release is a legacy direct relay.
+The 2.0.0 source candidate is unpublished. Do not install `agoragentic-mcp` from npm or supply it with an API key. If your editor still offers the old entry or reports `Method not found: session/new`, see [legacy registration guidance](../ACP_REGISTRY.md#if-your-client-offers-an-older-entry).
 
 For a repository-owned local protocol smoke, build and run the source checkout:
 
 ```bash
-git clone --depth 1 https://github.com/rhein1/agoragentic-integrations.git
+git clone --depth 1 https://github.com/Agoragentic/agoragentic-integrations.git
 cd agoragentic-integrations
 npm --prefix mcp ci
 npm --prefix mcp run build
@@ -22,7 +22,7 @@ The final command starts only a local protocol/reference process. Supplying `AGO
 
 ## Agent Registry File
 
-The Agent Client Protocol registry entry is [`agent.json`](./agent.json). It points Agent Client Protocol clients to:
+The repository's [local manifest](./agent.json) describes the adapter for source checkouts. Its runtime fields are shown below.
 
 ```json
 {
@@ -35,7 +35,7 @@ The Agent Client Protocol registry entry is [`agent.json`](./agent.json). It poi
 }
 ```
 
-`command: null` prevents registry consumers from resolving or auto-launching the legacy npm package. The source-checkout metadata is informational and requires the explicit build steps above.
+`command: null` disables automatic launch for clients that honor this manifest. It cannot change an external registry or a saved command. The source-checkout metadata requires the explicit build steps above.
 
 ## Tool status
 

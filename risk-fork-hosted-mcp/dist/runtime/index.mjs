@@ -46,6 +46,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // risk-fork-hosted-mcp/.build/upstream/mcp/package.json
 var require_package = __commonJS({
@@ -100,18 +101,18 @@ var require_package = __commonJS({
       license: "MIT",
       repository: {
         type: "git",
-        url: "git+https://github.com/rhein1/agoragentic-integrations.git",
+        url: "git+https://github.com/Agoragentic/agoragentic-integrations.git",
         directory: "mcp"
       },
       homepage: "https://agoragentic.com",
       bugs: {
-        url: "https://github.com/rhein1/agoragentic-integrations/issues"
+        url: "https://github.com/Agoragentic/agoragentic-integrations/issues"
       },
       devDependencies: {
-        "@modelcontextprotocol/client": "2.4.0",
+        "@modelcontextprotocol/client": "2.5.0",
         "@modelcontextprotocol/node": "2.1.2",
         "@modelcontextprotocol/sdk": "1.32.2",
-        "@modelcontextprotocol/server": "2.4.0",
+        "@modelcontextprotocol/server": "2.5.0",
         esbuild: "0.28.2"
       },
       overrides: {
@@ -20143,15 +20144,15 @@ var require_errors2 = __commonJS({
       if (_installedErrorProtos.has(proto))
         return;
       _installedErrorProtos.add(proto);
-      _lazyMethod(proto, "format", (self) => (mapper) => core.formatError(self, mapper));
-      _lazyMethod(proto, "flatten", (self) => (mapper) => core.flattenError(self, mapper));
-      _lazyMethod(proto, "addIssue", (self) => (issue) => {
-        self.issues.push(issue);
-        self.message = JSON.stringify(self.issues, util.jsonStringifyReplacer, 2);
+      _lazyMethod(proto, "format", (self2) => (mapper) => core.formatError(self2, mapper));
+      _lazyMethod(proto, "flatten", (self2) => (mapper) => core.flattenError(self2, mapper));
+      _lazyMethod(proto, "addIssue", (self2) => (issue) => {
+        self2.issues.push(issue);
+        self2.message = JSON.stringify(self2.issues, util.jsonStringifyReplacer, 2);
       });
-      _lazyMethod(proto, "addIssues", (self) => (issues2) => {
-        self.issues.push(...issues2);
-        self.message = JSON.stringify(self.issues, util.jsonStringifyReplacer, 2);
+      _lazyMethod(proto, "addIssues", (self2) => (issues2) => {
+        self2.issues.push(...issues2);
+        self2.message = JSON.stringify(self2.issues, util.jsonStringifyReplacer, 2);
       });
       Object.defineProperty(proto, "isEmpty", {
         configurable: true,
@@ -21216,7 +21217,7 @@ var require_schemas2 = __commonJS({
       core.$ZodObjectJIT.init(inst, def);
       exports.ZodType.init(inst, def);
       inst._zod.processJSONSchema = (ctx, json2, params) => processors.objectProcessor(inst, ctx, json2, params);
-      index_js_1.util.installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
+      index_js_1.util.installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
     }, {
       keyof() {
         return _enum(Object.keys(this._zod.def.shape));
@@ -25947,14 +25948,1553 @@ var require_internal = __commonJS({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-BvE2tDzk.cjs
-var require_src_BvE2tDzk = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-BvE2tDzk.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/version.js
+var VERSION;
+var init_version = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/version.js"() {
+    VERSION = "1.9.1";
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/internal/semver.js
+function _makeCompatibilityCheck(ownVersion) {
+  const acceptedVersions = /* @__PURE__ */ new Set([ownVersion]);
+  const rejectedVersions = /* @__PURE__ */ new Set();
+  const myVersionMatch = ownVersion.match(re);
+  if (!myVersionMatch) {
+    return () => false;
+  }
+  const ownVersionParsed = {
+    major: +myVersionMatch[1],
+    minor: +myVersionMatch[2],
+    patch: +myVersionMatch[3],
+    prerelease: myVersionMatch[4]
+  };
+  if (ownVersionParsed.prerelease != null) {
+    return function isExactmatch(globalVersion) {
+      return globalVersion === ownVersion;
+    };
+  }
+  function _reject(v) {
+    rejectedVersions.add(v);
+    return false;
+  }
+  function _accept(v) {
+    acceptedVersions.add(v);
+    return true;
+  }
+  return function isCompatible2(globalVersion) {
+    if (acceptedVersions.has(globalVersion)) {
+      return true;
+    }
+    if (rejectedVersions.has(globalVersion)) {
+      return false;
+    }
+    const globalVersionMatch = globalVersion.match(re);
+    if (!globalVersionMatch) {
+      return _reject(globalVersion);
+    }
+    const globalVersionParsed = {
+      major: +globalVersionMatch[1],
+      minor: +globalVersionMatch[2],
+      patch: +globalVersionMatch[3],
+      prerelease: globalVersionMatch[4]
+    };
+    if (globalVersionParsed.prerelease != null) {
+      return _reject(globalVersion);
+    }
+    if (ownVersionParsed.major !== globalVersionParsed.major) {
+      return _reject(globalVersion);
+    }
+    if (ownVersionParsed.major === 0) {
+      if (ownVersionParsed.minor === globalVersionParsed.minor && ownVersionParsed.patch <= globalVersionParsed.patch) {
+        return _accept(globalVersion);
+      }
+      return _reject(globalVersion);
+    }
+    if (ownVersionParsed.minor <= globalVersionParsed.minor) {
+      return _accept(globalVersion);
+    }
+    return _reject(globalVersion);
+  };
+}
+var re, isCompatible;
+var init_semver = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/internal/semver.js"() {
+    init_version();
+    re = /^(\d+)\.(\d+)\.(\d+)(-(.+))?$/;
+    isCompatible = _makeCompatibilityCheck(VERSION);
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/internal/global-utils.js
+function registerGlobal(type, instance, diag3, allowOverride = false) {
+  var _a;
+  const api = _global[GLOBAL_OPENTELEMETRY_API_KEY] = (_a = _global[GLOBAL_OPENTELEMETRY_API_KEY]) !== null && _a !== void 0 ? _a : {
+    version: VERSION
+  };
+  if (!allowOverride && api[type]) {
+    const err = new Error(`@opentelemetry/api: Attempted duplicate registration of API: ${type}`);
+    diag3.error(err.stack || err.message);
+    return false;
+  }
+  if (api.version !== VERSION) {
+    const err = new Error(`@opentelemetry/api: Registration of version v${api.version} for ${type} does not match previously registered API v${VERSION}`);
+    diag3.error(err.stack || err.message);
+    return false;
+  }
+  api[type] = instance;
+  diag3.debug(`@opentelemetry/api: Registered a global for ${type} v${VERSION}.`);
+  return true;
+}
+function getGlobal(type) {
+  var _a, _b;
+  const globalVersion = (_a = _global[GLOBAL_OPENTELEMETRY_API_KEY]) === null || _a === void 0 ? void 0 : _a.version;
+  if (!globalVersion || !isCompatible(globalVersion)) {
+    return;
+  }
+  return (_b = _global[GLOBAL_OPENTELEMETRY_API_KEY]) === null || _b === void 0 ? void 0 : _b[type];
+}
+function unregisterGlobal(type, diag3) {
+  diag3.debug(`@opentelemetry/api: Unregistering a global for ${type} v${VERSION}.`);
+  const api = _global[GLOBAL_OPENTELEMETRY_API_KEY];
+  if (api) {
+    delete api[type];
+  }
+}
+var major, GLOBAL_OPENTELEMETRY_API_KEY, _global;
+var init_global_utils = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/internal/global-utils.js"() {
+    init_version();
+    init_semver();
+    major = VERSION.split(".")[0];
+    GLOBAL_OPENTELEMETRY_API_KEY = /* @__PURE__ */ Symbol.for(`opentelemetry.js.api.${major}`);
+    _global = typeof globalThis === "object" ? globalThis : typeof self === "object" ? self : typeof window === "object" ? window : typeof global === "object" ? global : {};
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/ComponentLogger.js
+function logProxy(funcName, namespace, args) {
+  const logger = getGlobal("diag");
+  if (!logger) {
+    return;
+  }
+  return logger[funcName](namespace, ...args);
+}
+var DiagComponentLogger;
+var init_ComponentLogger = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/ComponentLogger.js"() {
+    init_global_utils();
+    DiagComponentLogger = class {
+      constructor(props) {
+        this._namespace = props.namespace || "DiagComponentLogger";
+      }
+      debug(...args) {
+        return logProxy("debug", this._namespace, args);
+      }
+      error(...args) {
+        return logProxy("error", this._namespace, args);
+      }
+      info(...args) {
+        return logProxy("info", this._namespace, args);
+      }
+      warn(...args) {
+        return logProxy("warn", this._namespace, args);
+      }
+      verbose(...args) {
+        return logProxy("verbose", this._namespace, args);
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/types.js
+var DiagLogLevel;
+var init_types = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/types.js"() {
+    (function(DiagLogLevel2) {
+      DiagLogLevel2[DiagLogLevel2["NONE"] = 0] = "NONE";
+      DiagLogLevel2[DiagLogLevel2["ERROR"] = 30] = "ERROR";
+      DiagLogLevel2[DiagLogLevel2["WARN"] = 50] = "WARN";
+      DiagLogLevel2[DiagLogLevel2["INFO"] = 60] = "INFO";
+      DiagLogLevel2[DiagLogLevel2["DEBUG"] = 70] = "DEBUG";
+      DiagLogLevel2[DiagLogLevel2["VERBOSE"] = 80] = "VERBOSE";
+      DiagLogLevel2[DiagLogLevel2["ALL"] = 9999] = "ALL";
+    })(DiagLogLevel || (DiagLogLevel = {}));
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/internal/logLevelLogger.js
+function createLogLevelDiagLogger(maxLevel, logger) {
+  if (maxLevel < DiagLogLevel.NONE) {
+    maxLevel = DiagLogLevel.NONE;
+  } else if (maxLevel > DiagLogLevel.ALL) {
+    maxLevel = DiagLogLevel.ALL;
+  }
+  logger = logger || {};
+  function _filterFunc(funcName, theLevel) {
+    const theFunc = logger[funcName];
+    if (typeof theFunc === "function" && maxLevel >= theLevel) {
+      return theFunc.bind(logger);
+    }
+    return function() {
+    };
+  }
+  return {
+    error: _filterFunc("error", DiagLogLevel.ERROR),
+    warn: _filterFunc("warn", DiagLogLevel.WARN),
+    info: _filterFunc("info", DiagLogLevel.INFO),
+    debug: _filterFunc("debug", DiagLogLevel.DEBUG),
+    verbose: _filterFunc("verbose", DiagLogLevel.VERBOSE)
+  };
+}
+var init_logLevelLogger = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/internal/logLevelLogger.js"() {
+    init_types();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/diag.js
+var API_NAME, DiagAPI;
+var init_diag = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/diag.js"() {
+    init_ComponentLogger();
+    init_logLevelLogger();
+    init_types();
+    init_global_utils();
+    API_NAME = "diag";
+    DiagAPI = class _DiagAPI {
+      /** Get the singleton instance of the DiagAPI API */
+      static instance() {
+        if (!this._instance) {
+          this._instance = new _DiagAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Private internal constructor
+       * @private
+       */
+      constructor() {
+        function _logProxy(funcName) {
+          return function(...args) {
+            const logger = getGlobal("diag");
+            if (!logger)
+              return;
+            return logger[funcName](...args);
+          };
+        }
+        const self2 = this;
+        const setLogger = (logger, optionsOrLogLevel = { logLevel: DiagLogLevel.INFO }) => {
+          var _a, _b, _c;
+          if (logger === self2) {
+            const err = new Error("Cannot use diag as the logger for itself. Please use a DiagLogger implementation like ConsoleDiagLogger or a custom implementation");
+            self2.error((_a = err.stack) !== null && _a !== void 0 ? _a : err.message);
+            return false;
+          }
+          if (typeof optionsOrLogLevel === "number") {
+            optionsOrLogLevel = {
+              logLevel: optionsOrLogLevel
+            };
+          }
+          const oldLogger = getGlobal("diag");
+          const newLogger = createLogLevelDiagLogger((_b = optionsOrLogLevel.logLevel) !== null && _b !== void 0 ? _b : DiagLogLevel.INFO, logger);
+          if (oldLogger && !optionsOrLogLevel.suppressOverrideMessage) {
+            const stack = (_c = new Error().stack) !== null && _c !== void 0 ? _c : "<failed to generate stacktrace>";
+            oldLogger.warn(`Current logger will be overwritten from ${stack}`);
+            newLogger.warn(`Current logger will overwrite one already registered from ${stack}`);
+          }
+          return registerGlobal("diag", newLogger, self2, true);
+        };
+        self2.setLogger = setLogger;
+        self2.disable = () => {
+          unregisterGlobal(API_NAME, self2);
+        };
+        self2.createComponentLogger = (options) => {
+          return new DiagComponentLogger(options);
+        };
+        self2.verbose = _logProxy("verbose");
+        self2.debug = _logProxy("debug");
+        self2.info = _logProxy("info");
+        self2.warn = _logProxy("warn");
+        self2.error = _logProxy("error");
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/internal/baggage-impl.js
+var BaggageImpl;
+var init_baggage_impl = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/internal/baggage-impl.js"() {
+    BaggageImpl = class _BaggageImpl {
+      constructor(entries) {
+        this._entries = entries ? new Map(entries) : /* @__PURE__ */ new Map();
+      }
+      getEntry(key) {
+        const entry = this._entries.get(key);
+        if (!entry) {
+          return void 0;
+        }
+        return Object.assign({}, entry);
+      }
+      getAllEntries() {
+        return Array.from(this._entries.entries());
+      }
+      setEntry(key, entry) {
+        const newBaggage = new _BaggageImpl(this._entries);
+        newBaggage._entries.set(key, entry);
+        return newBaggage;
+      }
+      removeEntry(key) {
+        const newBaggage = new _BaggageImpl(this._entries);
+        newBaggage._entries.delete(key);
+        return newBaggage;
+      }
+      removeEntries(...keys) {
+        const newBaggage = new _BaggageImpl(this._entries);
+        for (const key of keys) {
+          newBaggage._entries.delete(key);
+        }
+        return newBaggage;
+      }
+      clear() {
+        return new _BaggageImpl();
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/internal/symbol.js
+var baggageEntryMetadataSymbol;
+var init_symbol = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/internal/symbol.js"() {
+    baggageEntryMetadataSymbol = /* @__PURE__ */ Symbol("BaggageEntryMetadata");
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/utils.js
+function createBaggage(entries = {}) {
+  return new BaggageImpl(new Map(Object.entries(entries)));
+}
+function baggageEntryMetadataFromString(str) {
+  if (typeof str !== "string") {
+    diag.error(`Cannot create baggage metadata from unknown type: ${typeof str}`);
+    str = "";
+  }
+  return {
+    __TYPE__: baggageEntryMetadataSymbol,
+    toString() {
+      return str;
+    }
+  };
+}
+var diag;
+var init_utils = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/utils.js"() {
+    init_diag();
+    init_baggage_impl();
+    init_symbol();
+    diag = DiagAPI.instance();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context/context.js
+function createContextKey(description) {
+  return Symbol.for(description);
+}
+var BaseContext, ROOT_CONTEXT;
+var init_context = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context/context.js"() {
+    BaseContext = class _BaseContext {
+      /**
+       * Construct a new context which inherits values from an optional parent context.
+       *
+       * @param parentContext a context from which to inherit values
+       */
+      constructor(parentContext) {
+        const self2 = this;
+        self2._currentContext = parentContext ? new Map(parentContext) : /* @__PURE__ */ new Map();
+        self2.getValue = (key) => self2._currentContext.get(key);
+        self2.setValue = (key, value) => {
+          const context2 = new _BaseContext(self2._currentContext);
+          context2._currentContext.set(key, value);
+          return context2;
+        };
+        self2.deleteValue = (key) => {
+          const context2 = new _BaseContext(self2._currentContext);
+          context2._currentContext.delete(key);
+          return context2;
+        };
+      }
+    };
+    ROOT_CONTEXT = new BaseContext();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/consoleLogger.js
+var consoleMap, _originalConsoleMethods, DiagConsoleLogger;
+var init_consoleLogger = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag/consoleLogger.js"() {
+    consoleMap = [
+      { n: "error", c: "error" },
+      { n: "warn", c: "warn" },
+      { n: "info", c: "info" },
+      { n: "debug", c: "debug" },
+      { n: "verbose", c: "trace" }
+    ];
+    _originalConsoleMethods = {};
+    if (typeof console !== "undefined") {
+      const keys = [
+        "error",
+        "warn",
+        "info",
+        "debug",
+        "trace",
+        "log"
+      ];
+      for (const key of keys) {
+        if (typeof console[key] === "function") {
+          _originalConsoleMethods[key] = console[key];
+        }
+      }
+    }
+    DiagConsoleLogger = class {
+      constructor() {
+        function _consoleFunc(funcName) {
+          return function(...args) {
+            let theFunc = _originalConsoleMethods[funcName];
+            if (typeof theFunc !== "function") {
+              theFunc = _originalConsoleMethods["log"];
+            }
+            if (typeof theFunc !== "function" && console) {
+              theFunc = console[funcName];
+              if (typeof theFunc !== "function") {
+                theFunc = console.log;
+              }
+            }
+            if (typeof theFunc === "function") {
+              return theFunc.apply(console, args);
+            }
+          };
+        }
+        for (let i = 0; i < consoleMap.length; i++) {
+          this[consoleMap[i].n] = _consoleFunc(consoleMap[i].c);
+        }
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeter.js
+function createNoopMeter() {
+  return NOOP_METER;
+}
+var NoopMeter, NoopMetric, NoopCounterMetric, NoopUpDownCounterMetric, NoopGaugeMetric, NoopHistogramMetric, NoopObservableMetric, NoopObservableCounterMetric, NoopObservableGaugeMetric, NoopObservableUpDownCounterMetric, NOOP_METER, NOOP_COUNTER_METRIC, NOOP_GAUGE_METRIC, NOOP_HISTOGRAM_METRIC, NOOP_UP_DOWN_COUNTER_METRIC, NOOP_OBSERVABLE_COUNTER_METRIC, NOOP_OBSERVABLE_GAUGE_METRIC, NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC;
+var init_NoopMeter = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeter.js"() {
+    NoopMeter = class {
+      constructor() {
+      }
+      /**
+       * @see {@link Meter.createGauge}
+       */
+      createGauge(_name, _options) {
+        return NOOP_GAUGE_METRIC;
+      }
+      /**
+       * @see {@link Meter.createHistogram}
+       */
+      createHistogram(_name, _options) {
+        return NOOP_HISTOGRAM_METRIC;
+      }
+      /**
+       * @see {@link Meter.createCounter}
+       */
+      createCounter(_name, _options) {
+        return NOOP_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.createUpDownCounter}
+       */
+      createUpDownCounter(_name, _options) {
+        return NOOP_UP_DOWN_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.createObservableGauge}
+       */
+      createObservableGauge(_name, _options) {
+        return NOOP_OBSERVABLE_GAUGE_METRIC;
+      }
+      /**
+       * @see {@link Meter.createObservableCounter}
+       */
+      createObservableCounter(_name, _options) {
+        return NOOP_OBSERVABLE_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.createObservableUpDownCounter}
+       */
+      createObservableUpDownCounter(_name, _options) {
+        return NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC;
+      }
+      /**
+       * @see {@link Meter.addBatchObservableCallback}
+       */
+      addBatchObservableCallback(_callback, _observables) {
+      }
+      /**
+       * @see {@link Meter.removeBatchObservableCallback}
+       */
+      removeBatchObservableCallback(_callback) {
+      }
+    };
+    NoopMetric = class {
+    };
+    NoopCounterMetric = class extends NoopMetric {
+      add(_value, _attributes) {
+      }
+    };
+    NoopUpDownCounterMetric = class extends NoopMetric {
+      add(_value, _attributes) {
+      }
+    };
+    NoopGaugeMetric = class extends NoopMetric {
+      record(_value, _attributes) {
+      }
+    };
+    NoopHistogramMetric = class extends NoopMetric {
+      record(_value, _attributes) {
+      }
+    };
+    NoopObservableMetric = class {
+      addCallback(_callback) {
+      }
+      removeCallback(_callback) {
+      }
+    };
+    NoopObservableCounterMetric = class extends NoopObservableMetric {
+    };
+    NoopObservableGaugeMetric = class extends NoopObservableMetric {
+    };
+    NoopObservableUpDownCounterMetric = class extends NoopObservableMetric {
+    };
+    NOOP_METER = new NoopMeter();
+    NOOP_COUNTER_METRIC = new NoopCounterMetric();
+    NOOP_GAUGE_METRIC = new NoopGaugeMetric();
+    NOOP_HISTOGRAM_METRIC = new NoopHistogramMetric();
+    NOOP_UP_DOWN_COUNTER_METRIC = new NoopUpDownCounterMetric();
+    NOOP_OBSERVABLE_COUNTER_METRIC = new NoopObservableCounterMetric();
+    NOOP_OBSERVABLE_GAUGE_METRIC = new NoopObservableGaugeMetric();
+    NOOP_OBSERVABLE_UP_DOWN_COUNTER_METRIC = new NoopObservableUpDownCounterMetric();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/Metric.js
+var ValueType;
+var init_Metric = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/Metric.js"() {
+    (function(ValueType2) {
+      ValueType2[ValueType2["INT"] = 0] = "INT";
+      ValueType2[ValueType2["DOUBLE"] = 1] = "DOUBLE";
+    })(ValueType || (ValueType = {}));
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation/TextMapPropagator.js
+var defaultTextMapGetter, defaultTextMapSetter;
+var init_TextMapPropagator = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation/TextMapPropagator.js"() {
+    defaultTextMapGetter = {
+      get(carrier, key) {
+        if (carrier == null) {
+          return void 0;
+        }
+        return carrier[key];
+      },
+      keys(carrier) {
+        if (carrier == null) {
+          return [];
+        }
+        return Object.keys(carrier);
+      }
+    };
+    defaultTextMapSetter = {
+      set(carrier, key, value) {
+        if (carrier == null) {
+          return;
+        }
+        carrier[key] = value;
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context/NoopContextManager.js
+var NoopContextManager;
+var init_NoopContextManager = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context/NoopContextManager.js"() {
+    init_context();
+    NoopContextManager = class {
+      active() {
+        return ROOT_CONTEXT;
+      }
+      with(_context, fn, thisArg, ...args) {
+        return fn.call(thisArg, ...args);
+      }
+      bind(_context, target) {
+        return target;
+      }
+      enable() {
+        return this;
+      }
+      disable() {
+        return this;
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/context.js
+var API_NAME2, NOOP_CONTEXT_MANAGER, ContextAPI;
+var init_context2 = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/context.js"() {
+    init_NoopContextManager();
+    init_global_utils();
+    init_diag();
+    API_NAME2 = "context";
+    NOOP_CONTEXT_MANAGER = new NoopContextManager();
+    ContextAPI = class _ContextAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+      }
+      /** Get the singleton instance of the Context API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _ContextAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current context manager.
+       *
+       * @returns true if the context manager was successfully registered, else false
+       */
+      setGlobalContextManager(contextManager) {
+        return registerGlobal(API_NAME2, contextManager, DiagAPI.instance());
+      }
+      /**
+       * Get the currently active context
+       */
+      active() {
+        return this._getContextManager().active();
+      }
+      /**
+       * Execute a function with an active context
+       *
+       * @param context context to be active during function execution
+       * @param fn function to execute in a context
+       * @param thisArg optional receiver to be used for calling fn
+       * @param args optional arguments forwarded to fn
+       */
+      with(context2, fn, thisArg, ...args) {
+        return this._getContextManager().with(context2, fn, thisArg, ...args);
+      }
+      /**
+       * Bind a context to a target function or event emitter
+       *
+       * @param context context to bind to the event emitter or function. Defaults to the currently active context
+       * @param target function or event emitter to bind
+       */
+      bind(context2, target) {
+        return this._getContextManager().bind(context2, target);
+      }
+      _getContextManager() {
+        return getGlobal(API_NAME2) || NOOP_CONTEXT_MANAGER;
+      }
+      /** Disable and remove the global context manager */
+      disable() {
+        this._getContextManager().disable();
+        unregisterGlobal(API_NAME2, DiagAPI.instance());
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/trace_flags.js
+var TraceFlags;
+var init_trace_flags = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/trace_flags.js"() {
+    (function(TraceFlags2) {
+      TraceFlags2[TraceFlags2["NONE"] = 0] = "NONE";
+      TraceFlags2[TraceFlags2["SAMPLED"] = 1] = "SAMPLED";
+    })(TraceFlags || (TraceFlags = {}));
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/invalid-span-constants.js
+var INVALID_SPANID, INVALID_TRACEID, INVALID_SPAN_CONTEXT;
+var init_invalid_span_constants = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/invalid-span-constants.js"() {
+    init_trace_flags();
+    INVALID_SPANID = "0000000000000000";
+    INVALID_TRACEID = "00000000000000000000000000000000";
+    INVALID_SPAN_CONTEXT = {
+      traceId: INVALID_TRACEID,
+      spanId: INVALID_SPANID,
+      traceFlags: TraceFlags.NONE
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NonRecordingSpan.js
+var NonRecordingSpan;
+var init_NonRecordingSpan = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NonRecordingSpan.js"() {
+    init_invalid_span_constants();
+    NonRecordingSpan = class {
+      constructor(spanContext = INVALID_SPAN_CONTEXT) {
+        this._spanContext = spanContext;
+      }
+      // Returns a SpanContext.
+      spanContext() {
+        return this._spanContext;
+      }
+      // By default does nothing
+      setAttribute(_key, _value) {
+        return this;
+      }
+      // By default does nothing
+      setAttributes(_attributes) {
+        return this;
+      }
+      // By default does nothing
+      addEvent(_name, _attributes) {
+        return this;
+      }
+      addLink(_link) {
+        return this;
+      }
+      addLinks(_links) {
+        return this;
+      }
+      // By default does nothing
+      setStatus(_status) {
+        return this;
+      }
+      // By default does nothing
+      updateName(_name) {
+        return this;
+      }
+      // By default does nothing
+      end(_endTime) {
+      }
+      // isRecording always returns false for NonRecordingSpan.
+      isRecording() {
+        return false;
+      }
+      // By default does nothing
+      recordException(_exception, _time) {
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/context-utils.js
+function getSpan(context2) {
+  return context2.getValue(SPAN_KEY) || void 0;
+}
+function getActiveSpan() {
+  return getSpan(ContextAPI.getInstance().active());
+}
+function setSpan(context2, span) {
+  return context2.setValue(SPAN_KEY, span);
+}
+function deleteSpan(context2) {
+  return context2.deleteValue(SPAN_KEY);
+}
+function setSpanContext(context2, spanContext) {
+  return setSpan(context2, new NonRecordingSpan(spanContext));
+}
+function getSpanContext(context2) {
+  var _a;
+  return (_a = getSpan(context2)) === null || _a === void 0 ? void 0 : _a.spanContext();
+}
+var SPAN_KEY;
+var init_context_utils = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/context-utils.js"() {
+    init_context();
+    init_NonRecordingSpan();
+    init_context2();
+    SPAN_KEY = createContextKey("OpenTelemetry Context Key SPAN");
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/spancontext-utils.js
+function isValidHex(id, length) {
+  if (typeof id !== "string" || id.length !== length)
+    return false;
+  let r = 0;
+  for (let i = 0; i < id.length; i += 4) {
+    r += (isHex[id.charCodeAt(i)] | 0) + (isHex[id.charCodeAt(i + 1)] | 0) + (isHex[id.charCodeAt(i + 2)] | 0) + (isHex[id.charCodeAt(i + 3)] | 0);
+  }
+  return r === length;
+}
+function isValidTraceId(traceId) {
+  return isValidHex(traceId, 32) && traceId !== INVALID_TRACEID;
+}
+function isValidSpanId(spanId) {
+  return isValidHex(spanId, 16) && spanId !== INVALID_SPANID;
+}
+function isSpanContextValid(spanContext) {
+  return isValidTraceId(spanContext.traceId) && isValidSpanId(spanContext.spanId);
+}
+function wrapSpanContext(spanContext) {
+  return new NonRecordingSpan(spanContext);
+}
+var isHex;
+var init_spancontext_utils = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/spancontext-utils.js"() {
+    init_invalid_span_constants();
+    init_NonRecordingSpan();
+    isHex = new Uint8Array([
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]);
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NoopTracer.js
+function isSpanContext(spanContext) {
+  return spanContext !== null && typeof spanContext === "object" && "spanId" in spanContext && typeof spanContext["spanId"] === "string" && "traceId" in spanContext && typeof spanContext["traceId"] === "string" && "traceFlags" in spanContext && typeof spanContext["traceFlags"] === "number";
+}
+var contextApi, NoopTracer;
+var init_NoopTracer = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NoopTracer.js"() {
+    init_context2();
+    init_context_utils();
+    init_NonRecordingSpan();
+    init_spancontext_utils();
+    contextApi = ContextAPI.getInstance();
+    NoopTracer = class {
+      // startSpan starts a noop span.
+      startSpan(name, options, context2 = contextApi.active()) {
+        const root = Boolean(options === null || options === void 0 ? void 0 : options.root);
+        if (root) {
+          return new NonRecordingSpan();
+        }
+        const parentFromContext = context2 && getSpanContext(context2);
+        if (isSpanContext(parentFromContext) && isSpanContextValid(parentFromContext)) {
+          return new NonRecordingSpan(parentFromContext);
+        } else {
+          return new NonRecordingSpan();
+        }
+      }
+      startActiveSpan(name, arg2, arg3, arg4) {
+        let opts;
+        let ctx;
+        let fn;
+        if (arguments.length < 2) {
+          return;
+        } else if (arguments.length === 2) {
+          fn = arg2;
+        } else if (arguments.length === 3) {
+          opts = arg2;
+          fn = arg3;
+        } else {
+          opts = arg2;
+          ctx = arg3;
+          fn = arg4;
+        }
+        const parentContext = ctx !== null && ctx !== void 0 ? ctx : contextApi.active();
+        const span = this.startSpan(name, opts, parentContext);
+        const contextWithSpanSet = setSpan(parentContext, span);
+        return contextApi.with(contextWithSpanSet, fn, void 0, span);
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracer.js
+var NOOP_TRACER, ProxyTracer;
+var init_ProxyTracer = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracer.js"() {
+    init_NoopTracer();
+    NOOP_TRACER = new NoopTracer();
+    ProxyTracer = class {
+      constructor(provider, name, version, options) {
+        this._provider = provider;
+        this.name = name;
+        this.version = version;
+        this.options = options;
+      }
+      startSpan(name, options, context2) {
+        return this._getTracer().startSpan(name, options, context2);
+      }
+      startActiveSpan(_name, _options, _context, _fn) {
+        const tracer = this._getTracer();
+        return Reflect.apply(tracer.startActiveSpan, tracer, arguments);
+      }
+      /**
+       * Try to get a tracer from the proxy tracer provider.
+       * If the proxy tracer provider has no delegate, return a noop tracer.
+       */
+      _getTracer() {
+        if (this._delegate) {
+          return this._delegate;
+        }
+        const tracer = this._provider.getDelegateTracer(this.name, this.version, this.options);
+        if (!tracer) {
+          return NOOP_TRACER;
+        }
+        this._delegate = tracer;
+        return this._delegate;
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NoopTracerProvider.js
+var NoopTracerProvider;
+var init_NoopTracerProvider = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/NoopTracerProvider.js"() {
+    init_NoopTracer();
+    NoopTracerProvider = class {
+      getTracer(_name, _version, _options) {
+        return new NoopTracer();
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracerProvider.js
+var NOOP_TRACER_PROVIDER, ProxyTracerProvider;
+var init_ProxyTracerProvider = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/ProxyTracerProvider.js"() {
+    init_ProxyTracer();
+    init_NoopTracerProvider();
+    NOOP_TRACER_PROVIDER = new NoopTracerProvider();
+    ProxyTracerProvider = class {
+      /**
+       * Get a {@link ProxyTracer}
+       */
+      getTracer(name, version, options) {
+        var _a;
+        return (_a = this.getDelegateTracer(name, version, options)) !== null && _a !== void 0 ? _a : new ProxyTracer(this, name, version, options);
+      }
+      getDelegate() {
+        var _a;
+        return (_a = this._delegate) !== null && _a !== void 0 ? _a : NOOP_TRACER_PROVIDER;
+      }
+      /**
+       * Set the delegate tracer provider
+       */
+      setDelegate(delegate) {
+        this._delegate = delegate;
+      }
+      getDelegateTracer(name, version, options) {
+        var _a;
+        return (_a = this._delegate) === null || _a === void 0 ? void 0 : _a.getTracer(name, version, options);
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/SamplingResult.js
+var SamplingDecision;
+var init_SamplingResult = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/SamplingResult.js"() {
+    (function(SamplingDecision2) {
+      SamplingDecision2[SamplingDecision2["NOT_RECORD"] = 0] = "NOT_RECORD";
+      SamplingDecision2[SamplingDecision2["RECORD"] = 1] = "RECORD";
+      SamplingDecision2[SamplingDecision2["RECORD_AND_SAMPLED"] = 2] = "RECORD_AND_SAMPLED";
+    })(SamplingDecision || (SamplingDecision = {}));
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/span_kind.js
+var SpanKind;
+var init_span_kind = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/span_kind.js"() {
+    (function(SpanKind2) {
+      SpanKind2[SpanKind2["INTERNAL"] = 0] = "INTERNAL";
+      SpanKind2[SpanKind2["SERVER"] = 1] = "SERVER";
+      SpanKind2[SpanKind2["CLIENT"] = 2] = "CLIENT";
+      SpanKind2[SpanKind2["PRODUCER"] = 3] = "PRODUCER";
+      SpanKind2[SpanKind2["CONSUMER"] = 4] = "CONSUMER";
+    })(SpanKind || (SpanKind = {}));
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/status.js
+var SpanStatusCode;
+var init_status = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/status.js"() {
+    (function(SpanStatusCode2) {
+      SpanStatusCode2[SpanStatusCode2["UNSET"] = 0] = "UNSET";
+      SpanStatusCode2[SpanStatusCode2["OK"] = 1] = "OK";
+      SpanStatusCode2[SpanStatusCode2["ERROR"] = 2] = "ERROR";
+    })(SpanStatusCode || (SpanStatusCode = {}));
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/tracestate-validators.js
+function validateKey(key) {
+  return VALID_KEY_REGEX.test(key);
+}
+function validateValue(value) {
+  return VALID_VALUE_BASE_REGEX.test(value) && !INVALID_VALUE_COMMA_EQUAL_REGEX.test(value);
+}
+var VALID_KEY_CHAR_RANGE, VALID_KEY, VALID_VENDOR_KEY, VALID_KEY_REGEX, VALID_VALUE_BASE_REGEX, INVALID_VALUE_COMMA_EQUAL_REGEX;
+var init_tracestate_validators = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/tracestate-validators.js"() {
+    VALID_KEY_CHAR_RANGE = "[_0-9a-z-*/]";
+    VALID_KEY = `[a-z]${VALID_KEY_CHAR_RANGE}{0,255}`;
+    VALID_VENDOR_KEY = `[a-z0-9]${VALID_KEY_CHAR_RANGE}{0,240}@[a-z]${VALID_KEY_CHAR_RANGE}{0,13}`;
+    VALID_KEY_REGEX = new RegExp(`^(?:${VALID_KEY}|${VALID_VENDOR_KEY})$`);
+    VALID_VALUE_BASE_REGEX = /^[ -~]{0,255}[!-~]$/;
+    INVALID_VALUE_COMMA_EQUAL_REGEX = /,|=/;
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/tracestate-impl.js
+var MAX_TRACE_STATE_ITEMS, MAX_TRACE_STATE_LEN, LIST_MEMBERS_SEPARATOR, LIST_MEMBER_KEY_VALUE_SPLITTER, TraceStateImpl;
+var init_tracestate_impl = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/tracestate-impl.js"() {
+    init_tracestate_validators();
+    MAX_TRACE_STATE_ITEMS = 32;
+    MAX_TRACE_STATE_LEN = 512;
+    LIST_MEMBERS_SEPARATOR = ",";
+    LIST_MEMBER_KEY_VALUE_SPLITTER = "=";
+    TraceStateImpl = class _TraceStateImpl {
+      constructor(rawTraceState) {
+        this._internalState = /* @__PURE__ */ new Map();
+        if (rawTraceState)
+          this._parse(rawTraceState);
+      }
+      set(key, value) {
+        const traceState = this._clone();
+        if (traceState._internalState.has(key)) {
+          traceState._internalState.delete(key);
+        }
+        traceState._internalState.set(key, value);
+        return traceState;
+      }
+      unset(key) {
+        const traceState = this._clone();
+        traceState._internalState.delete(key);
+        return traceState;
+      }
+      get(key) {
+        return this._internalState.get(key);
+      }
+      serialize() {
+        return Array.from(this._internalState.keys()).reduceRight((agg, key) => {
+          agg.push(key + LIST_MEMBER_KEY_VALUE_SPLITTER + this.get(key));
+          return agg;
+        }, []).join(LIST_MEMBERS_SEPARATOR);
+      }
+      _parse(rawTraceState) {
+        if (rawTraceState.length > MAX_TRACE_STATE_LEN)
+          return;
+        this._internalState = rawTraceState.split(LIST_MEMBERS_SEPARATOR).reduceRight((agg, part) => {
+          const listMember = part.trim();
+          const i = listMember.indexOf(LIST_MEMBER_KEY_VALUE_SPLITTER);
+          if (i !== -1) {
+            const key = listMember.slice(0, i);
+            const value = listMember.slice(i + 1, part.length);
+            if (validateKey(key) && validateValue(value)) {
+              agg.set(key, value);
+            } else {
+            }
+          }
+          return agg;
+        }, /* @__PURE__ */ new Map());
+        if (this._internalState.size > MAX_TRACE_STATE_ITEMS) {
+          this._internalState = new Map(Array.from(this._internalState.entries()).reverse().slice(0, MAX_TRACE_STATE_ITEMS));
+        }
+      }
+      // @ts-expect-error TS6133 Accessed in tests only.
+      _keys() {
+        return Array.from(this._internalState.keys()).reverse();
+      }
+      _clone() {
+        const traceState = new _TraceStateImpl();
+        traceState._internalState = new Map(this._internalState);
+        return traceState;
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/utils.js
+function createTraceState(rawTraceState) {
+  return new TraceStateImpl(rawTraceState);
+}
+var init_utils2 = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace/internal/utils.js"() {
+    init_tracestate_impl();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context-api.js
+var context;
+var init_context_api = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/context-api.js"() {
+    init_context2();
+    context = ContextAPI.getInstance();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag-api.js
+var diag2;
+var init_diag_api = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/diag-api.js"() {
+    init_diag();
+    diag2 = DiagAPI.instance();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeterProvider.js
+var NoopMeterProvider, NOOP_METER_PROVIDER;
+var init_NoopMeterProvider = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics/NoopMeterProvider.js"() {
+    init_NoopMeter();
+    NoopMeterProvider = class {
+      getMeter(_name, _version, _options) {
+        return NOOP_METER;
+      }
+    };
+    NOOP_METER_PROVIDER = new NoopMeterProvider();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/metrics.js
+var API_NAME3, MetricsAPI;
+var init_metrics = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/metrics.js"() {
+    init_NoopMeterProvider();
+    init_global_utils();
+    init_diag();
+    API_NAME3 = "metrics";
+    MetricsAPI = class _MetricsAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+      }
+      /** Get the singleton instance of the Metrics API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _MetricsAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current global meter provider.
+       * Returns true if the meter provider was successfully registered, else false.
+       */
+      setGlobalMeterProvider(provider) {
+        return registerGlobal(API_NAME3, provider, DiagAPI.instance());
+      }
+      /**
+       * Returns the global meter provider.
+       */
+      getMeterProvider() {
+        return getGlobal(API_NAME3) || NOOP_METER_PROVIDER;
+      }
+      /**
+       * Returns a meter from the global meter provider.
+       */
+      getMeter(name, version, options) {
+        return this.getMeterProvider().getMeter(name, version, options);
+      }
+      /** Remove the global meter provider */
+      disable() {
+        unregisterGlobal(API_NAME3, DiagAPI.instance());
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics-api.js
+var metrics;
+var init_metrics_api = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/metrics-api.js"() {
+    init_metrics();
+    metrics = MetricsAPI.getInstance();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation/NoopTextMapPropagator.js
+var NoopTextMapPropagator;
+var init_NoopTextMapPropagator = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation/NoopTextMapPropagator.js"() {
+    NoopTextMapPropagator = class {
+      /** Noop inject function does nothing */
+      inject(_context, _carrier) {
+      }
+      /** Noop extract function does nothing and returns the input context */
+      extract(context2, _carrier) {
+        return context2;
+      }
+      fields() {
+        return [];
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/context-helpers.js
+function getBaggage(context2) {
+  return context2.getValue(BAGGAGE_KEY) || void 0;
+}
+function getActiveBaggage() {
+  return getBaggage(ContextAPI.getInstance().active());
+}
+function setBaggage(context2, baggage) {
+  return context2.setValue(BAGGAGE_KEY, baggage);
+}
+function deleteBaggage(context2) {
+  return context2.deleteValue(BAGGAGE_KEY);
+}
+var BAGGAGE_KEY;
+var init_context_helpers = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/baggage/context-helpers.js"() {
+    init_context2();
+    init_context();
+    BAGGAGE_KEY = createContextKey("OpenTelemetry Baggage Key");
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/propagation.js
+var API_NAME4, NOOP_TEXT_MAP_PROPAGATOR, PropagationAPI;
+var init_propagation = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/propagation.js"() {
+    init_global_utils();
+    init_NoopTextMapPropagator();
+    init_TextMapPropagator();
+    init_context_helpers();
+    init_utils();
+    init_diag();
+    API_NAME4 = "propagation";
+    NOOP_TEXT_MAP_PROPAGATOR = new NoopTextMapPropagator();
+    PropagationAPI = class _PropagationAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+        this.createBaggage = createBaggage;
+        this.getBaggage = getBaggage;
+        this.getActiveBaggage = getActiveBaggage;
+        this.setBaggage = setBaggage;
+        this.deleteBaggage = deleteBaggage;
+      }
+      /** Get the singleton instance of the Propagator API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _PropagationAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current propagator.
+       *
+       * @returns true if the propagator was successfully registered, else false
+       */
+      setGlobalPropagator(propagator) {
+        return registerGlobal(API_NAME4, propagator, DiagAPI.instance());
+      }
+      /**
+       * Inject context into a carrier to be propagated inter-process
+       *
+       * @param context Context carrying tracing data to inject
+       * @param carrier carrier to inject context into
+       * @param setter Function used to set values on the carrier
+       */
+      inject(context2, carrier, setter = defaultTextMapSetter) {
+        return this._getGlobalPropagator().inject(context2, carrier, setter);
+      }
+      /**
+       * Extract context from a carrier
+       *
+       * @param context Context which the newly created context will inherit from
+       * @param carrier Carrier to extract context from
+       * @param getter Function used to extract keys from a carrier
+       */
+      extract(context2, carrier, getter = defaultTextMapGetter) {
+        return this._getGlobalPropagator().extract(context2, carrier, getter);
+      }
+      /**
+       * Return a list of all fields which may be used by the propagator.
+       */
+      fields() {
+        return this._getGlobalPropagator().fields();
+      }
+      /** Remove the global propagator */
+      disable() {
+        unregisterGlobal(API_NAME4, DiagAPI.instance());
+      }
+      _getGlobalPropagator() {
+        return getGlobal(API_NAME4) || NOOP_TEXT_MAP_PROPAGATOR;
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation-api.js
+var propagation;
+var init_propagation_api = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/propagation-api.js"() {
+    init_propagation();
+    propagation = PropagationAPI.getInstance();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/trace.js
+var API_NAME5, TraceAPI;
+var init_trace = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/api/trace.js"() {
+    init_global_utils();
+    init_ProxyTracerProvider();
+    init_spancontext_utils();
+    init_context_utils();
+    init_diag();
+    API_NAME5 = "trace";
+    TraceAPI = class _TraceAPI {
+      /** Empty private constructor prevents end users from constructing a new instance of the API */
+      constructor() {
+        this._proxyTracerProvider = new ProxyTracerProvider();
+        this.wrapSpanContext = wrapSpanContext;
+        this.isSpanContextValid = isSpanContextValid;
+        this.deleteSpan = deleteSpan;
+        this.getSpan = getSpan;
+        this.getActiveSpan = getActiveSpan;
+        this.getSpanContext = getSpanContext;
+        this.setSpan = setSpan;
+        this.setSpanContext = setSpanContext;
+      }
+      /** Get the singleton instance of the Trace API */
+      static getInstance() {
+        if (!this._instance) {
+          this._instance = new _TraceAPI();
+        }
+        return this._instance;
+      }
+      /**
+       * Set the current global tracer.
+       *
+       * @returns true if the tracer provider was successfully registered, else false
+       */
+      setGlobalTracerProvider(provider) {
+        const success = registerGlobal(API_NAME5, this._proxyTracerProvider, DiagAPI.instance());
+        if (success) {
+          this._proxyTracerProvider.setDelegate(provider);
+        }
+        return success;
+      }
+      /**
+       * Returns the global tracer provider.
+       */
+      getTracerProvider() {
+        return getGlobal(API_NAME5) || this._proxyTracerProvider;
+      }
+      /**
+       * Returns a tracer from the global tracer provider.
+       */
+      getTracer(name, version) {
+        return this.getTracerProvider().getTracer(name, version);
+      }
+      /** Remove the global tracer provider */
+      disable() {
+        unregisterGlobal(API_NAME5, DiagAPI.instance());
+        this._proxyTracerProvider = new ProxyTracerProvider();
+      }
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace-api.js
+var trace;
+var init_trace_api = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/trace-api.js"() {
+    init_trace();
+    trace = TraceAPI.getInstance();
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/index.js
+var esm_exports = {};
+__export(esm_exports, {
+  DiagConsoleLogger: () => DiagConsoleLogger,
+  DiagLogLevel: () => DiagLogLevel,
+  INVALID_SPANID: () => INVALID_SPANID,
+  INVALID_SPAN_CONTEXT: () => INVALID_SPAN_CONTEXT,
+  INVALID_TRACEID: () => INVALID_TRACEID,
+  ProxyTracer: () => ProxyTracer,
+  ProxyTracerProvider: () => ProxyTracerProvider,
+  ROOT_CONTEXT: () => ROOT_CONTEXT,
+  SamplingDecision: () => SamplingDecision,
+  SpanKind: () => SpanKind,
+  SpanStatusCode: () => SpanStatusCode,
+  TraceFlags: () => TraceFlags,
+  ValueType: () => ValueType,
+  baggageEntryMetadataFromString: () => baggageEntryMetadataFromString,
+  context: () => context,
+  createContextKey: () => createContextKey,
+  createNoopMeter: () => createNoopMeter,
+  createTraceState: () => createTraceState,
+  default: () => esm_default,
+  defaultTextMapGetter: () => defaultTextMapGetter,
+  defaultTextMapSetter: () => defaultTextMapSetter,
+  diag: () => diag2,
+  isSpanContextValid: () => isSpanContextValid,
+  isValidSpanId: () => isValidSpanId,
+  isValidTraceId: () => isValidTraceId,
+  metrics: () => metrics,
+  propagation: () => propagation,
+  trace: () => trace
+});
+var esm_default;
+var init_esm = __esm({
+  "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/build/esm/index.js"() {
+    init_utils();
+    init_context();
+    init_consoleLogger();
+    init_types();
+    init_NoopMeter();
+    init_Metric();
+    init_TextMapPropagator();
+    init_ProxyTracer();
+    init_ProxyTracerProvider();
+    init_SamplingResult();
+    init_span_kind();
+    init_status();
+    init_trace_flags();
+    init_utils2();
+    init_spancontext_utils();
+    init_invalid_span_constants();
+    init_context_api();
+    init_diag_api();
+    init_metrics_api();
+    init_propagation_api();
+    init_trace_api();
+    esm_default = {
+      context,
+      diag: diag2,
+      metrics,
+      propagation,
+      trace
+    };
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-ouF5icqn.cjs
+var require_src_ouF5icqn = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-ouF5icqn.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
     var require_dialects = require_dialects_D8eXzoGv();
     var _modelcontextprotocol_core_internal = require_internal();
     var zod_v4 = require_v4();
     zod_v4 = require_chunk.__toESM(zod_v4);
+    var _opentelemetry_api = (init_esm(), __toCommonJS(esm_exports));
     var BRANDS = /* @__PURE__ */ Symbol.for("mcp.sdk.errorBrands");
     function stampErrorBrands(instance, ctor) {
       const brands = /* @__PURE__ */ new Set();
@@ -26194,19 +27734,6 @@ var require_src_BvE2tDzk = __commonJS({
     }
     function modernProtocolVersions(versions) {
       return versions.filter((version) => isModernProtocolVersion(version));
-    }
-    function appendTextFallbackForNonObject(result) {
-      const sc = result.structuredContent;
-      if (sc === void 0) return result;
-      if (!(typeof sc !== "object" || sc === null || Array.isArray(sc))) return result;
-      if (result.content?.some((c) => c.type === "text") ?? false) return result;
-      return {
-        ...result,
-        content: [...result.content ?? [], {
-          type: "text",
-          text: JSON.stringify(sc)
-        }]
-      };
     }
     var TOOL_RESULT_FOREIGN_FAMILY_KEYS = [
       "task",
@@ -27097,6 +28624,19 @@ var require_src_BvE2tDzk = __commonJS({
     var memo$1;
     function buildSchemas2025() {
       return memo$1 ??= build$1();
+    }
+    function appendTextFallbackForNonObject(result) {
+      const sc = result.structuredContent;
+      if (sc === void 0) return result;
+      if (!(typeof sc !== "object" || sc === null || Array.isArray(sc))) return result;
+      if (result.content?.some((c) => c.type === "text") ?? false) return result;
+      return {
+        ...result,
+        content: [...result.content ?? [], {
+          type: "text",
+          text: JSON.stringify(sc)
+        }]
+      };
     }
     function isNonObjectJsonSchemaRoot(json) {
       return json["type"] !== "object";
@@ -28287,9 +29827,9 @@ var require_src_BvE2tDzk = __commonJS({
     function isValidCacheScope(value) {
       return value === "public" || value === "private";
     }
-    function assertValidCacheHint(hint, context) {
-      if (hint.ttlMs !== void 0 && !isValidCacheTtlMs(hint.ttlMs)) throw new RangeError(`Invalid cache hint for ${context}: ttlMs must be a non-negative safe integer (got ${String(hint.ttlMs)})`);
-      if (hint.cacheScope !== void 0 && !isValidCacheScope(hint.cacheScope)) throw new RangeError(`Invalid cache hint for ${context}: cacheScope must be 'public' or 'private' (got ${String(hint.cacheScope)})`);
+    function assertValidCacheHint(hint, context$1) {
+      if (hint.ttlMs !== void 0 && !isValidCacheTtlMs(hint.ttlMs)) throw new RangeError(`Invalid cache hint for ${context$1}: ttlMs must be a non-negative safe integer (got ${String(hint.ttlMs)})`);
+      if (hint.cacheScope !== void 0 && !isValidCacheScope(hint.cacheScope)) throw new RangeError(`Invalid cache hint for ${context$1}: cacheScope must be 'public' or 'private' (got ${String(hint.cacheScope)})`);
     }
     var ProtocolErrorCode = /* @__PURE__ */ (function(ProtocolErrorCode$1) {
       ProtocolErrorCode$1[ProtocolErrorCode$1["ParseError"] = -32700] = "ParseError";
@@ -28756,6 +30296,15 @@ var require_src_BvE2tDzk = __commonJS({
     function isSpecNotificationMethod(method) {
       return ALL_CODECS.some((codec) => codec.hasNotificationMethod(method));
     }
+    var methodsOf = (union) => union.options.map((option) => String(option.shape.method.value));
+    var coreRequestsReceived;
+    function isCoreRequestReceivedBy(side, method) {
+      coreRequestsReceived ??= {
+        server: /* @__PURE__ */ new Set([...methodsOf(buildSchemas2025().ClientRequestSchema), ...rev2026RequestMethods]),
+        client: new Set(methodsOf(buildSchemas2025().ServerRequestSchema))
+      };
+      return coreRequestsReceived[side].has(method);
+    }
     function isExtensionReusedRequestMethod(method) {
       return method === "tasks/get" || method === "tasks/cancel";
     }
@@ -28778,6 +30327,85 @@ var require_src_BvE2tDzk = __commonJS({
     }
     function validateEnvelopeMeta(meta) {
       return codecForVersion(MODERN_WIRE_REVISION).validateEnvelopeMeta(meta);
+    }
+    var states = /* @__PURE__ */ new WeakMap();
+    function extensionStateOf(protocol) {
+      return states.get(protocol);
+    }
+    async function extensionsSettled(protocol) {
+      const ready = states.get(protocol)?.ready;
+      if (ready !== void 0) await ready;
+    }
+    function assertExtensionCapabilitiesUnowned(protocol, capabilities) {
+      const state = states.get(protocol);
+      if (state === void 0 || capabilities.extensions === void 0) return;
+      for (const id of Object.keys(capabilities.extensions)) if (state.owned.has(id) && state.writing !== id) throw new Error(`capabilities.extensions["${id}"] belongs to the installed "${id}" extension; set it from the extension with ctx.capability`);
+    }
+    function writeExtensionCapability(protocol, id, settings, register) {
+      const state = states.get(protocol);
+      if (state !== void 0) state.writing = id;
+      try {
+        register({ extensions: { [id]: settings } });
+      } finally {
+        if (state !== void 0) state.writing = void 0;
+      }
+    }
+    function assertWrappable(side, method) {
+      if (side === "server" && method === "subscriptions/listen") throw new TypeError("use: subscriptions/listen is answered by the HTTP and stdio entries before middleware runs");
+      if (isSpecNotificationMethod(method)) throw new TypeError(`use: "${method}" is a notification; use() wraps requests this ${side} receives`);
+      if (isSpecRequestMethod(method) && !isCoreRequestReceivedBy(side, method)) throw new TypeError(`use: this ${side} never receives "${method}"; use() wraps requests this ${side} receives`);
+    }
+    function installExtensions(protocol, extensions, existing, register, contextFor) {
+      const ids = uniqueExtensionIds(extensions);
+      for (const extension of extensions) if (typeof extension.setup !== "function") throw new TypeError(`Extension "${String(extension.id)}" has no setup`);
+      for (const id of ids) if (existing?.extensions !== void 0 && id in existing.extensions) throw new Error(`Extension "${id}" is also set in capabilities.extensions; drop that entry and set its settings from the extension with ctx.capability`);
+      if (ids.size === 0) return;
+      const state = { owned: ids };
+      states.set(protocol, state);
+      const setUp = (extension) => {
+        writeExtensionCapability(protocol, extension.id, {}, register);
+        return extension.setup(contextFor(extension.id, ids));
+      };
+      let pending;
+      for (const extension of extensions) {
+        if (pending !== void 0) {
+          pending = pending.then(() => setUp(extension));
+          continue;
+        }
+        const result = setUp(extension);
+        if (isThenable(result)) pending = Promise.resolve(result);
+      }
+      if (pending !== void 0) {
+        state.ready = pending;
+        pending.then(() => {
+          state.ready = void 0;
+        }, () => {
+        });
+      }
+    }
+    function isThenable(value) {
+      return (typeof value === "object" || typeof value === "function") && value !== null && typeof value.then === "function";
+    }
+    function uniqueExtensionIds(extensions) {
+      const ids = /* @__PURE__ */ new Set();
+      for (const { id } of extensions) {
+        if (ids.has(id)) throw new Error(`Extension "${id}" is listed more than once; pass each extension once`);
+        ids.add(id);
+      }
+      return ids;
+    }
+    function requireExtension(side, installed, extension, required) {
+      if (!installed.has(required)) throw new Error(`Extension "${extension}" requires the "${required}" extension, which this ${side} does not install`);
+    }
+    function setExtensionRequestHandler(protocol, extension, name, schemas, handler) {
+      if (isSpecNotificationMethod(name)) throw new Error(`Extension "${extension}" cannot register "${name}": it is a core notification`);
+      if (isSpecRequestMethod(name) && !isExtensionReusedRequestMethod(name)) throw new Error(`Extension "${extension}" cannot register "${name}": it is a core method; wrap it with use() instead`);
+      try {
+        protocol.assertCanSetRequestHandler(name);
+      } catch {
+        throw new Error(`Extension "${extension}" cannot register "${name}": another handler already serves it`);
+      }
+      protocol.setRequestHandler(name, schemas, handler);
     }
     var schemas_exports = /* @__PURE__ */ require_chunk.__exportAll({
       AnnotationsSchema: () => _modelcontextprotocol_core_internal.AnnotationsSchema,
@@ -29106,8 +30734,12 @@ var require_src_BvE2tDzk = __commonJS({
         const headerValue = headers.get(headerKey);
         const bodyRaw = valueAtPath(args, decl.path);
         if (bodyRaw === void 0 || bodyRaw === null) continue;
+        if (typeof bodyRaw === "object") return headerValue === null ? paramHeaderMismatchRejection("param-header-missing", headerKey, `the body carries a non-primitive ${pathName(decl.path)} but the ${headerKey} header is absent`) : paramHeaderMismatchRejection("param-header-mismatch", headerKey, `the ${headerKey} header is present but the body carries a non-primitive ${pathName(decl.path)}`);
         const bodyString = mcpParamPrimitiveToString(bodyRaw);
-        if (bodyString === void 0) continue;
+        if (bodyString === void 0) {
+          if (headerValue === null) continue;
+          return paramHeaderMismatchRejection("param-header-mismatch", headerKey, `the ${headerKey} header cannot be compared with ${pathName(decl.path)}=${JSON.stringify(bodyRaw)}, which has no header form`);
+        }
         if (headerValue === null) return paramHeaderMismatchRejection("param-header-missing", headerKey, `the body carries ${pathName(decl.path)}=${JSON.stringify(bodyRaw)} but the ${headerKey} header is absent`);
         const decoded = decodeMcpParamValue(headerValue);
         if (decoded === void 0) return paramHeaderMismatchRejection("param-header-invalid-encoding", headerKey, `the ${headerKey} header carries an invalid Base64 sentinel value`);
@@ -29130,84 +30762,6 @@ var require_src_BvE2tDzk = __commonJS({
       };
     }
     var HEADER_MISMATCH_ERROR_CODE = -32020;
-    var INBOUND_VALIDATION_LADDER = [
-      {
-        rung: "http-method",
-        order: 1,
-        evaluatedAt: "edge",
-        codes: [-32e3],
-        conformance: [],
-        rationale: "The modern era is POST-only; GET/DELETE are body-less 2025-era session operations and are method-routed to legacy serving (405 when legacy serving is not configured), before any body is read."
-      },
-      {
-        rung: "jsonrpc-shape",
-        order: 2,
-        evaluatedAt: "edge",
-        codes: [ProtocolErrorCode.InvalidRequest],
-        conformance: ["server-stateless"],
-        rationale: "The body must be a JSON-RPC request or notification: posted responses and batch arrays containing a modern or invalid element are rejected before classification (element-wise batch rule); all-legacy arrays stay legacy traffic."
-      },
-      {
-        rung: "era-classification",
-        order: 3,
-        evaluatedAt: "edge",
-        codes: [HEADER_MISMATCH_ERROR_CODE, ProtocolErrorCode.UnsupportedProtocolVersion],
-        conformance: [
-          "server-stateless",
-          "http-header-validation",
-          "http-custom-header-server-validation"
-        ],
-        rationale: "Body-primary era classification with the protocol-version header as a cross-check; a header/body disagreement is rejected with -32020 (HeaderMismatch), and an envelope-less request on a modern-only endpoint is answered with the unsupported-protocol-version error naming the supported revisions."
-      },
-      {
-        rung: "envelope",
-        order: 4,
-        evaluatedAt: "edge",
-        codes: [ProtocolErrorCode.InvalidParams],
-        conformance: ["server-stateless"],
-        rationale: "A present envelope claim with a malformed envelope — and a missing envelope on a request whose protocol-version header names a modern revision — is an invalid-params rejection naming the offending or missing key(s); never a silent fall back to legacy handling. This is the only place an invalid-params rejection maps to HTTP 400."
-      },
-      {
-        rung: "method-registry",
-        order: 5,
-        evaluatedAt: "dispatch",
-        codes: [ProtocolErrorCode.MethodNotFound],
-        conformance: ["server-stateless"],
-        rationale: "Method existence outranks parameter validity: a method absent from the negotiated revision’s registry (or with no handler installed) answers method-not-found before params or capabilities are looked at."
-      },
-      {
-        rung: "request-params",
-        order: 6,
-        evaluatedAt: "dispatch",
-        codes: [ProtocolErrorCode.InvalidParams],
-        conformance: [],
-        rationale: "Per-method params validation; emitted in-band by the dispatch layer (HTTP 200), never via the ladder status table."
-      },
-      {
-        rung: "standard-header-validation",
-        order: 7,
-        evaluatedAt: "pre-dispatch",
-        codes: [HEADER_MISMATCH_ERROR_CODE],
-        conformance: ["http-header-validation"],
-        rationale: "SEP-2243 standard `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name` headers — presence, sentinel decoding, and `Mcp-Name` ↔ body cross-check — are validated by the HTTP entry on a modern-classified request after the supported-revision gate and before dispatch. The spec requires `MCP-Protocol-Version` and `Mcp-Method` on every modern *request* POST (`Mcp-Name` only for the methods that mirror `params.name` / `params.uri` / `params.taskId`, see `MCP_NAME_HEADER_SOURCE`) and names them in that order, so a request missing several is answered by the earliest. Notification POSTs are exempt: the presence half runs on requests only, so a modern-enveloped notification is dispatched even with no standard headers at all. The classifier’s own header-mismatch cells (protocol-version, `Mcp-Method` mismatch) stay on the edge `era-classification` rung; this rung carries the entry-layer presence/`Mcp-Name` half — including the missing `MCP-Protocol-Version` cell, which cannot live on the edge rung without breaking body-primary classification. Evaluated before the capability gate, the factory call, and the `Mcp-Param-*` rung so a request that fails several rungs is answered by the standard-header rung first. The documented order (after method-registry 5 and request-params 6) is NOT the observed precedence: serveModern evaluates this rung immediately after the supported-revision gate, so a request that also fails a dispatch rung is answered here before the dispatch rungs (5–6) are consulted."
-      },
-      {
-        rung: "client-capabilities",
-        order: 8,
-        evaluatedAt: "pre-dispatch",
-        codes: [ProtocolErrorCode.MissingRequiredClientCapability],
-        conformance: ["server-stateless"],
-        rationale: "The capability requirement is checked by the HTTP entry, pre-dispatch, against the validated envelope the classifier produced — pinning the spec-mandated HTTP 400 independently of how dispatch- and handler-produced errors are mapped. The documented order (after method resolution and params validation) is preserved observably only while the requirement table is empty: once a served method gains a requirement entry, a request that is missing the capability and would also fail a dispatch rung is answered by this gate first, so the entry must consult the method registry before the gate if the documented precedence is to stay observable."
-      },
-      {
-        rung: "param-header-validation",
-        order: 9,
-        evaluatedAt: "pre-dispatch",
-        codes: [HEADER_MISMATCH_ERROR_CODE],
-        conformance: ["http-custom-header-server-validation"],
-        rationale: "SEP-2243 `Mcp-Param-*` headers are validated against the named tool’s `x-mcp-header` declarations and the body `arguments` after the tool registry is known and before dispatch reaches the handler; a missing/disagreeing/malformed header is rejected 400 / -32020 with the same shape as the standard-header cross-checks. The documented order (after method resolution and params validation) is preserved observably only when the body `arguments` would otherwise validate: the check runs pre-dispatch, so a `tools/call` that fails BOTH this rung and a dispatch-time rung (e.g. order-6 `request-params`, -32602) is answered by this gate first with 400 / -32020, not by the earlier-ordered rung."
-      }
-    ];
     var LADDER_ERROR_HTTP_STATUS = {
       [ProtocolErrorCode.ParseError]: 400,
       [ProtocolErrorCode.InvalidRequest]: 400,
@@ -29457,7 +31011,7 @@ var require_src_BvE2tDzk = __commonJS({
     }
     var warnedZodFallback = false;
     var JSON_SCHEMA_CONVERSION_TARGET = "draft-2020-12";
-    function standardSchemaToJsonSchema(schema, io = "input") {
+    function standardSchemaToJsonSchema(schema, io = "input", logger = console) {
       const std = schema["~standard"];
       let result;
       if (std.jsonSchema) result = std.jsonSchema[io]({ target: JSON_SCHEMA_CONVERSION_TARGET });
@@ -29465,7 +31019,7 @@ var require_src_BvE2tDzk = __commonJS({
         if (!("_zod" in schema)) throw new Error("Schema appears to be from zod 3, which the SDK cannot convert to JSON Schema. Upgrade to zod >=4.2.0, or wrap your JSON Schema with fromJsonSchema().");
         if (!warnedZodFallback) {
           warnedZodFallback = true;
-          console.warn("[mcp-sdk] Your zod version does not implement `~standard.jsonSchema` (added in zod 4.2.0). Falling back to z.toJSONSchema(). Upgrade to zod >=4.2.0 to silence this warning.");
+          logger.warn?.("[mcp-sdk] Your zod version does not implement `~standard.jsonSchema` (added in zod 4.2.0). Falling back to z.toJSONSchema(). Upgrade to zod >=4.2.0 to silence this warning.");
         }
         result = zod_v4.toJSONSchema(schema, {
           target: JSON_SCHEMA_CONVERSION_TARGET,
@@ -29559,8 +31113,8 @@ var require_src_BvE2tDzk = __commonJS({
       if (vendor !== "zod") return true;
       return referencePatternsForFormat(format, pattern).has(pattern);
     }
-    function promptArgumentsFromStandardSchema(schema) {
-      const jsonSchema = standardSchemaToJsonSchema(schema, "input");
+    function promptArgumentsFromStandardSchema(schema, logger = console) {
+      const jsonSchema = standardSchemaToJsonSchema(schema, "input", logger);
       const properties = jsonSchema.properties || {};
       const required = jsonSchema.required || [];
       return Object.entries(properties).map(([name, prop]) => ({
@@ -29592,20 +31146,20 @@ var require_src_BvE2tDzk = __commonJS({
     function isAnnotationOnlyJsonSchemaKeyword(key) {
       return ANNOTATION_ONLY_JSON_SCHEMA_KEYWORDS.has(key) || key.startsWith("x-");
     }
-    var ROOT_KEYS = /* @__PURE__ */ new Set(["$schema", ...Object.keys(_modelcontextprotocol_core_internal.ElicitRequestFormParamsSchema.shape.requestedSchema.shape)]);
+    var ROOT_KEYS = /* @__PURE__ */ (() => /* @__PURE__ */ new Set(["$schema", ...Object.keys(_modelcontextprotocol_core_internal.ElicitRequestFormParamsSchema.shape.requestedSchema.shape)]))();
     var PROPERTY_KEYS_BY_TYPE = {
-      string: shapeKeys([
+      string: /* @__PURE__ */ shapeKeys([
         _modelcontextprotocol_core_internal.StringSchemaSchema,
         _modelcontextprotocol_core_internal.UntitledSingleSelectEnumSchemaSchema,
         _modelcontextprotocol_core_internal.TitledSingleSelectEnumSchemaSchema,
         _modelcontextprotocol_core_internal.LegacyTitledEnumSchemaSchema
       ]),
-      number: shapeKeys([_modelcontextprotocol_core_internal.NumberSchemaSchema]),
-      integer: shapeKeys([_modelcontextprotocol_core_internal.NumberSchemaSchema]),
-      boolean: shapeKeys([_modelcontextprotocol_core_internal.BooleanSchemaSchema]),
-      array: shapeKeys([_modelcontextprotocol_core_internal.UntitledMultiSelectEnumSchemaSchema, _modelcontextprotocol_core_internal.TitledMultiSelectEnumSchemaSchema])
+      number: /* @__PURE__ */ shapeKeys([_modelcontextprotocol_core_internal.NumberSchemaSchema]),
+      integer: /* @__PURE__ */ shapeKeys([_modelcontextprotocol_core_internal.NumberSchemaSchema]),
+      boolean: /* @__PURE__ */ shapeKeys([_modelcontextprotocol_core_internal.BooleanSchemaSchema]),
+      array: /* @__PURE__ */ shapeKeys([_modelcontextprotocol_core_internal.UntitledMultiSelectEnumSchemaSchema, _modelcontextprotocol_core_internal.TitledMultiSelectEnumSchemaSchema])
     };
-    var SUPPORTED_STRING_FORMATS = new Set(_modelcontextprotocol_core_internal.StringSchemaSchema.shape.format.unwrap().options);
+    var SUPPORTED_STRING_FORMATS = /* @__PURE__ */ (() => new Set(_modelcontextprotocol_core_internal.StringSchemaSchema.shape.format.unwrap().options))();
     function walkProperty(node, path9, vendor, unsupported) {
       if (!isJsonObject(node)) return node;
       const allowedKeys = typeof node.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node.type) ? PROPERTY_KEYS_BY_TYPE[node.type] : void 0;
@@ -29671,7 +31225,7 @@ var require_src_BvE2tDzk = __commonJS({
         ...spec.requestState !== void 0 && { requestState: spec.requestState }
       };
     }
-    var inputRequired = Object.assign(buildInputRequired, {
+    var inputRequired = /* @__PURE__ */ Object.assign(buildInputRequired, {
       elicit(params) {
         try {
           return {
@@ -29941,17 +31495,12 @@ var require_src_BvE2tDzk = __commonJS({
       OpenIdProviderDiscoveryMetadataSchema: _modelcontextprotocol_core_internal.OpenIdProviderDiscoveryMetadataSchema,
       OpenIdProviderMetadataSchema: _modelcontextprotocol_core_internal.OpenIdProviderMetadataSchema
     };
-    var _specTypeSchemas = {};
-    var _isSpecType = {};
-    function register(key, schema) {
-      const name = key.slice(0, -6);
-      _specTypeSchemas[name] = schema;
-      _isSpecType[name] = (v) => schema.safeParse(v).success;
+    function byTypeName(value) {
+      const entries = [...SPEC_SCHEMA_KEYS.map((key) => [key, schemas_exports[key]]), ...Object.entries(authSchemas)];
+      return Object.freeze(Object.fromEntries(entries.map(([key, schema]) => [key.slice(0, -6), value(schema)])));
     }
-    for (const key of SPEC_SCHEMA_KEYS) register(key, schemas_exports[key]);
-    for (const [key, schema] of Object.entries(authSchemas)) register(key, schema);
-    var specTypeSchemas = Object.freeze(_specTypeSchemas);
-    var isSpecType = Object.freeze(_isSpecType);
+    var specTypeSchemas = /* @__PURE__ */ byTypeName((schema) => schema);
+    var isSpecType = /* @__PURE__ */ byTypeName((schema) => (v) => schema.safeParse(v).success);
     function bootstrapOutboundCodec(method) {
       switch (method) {
         case "initialize":
@@ -29963,6 +31512,97 @@ var require_src_BvE2tDzk = __commonJS({
           return;
       }
     }
+    var TRACE_CONTEXT_META_KEYS = [
+      _modelcontextprotocol_core_internal.TRACEPARENT_META_KEY,
+      _modelcontextprotocol_core_internal.TRACESTATE_META_KEY,
+      _modelcontextprotocol_core_internal.BAGGAGE_META_KEY
+    ];
+    function traceContextCarrier(meta) {
+      const carrier = {};
+      if (meta === null || typeof meta !== "object") return carrier;
+      for (const key of TRACE_CONTEXT_META_KEYS) {
+        const value = meta[key];
+        if (typeof value === "string") carrier[key] = value;
+      }
+      return carrier;
+    }
+    function startScope(start, report) {
+      let scope;
+      try {
+        scope = start();
+      } catch (error) {
+        report(asInstrumentationError(error));
+        return;
+      }
+      return scope === void 0 ? void 0 : guardScope(scope, report);
+    }
+    function runInScope(scope, fn) {
+      return scope === void 0 ? fn() : scope.run(fn);
+    }
+    function outcomeForError(error) {
+      if (error instanceof ProtocolError) return {
+        type: "error",
+        error: {
+          code: error.code,
+          message: error.message
+        },
+        cause: error
+      };
+      if (error instanceof SdkError) {
+        if (error.code === SdkErrorCode.ConnectionClosed) return { type: "closed" };
+        if (error.code === SdkErrorCode.RequestTimeout) return { type: "timeout" };
+      }
+      return {
+        type: "failed",
+        error
+      };
+    }
+    function outcomeForAbort(reason2) {
+      return reason2 instanceof SdkError && reason2.code === SdkErrorCode.ConnectionClosed ? { type: "closed" } : { type: "cancelled" };
+    }
+    function guardScope(scope, report) {
+      let settled = false;
+      return {
+        run(fn) {
+          let state = "pending";
+          let value;
+          let thrown;
+          let runError;
+          try {
+            scope.run(() => {
+              try {
+                value = fn();
+                state = "ok";
+                return value;
+              } catch (error) {
+                state = "threw";
+                thrown = error;
+                throw error;
+              }
+            });
+          } catch (error) {
+            if (state !== "threw") runError = error;
+          }
+          if (runError !== void 0) report(asInstrumentationError(runError));
+          if (state === "ok") return value;
+          if (state === "threw") throw thrown;
+          if (runError === void 0) report(/* @__PURE__ */ new Error("Instrumentation failed: scope.run() did not call fn"));
+          return fn();
+        },
+        end(outcome) {
+          if (settled) return;
+          settled = true;
+          try {
+            scope.end(outcome);
+          } catch (error) {
+            report(asInstrumentationError(error));
+          }
+        }
+      };
+    }
+    function asInstrumentationError(error) {
+      return new Error(`Instrumentation failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
     var DEFAULT_REQUEST_TIMEOUT_MSEC = 6e4;
     var RESERVED_ENVELOPE_META_KEYS = [
       _modelcontextprotocol_core_internal.PROTOCOL_VERSION_META_KEY,
@@ -29971,6 +31611,15 @@ var require_src_BvE2tDzk = __commonJS({
       _modelcontextprotocol_core_internal.LOG_LEVEL_META_KEY
     ];
     var RETRY_PARAMS_KEYS = ["inputResponses", "requestState"];
+    var noHandlerErrors = /* @__PURE__ */ new WeakSet();
+    var noHandlerResponses = /* @__PURE__ */ new WeakSet();
+    function isNoHandlerResponse(message) {
+      return noHandlerResponses.has(message);
+    }
+    var addExtensionMiddleware;
+    function useAsExtension(protocol, method, middleware) {
+      addExtensionMiddleware(protocol, method, middleware);
+    }
     function liftWireOnlyMaterial(message, kind) {
       const params = message.params;
       if (!isPlainObject$1(params)) return {
@@ -30040,12 +31689,22 @@ var require_src_BvE2tDzk = __commonJS({
     function setNegotiatedProtocolVersion(instance, version) {
       writeNegotiatedProtocolVersion(instance, version);
     }
+    var writeInstrumentation;
+    function setProtocolInstrumentation(instance, instrumentation) {
+      writeInstrumentation(instance, instrumentation);
+    }
     var Protocol = class {
       _transport;
       _requestMessageId = 0;
       _requestHandlers = /* @__PURE__ */ new Map();
       /** Methods registered with an explicit schema; the era gate in `_onrequest` reads it for the Tasks extension names. */
       _customSchemaRequestMethods = /* @__PURE__ */ new Set();
+      /** Middleware installed by `use`, in registration order across every method (see `_resolveRequestHandler`). */
+      _requestMiddleware = [];
+      /** Middleware installed by extensions with `ctx.use`; it runs outside `_requestMiddleware`. */
+      _extensionMiddleware = [];
+      /** Extension result kinds accepted per method (see `acceptResultType`). */
+      _acceptedResultTypes = /* @__PURE__ */ new Map();
       _requestHandlerAbortControllers = /* @__PURE__ */ new Map();
       _notificationHandlers = /* @__PURE__ */ new Map();
       _responseHandlers = /* @__PURE__ */ new Map();
@@ -30063,7 +31722,11 @@ var require_src_BvE2tDzk = __commonJS({
         writeNegotiatedProtocolVersion = (instance, version) => {
           instance._negotiatedProtocolVersion = version;
         };
+        writeInstrumentation = (instance, instrumentation) => {
+          instance._instrumentation = instrumentation;
+        };
       }
+      _instrumentation;
       _supportedProtocolVersions;
       /**
       * Callback for when the connection is closed for any reason.
@@ -30179,7 +31842,8 @@ var require_src_BvE2tDzk = __commonJS({
       * input request).
       */
       _getRequestHandler(method) {
-        return this._requestHandlers.get(method);
+        const handler = this._requestHandlers.get(method);
+        return handler === void 0 ? void 0 : this._withMiddleware(method, handler);
       }
       async _oncancel(notification) {
         if (notification.params.requestId === void 0) return;
@@ -30223,6 +31887,8 @@ var require_src_BvE2tDzk = __commonJS({
       * The caller assumes ownership of the {@linkcode Transport}, replacing any callbacks that have already been set, and expects that it is the only user of the {@linkcode Transport} instance going forward.
       */
       async connect(transport) {
+        const extensionsReady = extensionStateOf(this)?.ready;
+        if (extensionsReady !== void 0) await extensionsReady;
         this._transport = transport;
         const _onclose = this.transport?.onclose;
         this._transport.onclose = () => {
@@ -30295,7 +31961,14 @@ var require_src_BvE2tDzk = __commonJS({
         const handler = this._notificationHandlers.get(notification.method);
         const fallback = this.fallbackNotificationHandler;
         if (handler === void 0 && fallback === void 0) return;
-        Promise.resolve().then(() => handler === void 0 ? fallback(notification) : handler(notification, codec)).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error}`)));
+        const scope = this._startInbound(rawNotification, this._notificationHandlers.has(notification.method) || isSpecNotificationMethod(notification.method), extra);
+        runInScope(scope, () => Promise.resolve().then(() => handler === void 0 ? fallback(notification) : handler(notification, codec))).then(() => scope?.end({ type: "delivered" }), (error) => {
+          scope?.end({
+            type: "failed",
+            error
+          });
+          this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error}`));
+        });
       }
       _onrequest(rawRequest, extra) {
         const { message: request, lifted } = liftWireOnlyMaterial(rawRequest, "request");
@@ -30305,7 +31978,15 @@ var require_src_BvE2tDzk = __commonJS({
           return;
         }
         const capturedTransport = this._transport;
+        const scope = this._startInbound(rawRequest, this._requestHandlers.has(request.method) || isSpecRequestMethod(request.method), extra);
         const sendErrorResponse = (code, message, data) => {
+          scope?.end({
+            type: "error",
+            error: {
+              code,
+              message
+            }
+          });
           const errorResponse = {
             jsonrpc: "2.0",
             id: request.id,
@@ -30333,7 +32014,7 @@ var require_src_BvE2tDzk = __commonJS({
           sendErrorResponse(ProtocolErrorCode.MethodNotFound, "Method not found");
           return;
         }
-        const handler = this._requestHandlers.get(request.method) ?? this.fallbackRequestHandler;
+        const handler = this._resolveRequestHandler(request.method);
         if (handler === void 0) {
           sendErrorResponse(ProtocolErrorCode.MethodNotFound, "Method not found");
           return;
@@ -30347,10 +32028,10 @@ var require_src_BvE2tDzk = __commonJS({
           ...options,
           relatedRequestId: request.id
         });
-        const sendRequest = (r, resultSchema, options) => this._requestWithSchemaViaCodec(this._resolveOutboundCodec(r.method), r, resultSchema, {
+        const sendRequest = (r, resultSchema, options, explicitSchema = false) => this._requestWithSchemaViaCodec(this._resolveOutboundCodec(r.method), r, resultSchema, {
           ...options,
           relatedRequestId: request.id
-        });
+        }, explicitSchema);
         const abortController = new AbortController();
         this._requestHandlerAbortControllers.set(request.id, abortController);
         const partitionedInputResponses = lifted.inputResponses === void 0 ? void 0 : partitionInputResponses(lifted.inputResponses);
@@ -30368,7 +32049,7 @@ var require_src_BvE2tDzk = __commonJS({
             send: ((r, schemaOrOptions, maybeOptions) => {
               const sendCodec = this._resolveOutboundCodec(r.method);
               this._assertOutboundRequestInEra(sendCodec, r.method);
-              if (isStandardSchema(schemaOrOptions)) return sendRequest(r, schemaOrOptions, maybeOptions);
+              if (isStandardSchema(schemaOrOptions)) return sendRequest(r, schemaOrOptions, maybeOptions, true);
               const validate = codecResultValidator(sendCodec, r.method);
               if (validate === void 0) throw new TypeError(`'${r.method}' is not a spec method; pass a result schema as the second argument to ctx.mcpReq.send().`);
               return sendRequest(r, validate, schemaOrOptions);
@@ -30378,7 +32059,8 @@ var require_src_BvE2tDzk = __commonJS({
           http: extra?.authInfo ? { authInfo: extra.authInfo } : void 0
         };
         const ctx = this.buildContext(baseCtx, extra);
-        Promise.resolve().then(() => handler(request, ctx)).then(async (result) => {
+        if (scope !== void 0) abortController.signal.addEventListener("abort", () => scope.end(outcomeForAbort(abortController.signal.reason)), { once: true });
+        runInScope(scope, () => Promise.resolve().then(() => handler(request, ctx))).then(async (result) => {
           if (abortController.signal.aborted) return;
           let encoded;
           try {
@@ -30388,6 +32070,10 @@ var require_src_BvE2tDzk = __commonJS({
             sendErrorResponse(ProtocolErrorCode.InternalError, "Internal error");
             return;
           }
+          scope?.end({
+            type: "result",
+            result: encoded
+          });
           const response = {
             result: encoded,
             jsonrpc: "2.0",
@@ -30406,6 +32092,15 @@ var require_src_BvE2tDzk = __commonJS({
               ...error["data"] !== void 0 && { data: error["data"] }
             }
           };
+          if (noHandlerErrors.has(error)) noHandlerResponses.add(errorResponse);
+          scope?.end({
+            type: "error",
+            error: {
+              code: errorResponse.error.code,
+              message: errorResponse.error.message
+            },
+            cause: error
+          });
           await capturedTransport?.send(errorResponse);
         }).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Failed to send response: ${error}`))).finally(() => {
           if (this._requestHandlerAbortControllers.get(request.id) === abortController) this._requestHandlerAbortControllers.delete(request.id);
@@ -30464,7 +32159,7 @@ var require_src_BvE2tDzk = __commonJS({
         const codec = this._resolveOutboundCodec(request.method);
         if (isStandardSchema(schemaOrOptions)) {
           if (!isExtensionReusedRequestMethod(request.method)) this._assertOutboundRequestInEra(codec, request.method);
-          return this._requestWithSchemaViaCodec(codec, request, schemaOrOptions, maybeOptions);
+          return this._requestWithSchemaViaCodec(codec, request, schemaOrOptions, maybeOptions, true);
         }
         this._assertOutboundRequestInEra(codec, request.method);
         const validate = codecResultValidator(codec, request.method);
@@ -30538,7 +32233,7 @@ var require_src_BvE2tDzk = __commonJS({
       * owns result decoding (raw-first `resultType` discrimination — V-1 —
       * and the era's lift posture) before the schema validation step.
       */
-      _requestWithSchemaViaCodec(codec, request, resultSchema, options) {
+      _requestWithSchemaViaCodec(codec, request, resultSchema, options, acceptExtensionResultTypes = false) {
         const { relatedRequestId, resumptionToken, onresumptiontoken, headers } = options ?? {};
         const flowStartedAt = Date.now();
         let onAbort;
@@ -30579,13 +32274,14 @@ var require_src_BvE2tDzk = __commonJS({
               }
             };
           }
-          const outbound = this._envelopeOutbound(jsonrpcRequest);
+          const { message: outbound, scope } = this._startOutbound(this._envelopeOutbound(jsonrpcRequest));
           let responseReceived = false;
-          const cancel = (reason2) => {
+          const cancel = (reason2, outcome) => {
             if (responseReceived) return;
             this._progressHandlers.delete(messageId);
+            scope?.end({ type: outcome });
             if (requestAbort === void 0) {
-              if (request.method !== "initialize") this._transport?.send(this._envelopeOutbound({
+              if (request.method !== "initialize") this._sendNotificationMessage(this._envelopeOutbound({
                 jsonrpc: "2.0",
                 method: "notifications/cancelled",
                 params: {
@@ -30603,15 +32299,48 @@ var require_src_BvE2tDzk = __commonJS({
           this._responseHandlers.set(messageId, (response) => {
             if (options?.signal?.aborted) return;
             responseReceived = true;
-            if (response instanceof Error) return reject(response);
+            if (response instanceof Error) {
+              scope?.end(outcomeForError(response));
+              return reject(response);
+            }
+            if (this._isAcceptedResultType(request.method, response.result)) {
+              if (!acceptExtensionResultTypes) {
+                const resultType = response.result.resultType;
+                reject(new SdkError(SdkErrorCode.UnsupportedResultType, `Unsupported result type '${resultType}' for ${request.method}: pass a result schema to request() to receive it`, {
+                  resultType,
+                  method: request.method
+                }));
+                return;
+              }
+              validateStandardSchema(resultSchema, response.result).then((parseResult) => {
+                if (parseResult.success) resolve(parseResult.data);
+                else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
+              }, reject);
+              return;
+            }
             let decoded;
             try {
               decoded = codec.decodeResult(request.method, response.result);
             } catch (error) {
-              return reject(error instanceof Error ? error : new Error(String(error)));
+              const decodeError = error instanceof Error ? error : new Error(String(error));
+              scope?.end({
+                type: "failed",
+                error: decodeError
+              });
+              return reject(decodeError);
             }
-            if (decoded.kind === "invalid") return reject(decoded.error);
+            if (decoded.kind === "invalid") {
+              scope?.end({
+                type: "failed",
+                error: decoded.error
+              });
+              return reject(decoded.error);
+            }
             if (decoded.kind === "input_required") {
+              scope?.end({
+                type: "result",
+                result: response.result
+              });
               if (options?.allowInputRequired === true) return resolve(manualInputRequiredValue(decoded));
               const flow = {
                 codec,
@@ -30622,29 +32351,53 @@ var require_src_BvE2tDzk = __commonJS({
                 retry: (params, legOptions) => this._requestWithSchemaViaCodec(codec, params === void 0 ? { method: request.method } : {
                   method: request.method,
                   params
-                }, resultSchema, legOptions)
+                }, resultSchema, legOptions, acceptExtensionResultTypes)
               };
-              return resolve(this._resolveNonCompleteResult(decoded, flow));
+              const inputRequired$1 = decoded;
+              return resolve(runInScope(scope, () => this._resolveNonCompleteResult(inputRequired$1, flow)));
             }
             const result = decoded.result;
             validateStandardSchema(resultSchema, result).then((parseResult) => {
-              if (parseResult.success) resolve(parseResult.data);
-              else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
-            }, reject);
+              if (parseResult.success) {
+                scope?.end({
+                  type: "result",
+                  result: response.result
+                });
+                resolve(parseResult.data);
+              } else {
+                const error = new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`);
+                scope?.end({
+                  type: "failed",
+                  error
+                });
+                reject(error);
+              }
+            }, (error) => {
+              scope?.end({
+                type: "failed",
+                error
+              });
+              reject(error);
+            });
           });
-          onAbort = () => cancel(options?.signal?.reason);
+          onAbort = () => cancel(options?.signal?.reason, "cancelled");
           options?.signal?.addEventListener("abort", onAbort, { once: true });
           const timeout = options?.timeout ?? DEFAULT_REQUEST_TIMEOUT_MSEC;
-          const timeoutHandler = () => cancel(new SdkError(SdkErrorCode.RequestTimeout, "Request timed out", { timeout }));
+          const timeoutHandler = () => cancel(new SdkError(SdkErrorCode.RequestTimeout, "Request timed out", { timeout }), "timeout");
           this._setupTimeout(messageId, timeout, options?.maxTotalTimeout, timeoutHandler, options?.resetTimeoutOnProgress ?? false);
-          this._transport.send(outbound, {
+          const transport = this._transport;
+          runInScope(scope, () => transport.send(outbound, {
             relatedRequestId,
             resumptionToken,
             onresumptiontoken,
             headers,
             requestSignal: requestAbort?.signal
-          }).catch((error) => {
+          })).catch((error) => {
             this._progressHandlers.delete(messageId);
+            scope?.end({
+              type: "failed",
+              error
+            });
             reject(error);
           });
         }).finally(() => {
@@ -30683,11 +32436,86 @@ var require_src_BvE2tDzk = __commonJS({
           Promise.resolve().then(() => {
             this._pendingDebouncedNotifications.delete(notification.method);
             if (!this._transport) return;
-            this._transport?.send(jsonrpcNotification, options).catch((error) => this._onerror(error));
+            this._sendNotificationMessage(jsonrpcNotification, options).catch((error) => this._onerror(error));
           });
           return;
         }
-        await this._transport.send(jsonrpcNotification, options);
+        await this._sendNotificationMessage(jsonrpcNotification, options);
+      }
+      /** Writes an outbound notification to the transport, observed by the instrumentation when one is configured. */
+      async _sendNotificationMessage(message, options) {
+        const transport = this._transport;
+        if (!transport) return;
+        const { message: outbound, scope } = this._startOutbound(message);
+        if (scope === void 0) return transport.send(outbound, options);
+        try {
+          await scope.run(() => transport.send(outbound, options));
+        } catch (error) {
+          scope.end({
+            type: "failed",
+            error
+          });
+          throw error;
+        }
+        scope.end({ type: "delivered" });
+      }
+      /** Starts the instrumentation scope for an outbound message and merges its trace-context carrier into `params._meta`. */
+      _startOutbound(message) {
+        const instrumentation = this._instrumentation;
+        if (instrumentation?.send === void 0) return {
+          message,
+          scope: void 0
+        };
+        const params = message.params;
+        const carrier = traceContextCarrier(params?._meta);
+        const scope = startScope(() => instrumentation.send?.({
+          method: message.method,
+          ..."id" in message && { id: message.id },
+          ...params !== void 0 && { params },
+          ...this._operationSession(),
+          carrier
+        }), (error) => this._onerror(error));
+        if (Object.keys(carrier).length === 0) return {
+          message,
+          scope
+        };
+        return {
+          message: {
+            ...message,
+            params: {
+              ...params,
+              _meta: {
+                ...params?._meta,
+                ...carrier
+              }
+            }
+          },
+          scope
+        };
+      }
+      /** Starts the instrumentation scope for an inbound request or notification. */
+      _startInbound(message, knownMethod, extra) {
+        const instrumentation = this._instrumentation;
+        if (instrumentation?.receive === void 0) return void 0;
+        const params = message.params;
+        const meta = params?._meta;
+        return startScope(() => instrumentation.receive?.({
+          method: message.method,
+          ..."id" in message && { id: message.id },
+          ...params !== void 0 && { params },
+          ...isPlainObject$1(meta) && { meta },
+          ...this._operationSession(),
+          knownMethod,
+          ...extra?.request !== void 0 && { httpRequest: extra.request }
+        }), (error) => this._onerror(error));
+      }
+      _operationSession() {
+        const sessionId = this._transport?.sessionId;
+        const protocolVersion = this._negotiatedProtocolVersion;
+        return {
+          ...sessionId !== void 0 && { sessionId },
+          ...protocolVersion !== void 0 && { protocolVersion }
+        };
       }
       setRequestHandler(method, schemasOrHandler, maybeHandler) {
         this.assertRequestHandlerCapability(method);
@@ -30713,6 +32541,128 @@ var require_src_BvE2tDzk = __commonJS({
         if (typeof schemasOrHandler === "function") this._customSchemaRequestMethods.delete(method);
         else this._customSchemaRequestMethods.add(method);
         this._requestHandlers.set(method, this._wrapHandler(method, stored));
+      }
+      /**
+      * Installs middleware on the request handler for `method`. The middleware
+      * receives the JSON-RPC request, the context, and `next` —
+      * the handler it wraps — and may answer itself, transform what `next`
+      * returns, or throw a `ProtocolError` that becomes the JSON-RPC error
+      * response. `setRequestHandler` is the route handler; this is the
+      * middleware around it, Koa-shaped: `await next(request, ctx)` yields the
+      * result and the middleware returns what goes on the wire.
+      *
+      * It wraps requests this side receives. A core notification,
+      * `subscriptions/listen` on a server (the HTTP and stdio entries answer
+      * it before any middleware) and a core request this side is never sent
+      * throw a `TypeError`.
+      *
+      * Middleware sits at the JSON-RPC level, before the handler's own
+      * steps: wire-only material (the reserved `_meta` envelope keys,
+      * `inputResponses`, `requestState`) is already lifted onto `ctx.mcpReq`,
+      * params are not validated yet, `ctx.mcpReq.requestState()` is
+      * the raw wire value (the server's `requestState.verify` hook has not run),
+      * and a result the middleware returns without calling `next` skips the
+      * handler's result validation.
+      *
+      * Middleware composes at dispatch time, so middleware installed before
+      * the underlying handler exists (e.g. `tools/call`, which `McpServer`
+      * registers on the first tool registration) still applies. With no
+      * underlying handler and no fallback, `next` throws `MethodNotFound`;
+      * passed through, it is answered as an unknown method (HTTP 404 on a
+      * per-request HTTP exchange), as a web framework answers 404 through route
+      * middleware. Middleware runs in registration order, the first installed
+      * outermost, and all of it inside middleware extensions add with
+      * `ctx.use`. Method names are exact — there is no wildcard; what an
+      * extension needs every peer to know belongs in its advertised
+      * capability, not in per-request middleware.
+      *
+      * Experimental: may change in a minor release while the extensions SEPs settle.
+      *
+      * @returns A function that removes the middleware.
+      * @experimental
+      */
+      use(method, middleware) {
+        if (typeof middleware !== "function") throw new TypeError("use: middleware is required");
+        this.assertMiddlewareMethod(method);
+        const entry = {
+          method,
+          middleware
+        };
+        this._requestMiddleware.push(entry);
+        return () => {
+          const index = this._requestMiddleware.indexOf(entry);
+          if (index !== -1) this._requestMiddleware.splice(index, 1);
+        };
+      }
+      /**
+      * Declares that results of `method` may carry `resultType` — a kind an
+      * extension defines beyond the spec's `complete` / `input_required`
+      * vocabulary (the Tasks extension answers `tools/call` with
+      * `resultType: "task"`). A raw response with that discriminator skips the
+      * era codec's decode and is validated against the caller's explicit
+      * result schema as-is, discriminator included, on the explicit-schema
+      * `request(request, resultSchema)` path. Typed spec calls such as
+      * `callTool` reject it with `UnsupportedResultType` on either protocol
+      * version. Client extensions reach this through
+      * `ctx.acceptResultType` in their `setup`.
+      *
+      * Experimental: may change in a minor release while the extensions SEPs settle.
+      *
+      * @returns A function that withdraws the declaration.
+      * @experimental
+      */
+      acceptResultType(method, resultType) {
+        const accepted = this._acceptedResultTypes.get(method) ?? /* @__PURE__ */ new Set();
+        accepted.add(resultType);
+        this._acceptedResultTypes.set(method, accepted);
+        return () => {
+          const current = this._acceptedResultTypes.get(method);
+          current?.delete(resultType);
+          if (current?.size === 0) this._acceptedResultTypes.delete(method);
+        };
+      }
+      _isAcceptedResultType(method, raw) {
+        const accepted = this._acceptedResultTypes.get(method);
+        if (accepted === void 0 || !isPlainObject$1(raw)) return false;
+        const resultType = raw["resultType"];
+        return typeof resultType === "string" && accepted.has(resultType);
+      }
+      /** The handler `_onrequest` dispatches `method` to, middleware included; `undefined` when there is none. */
+      _resolveRequestHandler(method) {
+        const base = this._requestHandlers.get(method) ?? this.fallbackRequestHandler;
+        if (this._middlewareFor(method).length === 0) return base;
+        return this._withMiddleware(method, base ?? (async () => {
+          const error = new ProtocolError(ProtocolErrorCode.MethodNotFound, "Method not found");
+          noHandlerErrors.add(error);
+          throw error;
+        }));
+      }
+      static {
+        addExtensionMiddleware = (protocol, method, middleware) => {
+          if (typeof middleware !== "function") throw new TypeError("use: middleware is required");
+          protocol.assertMiddlewareMethod(method);
+          protocol._extensionMiddleware.push({
+            method,
+            middleware
+          });
+        };
+      }
+      /** Throws when middleware on `method` could never run on this side; `Client` and `Server` check. */
+      assertMiddlewareMethod(_method) {
+      }
+      /** The middleware for `method`, outermost first: extension middleware (`ctx.use`), then `use()`. */
+      _middlewareFor(method) {
+        return [...this._extensionMiddleware, ...this._requestMiddleware].filter((entry) => entry.method === method).map((entry) => entry.middleware);
+      }
+      /** `handler` with the middleware for `method` composed around it, outermost first. */
+      _withMiddleware(method, handler) {
+        const stack = this._middlewareFor(method);
+        let composed = handler;
+        for (const middleware of stack.toReversed()) {
+          const next = composed;
+          composed = async (request, ctx) => middleware(request, ctx, next);
+        }
+        return composed;
       }
       /**
       * Hook for subclasses to wrap a registered request handler with role-specific
@@ -30823,6 +32773,37 @@ var require_src_BvE2tDzk = __commonJS({
         ...decoded._meta !== void 0 && { _meta: decoded._meta }
       };
     }
+    function guardLogger(logger) {
+      if (logger === null || logger === void 0) return {
+        debug: (...args) => console.debug(...args),
+        warn: (...args) => console.warn(...args)
+      };
+      const target = logger;
+      return {
+        debug: (...args) => {
+          try {
+            target.debug?.(...args);
+          } catch {
+          }
+        },
+        warn: (...args) => {
+          try {
+            target.warn?.(...args);
+          } catch {
+          }
+        }
+      };
+    }
+    var LOGGER = /* @__PURE__ */ Symbol("sdkLogger");
+    function setInstanceLogger(instance, logger) {
+      Object.defineProperty(instance, LOGGER, {
+        value: guardLogger(logger),
+        configurable: true
+      });
+    }
+    function instanceLogger(instance) {
+      return instance[LOGGER] ?? guardLogger(void 0);
+    }
     var require_content_type = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2) => {
       var PARAM_REGEXP = /; *([!#$%&'*+.^_`|~0-9A-Za-z-]+) *= *("(?:[\u000b\u0020\u0021\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\u000b\u0020-\u00ff])*"|[!#$%&'*+.^_`|~0-9A-Za-z-]+) */g;
       var QESC_REGEXP = /\\([\u000b\u0020-\u00ff])/g;
@@ -30887,6 +32868,237 @@ var require_src_BvE2tDzk = __commonJS({
       if (metadata.title !== void 0 && metadata.title !== "") return metadata.title;
       if ("annotations" in metadata && metadata.annotations?.title) return metadata.annotations.title;
       return metadata.name;
+    }
+    var DURATION_BUCKETS = [
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.5,
+      1,
+      2,
+      5,
+      10,
+      30,
+      60,
+      120,
+      300
+    ];
+    var NOT_RECEIVER_ERRORS = /* @__PURE__ */ new Set([
+      -32700,
+      -32600,
+      -32601,
+      -32602,
+      -32002
+    ]);
+    var INVALID_PARAMS = -32602;
+    var RESOURCE_URI_METHODS = /* @__PURE__ */ new Set([
+      "resources/read",
+      "resources/subscribe",
+      "resources/unsubscribe",
+      "notifications/resources/updated"
+    ]);
+    var SKIPPED_METHODS = /* @__PURE__ */ new Set(["notifications/message"]);
+    var KNOWN_PROTOCOL_VERSIONS = /* @__PURE__ */ new Set([..._modelcontextprotocol_core_internal.SUPPORTED_PROTOCOL_VERSIONS, ...SUPPORTED_MODERN_PROTOCOL_VERSIONS]);
+    var STANDARD_ERROR_NAMES = /* @__PURE__ */ new Set([
+      "Error",
+      "TypeError",
+      "RangeError",
+      "SyntaxError",
+      "AbortError",
+      "TimeoutError"
+    ]);
+    var METRIC_ATTRIBUTES = [
+      "mcp.method.name",
+      "mcp.protocol.version",
+      "gen_ai.operation.name",
+      "gen_ai.tool.name",
+      "gen_ai.prompt.name",
+      "network.transport",
+      "network.protocol.name"
+    ];
+    var metaGetter = {
+      keys: (carrier) => Object.keys(carrier),
+      get: (carrier, key) => {
+        const value = carrier[key];
+        return typeof value === "string" ? value : void 0;
+      }
+    };
+    function openTelemetryInstrumentation(scopeName) {
+      const tracer = () => _opentelemetry_api.trace.getTracer(scopeName);
+      let durations;
+      let durationsProvider;
+      const duration = (side) => {
+        const provider = _opentelemetry_api.metrics.getMeterProvider();
+        if (durations === void 0 || durationsProvider !== provider) {
+          durationsProvider = provider;
+          const meter = provider.getMeter(scopeName);
+          const histogram = (name, description) => meter.createHistogram(name, {
+            unit: "s",
+            description,
+            advice: { explicitBucketBoundaries: DURATION_BUCKETS }
+          });
+          durations = {
+            client: histogram("mcp.client.operation.duration", "The duration of the MCP request or notification as observed on the sender from the time it was sent until the response or ack is received."),
+            server: histogram("mcp.server.operation.duration", "MCP request or notification duration as observed on the receiver from the time it was received until the result or ack is sent.")
+          };
+        }
+        return durations[side];
+      };
+      const extract = (ctx, carrier) => _opentelemetry_api.propagation.extract(ctx, carrier, metaGetter);
+      const finish = (span, side, method, target, metricAttributes, outcome, started) => {
+        let errorType;
+        switch (outcome.type) {
+          case "result":
+            if (method === "tools/call" && outcome.result.isError === true) {
+              errorType = "tool_error";
+              span.setStatus({ code: _opentelemetry_api.SpanStatusCode.ERROR });
+            }
+            break;
+          case "error": {
+            const { code, message } = outcome.error;
+            span.setAttribute("rpc.response.status_code", String(code));
+            const metricCode = side === "client" && !isReservedErrorCode(code) ? "_OTHER" : String(code);
+            metricAttributes["rpc.response.status_code"] = metricCode;
+            if (side === "client" || !NOT_RECEIVER_ERRORS.has(code)) {
+              errorType = String(code);
+              metricAttributes["error.type"] = metricCode;
+              span.setStatus({
+                code: _opentelemetry_api.SpanStatusCode.ERROR,
+                message
+              });
+              if (side === "server" && isUnexpectedException(outcome.cause)) span.recordException(outcome.cause);
+            }
+            break;
+          }
+          case "timeout":
+          case "cancelled":
+            errorType = outcome.type;
+            span.setStatus({ code: _opentelemetry_api.SpanStatusCode.ERROR });
+            break;
+          case "closed":
+            errorType = "connection_closed";
+            span.setStatus({ code: _opentelemetry_api.SpanStatusCode.ERROR });
+            break;
+          case "failed":
+            errorType = errorTypeOf(outcome.error);
+            span.setStatus({
+              code: _opentelemetry_api.SpanStatusCode.ERROR,
+              ...outcome.error instanceof Error && { message: outcome.error.message }
+            });
+            break;
+          case "delivered":
+            break;
+        }
+        if (errorType !== void 0) {
+          span.setAttribute("error.type", errorType);
+          metricAttributes["error.type"] ??= errorType;
+        }
+        if (side === "server" && target !== void 0 && !recognisedTarget(outcome)) {
+          span.updateName(method);
+          delete metricAttributes["gen_ai.tool.name"];
+          delete metricAttributes["gen_ai.prompt.name"];
+        }
+        span.end();
+        duration(side).record((performance.now() - started) / 1e3, metricAttributes);
+      };
+      return {
+        send(operation) {
+          if (SKIPPED_METHODS.has(operation.method)) return;
+          const target = targetOf(operation);
+          const attributes = startAttributes(operation, operation.method, target, "client");
+          const parent = extract(_opentelemetry_api.context.active(), operation.carrier);
+          const span = tracer().startSpan(spanName(operation.method, target), {
+            kind: _opentelemetry_api.SpanKind.CLIENT,
+            attributes
+          }, parent);
+          const spanContext = _opentelemetry_api.trace.setSpan(parent, span);
+          const injected = {};
+          _opentelemetry_api.context.with(spanContext, () => _opentelemetry_api.propagation.inject(spanContext, injected, _opentelemetry_api.defaultTextMapSetter));
+          Object.assign(operation.carrier, injected);
+          const metricAttributes = pickMetricAttributes(attributes);
+          const started = performance.now();
+          return {
+            run: (fn) => _opentelemetry_api.context.with(spanContext, fn),
+            end: (outcome) => finish(span, "client", operation.method, target, metricAttributes, outcome, started)
+          };
+        },
+        receive(operation) {
+          if (SKIPPED_METHODS.has(operation.method)) return;
+          const method = operation.knownMethod ? operation.method : "_OTHER";
+          const target = operation.knownMethod ? targetOf(operation) : void 0;
+          const attributes = startAttributes(operation, method, target, "server");
+          if (operation.httpRequest !== void 0) {
+            attributes["network.protocol.name"] = "http";
+            attributes["network.transport"] = "tcp";
+          }
+          const active = _opentelemetry_api.context.active();
+          const parent = operation.meta === void 0 ? active : extract(active, operation.meta);
+          const ambient = _opentelemetry_api.trace.getSpanContext(active);
+          const remote = _opentelemetry_api.trace.getSpanContext(parent);
+          const links = remote !== void 0 && remote !== ambient && (0, _opentelemetry_api.isSpanContextValid)(remote) && ambient !== void 0 && (0, _opentelemetry_api.isSpanContextValid)(ambient) ? [{ context: ambient }] : [];
+          const span = tracer().startSpan(spanName(method, target), {
+            kind: _opentelemetry_api.SpanKind.SERVER,
+            attributes,
+            links
+          }, parent);
+          const spanContext = _opentelemetry_api.trace.setSpan(parent, span);
+          const metricAttributes = pickMetricAttributes(attributes);
+          const started = performance.now();
+          return {
+            run: (fn) => _opentelemetry_api.context.with(spanContext, fn),
+            end: (outcome) => finish(span, "server", method, target, metricAttributes, outcome, started)
+          };
+        }
+      };
+    }
+    function targetOf(operation) {
+      if (operation.method !== "tools/call" && operation.method !== "prompts/get") return void 0;
+      const name = operation.params?.name;
+      return typeof name === "string" ? name : void 0;
+    }
+    function spanName(method, target) {
+      return target === void 0 ? method : `${method} ${target}`;
+    }
+    function startAttributes(operation, method, target, side) {
+      const attributes = { "mcp.method.name": method };
+      if (operation.id !== void 0) attributes["jsonrpc.request.id"] = String(operation.id);
+      const requested = operation.method === "initialize" ? operation.params?.protocolVersion : void 0;
+      const requestedVersion = typeof requested === "string" && (side === "client" || KNOWN_PROTOCOL_VERSIONS.has(requested)) ? requested : void 0;
+      const protocolVersion = operation.protocolVersion ?? requestedVersion;
+      if (protocolVersion !== void 0) attributes["mcp.protocol.version"] = protocolVersion;
+      if (operation.sessionId !== void 0) attributes["mcp.session.id"] = operation.sessionId;
+      if (method === "tools/call") {
+        attributes["gen_ai.operation.name"] = "execute_tool";
+        if (target !== void 0) attributes["gen_ai.tool.name"] = target;
+      }
+      if (method === "prompts/get" && target !== void 0) attributes["gen_ai.prompt.name"] = target;
+      if (RESOURCE_URI_METHODS.has(method)) {
+        const uri = operation.params?.uri;
+        if (typeof uri === "string") attributes["mcp.resource.uri"] = uri;
+      }
+      return attributes;
+    }
+    function pickMetricAttributes(attributes) {
+      const picked = {};
+      for (const key of METRIC_ATTRIBUTES) if (attributes[key] !== void 0) picked[key] = attributes[key];
+      return picked;
+    }
+    function recognisedTarget(outcome) {
+      return outcome.type === "result" || outcome.type === "error" && outcome.cause !== void 0 && outcome.error.code !== INVALID_PARAMS;
+    }
+    function isReservedErrorCode(code) {
+      return Number.isInteger(code) && code >= -32768 && code <= -32e3;
+    }
+    function isUnexpectedException(cause) {
+      return cause instanceof Error && typeof cause.code !== "number";
+    }
+    function errorTypeOf(error) {
+      if (!(error instanceof Error)) return "_OTHER";
+      const code = error.code;
+      if (typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code)) return code;
+      return STANDARD_ERROR_NAMES.has(error.name) ? error.name : "_OTHER";
     }
     var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
     var ReadBuffer = class {
@@ -30955,18 +33167,18 @@ var require_src_BvE2tDzk = __commonJS({
         warnings
       };
     }
-    function issueToolNameWarning(name, warnings) {
+    function issueToolNameWarning(name, warnings, logger = console) {
       if (warnings.length > 0) {
-        console.warn(`Tool name validation warning for "${name}":`);
-        for (const warning of warnings) console.warn(`  - ${warning}`);
-        console.warn("Tool registration will proceed, but this may cause compatibility issues.");
-        console.warn("Consider updating the tool name to conform to the MCP tool naming standard.");
-        console.warn("See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details.");
+        logger.warn?.(`Tool name validation warning for "${name}":`);
+        for (const warning of warnings) logger.warn?.(`  - ${warning}`);
+        logger.warn?.("Tool registration will proceed, but this may cause compatibility issues.");
+        logger.warn?.("Consider updating the tool name to conform to the MCP tool naming standard.");
+        logger.warn?.("See SEP: Specify Format for Tool Names (https://github.com/modelcontextprotocol/modelcontextprotocol/issues/986) for more details.");
       }
     }
-    function validateAndWarnToolName(name) {
+    function validateAndWarnToolName(name, logger) {
       const result = validateToolName(name);
-      issueToolNameWarning(name, result.warnings);
+      issueToolNameWarning(name, result.warnings, logger);
       return result.isValid;
     }
     function normalizeHeaders(headers) {
@@ -31001,8 +33213,8 @@ var require_src_BvE2tDzk = __commonJS({
       static isTemplate(str) {
         return /\{[^}\s]+\}/.test(str);
       }
-      static validateLength(str, max, context) {
-        if (str.length > max) throw new Error(`${context} exceeds maximum length of ${max} characters (got ${str.length})`);
+      static validateLength(str, max, context$1) {
+        if (str.length > max) throw new Error(`${context$1} exceeds maximum length of ${max} characters (got ${str.length})`);
       }
       template;
       parts;
@@ -31388,6 +33600,12 @@ var require_src_BvE2tDzk = __commonJS({
         return SdkHttpError;
       }
     });
+    Object.defineProperty(exports, "TOOL_RESULT_FOREIGN_FAMILY_KEYS", {
+      enumerable: true,
+      get: function() {
+        return TOOL_RESULT_FOREIGN_FAMILY_KEYS;
+      }
+    });
     Object.defineProperty(exports, "UnsupportedProtocolVersionError", {
       enumerable: true,
       get: function() {
@@ -31424,10 +33642,22 @@ var require_src_BvE2tDzk = __commonJS({
         return assertCompleteRequestResourceTemplate;
       }
     });
+    Object.defineProperty(exports, "assertExtensionCapabilitiesUnowned", {
+      enumerable: true,
+      get: function() {
+        return assertExtensionCapabilitiesUnowned;
+      }
+    });
     Object.defineProperty(exports, "assertValidCacheHint", {
       enumerable: true,
       get: function() {
         return assertValidCacheHint;
+      }
+    });
+    Object.defineProperty(exports, "assertWrappable", {
+      enumerable: true,
+      get: function() {
+        return assertWrappable;
       }
     });
     Object.defineProperty(exports, "attachCacheHintFallback", {
@@ -31484,6 +33714,18 @@ var require_src_BvE2tDzk = __commonJS({
         return envelopeClaimVersion;
       }
     });
+    Object.defineProperty(exports, "extensionStateOf", {
+      enumerable: true,
+      get: function() {
+        return extensionStateOf;
+      }
+    });
+    Object.defineProperty(exports, "extensionsSettled", {
+      enumerable: true,
+      get: function() {
+        return extensionsSettled;
+      }
+    });
     Object.defineProperty(exports, "fromJsonSchema", {
       enumerable: true,
       get: function() {
@@ -31494,6 +33736,12 @@ var require_src_BvE2tDzk = __commonJS({
       enumerable: true,
       get: function() {
         return getDisplayName;
+      }
+    });
+    Object.defineProperty(exports, "guardLogger", {
+      enumerable: true,
+      get: function() {
+        return guardLogger;
       }
     });
     Object.defineProperty(exports, "hasEnvelopeClaim", {
@@ -31524,6 +33772,18 @@ var require_src_BvE2tDzk = __commonJS({
       enumerable: true,
       get: function() {
         return inputResponse;
+      }
+    });
+    Object.defineProperty(exports, "installExtensions", {
+      enumerable: true,
+      get: function() {
+        return installExtensions;
+      }
+    });
+    Object.defineProperty(exports, "instanceLogger", {
+      enumerable: true,
+      get: function() {
+        return instanceLogger;
       }
     });
     Object.defineProperty(exports, "isCallToolResult", {
@@ -31592,6 +33852,12 @@ var require_src_BvE2tDzk = __commonJS({
         return isModernProtocolVersion;
       }
     });
+    Object.defineProperty(exports, "isNoHandlerResponse", {
+      enumerable: true,
+      get: function() {
+        return isNoHandlerResponse;
+      }
+    });
     Object.defineProperty(exports, "isSpecType", {
       enumerable: true,
       get: function() {
@@ -31658,6 +33924,12 @@ var require_src_BvE2tDzk = __commonJS({
         return normalizeRawShapeSchema;
       }
     });
+    Object.defineProperty(exports, "openTelemetryInstrumentation", {
+      enumerable: true,
+      get: function() {
+        return openTelemetryInstrumentation;
+      }
+    });
     Object.defineProperty(exports, "parseJSONRPCMessage", {
       enumerable: true,
       get: function() {
@@ -31694,6 +33966,12 @@ var require_src_BvE2tDzk = __commonJS({
         return requestStateAccessor;
       }
     });
+    Object.defineProperty(exports, "requireExtension", {
+      enumerable: true,
+      get: function() {
+        return requireExtension;
+      }
+    });
     Object.defineProperty(exports, "requiredClientCapabilitiesForInputRequest", {
       enumerable: true,
       get: function() {
@@ -31724,10 +34002,28 @@ var require_src_BvE2tDzk = __commonJS({
         return serializeMessage;
       }
     });
+    Object.defineProperty(exports, "setExtensionRequestHandler", {
+      enumerable: true,
+      get: function() {
+        return setExtensionRequestHandler;
+      }
+    });
+    Object.defineProperty(exports, "setInstanceLogger", {
+      enumerable: true,
+      get: function() {
+        return setInstanceLogger;
+      }
+    });
     Object.defineProperty(exports, "setNegotiatedProtocolVersion", {
       enumerable: true,
       get: function() {
         return setNegotiatedProtocolVersion;
+      }
+    });
+    Object.defineProperty(exports, "setProtocolInstrumentation", {
+      enumerable: true,
+      get: function() {
+        return setProtocolInstrumentation;
       }
     });
     Object.defineProperty(exports, "sleep", {
@@ -31752,6 +34048,12 @@ var require_src_BvE2tDzk = __commonJS({
       enumerable: true,
       get: function() {
         return standardSchemaToJsonSchema;
+      }
+    });
+    Object.defineProperty(exports, "useAsExtension", {
+      enumerable: true,
+      get: function() {
+        return useAsExtension;
       }
     });
     Object.defineProperty(exports, "validateAndWarnToolName", {
@@ -31790,12 +34092,18 @@ var require_src_BvE2tDzk = __commonJS({
         return withRequestStateValue;
       }
     });
+    Object.defineProperty(exports, "writeExtensionCapability", {
+      enumerable: true,
+      get: function() {
+        return writeExtensionCapability;
+      }
+    });
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DPYcD0gV.cjs
-var require_ajvProvider_DPYcD0gV = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DPYcD0gV.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DEEuOocJ.cjs
+var require_ajvProvider_DEEuOocJ = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DEEuOocJ.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
     var require_dialects = require_dialects_D8eXzoGv();
     var require_code$1 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2) => {
@@ -32756,10 +35064,10 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       }
       exports2.alwaysValidSchema = alwaysValidSchema;
       function checkUnknownRules(it, schema = it.schema) {
-        const { opts, self } = it;
+        const { opts, self: self2 } = it;
         if (!opts.strictSchema) return;
         if (typeof schema === "boolean") return;
-        const rules = self.RULES.keywords;
+        const rules = self2.RULES.keywords;
         for (const key in schema) if (!rules[key]) checkStrictMode(it, `unknown keyword: "${key}"`);
       }
       exports2.checkUnknownRules = checkUnknownRules;
@@ -33091,8 +35399,8 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
     var require_applicability2 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2) => {
       Object.defineProperty(exports2, "__esModule", { value: true });
       exports2.shouldUseRule = exports2.shouldUseGroup = exports2.schemaHasRulesForType = void 0;
-      function schemaHasRulesForType({ schema, self }, type) {
-        const group = self.RULES.types[type];
+      function schemaHasRulesForType({ schema, self: self2 }, type) {
+        const group = self2.RULES.types[type];
         return group && group !== true && shouldUseGroup(schema, group);
       }
       exports2.schemaHasRulesForType = schemaHasRulesForType;
@@ -33348,7 +35656,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         return allSchemaProperties(schemaMap).filter((p) => !(0, util_1.alwaysValidSchema)(it, schemaMap[p]));
       }
       exports2.schemaProperties = schemaProperties;
-      function callValidateCode({ schemaCode, data, it: { gen, topSchemaRef, schemaPath, errorPath }, it }, func, context, passSchema) {
+      function callValidateCode({ schemaCode, data, it: { gen, topSchemaRef, schemaPath, errorPath }, it }, func, context2, passSchema) {
         const dataAndSchema = passSchema ? (0, codegen_1._)`${schemaCode}, ${data}, ${topSchemaRef}${schemaPath}` : data;
         const valCxt = [
           [names_1.default.instancePath, (0, codegen_1.strConcat)(names_1.default.instancePath, errorPath)],
@@ -33358,7 +35666,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         ];
         if (it.opts.dynamicRef) valCxt.push([names_1.default.dynamicAnchors, names_1.default.dynamicAnchors]);
         const args = (0, codegen_1._)`${dataAndSchema}, ${gen.object(...valCxt)}`;
-        return context !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context}, ${args})` : (0, codegen_1._)`${func}(${args})`;
+        return context2 !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context2}, ${args})` : (0, codegen_1._)`${func}(${args})`;
       }
       exports2.callValidateCode = callValidateCode;
       const newRegExp = (0, codegen_1._)`new RegExp`;
@@ -33505,14 +35813,14 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         return !schemaType.length || schemaType.some((st) => st === "array" ? Array.isArray(schema) : st === "object" ? schema && typeof schema == "object" && !Array.isArray(schema) : typeof schema == st || allowUndefined && typeof schema == "undefined");
       }
       exports2.validSchemaType = validSchemaType;
-      function validateKeywordUsage({ schema, opts, self, errSchemaPath }, def, keyword) {
+      function validateKeywordUsage({ schema, opts, self: self2, errSchemaPath }, def, keyword) {
         if (Array.isArray(def.keyword) ? !def.keyword.includes(keyword) : def.keyword !== keyword) throw new Error("ajv implementation error");
         const deps = def.dependencies;
         if (deps === null || deps === void 0 ? void 0 : deps.some((kwd) => !Object.prototype.hasOwnProperty.call(schema, kwd))) throw new Error(`parent schema must have dependencies of ${keyword}: ${deps.join(",")}`);
         if (def.validateSchema) {
           if (!def.validateSchema(schema[keyword])) {
-            const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self.errorsText(def.validateSchema.errors);
-            if (opts.validateSchema === "log") self.logger.error(msg);
+            const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self2.errorsText(def.validateSchema.errors);
+            if (opts.validateSchema === "log") self2.logger.error(msg);
             else throw new Error(msg);
           }
         }
@@ -33896,9 +36204,9 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         }
         (0, boolSchema_1.boolOrEmptySchema)(it, valid);
       }
-      function schemaCxtHasRules({ schema, self }) {
+      function schemaCxtHasRules({ schema, self: self2 }) {
         if (typeof schema == "boolean") return !schema;
-        for (const key in schema) if (self.RULES.all[key]) return true;
+        for (const key in schema) if (self2.RULES.all[key]) return true;
         return false;
       }
       function isSchemaObj(it) {
@@ -33923,8 +36231,8 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         schemaKeywords(it, types2, !(0, dataType_1.coerceAndCheckDataType)(it, types2), errsCount);
       }
       function checkRefsAndKeywords(it) {
-        const { schema, errSchemaPath, opts, self } = it;
-        if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self.RULES)) self.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
+        const { schema, errSchemaPath, opts, self: self2 } = it;
+        if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self2.RULES)) self2.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
       }
       function checkNoDefault(it) {
         const { schema, opts } = it;
@@ -33960,8 +36268,8 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         if (items instanceof codegen_1.Name) gen.assign((0, codegen_1._)`${evaluated}.items`, items);
       }
       function schemaKeywords(it, types2, typeErrors, errsCount) {
-        const { gen, schema, data, allErrors, opts, self } = it;
-        const { RULES } = self;
+        const { gen, schema, data, allErrors, opts, self: self2 } = it;
+        const { RULES } = self2;
         if (schema.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES))) {
           gen.block(() => keywordCode(it, "$ref", RULES.all.$ref.definition));
           return;
@@ -34702,6 +37010,24 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         }
         return output.join("");
       }
+      function removeDotSegmentsRelative(path9) {
+        if (path9 === "" || path9[0] === "/") return removeDotSegments(path9);
+        const segments = path9.split("/");
+        const last = segments.length - 1;
+        const output = [];
+        let trailingDirectory = false;
+        for (let i = 0; i <= last; i++) {
+          const segment = segments[i];
+          if (segment === "." || segment === "..") {
+            if (segment === "..") if (output.length !== 0 && output[output.length - 1] !== "..") output.pop();
+            else output.push("..");
+            trailingDirectory = i === last;
+          } else output.push(segment);
+        }
+        if (trailingDirectory && output[output.length - 1] !== "..") output.push("");
+        if (output.length === 0 || output[0] === "" || output[0].includes(":")) output.unshift(".");
+        return output.join("/");
+      }
       const HOST_DELIMS = {
         "@": "%40",
         "/": "%2F",
@@ -34712,9 +37038,9 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       const HOST_DELIM_RE = /[@/?#:]/g;
       const HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
       function reescapeHostDelimiters(host, isIP2) {
-        const re = isIP2 ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
-        re.lastIndex = 0;
-        return host.replace(re, (ch) => HOST_DELIMS[ch]);
+        const re2 = isIP2 ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
+        re2.lastIndex = 0;
+        return host.replace(re2, (ch) => HOST_DELIMS[ch]);
       }
       function normalizePercentEncoding(input, decodeUnreserved = false) {
         if (input.indexOf("%") === -1) return input;
@@ -34922,6 +37248,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         encodeFragment,
         escapePreservingEscapes,
         removeDotSegments,
+        removeDotSegmentsRelative,
         isIPv4,
         isUUID,
         normalizeIPv6,
@@ -35077,14 +37404,16 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       };
     }));
     var require_fast_uri2 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2, module2) => {
-      const { normalizeIPv6, removeDotSegments, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils4();
+      const { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils4();
       const { SCHEMES, getSchemeHandler } = require_schemes2();
       const VALID_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*$/u;
       const MALFORMED_SCHEME_ERROR = "URI scheme is malformed.";
-      function decodeValidScheme(scheme) {
-        const decodedScheme = unescape(String(scheme));
-        if (!VALID_SCHEME.test(decodedScheme)) throw new TypeError(MALFORMED_SCHEME_ERROR);
-        return decodedScheme;
+      const MALFORMED_HOST_ERROR = "URI host is malformed.";
+      const FORBIDDEN_DOMAIN_HOST_CHARACTER = /[\0-\x20"#/:<>?@[\\\]^`{|}\x7F]/u;
+      function validateScheme(scheme) {
+        const stringScheme = String(scheme);
+        if (!VALID_SCHEME.test(stringScheme)) throw new TypeError(MALFORMED_SCHEME_ERROR);
+        return stringScheme;
       }
       function normalize2(uri, options) {
         if (typeof uri === "string") uri = normalizeString(uri, options);
@@ -35100,6 +37429,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         const resolvedSchemeHandler = getSchemeHandler(options && options.scheme || resolved.scheme);
         const resolvedHost = resolved.host;
         const resolvedHostIsIP = resolvedHost !== void 0 && resolvedHost !== "" && (isIPv4(resolvedHost) || normalizeIPv6(resolvedHost).isIPV6);
+        if (hasForbiddenDomainHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP)) throw new Error(MALFORMED_HOST_ERROR);
         canonicalizeHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP);
         const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !new RegExp("\\P{ASCII}", "u").test(resolvedHost);
         if (resolved.error && !encodedASCIIHost) throw new Error(resolved.error);
@@ -35135,10 +37465,11 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
             } else {
               if (relative.path[0] === "/") target.path = removeDotSegments(relative.path);
               else {
-                if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) target.path = "/" + relative.path;
+                const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
+                if (baseHasAuthority && !base.path) target.path = "/" + relative.path;
                 else if (!base.path) target.path = relative.path;
                 else target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
-                target.path = removeDotSegments(target.path);
+                target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
               }
               target.query = relative.query;
             }
@@ -35175,15 +37506,16 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         };
         const options = Object.assign({}, opts);
         const uriTokens = [];
-        if (component.scheme) component.scheme = decodeValidScheme(component.scheme);
+        if (component.scheme) component.scheme = validateScheme(component.scheme);
         const schemeHandler = getSchemeHandler(options.scheme || component.scheme);
         if (schemeHandler && schemeHandler.serialize) schemeHandler.serialize(component, options);
         const hasAuthority = component.userinfo !== void 0 || component.host !== void 0 || component.port !== void 0;
-        const pathNoScheme = !options.skipEscape && component.scheme === void 0 && !hasAuthority;
+        const schemelessReference = (component.scheme === void 0 || options.reference === "suffix") && !hasAuthority;
+        const pathNoScheme = !options.skipEscape && schemelessReference;
         if (component.path !== void 0) if (!options.skipEscape) component.path = serializePathEncoding(component.path, pathNoScheme);
         else component.path = normalizePercentEncoding(component.path);
         if (options.reference !== "suffix" && component.scheme) {
-          component.scheme = decodeValidScheme(component.scheme);
+          component.scheme = validateScheme(component.scheme);
           uriTokens.push(component.scheme, ":");
         }
         const authority = recomposeAuthority(component);
@@ -35194,8 +37526,8 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         }
         if (component.path !== void 0) {
           let s = component.path;
-          if (!options.absolutePath && (!schemeHandler || !schemeHandler.absolutePath)) s = removeDotSegments(s);
-          if (pathNoScheme) s = serializePathEncoding(s, true);
+          if (!options.absolutePath && (!schemeHandler || !schemeHandler.absolutePath)) s = schemelessReference && s[0] !== "/" ? removeDotSegmentsRelative(s) : removeDotSegments(s);
+          if (schemelessReference) s = serializePathEncoding(s, true);
           if (authority === void 0 && s[0] === "/" && s[1] === "/") s = "/%2F" + s.slice(2);
           uriTokens.push(s);
         }
@@ -35227,13 +37559,31 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         return hasMalformedPercentEncoding(matches[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
       }
       function canonicalizeHost(parsed, options, schemeHandler, isIP2) {
-        if (!options.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed.host && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && isIP2 === false && nonSimpleDomain(parsed.host)) try {
-          parsed.host = new URL("http://" + parsed.host).hostname;
-        } catch (e) {
-          parsed.error = parsed.error || "Host's domain name can not be converted to ASCII: " + e;
+        if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP2)) {
+          parsed.error = parsed.error || MALFORMED_HOST_ERROR;
           return true;
         }
+        if (!options.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed.host && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && isIP2 === false && nonSimpleDomain(parsed.host)) {
+          let url;
+          try {
+            url = new URL("http://" + parsed.host);
+          } catch (e) {
+            parsed.error = parsed.error || "Host's domain name can not be converted to ASCII: " + e;
+            return true;
+          }
+          if (!isHostOnlyURL(url)) {
+            parsed.error = parsed.error || MALFORMED_HOST_ERROR;
+            return true;
+          }
+          parsed.host = url.hostname;
+        }
         return false;
+      }
+      function hasForbiddenDomainHost(parsed, options, schemeHandler, isIP2) {
+        return Boolean(parsed.host && isIP2 === false && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && FORBIDDEN_DOMAIN_HOST_CHARACTER.test(parsed.host));
+      }
+      function isHostOnlyURL(url) {
+        return url.username === "" && url.password === "" && url.port === "" && url.pathname === "/" && url.search === "" && url.hash === "" && url.hostname !== "";
       }
       function parseWithStatus(uri, opts) {
         const options = Object.assign({}, opts);
@@ -35283,13 +37633,10 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           parsed.path = matches[6] || "";
           parsed.query = matches[7];
           parsed.fragment = matches[8];
-          if (parsed.scheme !== void 0) {
-            const decodedScheme = unescape(parsed.scheme);
-            if (VALID_SCHEME.test(decodedScheme)) parsed.scheme = decodedScheme.toLowerCase();
-            else {
-              parsed.error = parsed.error || MALFORMED_SCHEME_ERROR;
-              malformedScheme = true;
-            }
+          if (parsed.scheme !== void 0) if (VALID_SCHEME.test(parsed.scheme)) parsed.scheme = parsed.scheme.toLowerCase();
+          else {
+            parsed.error = parsed.error || MALFORMED_SCHEME_ERROR;
+            malformedScheme = true;
           }
           malformedPercentEncoding = hasMalformedComponentPercentEncoding(matches);
           if (malformedPercentEncoding) parsed.error = parsed.error || "URI contains malformed percent-encoding.";
@@ -35307,7 +37654,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
             malformedIPLiteral = hasIPLiteralBracket && (!bracketedIPLiteral || ipv6result.error === true);
             parsed.host = isIP2 ? ipv6result.host : ipv6result.host.toLowerCase();
             if (malformedIPLiteral) {
-              parsed.error = parsed.error || "URI host is malformed.";
+              parsed.error = parsed.error || MALFORMED_HOST_ERROR;
               malformedAuthorityOrPort = true;
             }
           } else isIP2 = true;
@@ -35321,7 +37668,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           if (uri.indexOf("%") !== -1 && parsed.host !== void 0 && !malformedIPLiteral) {
             let host = isIP2 ? parsed.host : normalizePercentEncoding(parsed.host, true);
             if (!isIP2) host = normalizePercentEncoding(host.toLowerCase());
-            parsed.host = reescapeHostDelimiters(host, isIP2);
+            parsed.host = isIP2 || options.scheme !== "null" ? reescapeHostDelimiters(host, isIP2) : host;
           }
           if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
             if (parsed.path) parsed.path = normalizePathEncoding(parsed.path);
@@ -35983,10 +38330,10 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         schemaType: "string",
         code(cxt) {
           const { gen, schema: $ref, it } = cxt;
-          const { baseId, schemaEnv: env, validateName, opts, self } = it;
+          const { baseId, schemaEnv: env, validateName, opts, self: self2 } = it;
           const { root } = env;
           if (($ref === "#" || $ref === "#/") && baseId === root.baseId) return callRootRef();
-          const schOrEnv = compile_1.resolveRef.call(self, root, baseId, $ref);
+          const schOrEnv = compile_1.resolveRef.call(self2, root, baseId, $ref);
           if (schOrEnv === void 0) throw new ref_error_1.default(it.opts.uriResolver, baseId, $ref);
           if (schOrEnv instanceof compile_1.SchemaEnv) return callValidate(schOrEnv);
           return inlineRefSchema(schOrEnv);
@@ -37246,13 +39593,13 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         },
         code(cxt, ruleType) {
           const { gen, data, $data, schema, schemaCode, it } = cxt;
-          const { opts, errSchemaPath, schemaEnv, self } = it;
+          const { opts, errSchemaPath, schemaEnv, self: self2 } = it;
           if (!opts.validateFormats) return;
           if ($data) validate$DataFormat();
           else validateFormat();
           function validate$DataFormat() {
             const fmts = gen.scopeValue("formats", {
-              ref: self.formats,
+              ref: self2.formats,
               code: opts.code.formats
             });
             const fDef = gen.const("fDef", (0, codegen_1._)`${fmts}[${schemaCode}]`);
@@ -37271,7 +39618,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
             }
           }
           function validateFormat() {
-            const formatDef = self.formats[schema];
+            const formatDef = self2.formats[schema];
             if (!formatDef) {
               unknownFormat();
               return;
@@ -37281,7 +39628,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
             if (fmtType === ruleType) cxt.pass(validCondition());
             function unknownFormat() {
               if (opts.strictSchema === false) {
-                self.logger.warn(unknownMsg());
+                self2.logger.warn(unknownMsg());
                 return;
               }
               throw new Error(unknownMsg());
@@ -37707,9 +40054,9 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
       }
       exports2.dynamicAnchor = dynamicAnchor;
       function _getValidate(cxt) {
-        const { schemaEnv, schema, self } = cxt.it;
+        const { schemaEnv, schema, self: self2 } = cxt.it;
         const { root, baseId, localRefs, meta } = schemaEnv.root;
-        const { schemaId } = self.opts;
+        const { schemaId } = self2.opts;
         const sch = new compile_1.SchemaEnv({
           schema,
           schemaId,
@@ -37718,7 +40065,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           localRefs,
           meta
         });
-        compile_1.compileSchema.call(self, sch);
+        compile_1.compileSchema.call(self2, sch);
         return (0, ref_1.getValidate)(cxt, sch);
       }
       exports2.default = def;
@@ -39018,14 +41365,14 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
         error,
         code(cxt) {
           const { gen, data, schemaCode, keyword, it } = cxt;
-          const { opts, self } = it;
+          const { opts, self: self2 } = it;
           if (!opts.validateFormats) return;
-          const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
+          const fCxt = new ajv_1.KeywordCxt(it, self2.RULES.all.format.definition, "format");
           if (fCxt.$data) validate$DataFormat();
           else validateFormat();
           function validate$DataFormat() {
             const fmts = gen.scopeValue("formats", {
-              ref: self.formats,
+              ref: self2.formats,
               code: opts.code.formats
             });
             const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
@@ -39033,7 +41380,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
           }
           function validateFormat() {
             const format = fCxt.schema;
-            const fmtDef = self.formats[format];
+            const fmtDef = self2.formats[format];
             if (!fmtDef || fmtDef === true) return;
             if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
             const fmt = gen.scopeValue("formats", {
@@ -39184,7 +41531,7 @@ var require_ajvProvider_DPYcD0gV = __commonJS({
 var require_shimsNode = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/shimsNode.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_ajvProvider = require_ajvProvider_DPYcD0gV();
+    var require_ajvProvider = require_ajvProvider_DEEuOocJ();
     var node_process = __require("node:process");
     node_process = require_chunk.__toESM(node_process);
     exports.DefaultJsonSchemaValidator = require_ajvProvider.AjvJsonSchemaValidator;
@@ -39197,11 +41544,11 @@ var require_shimsNode = __commonJS({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-uPg2RfP3.cjs
-var require_mcp_uPg2RfP3 = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-uPg2RfP3.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-BAvBRc_4.cjs
+var require_mcp_BAvBRc_4 = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-BAvBRc_4.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_src = require_src_BvE2tDzk();
+    var require_src = require_src_ouF5icqn();
     var _modelcontextprotocol_server__shims = require_shimsNode();
     var _modelcontextprotocol_core_internal = require_internal();
     var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
@@ -39334,7 +41681,7 @@ var require_mcp_uPg2RfP3 = __commonJS({
           if (this._terminalDelivered) return;
           this._terminalDelivered = true;
           const errorCode2 = require_src.isJSONRPCErrorResponse(message) ? message.error.code : void 0;
-          const ladderStatus = errorCode2 !== void 0 && (this._dispatchWindowOpen || errorCode2 === require_src.ProtocolErrorCode.MissingRequiredClientCapability) ? require_src.LADDER_ERROR_HTTP_STATUS[errorCode2] : void 0;
+          const ladderStatus = errorCode2 !== void 0 && (this._dispatchWindowOpen || errorCode2 === require_src.ProtocolErrorCode.MissingRequiredClientCapability || require_src.isNoHandlerResponse(message)) ? require_src.LADDER_ERROR_HTTP_STATUS[errorCode2] : void 0;
           if (ladderStatus !== void 0 && this._sse === void 0) {
             this.settleResponse(Response.json(message, {
               status: ladderStatus,
@@ -39449,6 +41796,28 @@ data: ${JSON.stringify(message)}
     };
     function perRequestClassificationOf(transport) {
       return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
+    }
+    function installServerExtensions(mcp, extensions) {
+      const server = mcp.server;
+      require_src.installExtensions(server, extensions, server.getCapabilities(), (capabilities) => server.registerCapabilities(capabilities), (id, installed) => contextFor(mcp, id, installed));
+    }
+    function contextFor(mcp, id, installed) {
+      const server = mcp.server;
+      return {
+        mcp,
+        capability(settings) {
+          require_src.writeExtensionCapability(server, id, settings, (capabilities) => server.registerCapabilities(capabilities));
+        },
+        require(extensionId) {
+          require_src.requireExtension("server", installed, id, extensionId);
+        },
+        use(method, middleware) {
+          require_src.useAsExtension(server, method, middleware);
+        },
+        setRequestHandler(name, schemas, handler) {
+          require_src.setExtensionRequestHandler(server, id, name, schemas, handler);
+        }
+      };
     }
     function comparableResource(value) {
       const text = String(value);
@@ -39770,6 +42139,10 @@ data: ${JSON.stringify(message)}
         }
       }
     };
+    var shared;
+    function defaultInstrumentation() {
+      return shared ??= require_src.openTelemetryInstrumentation("@modelcontextprotocol/server");
+    }
     var INPUT_REQUIRED_CAPABLE_METHODS = /* @__PURE__ */ new Set([
       "tools/call",
       "prompts/get",
@@ -39832,6 +42205,7 @@ data: ${JSON.stringify(message)}
       constructor(_serverInfo, options) {
         super(options);
         this._serverInfo = _serverInfo;
+        if (options?.openTelemetry === true) require_src.setProtocolInstrumentation(this, defaultInstrumentation());
         this._capabilities = options?.capabilities ? { ...options.capabilities } : {};
         this._instructions = options?.instructions;
         this._jsonSchemaValidator = options?.jsonSchemaValidator ?? new _modelcontextprotocol_server__shims.DefaultJsonSchemaValidator();
@@ -39848,6 +42222,8 @@ data: ${JSON.stringify(message)}
       }
       /** Attaches to the given transport; rejects while this instance is connected to another one. */
       async connect(transport) {
+        const extensionsReady = require_src.extensionStateOf(this)?.ready;
+        if (extensionsReady !== void 0) await extensionsReady;
         if (this.transport !== void 0) throw new require_src.SdkError(require_src.SdkErrorCode.AlreadyConnected, "Use a separate Server instance per connection: this instance is already connected to a transport. To connect it to a new transport, call close() first.");
         if (this._boundFromTransport) {
           this._boundFromTransport = false;
@@ -39923,6 +42299,7 @@ data: ${JSON.stringify(message)}
       */
       registerCapabilities(capabilities) {
         if (this.transport) throw new require_src.SdkError(require_src.SdkErrorCode.AlreadyConnected, "Cannot register capabilities after connecting to transport");
+        require_src.assertExtensionCapabilitiesUnowned(this, capabilities);
         const hadLogging = !!this._capabilities.logging;
         this._capabilities = require_src.mergeCapabilities(this._capabilities, capabilities);
         if (!hadLogging && this._capabilities.logging) this._registerLoggingHandler();
@@ -40114,6 +42491,9 @@ data: ${JSON.stringify(message)}
           case "notifications/progress":
             break;
         }
+      }
+      assertMiddlewareMethod(method) {
+        require_src.assertWrappable("server", method);
       }
       assertRequestHandlerCapability(method) {
         switch (method) {
@@ -40463,7 +42843,7 @@ data: ${JSON.stringify(message)}
         if (Object.hasOwn(this._toolInputSchemaJson, name)) return this._toolInputSchemaJson[name];
         if (tool.inputSchema === void 0) return EMPTY_OBJECT_JSON_SCHEMA;
         try {
-          const json = require_src.standardSchemaToJsonSchema(tool.inputSchema, "input");
+          const json = require_src.standardSchemaToJsonSchema(tool.inputSchema, "input", require_src.instanceLogger(this));
           this._toolInputSchemaJson[name] = json;
           return json;
         } catch {
@@ -40471,11 +42851,13 @@ data: ${JSON.stringify(message)}
         }
       }
       constructor(serverInfo, options) {
+        require_src.setInstanceLogger(this, options?.logger);
         this.server = new Server(serverInfo, options);
         this._maxToolInputElements = resolveMaxToolInputElements(options?.maxToolInputElements);
         if (options?.capabilities?.tools) this.setToolRequestHandlers();
         if (options?.capabilities?.resources) this.setResourceRequestHandlers();
         if (options?.capabilities?.prompts) this.setPromptRequestHandlers();
+        installServerExtensions(this, options?.extensions ?? []);
       }
       /**
       * Attaches to the given transport, starts it, and starts listening for messages.
@@ -40490,7 +42872,7 @@ data: ${JSON.stringify(message)}
       * ```
       */
       async connect(transport) {
-        if (supportsScopeChallengeResolver(transport)) transport.setScopeChallengeResolver((context) => this.resolveScopeChallenge(context));
+        if (supportsScopeChallengeResolver(transport)) transport.setScopeChallengeResolver((context2) => this.resolveScopeChallenge(context2));
         return await this.server.connect(transport);
       }
       /**
@@ -40500,17 +42882,17 @@ data: ${JSON.stringify(message)}
         await this.server.close();
       }
       /** @internal */
-      resolveScopeChallenge = (context) => {
-        switch (context.request.method) {
+      resolveScopeChallenge = (context2) => {
+        switch (context2.request.method) {
           case "tools/call": {
-            const toolName = context.request.params?.name;
+            const toolName = context2.request.params?.name;
             if (typeof toolName !== "string") return;
             const tool = this._registeredTools[toolName];
             if (tool === void 0 || !tool.enabled) return;
-            return tool.scopeChallenge?.(context);
+            return tool.scopeChallenge?.(context2);
           }
           case "resources/read": {
-            const resourceUri = context.request.params?.uri;
+            const resourceUri = context2.request.params?.uri;
             if (typeof resourceUri !== "string") return;
             let uri;
             try {
@@ -40519,16 +42901,16 @@ data: ${JSON.stringify(message)}
               return;
             }
             const resource = this._registeredResources[uri.toString()];
-            if (resource !== void 0) return resource.enabled ? resource.scopeChallenge?.(context) : void 0;
-            for (const template of Object.values(this._registeredResourceTemplates)) if (template.resourceTemplate.uriTemplate.match(uri.toString())) return template.enabled ? template.scopeChallenge?.(context) : void 0;
+            if (resource !== void 0) return resource.enabled ? resource.scopeChallenge?.(context2) : void 0;
+            for (const template of Object.values(this._registeredResourceTemplates)) if (template.resourceTemplate.uriTemplate.match(uri.toString())) return template.enabled ? template.scopeChallenge?.(context2) : void 0;
             return;
           }
           case "prompts/get": {
-            const promptName = context.request.params?.name;
+            const promptName = context2.request.params?.name;
             if (typeof promptName !== "string") return;
             const prompt = this._registeredPrompts[promptName];
             if (prompt === void 0 || !prompt.enabled) return;
-            return prompt.scopeChallenge?.(context);
+            return prompt.scopeChallenge?.(context2);
           }
           default:
             return;
@@ -40545,13 +42927,13 @@ data: ${JSON.stringify(message)}
             name,
             title: tool.title,
             description: tool.description,
-            inputSchema: tool.inputSchema ? convertListedInputSchema(name, tool.inputSchema) : EMPTY_OBJECT_JSON_SCHEMA,
+            inputSchema: tool.inputSchema ? convertListedInputSchema(name, tool.inputSchema, require_src.instanceLogger(this)) : EMPTY_OBJECT_JSON_SCHEMA,
             annotations: tool.annotations,
             icons: tool.icons,
             execution: tool.execution,
             _meta: tool._meta
           };
-          if (tool.outputSchema) toolDefinition.outputSchema = require_src.standardSchemaToJsonSchema(tool.outputSchema, "output");
+          if (tool.outputSchema) toolDefinition.outputSchema = require_src.standardSchemaToJsonSchema(tool.outputSchema, "output", require_src.instanceLogger(this));
           return toolDefinition;
         }) }));
         this.server.setRequestHandler("tools/call", async (request, ctx) => {
@@ -40563,7 +42945,8 @@ data: ${JSON.stringify(message)}
             const result = await this.executeToolHandler(tool, args, ctx);
             await this.validateToolOutput(tool, result, request.params.name);
             if (require_src.isInputRequiredResult(result)) return result;
-            return this.server.projectCallToolResult(result, tool.outputSchemaJson);
+            const completed = withStructuredContentText(result);
+            return this.server.projectCallToolResult(completed, tool.outputSchemaJson);
           } catch (error) {
             if (error instanceof require_src.ProtocolError && error.code === require_src.ProtocolErrorCode.UrlElicitationRequired) throw error;
             return this.createToolError(error instanceof Error ? error.message : String(error));
@@ -40721,7 +43104,7 @@ data: ${JSON.stringify(message)}
             name,
             title: prompt.title,
             description: prompt.description,
-            arguments: prompt.argsSchema ? require_src.promptArgumentsFromStandardSchema(prompt.argsSchema) : void 0,
+            arguments: prompt.argsSchema ? require_src.promptArgumentsFromStandardSchema(prompt.argsSchema, require_src.instanceLogger(this)) : void 0,
             icons: prompt.icons,
             _meta: prompt._meta
           };
@@ -40876,16 +43259,17 @@ data: ${JSON.stringify(message)}
         return registeredPrompt;
       }
       _createRegisteredTool(name, title, description, inputSchema, outputSchema, annotations, icons, execution, scopeChallenge, _meta, handler) {
-        require_src.validateAndWarnToolName(name);
+        require_src.validateAndWarnToolName(name, require_src.instanceLogger(this));
         let currentHandler = handler;
         let outputSchemaJson;
+        const logger = require_src.instanceLogger(this);
         const registeredTool = {
           title,
           description,
           inputSchema,
           outputSchema,
           get outputSchemaJson() {
-            return outputSchemaJson ??= convertOutputSchemaJson(registeredTool.outputSchema);
+            return outputSchemaJson ??= convertOutputSchemaJson(registeredTool.outputSchema, logger);
           },
           set outputSchemaJson(value) {
             outputSchemaJson = value;
@@ -40903,7 +43287,7 @@ data: ${JSON.stringify(message)}
           remove: () => registeredTool.update({ name: null }),
           update: (updates) => {
             if (updates.name !== void 0 && updates.name !== name) {
-              if (typeof updates.name === "string") require_src.validateAndWarnToolName(updates.name);
+              if (typeof updates.name === "string") require_src.validateAndWarnToolName(updates.name, require_src.instanceLogger(this));
               delete this._registeredTools[name];
               delete this._toolInputSchemaJson[name];
               if (updates.name) {
@@ -40921,14 +43305,14 @@ data: ${JSON.stringify(message)}
               needsExecutorRegen = true;
             }
             if (updates.callback !== void 0) {
-              registeredTool.handler = updates.callback;
               currentHandler = updates.callback;
+              registeredTool.handler = currentHandler;
               needsExecutorRegen = true;
             }
             if (needsExecutorRegen) registeredTool.executor = createToolExecutor(registeredTool.inputSchema, currentHandler);
             if (updates.outputSchema !== void 0) {
               registeredTool.outputSchema = updates.outputSchema;
-              registeredTool.outputSchemaJson = convertOutputSchemaJson(updates.outputSchema);
+              registeredTool.outputSchemaJson = convertOutputSchemaJson(updates.outputSchema, require_src.instanceLogger(this));
             }
             if (updates.annotations !== void 0) registeredTool.annotations = updates.annotations;
             if (updates.icons !== void 0) registeredTool.icons = updates.icons;
@@ -41029,6 +43413,16 @@ data: ${JSON.stringify(message)}
         return this._callbacks.complete?.[variable];
       }
     };
+    function withStructuredContentText(result) {
+      if (result.content !== void 0 || result.structuredContent === void 0 || require_src.TOOL_RESULT_FOREIGN_FAMILY_KEYS.some((key) => key in result)) return result;
+      return {
+        ...result,
+        content: [{
+          type: "text",
+          text: JSON.stringify(result.structuredContent)
+        }]
+      };
+    }
     function createToolExecutor(inputSchema, handler) {
       if (inputSchema) {
         const callback$1 = handler;
@@ -41041,16 +43435,16 @@ data: ${JSON.stringify(message)}
       type: "object",
       properties: {}
     };
-    function convertListedInputSchema(name, inputSchema) {
-      const json = require_src.standardSchemaToJsonSchema(inputSchema, "input");
+    function convertListedInputSchema(name, inputSchema, logger) {
+      const json = require_src.standardSchemaToJsonSchema(inputSchema, "input", logger);
       const scan = require_src.scanXMcpHeaderDeclarations(json);
-      if (!scan.valid) console.warn(`[mcp-sdk] tool '${name}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
+      if (!scan.valid) logger.warn?.(`[mcp-sdk] tool '${name}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
       return json;
     }
-    function convertOutputSchemaJson(outputSchema) {
+    function convertOutputSchemaJson(outputSchema, logger) {
       if (outputSchema === void 0) return void 0;
       try {
-        return require_src.standardSchemaToJsonSchema(outputSchema, "output");
+        return require_src.standardSchemaToJsonSchema(outputSchema, "output", logger);
       } catch {
         return;
       }
@@ -41221,12 +43615,12 @@ data: ${JSON.stringify(message)}
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dcw_aIh6.cjs
-var require_listenRouter_Dcw_aIh6 = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dcw_aIh6.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dc_vevPs.cjs
+var require_listenRouter_Dc_vevPs = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dc_vevPs.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_mcp = require_mcp_uPg2RfP3();
-    var require_src = require_src_BvE2tDzk();
+    var require_mcp = require_mcp_BAvBRc_4();
+    var require_src = require_src_ouF5icqn();
     var _modelcontextprotocol_core_internal = require_internal();
     var InMemoryServerEventBus = class {
       _listeners = /* @__PURE__ */ new Set();
@@ -41645,9 +44039,9 @@ data: ${JSON.stringify({
 var require_dist = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/index.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_mcp = require_mcp_uPg2RfP3();
-    var require_src = require_src_BvE2tDzk();
-    var require_listenRouter = require_listenRouter_Dcw_aIh6();
+    var require_mcp = require_mcp_BAvBRc_4();
+    var require_src = require_src_ouF5icqn();
+    var require_listenRouter = require_listenRouter_Dc_vevPs();
     var _modelcontextprotocol_server__shims = require_shimsNode();
     var _modelcontextprotocol_core_internal = require_internal();
     async function invoke(server, message, ctx) {
@@ -42523,6 +44917,7 @@ data:
     }
     function createMcpHandler(factory, options = {}) {
       const { legacy, onerror, responseMode } = options;
+      const logger = require_src.guardLogger(options.logger);
       const maxRequestBodySize = resolveMaxRequestBodySize(options.maxRequestBodySize);
       if (typeof legacy === "function") throw new TypeError("The 'legacy' option only accepts 'stateless' or 'reject', not a handler function. To serve 2025-era traffic with your own handler, route in user land with the exported isLegacyRequest(request) predicate in front of a strict (legacy: 'reject') handler.");
       const inflight = /* @__PURE__ */ new Set();
@@ -42541,7 +44936,7 @@ data:
         keepAliveMs: options.keepAliveMs ?? require_mcp.DEFAULT_SSE_KEEP_ALIVE_MS,
         onerror: reportError
       });
-      if (responseMode === "json") console.warn("responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.");
+      if (responseMode === "json") logger.warn?.("responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.");
       const legacyHandler = legacy === "reject" ? void 0 : createLegacyStatelessFallback(factory, reportError, options.keepAliveMs, maxRequestBodySize);
       async function serveModern(route, request, authInfo) {
         const claimedRevision = route.classification.revision;
@@ -42580,6 +44975,7 @@ data:
           requestInfo: request
         });
         const server = product instanceof require_mcp.McpServer ? product.server : product;
+        await require_src.extensionsSettled(server);
         assertNotServing(server);
         if (route.messageKind === "request" && route.message.method === "subscriptions/listen") {
           const capabilities = server.getCapabilities();
@@ -42604,7 +45000,7 @@ data:
           }
         }
         if (route.messageKind === "request" && product instanceof require_mcp.McpServer) try {
-          const challenge = await require_mcp.findScopeChallenge([route.message], authInfo, (context) => product.resolveScopeChallenge(context));
+          const challenge = await require_mcp.findScopeChallenge([route.message], authInfo, (context2) => product.resolveScopeChallenge(context2));
           if (challenge !== void 0) {
             product.close().catch(reportError);
             return require_mcp.createScopeChallengeResponse(challenge, require_mcp.scopeChallengeResourceMetadataUrl(authInfo));
@@ -43093,9 +45489,9 @@ data:
 var require_stdio = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/stdio.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_mcp = require_mcp_uPg2RfP3();
-    var require_src = require_src_BvE2tDzk();
-    var require_listenRouter = require_listenRouter_Dcw_aIh6();
+    var require_mcp = require_mcp_BAvBRc_4();
+    var require_src = require_src_ouF5icqn();
+    var require_listenRouter = require_listenRouter_Dc_vevPs();
     var _modelcontextprotocol_server__shims = require_shimsNode();
     var swallowsErrorsAfterClose = /* @__PURE__ */ Symbol("swallowsErrorsAfterClose");
     var StdioServerTransport = class {
@@ -43408,6 +45804,7 @@ var require_stdio = __commonJS({
       const connectInstance = async (era, revision) => {
         const product = await factory({ era });
         const server = product instanceof require_mcp.McpServer ? product.server : product;
+        await require_src.extensionsSettled(server);
         if (era === "modern") {
           require_src.setNegotiatedProtocolVersion(server, revision);
           require_mcp.installModernOnlyHandlers(server, require_src.SUPPORTED_MODERN_PROTOCOL_VERSIONS);
@@ -44581,14 +46978,14 @@ var require_mcp_server = __commonJS({
         controller.signal.addEventListener("abort", onAbort, { once: true });
         removeAbortListener = () => controller.signal.removeEventListener("abort", onAbort);
       });
-      const context = Object.freeze({
+      const context2 = Object.freeze({
         signal: controller.signal,
         timeout_ms: timeoutMs,
         deadline_at: deadlineAt,
         operation
       });
       const pending = Promise.race([
-        Promise.resolve().then(() => callback(...args, context)),
+        Promise.resolve().then(() => callback(...args, context2)),
         timeout,
         aborted
       ]).finally(() => {
@@ -45349,6 +47746,9 @@ var require_mcp_server = __commonJS({
       });
     }
     async function connectRemoteClient2(options = {}) {
+      return openRemoteClient(options);
+    }
+    async function openRemoteClient(options, isShuttingDown) {
       assertExactKeys(
         options,
         ["remoteUrl", "enforcementBoundary", "riskForkPlanner"],
@@ -45521,14 +47921,14 @@ var require_mcp_server = __commonJS({
           sessionBindingHash: current.session_binding_hash
         });
         const invocation = startHostInvocation(
-          (requestDescriptor, context) => {
+          (requestDescriptor, context2) => {
             if (enforcedSessionRecords.get(session) !== current || current.closed) {
               throw new McpEnforcementError(
                 "MCP_ENFORCED_SESSION_CLOSED",
                 "The enforced MCP session closed before the host request could start"
               );
             }
-            return current.hostRequest(requestDescriptor, context);
+            return current.hostRequest(requestDescriptor, context2);
           },
           current.timeouts.request_ms,
           phase,
@@ -45578,6 +47978,7 @@ var require_mcp_server = __commonJS({
       });
       enforcedSessionRecords.set(session, record);
       try {
+        if (isShuttingDown?.()) return session;
         if (remoteCapabilities.tools) {
           await session.listTools();
           createRemoteToolDirectory2(session);
@@ -45623,9 +48024,9 @@ var require_mcp_server = __commonJS({
         });
         return cleanup;
       }
-      function assertModernClientEnvelope(server, request, context) {
+      function assertModernClientEnvelope(server, request, context2) {
         if (server.getNegotiatedProtocolVersion() !== MCP_V2_PROTOCOL_VERSION2) return;
-        const metadata = context?.mcpReq?.envelope ?? request.params?._meta;
+        const metadata = context2?.mcpReq?.envelope ?? request.params?._meta;
         const validMetadata = metadata && typeof metadata === "object" && !Array.isArray(metadata) && metadata["io.modelcontextprotocol/protocolVersion"] === MCP_V2_PROTOCOL_VERSION2 && metadata["io.modelcontextprotocol/clientCapabilities"] && typeof metadata["io.modelcontextprotocol/clientCapabilities"] === "object" && !Array.isArray(metadata["io.modelcontextprotocol/clientCapabilities"]);
         if (!validMetadata) {
           throw new ProtocolError(
@@ -45635,9 +48036,9 @@ var require_mcp_server = __commonJS({
         }
       }
       function modernEnvelopeGuard(server, handler) {
-        return async (request, context) => {
-          assertModernClientEnvelope(server, request, context);
-          return handler(request, context);
+        return async (request, context2) => {
+          assertModernClientEnvelope(server, request, context2);
+          return handler(request, context2);
         };
       }
       function relayShuttingDownError() {
@@ -45650,7 +48051,7 @@ var require_mcp_server = __commonJS({
         if (shutdownRequested) throw relayShuttingDownError();
         let remoteSession = null;
         try {
-          remoteSession = await connectRemoteClient2({ enforcementBoundary });
+          remoteSession = await openRemoteClient({ enforcementBoundary }, () => shutdownRequested);
           ownedRemoteSessions.add(remoteSession);
           activeRemoteSessions.add(remoteSession);
         } catch (error) {
@@ -45894,7 +48295,7 @@ var require_mcp_server = __commonJS({
         }
         if (remoteSession) return remoteSession;
         if (!remoteConnectionPromise) {
-          remoteConnectionPromise = connectRemoteClient2({ enforcementBoundary });
+          remoteConnectionPromise = openRemoteClient({ enforcementBoundary }, () => shuttingDown);
         }
         let connected;
         try {
@@ -49290,40 +51691,40 @@ var require_connection = __commonJS({
         this.sslNegotiation = config.sslNegotiation || "postgres";
         this._ending = false;
         this._emitMessage = false;
-        const self = this;
+        const self2 = this;
         this.on("newListener", function(eventName) {
           if (eventName === "message") {
-            self._emitMessage = true;
+            self2._emitMessage = true;
           }
         });
       }
       connect(port, host) {
-        const self = this;
+        const self2 = this;
         this._connecting = true;
         this.stream.setNoDelay(true);
         this.stream.connect(port, host);
         this.stream.once("connect", function() {
-          if (self._keepAlive) {
-            self.stream.setKeepAlive(true, self._keepAliveInitialDelayMillis);
+          if (self2._keepAlive) {
+            self2.stream.setKeepAlive(true, self2._keepAliveInitialDelayMillis);
           }
-          self.emit("connect");
+          self2.emit("connect");
         });
         const reportStreamError = function(error) {
-          if (self._ending && (error.code === "ECONNRESET" || error.code === "EPIPE")) {
+          if (self2._ending && (error.code === "ECONNRESET" || error.code === "EPIPE")) {
             return;
           }
-          self.emit("error", error);
+          self2.emit("error", error);
         };
         this.stream.on("error", reportStreamError);
         this.stream.on("close", function() {
-          self.emit("end");
+          self2.emit("end");
         });
         if (!this.ssl) {
           return this.attachListeners(this.stream);
         }
         if (this.sslNegotiation === "direct") {
           return this.stream.once("connect", function() {
-            self.upgradeToSSL(host, reportStreamError);
+            self2.upgradeToSSL(host, reportStreamError);
           });
         }
         this.stream.once("data", function(buffer) {
@@ -49332,32 +51733,32 @@ var require_connection = __commonJS({
             case "S":
               break;
             case "N":
-              self.stream.end();
-              return self.emit("error", new Error("The server does not support SSL connections"));
+              self2.stream.end();
+              return self2.emit("error", new Error("The server does not support SSL connections"));
             default:
-              self.stream.end();
-              return self.emit("error", new Error("There was an error establishing an SSL connection"));
+              self2.stream.end();
+              return self2.emit("error", new Error("There was an error establishing an SSL connection"));
           }
-          self.upgradeToSSL(host, reportStreamError);
+          self2.upgradeToSSL(host, reportStreamError);
         });
       }
       upgradeToSSL(host, reportStreamError) {
-        const self = this;
+        const self2 = this;
         const options = {
-          socket: self.stream,
+          socket: self2.stream,
           // tls.connect checks the server identity against `servername`, falling
           // back to `host` and then to 'localhost'. `servername` must stay unset
           // for IP addresses (see below), so `host` is needed to keep certificate
           // validation working when connecting to an IP address.
           host
         };
-        if (self.ssl !== true) {
-          Object.assign(options, self.ssl);
-          if ("key" in self.ssl) {
-            options.key = self.ssl.key;
+        if (self2.ssl !== true) {
+          Object.assign(options, self2.ssl);
+          if ("key" in self2.ssl) {
+            options.key = self2.ssl.key;
           }
         }
-        if (self.sslNegotiation === "direct") {
+        if (self2.sslNegotiation === "direct") {
           options.ALPNProtocols = ["postgresql"];
         }
         const net = __require("net");
@@ -49365,13 +51766,13 @@ var require_connection = __commonJS({
           options.servername = host;
         }
         try {
-          self.stream = stream.getSecureStream(options);
+          self2.stream = stream.getSecureStream(options);
         } catch (err) {
-          return self.emit("error", err);
+          return self2.emit("error", err);
         }
-        self.attachListeners(self.stream);
-        self.stream.on("error", reportStreamError);
-        self.emit("sslconnect");
+        self2.attachListeners(self2.stream);
+        self2.stream.on("error", reportStreamError);
+        self2.emit("sslconnect");
       }
       attachListeners(stream2) {
         parse(stream2, (msg) => {
@@ -49511,9 +51912,9 @@ var require_split2 = __commonJS({
       }
       cb();
     }
-    function push(self, val) {
+    function push(self2, val) {
       if (val !== void 0) {
-        self.push(val);
+        self2.push(val);
       }
     }
     function noop(incoming) {
@@ -49888,7 +52289,7 @@ var require_client = __commonJS({
         this._queryQueue.length = 0;
       }
       _connect(callback) {
-        const self = this;
+        const self2 = this;
         const con = this.connection;
         this._connectionCallback = callback;
         if (this._connecting || this._connected) {
@@ -49914,16 +52315,16 @@ var require_client = __commonJS({
           con.connect(this.port, this.host);
         }
         con.on("connect", function() {
-          if (self.ssl) {
-            if (self.sslNegotiation !== "direct") {
+          if (self2.ssl) {
+            if (self2.sslNegotiation !== "direct") {
               con.requestSsl();
             }
           } else {
-            con.startup(self.getStartupConf());
+            con.startup(self2.getStartupConf());
           }
         });
         con.on("sslconnect", function() {
-          con.startup(self.getStartupConf());
+          con.startup(self2.getStartupConf());
         });
         this._attachListeners(con);
         con.once("end", () => {
@@ -50606,9 +53007,9 @@ var require_pg_pool = __commonJS({
           clearTimeout(removed.timeoutId);
         }
         this._clients = this._clients.filter((c) => c !== client);
-        const context = this;
+        const context2 = this;
         client.end(() => {
-          context.emit("remove", client);
+          context2.emit("remove", client);
           if (typeof callback === "function") {
             callback();
           }
@@ -50963,34 +53364,34 @@ var require_query2 = __commonJS({
     };
     NativeQuery.prototype.submit = function(client) {
       this.state = "running";
-      const self = this;
+      const self2 = this;
       this.native = client.native;
       client.native.arrayMode = this._arrayMode;
       let after = function(err, rows, results) {
         client.native.arrayMode = false;
         setImmediate(function() {
-          self.emit("_done");
+          self2.emit("_done");
         });
         if (err) {
-          return self.handleError(err);
+          return self2.handleError(err);
         }
-        if (self._emitRowEvents) {
+        if (self2._emitRowEvents) {
           if (results.length > 1) {
             rows.forEach((rowOfRows, i) => {
               rowOfRows.forEach((row) => {
-                self.emit("row", row, results[i]);
+                self2.emit("row", row, results[i]);
               });
             });
           } else {
             rows.forEach(function(row) {
-              self.emit("row", row, results);
+              self2.emit("row", row, results);
             });
           }
         }
-        self.state = "end";
-        self.emit("end", results);
-        if (self.callback) {
-          self.callback(null, results);
+        self2.state = "end";
+        self2.emit("end", results);
+        if (self2.callback) {
+          self2.callback(null, results);
         }
       };
       if (process.domain) {
@@ -51012,8 +53413,8 @@ var require_query2 = __commonJS({
         }
         return client.native.prepare(this.name, this.text, values.length, function(err) {
           if (err) return after(err);
-          client.namedQueries[self.name] = self.text;
-          return self.native.execute(self.name, values, after);
+          client.namedQueries[self2.name] = self2.text;
+          return self2.native.execute(self2.name, values, after);
         });
       } else if (this.values) {
         if (!Array.isArray(this.values)) {
@@ -51097,34 +53498,34 @@ var require_client2 = __commonJS({
       this._queryQueue.length = 0;
     };
     Client2.prototype._connect = function(cb) {
-      const self = this;
+      const self2 = this;
       if (this._connecting) {
         process.nextTick(() => cb(new Error("Client has already been connected. You cannot reuse a client.")));
         return;
       }
       this._connecting = true;
       this.connectionParameters.getLibpqConnectionString(function(err, conString) {
-        if (self.connectionParameters.nativeConnectionString) conString = self.connectionParameters.nativeConnectionString;
+        if (self2.connectionParameters.nativeConnectionString) conString = self2.connectionParameters.nativeConnectionString;
         if (err) return cb(err);
-        self.native.connect(conString, function(err2) {
+        self2.native.connect(conString, function(err2) {
           if (err2) {
-            self.native.end();
+            self2.native.end();
             return cb(err2);
           }
-          self._connected = true;
-          self.native.on("error", function(err3) {
-            self._queryable = false;
-            self._errorAllQueries(err3);
-            self.emit("error", err3);
+          self2._connected = true;
+          self2.native.on("error", function(err3) {
+            self2._queryable = false;
+            self2._errorAllQueries(err3);
+            self2.emit("error", err3);
           });
-          self.native.on("notification", function(msg) {
-            self.emit("notification", {
+          self2.native.on("notification", function(msg) {
+            self2.emit("notification", {
               channel: msg.relname,
               payload: msg.extra
             });
           });
-          self.emit("connect");
-          self._pulseQueryQueue(true);
+          self2.emit("connect");
+          self2._pulseQueryQueue(true);
           cb(null, this);
         });
       });
@@ -51217,7 +53618,7 @@ var require_client2 = __commonJS({
       return result;
     };
     Client2.prototype.end = function(cb) {
-      const self = this;
+      const self2 = this;
       this._ending = true;
       if (this._connecting && !this._connected) {
         this.once("connect", () => {
@@ -51232,11 +53633,11 @@ var require_client2 = __commonJS({
         });
       }
       const doEnd = function() {
-        self.native.end(function() {
-          self._connected = false;
-          self._errorAllQueries(new Error("Connection terminated"));
+        self2.native.end(function() {
+          self2._connected = false;
+          self2._errorAllQueries(new Error("Connection terminated"));
           process.nextTick(() => {
-            self.emit("end");
+            self2.emit("end");
             if (cb) cb();
           });
         });
@@ -51270,9 +53671,9 @@ var require_client2 = __commonJS({
       }
       this._activeQuery = query;
       query.submit(this);
-      const self = this;
+      const self2 = this;
       query.once("_done", function() {
-        self._pulseQueryQueue();
+        self2._pulseQueryQueue();
       });
     };
     Client2.prototype._pulsePipelinedQueryQueue = function() {
@@ -51286,7 +53687,7 @@ var require_client2 = __commonJS({
         return;
       }
       this._pipelineInFlight = true;
-      const self = this;
+      const self2 = this;
       const queries = [];
       const nativeQueries = [];
       const utils = require_utils();
@@ -51305,29 +53706,29 @@ var require_client2 = __commonJS({
         queries.push(pipelineEntry);
       }
       this.native.pipeline(queries, function(err, results) {
-        self._pipelineInFlight = false;
+        self2._pipelineInFlight = false;
         if (err) {
-          self._connected = false;
-          self._queryable = false;
+          self2._connected = false;
+          self2._queryable = false;
           for (let i = 0; i < nativeQueries.length; i++) {
             const q = nativeQueries[i];
-            q.native = self.native;
+            q.native = self2.native;
             q.handleError(err);
           }
-          self._errorAllQueries(err);
-          self.emit("error", err);
-          self.emit("end");
+          self2._errorAllQueries(err);
+          self2.emit("error", err);
+          self2.emit("end");
           return;
         }
         for (let i = 0; i < nativeQueries.length; i++) {
           const q = nativeQueries[i];
           const r = results[i];
-          q.native = self.native;
+          q.native = self2.native;
           if (r.err) {
             q.handleError(r.err);
           } else {
             if (q.name) {
-              self.namedQueries[q.name] = q.text;
+              self2.namedQueries[q.name] = q.text;
             }
             q.state = "end";
             q.emit("end", r.result);
@@ -51339,7 +53740,7 @@ var require_client2 = __commonJS({
             q.emit("_done");
           });
         }
-        self._pulsePipelinedQueryQueue();
+        self2._pulsePipelinedQueryQueue();
       });
     };
     Client2.prototype.cancel = function(query) {
@@ -51444,8 +53845,8 @@ var require_lib2 = __commonJS({
 });
 
 // risk-fork-hosted-mcp/node_modules/pg/esm/index.mjs
-var esm_exports = {};
-__export(esm_exports, {
+var esm_exports2 = {};
+__export(esm_exports2, {
   Client: () => Client,
   Connection: () => Connection,
   DatabaseError: () => DatabaseError,
@@ -51453,14 +53854,14 @@ __export(esm_exports, {
   Query: () => Query,
   Result: () => Result,
   TypeOverrides: () => TypeOverrides,
-  default: () => esm_default,
+  default: () => esm_default2,
   defaults: () => defaults,
   escapeIdentifier: () => escapeIdentifier,
   escapeLiteral: () => escapeLiteral,
   types: () => types
 });
-var import_lib, Client, Pool, Connection, types, Query, DatabaseError, escapeIdentifier, escapeLiteral, Result, TypeOverrides, defaults, esm_default;
-var init_esm = __esm({
+var import_lib, Client, Pool, Connection, types, Query, DatabaseError, escapeIdentifier, escapeLiteral, Result, TypeOverrides, defaults, esm_default2;
+var init_esm2 = __esm({
   "risk-fork-hosted-mcp/node_modules/pg/esm/index.mjs"() {
     import_lib = __toESM(require_lib2(), 1);
     Client = import_lib.default.Client;
@@ -51474,7 +53875,7 @@ var init_esm = __esm({
     Result = import_lib.default.Result;
     TypeOverrides = import_lib.default.TypeOverrides;
     defaults = import_lib.default.defaults;
-    esm_default = import_lib.default;
+    esm_default2 = import_lib.default;
   }
 });
 
@@ -52522,12 +54923,12 @@ var require_util2 = __commonJS({
     }
     exports.alwaysValidSchema = alwaysValidSchema;
     function checkUnknownRules(it, schema = it.schema) {
-      const { opts, self } = it;
+      const { opts, self: self2 } = it;
       if (!opts.strictSchema)
         return;
       if (typeof schema === "boolean")
         return;
-      const rules = self.RULES.keywords;
+      const rules = self2.RULES.keywords;
       for (const key in schema) {
         if (!rules[key])
           checkStrictMode(it, `unknown keyword: "${key}"`);
@@ -52913,8 +55314,8 @@ var require_applicability = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
-    function schemaHasRulesForType({ schema, self }, type) {
-      const group = self.RULES.types[type];
+    function schemaHasRulesForType({ schema, self: self2 }, type) {
+      const group = self2.RULES.types[type];
       return group && group !== true && shouldUseGroup(schema, group);
     }
     exports.schemaHasRulesForType = schemaHasRulesForType;
@@ -53208,7 +55609,7 @@ var require_code2 = __commonJS({
       return allSchemaProperties(schemaMap).filter((p) => !(0, util_1.alwaysValidSchema)(it, schemaMap[p]));
     }
     exports.schemaProperties = schemaProperties;
-    function callValidateCode({ schemaCode, data, it: { gen, topSchemaRef, schemaPath, errorPath }, it }, func, context, passSchema) {
+    function callValidateCode({ schemaCode, data, it: { gen, topSchemaRef, schemaPath, errorPath }, it }, func, context2, passSchema) {
       const dataAndSchema = passSchema ? (0, codegen_1._)`${schemaCode}, ${data}, ${topSchemaRef}${schemaPath}` : data;
       const valCxt = [
         [names_1.default.instancePath, (0, codegen_1.strConcat)(names_1.default.instancePath, errorPath)],
@@ -53219,7 +55620,7 @@ var require_code2 = __commonJS({
       if (it.opts.dynamicRef)
         valCxt.push([names_1.default.dynamicAnchors, names_1.default.dynamicAnchors]);
       const args = (0, codegen_1._)`${dataAndSchema}, ${gen.object(...valCxt)}`;
-      return context !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context}, ${args})` : (0, codegen_1._)`${func}(${args})`;
+      return context2 !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context2}, ${args})` : (0, codegen_1._)`${func}(${args})`;
     }
     exports.callValidateCode = callValidateCode;
     var newRegExp = (0, codegen_1._)`new RegExp`;
@@ -53379,7 +55780,7 @@ var require_keyword = __commonJS({
       return !schemaType.length || schemaType.some((st) => st === "array" ? Array.isArray(schema) : st === "object" ? schema && typeof schema == "object" && !Array.isArray(schema) : typeof schema == st || allowUndefined && typeof schema == "undefined");
     }
     exports.validSchemaType = validSchemaType;
-    function validateKeywordUsage({ schema, opts, self, errSchemaPath }, def, keyword) {
+    function validateKeywordUsage({ schema, opts, self: self2, errSchemaPath }, def, keyword) {
       if (Array.isArray(def.keyword) ? !def.keyword.includes(keyword) : def.keyword !== keyword) {
         throw new Error("ajv implementation error");
       }
@@ -53390,9 +55791,9 @@ var require_keyword = __commonJS({
       if (def.validateSchema) {
         const valid = def.validateSchema(schema[keyword]);
         if (!valid) {
-          const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self.errorsText(def.validateSchema.errors);
+          const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self2.errorsText(def.validateSchema.errors);
           if (opts.validateSchema === "log")
-            self.logger.error(msg);
+            self2.logger.error(msg);
           else
             throw new Error(msg);
         }
@@ -53859,11 +56260,11 @@ var require_validate = __commonJS({
       }
       (0, boolSchema_1.boolOrEmptySchema)(it, valid);
     }
-    function schemaCxtHasRules({ schema, self }) {
+    function schemaCxtHasRules({ schema, self: self2 }) {
       if (typeof schema == "boolean")
         return !schema;
       for (const key in schema)
-        if (self.RULES.all[key])
+        if (self2.RULES.all[key])
           return true;
       return false;
     }
@@ -53892,9 +56293,9 @@ var require_validate = __commonJS({
       schemaKeywords(it, types2, !checkedTypes, errsCount);
     }
     function checkRefsAndKeywords(it) {
-      const { schema, errSchemaPath, opts, self } = it;
-      if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self.RULES)) {
-        self.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
+      const { schema, errSchemaPath, opts, self: self2 } = it;
+      if (schema.$ref && opts.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self2.RULES)) {
+        self2.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
       }
     }
     function checkNoDefault(it) {
@@ -53940,8 +56341,8 @@ var require_validate = __commonJS({
         gen.assign((0, codegen_1._)`${evaluated}.items`, items);
     }
     function schemaKeywords(it, types2, typeErrors, errsCount) {
-      const { gen, schema, data, allErrors, opts, self } = it;
-      const { RULES } = self;
+      const { gen, schema, data, allErrors, opts, self: self2 } = it;
+      const { RULES } = self2;
       if (schema.$ref && (opts.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES))) {
         gen.block(() => keywordCode(it, "$ref", RULES.all.$ref.definition));
         return;
@@ -54817,9 +57218,9 @@ var require_utils3 = __commonJS({
     var HOST_DELIM_RE = /[@/?#:]/g;
     var HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
     function reescapeHostDelimiters(host, isIP2) {
-      const re = isIP2 ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
-      re.lastIndex = 0;
-      return host.replace(re, (ch) => HOST_DELIMS[ch]);
+      const re2 = isIP2 ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
+      re2.lastIndex = 0;
+      return host.replace(re2, (ch) => HOST_DELIMS[ch]);
     }
     function normalizePercentEncoding(input, decodeUnreserved = false) {
       if (input.indexOf("%") === -1) {
@@ -56377,11 +58778,11 @@ var require_ref = __commonJS({
       schemaType: "string",
       code(cxt) {
         const { gen, schema: $ref, it } = cxt;
-        const { baseId, schemaEnv: env, validateName, opts, self } = it;
+        const { baseId, schemaEnv: env, validateName, opts, self: self2 } = it;
         const { root } = env;
         if (($ref === "#" || $ref === "#/") && baseId === root.baseId)
           return callRootRef();
-        const schOrEnv = compile_1.resolveRef.call(self, root, baseId, $ref);
+        const schOrEnv = compile_1.resolveRef.call(self2, root, baseId, $ref);
         if (schOrEnv === void 0)
           throw new ref_error_1.default(it.opts.uriResolver, baseId, $ref);
         if (schOrEnv instanceof compile_1.SchemaEnv)
@@ -57909,7 +60310,7 @@ var require_format = __commonJS({
       error,
       code(cxt, ruleType) {
         const { gen, data, $data, schema, schemaCode, it } = cxt;
-        const { opts, errSchemaPath, schemaEnv, self } = it;
+        const { opts, errSchemaPath, schemaEnv, self: self2 } = it;
         if (!opts.validateFormats)
           return;
         if ($data)
@@ -57918,7 +60319,7 @@ var require_format = __commonJS({
           validateFormat();
         function validate$DataFormat() {
           const fmts = gen.scopeValue("formats", {
-            ref: self.formats,
+            ref: self2.formats,
             code: opts.code.formats
           });
           const fDef = gen.const("fDef", (0, codegen_1._)`${fmts}[${schemaCode}]`);
@@ -57938,7 +60339,7 @@ var require_format = __commonJS({
           }
         }
         function validateFormat() {
-          const formatDef = self.formats[schema];
+          const formatDef = self2.formats[schema];
           if (!formatDef) {
             unknownFormat();
             return;
@@ -57950,7 +60351,7 @@ var require_format = __commonJS({
             cxt.pass(validCondition());
           function unknownFormat() {
             if (opts.strictSchema === false) {
-              self.logger.warn(unknownMsg());
+              self2.logger.warn(unknownMsg());
               return;
             }
             throw new Error(unknownMsg());
@@ -58407,11 +60808,11 @@ var require_dynamicAnchor = __commonJS({
     }
     exports.dynamicAnchor = dynamicAnchor;
     function _getValidate(cxt) {
-      const { schemaEnv, schema, self } = cxt.it;
+      const { schemaEnv, schema, self: self2 } = cxt.it;
       const { root, baseId, localRefs, meta } = schemaEnv.root;
-      const { schemaId } = self.opts;
+      const { schemaId } = self2.opts;
       const sch = new compile_1.SchemaEnv({ schema, schemaId, root, baseId, localRefs, meta });
-      compile_1.compileSchema.call(self, sch);
+      compile_1.compileSchema.call(self2, sch);
       return (0, ref_1.getValidate)(cxt, sch);
     }
     exports.default = def;
@@ -59437,17 +61838,17 @@ var require_limit = __commonJS({
       error,
       code(cxt) {
         const { gen, data, schemaCode, keyword, it } = cxt;
-        const { opts, self } = it;
+        const { opts, self: self2 } = it;
         if (!opts.validateFormats)
           return;
-        const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
+        const fCxt = new ajv_1.KeywordCxt(it, self2.RULES.all.format.definition, "format");
         if (fCxt.$data)
           validate$DataFormat();
         else
           validateFormat();
         function validate$DataFormat() {
           const fmts = gen.scopeValue("formats", {
-            ref: self.formats,
+            ref: self2.formats,
             code: opts.code.formats
           });
           const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
@@ -59455,7 +61856,7 @@ var require_limit = __commonJS({
         }
         function validateFormat() {
           const format = fCxt.schema;
-          const fmtDef = self.formats[format];
+          const fmtDef = self2.formats[format];
           if (!fmtDef || fmtDef === true)
             return;
           if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
@@ -59973,12 +62374,12 @@ function assertManagedServiceEnabled(config) {
 import { createHash } from "node:crypto";
 var TOKEN_PATTERN = /^[A-Za-z0-9._~-]{32,512}$/;
 var managedPrincipalVerifiers = /* @__PURE__ */ new WeakMap();
-function assertManagedPrincipalWindow(window, nowValue) {
-  if (window == null) return;
-  assertPlainRecord(window, "principal window");
-  assertAllowedKeys(window, ["not_before", "expires_at"], "principal window");
-  const notBefore = requireIso(window.not_before, "principal window.not_before");
-  const expiresAt = requireIso(window.expires_at, "principal window.expires_at");
+function assertManagedPrincipalWindow(window2, nowValue) {
+  if (window2 == null) return;
+  assertPlainRecord(window2, "principal window");
+  assertAllowedKeys(window2, ["not_before", "expires_at"], "principal window");
+  const notBefore = requireIso(window2.not_before, "principal window.not_before");
+  const expiresAt = requireIso(window2.expires_at, "principal window.expires_at");
   const now = requireIso(nowValue, "principal window time");
   if (Date.parse(now) < Date.parse(notBefore) || Date.parse(now) >= Date.parse(expiresAt)) {
     throw managedError("Authenticated principal has expired or is not yet active", "AUTHENTICATION_FAILED", 401);
@@ -62457,7 +64858,7 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
       tenant_id: tenantIdValue,
       provider_binding_hash: bindingHashValue,
       resources,
-      context,
+      context: context2,
       allow_disabled: allowDisabled = false
     } = {}) {
       const tenantId = requireTenantId(tenantIdValue);
@@ -62472,7 +64873,7 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
         const payload = deepFreeze({
           tenant_id: tenantId,
           resources,
-          context,
+          context: context2,
           binding: publicBinding(registration)
         });
         verified = await verifyResource(() => {
@@ -62497,8 +64898,8 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
         savepoint_ref: resources.savepoint_ref,
         fork_ref: resources.fork_ref,
         absent_resource_kinds: resources.absent_resource_kinds,
-        invocation_ref: context.invocation_ref,
-        recovery_mode: context.recovery_mode,
+        invocation_ref: context2.invocation_ref,
+        recovery_mode: context2.recovery_mode,
         verification_class: "local_test_adapter_verified"
       });
     },
@@ -62508,7 +64909,7 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
       provider_binding_hash: bindingHashValue,
       evidence,
       request,
-      context
+      context: context2
     } = {}) {
       const tenantId = requireTenantId(tenantIdValue);
       const registration = requireRegistration(
@@ -62523,7 +64924,7 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
           tenant_id: tenantId,
           evidence,
           request,
-          context,
+          context: context2,
           binding: publicBinding(registration)
         });
         verified = await verifyCleanup(() => {
@@ -62544,9 +64945,9 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
       return sha256Ref({
         tenant_id: tenantId,
         provider_binding_hash: registration.provider_binding_hash,
-        provider_recovery_key: context.provider_recovery_key,
-        savepoint_ref: context.savepoint_ref,
-        fork_ref: context.fork_ref,
+        provider_recovery_key: context2.provider_recovery_key,
+        savepoint_ref: context2.savepoint_ref,
+        fork_ref: context2.fork_ref,
         cleanup_request_hash: request.request_hash,
         evidence_hash: evidence.evidence_hash,
         verification_class: "local_test_adapter_verified"
@@ -62557,7 +64958,7 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
       tenant_id: tenantIdValue,
       provider_binding_hash: bindingHashValue,
       evidence,
-      context
+      context: context2
     } = {}) {
       const tenantId = requireTenantId(tenantIdValue);
       const registration = requireRegistration(
@@ -62571,7 +64972,7 @@ function createManagedProviderRegistry(registrations = [], options = {}) {
         const payload = deepFreeze({
           tenant_id: tenantId,
           evidence,
-          context,
+          context: context2,
           binding: publicBinding(registration)
         });
         verified = await verifyRecovery(() => {
@@ -63189,7 +65590,7 @@ var MAX_PENDING = 64;
 function identityHash(kind, value) {
   return sha256Ref({ domain: "agoragentic.managed-service.budget-denial.v1", kind, value });
 }
-function eventFor(error, context) {
+function eventFor(error, context2) {
   if (!(error instanceof Error)) return null;
   const event = error.code === "INVOCATION_BUDGET_EXCEEDED" ? "invocation_budget_denied" : error.code === "DAILY_BUDGET_EXCEEDED" ? "daily_budget_denied" : null;
   if (event === null) return null;
@@ -63198,25 +65599,25 @@ function eventFor(error, context) {
     route_class: "admission",
     status: 429,
     outcome: "budget_limited",
-    tenant_hash: identityHash("tenant", requireTenantId(context.tenant_id)),
-    invocation_hash: identityHash("invocation", requireInvocationRef(context.invocation_ref, "invocation_ref")),
-    request_hash: requireSha256(context.request_hash, "request_hash")
+    tenant_hash: identityHash("tenant", requireTenantId(context2.tenant_id)),
+    invocation_hash: identityHash("invocation", requireInvocationRef(context2.invocation_ref, "invocation_ref")),
+    request_hash: requireSha256(context2.request_hash, "request_hash")
   });
 }
-function markBudgetDenial(error, context) {
+function markBudgetDenial(error, context2) {
   if (!(error instanceof Error)) return error;
   try {
-    const event = eventFor(error, context);
+    const event = eventFor(error, context2);
     if (event !== null) {
       denialEvents.set(error, event);
-      const principal = context?.principal;
-      const started = context?.started_ms;
-      if (context?.durable === true && principal && Number.isSafeInteger(started) && started >= 0) {
+      const principal = context2?.principal;
+      const started = context2?.started_ms;
+      if (context2?.durable === true && principal && Number.isSafeInteger(started) && started >= 0) {
         const tenantId = requireTenantId(principal.tenant_id);
         const keyId = requireOpaqueRef(principal.key_id, "budget principal key_id");
-        if (tenantId !== context.tenant_id || Object.getOwnPropertyDescriptor(error, "status")?.value !== 429) return error;
-        if (!Number.isSafeInteger(context.ended_ms) || context.ended_ms < started) throw new TypeError("invalid admission interval");
-        const duration = Math.min(2147483647, context.ended_ms - started);
+        if (tenantId !== context2.tenant_id || Object.getOwnPropertyDescriptor(error, "status")?.value !== 429) return error;
+        if (!Number.isSafeInteger(context2.ended_ms) || context2.ended_ms < started) throw new TypeError("invalid admission interval");
+        const duration = Math.min(2147483647, context2.ended_ms - started);
         const packet = createManagedTelemetryEvent({
           event: event.event,
           route_class: "admission",
@@ -66423,7 +68824,7 @@ function buildPostgresAuthorityPoolConfig(options = {}) {
 async function loadPoolConstructor() {
   let postgres;
   try {
-    postgres = await Promise.resolve().then(() => (init_esm(), esm_exports));
+    postgres = await Promise.resolve().then(() => (init_esm2(), esm_exports2));
   } catch (error) {
     const unavailable = new Error("The PostgreSQL authority requires the reviewed pg package");
     unavailable.code = "POSTGRES_AUTHORITY_DRIVER_UNAVAILABLE";
@@ -66436,7 +68837,18 @@ async function loadPoolConstructor() {
 }
 async function createPostgresAuthorityPool(options = {}) {
   const Pool2 = await loadPoolConstructor();
-  return new Pool2(buildPostgresAuthorityPoolConfig(options));
+  const pool = new Pool2(buildPostgresAuthorityPoolConfig(options));
+  let warned = false;
+  function reportConnectionLoss() {
+    if (warned) return;
+    warned = true;
+    process.emitWarning("Risk Fork PostgreSQL connection lost", {
+      code: "RISK_FORK_POSTGRES_CONNECTION_LOST"
+    });
+  }
+  pool.on("connect", (client) => client.on("error", reportConnectionLoss));
+  pool.on("error", reportConnectionLoss);
+  return pool;
 }
 async function verifyPostgresAuthorityClientTransport(client, options = {}) {
   if (!client || typeof client.query !== "function") {
@@ -70765,9 +73177,9 @@ function createManagedRiskForkControlPlane(options = {}) {
       if (typeof store.getAuditWindow !== "function") {
         throw managedError("Bounded audit windows are unsupported", "AUDIT_PROJECTION_UNSUPPORTED", 503);
       }
-      const window = await store.getAuditWindow(principal.tenant_id, invocationRef2, request);
-      if (window === null) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
-      return verifyManagedAuditWindow(window, { tenant_id: principal.tenant_id, invocation_ref: invocationRef2, ...request });
+      const window2 = await store.getAuditWindow(principal.tenant_id, invocationRef2, request);
+      if (window2 === null) throw managedError("Invocation was not found", "INVOCATION_NOT_FOUND", 404);
+      return verifyManagedAuditWindow(window2, { tenant_id: principal.tenant_id, invocation_ref: invocationRef2, ...request });
     },
     async listAuditEvents(principalValue, invocationRefValue) {
       enabled();
@@ -73804,22 +76216,22 @@ function buildArtifact({ commitType, sourceForkId, validatedAt, body, validation
   artifact.artifact_hash = sha256Ref({ ...artifact, artifact_hash: null });
   return deepFreeze2(artifact);
 }
-function validateTypedResult(candidate, context) {
+function validateTypedResult(candidate, context2) {
   assertAllowedKeys2(candidate, ["type", "payload", "payload_schema"], "typed result candidate");
   assertPlainObject(candidate.payload_schema, "typed result payload_schema");
-  const schemaFindings = scanText(candidate.payload_schema, context.policy, {
+  const schemaFindings = scanText(candidate.payload_schema, context2.policy, {
     enforceMeasurementValues: false
   });
   if (schemaFindings.length > 0) {
     throw new Error(`Typed result schema taint scan failed: ${schemaFindings[0].code}`);
   }
-  const payloadFindings = scanText(candidate.payload, context.policy);
+  const payloadFindings = scanText(candidate.payload, context2.policy);
   if (payloadFindings.length > 0) {
     throw new Error(`Typed result taint scan failed: ${payloadFindings[0].code}`);
   }
   assertClosedLocalSchema(candidate.payload_schema);
   const schemaHash = sha256Ref(candidate.payload_schema);
-  if (context.policy.typed_result_schema_hash && !safeEqual(schemaHash, context.policy.typed_result_schema_hash)) {
+  if (context2.policy.typed_result_schema_hash && !safeEqual(schemaHash, context2.policy.typed_result_schema_hash)) {
     throw new Error("Typed result schema does not match the authorized schema hash");
   }
   const validate = makeAjv(candidate.payload_schema).compile(candidate.payload_schema);
@@ -73828,13 +76240,13 @@ function validateTypedResult(candidate, context) {
     throw new Error(`Typed result does not satisfy its schema: ${detail}`);
   }
   const payloadBytes = Buffer.byteLength(canonicalize(candidate.payload), "utf8");
-  if (payloadBytes > context.policy.max_typed_result_bytes) {
-    throw new Error(`Typed result exceeds ${context.policy.max_typed_result_bytes} bytes`);
+  if (payloadBytes > context2.policy.max_typed_result_bytes) {
+    throw new Error(`Typed result exceeds ${context2.policy.max_typed_result_bytes} bytes`);
   }
   return buildArtifact({
     commitType: "TYPED_RESULT",
-    sourceForkId: context.sourceForkId,
-    validatedAt: context.validatedAt,
+    sourceForkId: context2.sourceForkId,
+    validatedAt: context2.validatedAt,
     body: {
       payload: cloneJson2(candidate.payload),
       payload_hash: sha256Ref(candidate.payload),
@@ -73878,12 +76290,12 @@ function normalizeTestEvidence(value, field = "test_evidence") {
     };
   });
 }
-function validateWorkspaceDiff(candidate, context) {
+function validateWorkspaceDiff(candidate, context2) {
   assertAllowedKeys2(candidate, ["type", "files", "test_evidence"], "workspace diff candidate");
-  if (!Array.isArray(candidate.files) || candidate.files.length > context.policy.max_files) {
-    throw new Error(`Workspace diff exceeds ${context.policy.max_files} files`);
+  if (!Array.isArray(candidate.files) || candidate.files.length > context2.policy.max_files) {
+    throw new Error(`Workspace diff exceeds ${context2.policy.max_files} files`);
   }
-  if (!context.structuralOnly && context.policy.path_allowlist.length === 0) {
+  if (!context2.structuralOnly && context2.policy.path_allowlist.length === 0) {
     throw new Error("Workspace diff requires a non-empty path allowlist");
   }
   const seenPaths = /* @__PURE__ */ new Map();
@@ -73896,7 +76308,7 @@ function validateWorkspaceDiff(candidate, context) {
       "after_content"
     ], `workspace diff files[${index}]`);
     const relativePath = normalizeRelativePath(file.path, `workspace diff files[${index}].path`);
-    const pathFindings = scanText(relativePath, context.policy);
+    const pathFindings = scanText(relativePath, context2.policy);
     if (pathFindings.length > 0) {
       throw new Error(`Workspace diff path taint scan failed: ${pathFindings[0].code}`);
     }
@@ -73909,7 +76321,7 @@ function validateWorkspaceDiff(candidate, context) {
       throw new Error(`Workspace diff contains duplicate or case-colliding paths: ${collision} and ${relativePath}`);
     }
     seenPaths.set(foldedPath, relativePath);
-    if (!context.structuralOnly && !isPathAllowed(relativePath, context.policy.path_allowlist)) {
+    if (!context2.structuralOnly && !isPathAllowed(relativePath, context2.policy.path_allowlist)) {
       throw new Error(`Workspace diff path is not allowlisted: ${relativePath}`);
     }
     const operation = requireEnum2(
@@ -73917,7 +76329,7 @@ function validateWorkspaceDiff(candidate, context) {
       ["create", "modify", "delete"],
       `workspace diff files[${index}].operation`
     );
-    if (!context.structuralOnly && operation === "delete" && !context.policy.allow_delete) {
+    if (!context2.structuralOnly && operation === "delete" && !context2.policy.allow_delete) {
       throw new Error(`Workspace diff deletion is not allowed: ${relativePath}`);
     }
     const beforeHash = file.before_hash === null || file.before_hash === void 0 ? null : requireSha256Ref(file.before_hash, `workspace diff files[${index}].before_hash`);
@@ -73947,7 +76359,7 @@ function validateWorkspaceDiff(candidate, context) {
     if (file.after_hash && !safeEqual(afterHash, file.after_hash)) {
       throw new Error(`Workspace diff after_hash mismatch: ${relativePath}`);
     }
-    const findings = scanText(file.after_content, context.policy);
+    const findings = scanText(file.after_content, context2.policy);
     if (findings.length > 0) throw new Error(`Workspace diff taint scan failed: ${relativePath}`);
     return {
       path: relativePath,
@@ -73959,20 +76371,20 @@ function validateWorkspaceDiff(candidate, context) {
     };
   }).sort((left, right) => left.path.localeCompare(right.path));
   const totalBytes = files.reduce((sum, file) => sum + file.after_bytes, 0);
-  if (totalBytes > context.policy.max_diff_bytes) {
-    throw new Error(`Workspace diff exceeds ${context.policy.max_diff_bytes} bytes`);
+  if (totalBytes > context2.policy.max_diff_bytes) {
+    throw new Error(`Workspace diff exceeds ${context2.policy.max_diff_bytes} bytes`);
   }
   const testEvidence = normalizeTestEvidence(candidate.test_evidence);
   const observedTests = new Set(testEvidence.filter((item) => item && item.status === "passed" && typeof item.name === "string").map((item) => item.name));
-  if (!context.structuralOnly) {
-    for (const required of context.policy.required_tests) {
+  if (!context2.structuralOnly) {
+    for (const required of context2.policy.required_tests) {
       if (!observedTests.has(required)) throw new Error(`Required test evidence is missing: ${required}`);
     }
   }
   return buildArtifact({
     commitType: "WORKSPACE_DIFF",
-    sourceForkId: context.sourceForkId,
-    validatedAt: context.validatedAt,
+    sourceForkId: context2.sourceForkId,
+    validatedAt: context2.validatedAt,
     body: {
       files,
       file_count: files.length,
@@ -73989,7 +76401,7 @@ function validateWorkspaceDiff(candidate, context) {
     }
   });
 }
-function validateProposal(candidate, context) {
+function validateProposal(candidate, context2) {
   assertAllowedKeys2(candidate, ["type", "action"], "action proposal candidate");
   assertPlainObject(candidate.action, "action proposal action");
   assertAllowedKeys2(candidate.action, [
@@ -74001,11 +76413,11 @@ function validateProposal(candidate, context) {
     "currency",
     "payment_rail"
   ], "action proposal action");
-  assertPlainObject(context.executionBinding, "clean execution binding");
-  verifyExecutionBinding(context.executionBinding, context.expectedBinding, {
-    now: context.validatedAt
+  assertPlainObject(context2.executionBinding, "clean execution binding");
+  verifyExecutionBinding(context2.executionBinding, context2.expectedBinding, {
+    now: context2.validatedAt
   });
-  const binding = context.executionBinding;
+  const binding = context2.executionBinding;
   const rawArguments = candidate.action.arguments ?? {};
   sha256Ref(rawArguments);
   const normalizedAction = {
@@ -74029,7 +76441,7 @@ function validateProposal(candidate, context) {
   for (const [field, [observed, expected]] of Object.entries(actionComparisons)) {
     if (observed !== expected) throw new Error(`Action proposal binding mismatch: ${field}`);
   }
-  const findings = scanText(normalizedAction, context.policy);
+  const findings = scanText(normalizedAction, context2.policy);
   if (findings.length > 0) throw new Error(`Action proposal taint scan failed: ${findings[0].code}`);
   const argumentsHash = sha256Ref(normalizedAction.arguments);
   if (!safeEqual(argumentsHash, binding.mcp.effective_arguments_hash)) {
@@ -74038,8 +76450,8 @@ function validateProposal(candidate, context) {
   const actionHash = sha256Ref(normalizedAction);
   return buildArtifact({
     commitType: "CONSEQUENTIAL_ACTION_PROPOSAL",
-    sourceForkId: context.sourceForkId,
-    validatedAt: context.validatedAt,
+    sourceForkId: context2.sourceForkId,
+    validatedAt: context2.validatedAt,
     body: {
       action: normalizedAction,
       action_hash: actionHash,
@@ -74068,7 +76480,7 @@ function validateCommitCandidate(input = {}) {
   assertCanonicalJson(input.candidate);
   assertPlainObject(input.candidate, "candidate");
   const type = requireEnum2(input.candidate.type, COMMIT_TYPES, "candidate.type");
-  const context = {
+  const context2 = {
     sourceForkId: requireOpaqueRef2(input.source_fork_id, "source_fork_id", { maxLength: 4096 }),
     policy: normalizePolicy(input.policy),
     expectedBinding: input.expected_binding ?? {},
@@ -74076,9 +76488,9 @@ function validateCommitCandidate(input = {}) {
     validatedAt: requireIsoDate(input.validated_at ?? /* @__PURE__ */ new Date(), "validated_at"),
     structuralOnly: false
   };
-  if (type === "TYPED_RESULT") return validateTypedResult(input.candidate, context);
-  if (type === "WORKSPACE_DIFF") return validateWorkspaceDiff(input.candidate, context);
-  return validateProposal(input.candidate, context);
+  if (type === "TYPED_RESULT") return validateTypedResult(input.candidate, context2);
+  if (type === "WORKSPACE_DIFF") return validateWorkspaceDiff(input.candidate, context2);
+  return validateProposal(input.candidate, context2);
 }
 function candidateFromArtifact(artifact) {
   if (artifact.commit_type === "TYPED_RESULT") {
@@ -74120,7 +76532,7 @@ function assertSameCanonicalJson(actual, expected, message) {
 }
 function rebuildCommitArtifactStructure(artifact) {
   const reconstructed = candidateFromArtifact(artifact);
-  const context = {
+  const context2 = {
     sourceForkId: artifact.source_fork_id,
     policy: normalizePolicy({
       max_diff_bytes: 16 * 1024 * 1024,
@@ -74137,12 +76549,12 @@ function rebuildCommitArtifactStructure(artifact) {
     structuralOnly: true
   };
   if (artifact.commit_type === "TYPED_RESULT") {
-    return validateTypedResult(reconstructed.candidate, context);
+    return validateTypedResult(reconstructed.candidate, context2);
   }
   if (artifact.commit_type === "WORKSPACE_DIFF") {
-    return validateWorkspaceDiff(reconstructed.candidate, context);
+    return validateWorkspaceDiff(reconstructed.candidate, context2);
   }
-  return validateProposal(reconstructed.candidate, context);
+  return validateProposal(reconstructed.candidate, context2);
 }
 var REQUIRED_TEST_METHODS = Object.freeze([
   "clean_reexecution",
@@ -76217,7 +78629,7 @@ function normalizeAuthorizationConsumption(value, binding, expectedResult) {
     observed_at: requireIsoDate(value.observed_at, "authorization observed_at")
   };
 }
-async function consumeAuthorizationAndExecute(input, context) {
+async function consumeAuthorizationAndExecute(input, context2) {
   const transaction = FILE_EXECUTION_AUTHORIZATION_TRANSACTIONS.get(
     input.executionAuthorizationTransaction
   );
@@ -76225,7 +78637,7 @@ async function consumeAuthorizationAndExecute(input, context) {
   if (typeof input.executeAction !== "function") {
     throw new Error("A clean action executor is required");
   }
-  const binding = context.artifact.body.execution_binding;
+  const binding = context2.artifact.body.execution_binding;
   let result;
   const transactionResult = await transaction.runConsumption({
     authorization_id: binding.one_use_authorization_id,
@@ -76241,28 +78653,28 @@ async function consumeAuthorizationAndExecute(input, context) {
     commercial: cloneJson2(binding.commercial),
     governance: cloneJson2(binding.governance),
     validity: cloneJson2(binding.validity),
-    governance_evidence_ref: context.governance.evidence_ref,
-    governance_evidence_hash: context.governance.evidence_hash
-  }, context.sampleParentAuthorityClock, (executionNow, invokeAuthorizedExecution) => {
-    context.verifyFinalAuthority(executionNow);
-    verifySavepointCapsule(context.capsule, { now: executionNow });
+    governance_evidence_ref: context2.governance.evidence_ref,
+    governance_evidence_hash: context2.governance.evidence_hash
+  }, context2.sampleParentAuthorityClock, (executionNow, invokeAuthorizedExecution) => {
+    context2.verifyFinalAuthority(executionNow);
+    verifySavepointCapsule(context2.capsule, { now: executionNow });
     verifyConsequentialBinding({
-      artifact: context.artifact,
-      capsule: context.capsule,
-      forkIdentity: context.forkIdentity,
-      destruction: context.destruction,
-      governance: context.governance,
+      artifact: context2.artifact,
+      capsule: context2.capsule,
+      forkIdentity: context2.forkIdentity,
+      destruction: context2.destruction,
+      governance: context2.governance,
       now: executionNow
     });
-    revalidateCommitArtifact(context.artifact, {
-      policy: context.governance.commit_policy,
-      expected_binding: expectedBindingFromCapsule(context.capsule),
+    revalidateCommitArtifact(context2.artifact, {
+      policy: context2.governance.commit_policy,
+      expected_binding: expectedBindingFromCapsule(context2.capsule),
       now: executionNow
     });
-    return invokeAuthorizedExecution(() => context.invokeParentEffect(() => {
-      result = input.executeAction(cloneJson2(context.artifact.body.action), {
+    return invokeAuthorizedExecution(() => context2.invokeParentEffect(() => {
+      result = input.executeAction(cloneJson2(context2.artifact.body.action), {
         binding: cloneJson2(binding),
-        governance_evidence_ref: context.governance.evidence_ref
+        governance_evidence_ref: context2.governance.evidence_ref
       });
       return result;
     }));
@@ -81899,29 +84311,29 @@ function createManagedRiskForkWorker(options = {}) {
     }
   }
   async function effectPreflight(attempt, method) {
-    const { provider, context } = await fence(attempt);
+    const { provider, context: context2 } = await fence(attempt);
     if (attempt.policyFence && ["createSavepoint", "createFork", "executeInFork"].includes(method)) {
       try {
-        await attempt.policyFence({ invocationRef: context.invocation_ref, signal: attempt.abort.signal });
+        await attempt.policyFence({ invocationRef: context2.invocation_ref, signal: attempt.abort.signal });
       } catch (error) {
         preEffectDenials.add(error);
         throw error;
       }
     }
     assertAttemptOpen(attempt);
-    return { provider, context };
+    return { provider, context: context2 };
   }
   async function invoke(attempt, method, input) {
-    const { provider, context } = await effectPreflight(attempt, method);
+    const { provider, context: context2 } = await effectPreflight(attempt, method);
     assertAttemptOpen(attempt);
     const boundInput = deepFreeze(cloneJson(input, "bound provider operation"));
     const inputHash = sha256Ref(boundInput);
     let used = false;
     let authorized = false;
     let finished = false;
-    const resourceRef = method === "createSavepoint" ? context.provider_recovery_key : method === "createFork" ? boundInput.savepoint_ref : method === "executeInFork" || method === "getForkStatus" ? boundInput.fork_ref : method === "destroyFork" || method === "verifyDestroyed" ? boundInput.fork_ref : method === "destroySavepoint" || method === "verifySavepointDestroyed" ? boundInput.savepoint_ref : void 0;
+    const resourceRef = method === "createSavepoint" ? context2.provider_recovery_key : method === "createFork" ? boundInput.savepoint_ref : method === "executeInFork" || method === "getForkStatus" ? boundInput.fork_ref : method === "destroyFork" || method === "verifyDestroyed" ? boundInput.fork_ref : method === "destroySavepoint" || method === "verifySavepointDestroyed" ? boundInput.savepoint_ref : void 0;
     const managedEffectAuthority = createManagedEffectAuthority({
-      binding: context,
+      binding: context2,
       method,
       resourceRef,
       isActive: () => !finished && !attempt.done && !attempt.abort.signal.aborted && !attempt.uncertain && !closed2,
@@ -82016,7 +84428,7 @@ function createManagedRiskForkWorker(options = {}) {
     let result;
     let brokerReturned = false;
     try {
-      result = await invokeProvider({ provider: boundProvider, method, input: boundInput, context, effectFence, signal: attempt.abort.signal });
+      result = await invokeProvider({ provider: boundProvider, method, input: boundInput, context: context2, effectFence, signal: attempt.abort.signal });
       brokerReturned = true;
       if (!authorized || !dispatched || !settled || (result === void 0 ? null : sha256Ref(cloneJson(result, "broker result"))) !== actualHash) {
         attempt.uncertain = true;
@@ -82179,20 +84591,20 @@ function createManagedRiskForkWorker(options = {}) {
     const attempt = await claim("recovery", ref2);
     let recoveryAuthority;
     try {
-      const { provider, context } = await fence(attempt);
+      const { provider, context: context2 } = await fence(attempt);
       assertAttemptOpen(attempt);
       const lookupProvider = Object.freeze(Object.assign(/* @__PURE__ */ Object.create(null), {
         id: provider.id,
         capabilities: provider.capabilities
       }));
       recoveryAuthority = createManagedEffectAuthority({
-        binding: context,
+        binding: context2,
         method: "recoveryLookup",
-        resourceRef: context.provider_recovery_key,
+        resourceRef: context2.provider_recovery_key,
         isActive: () => !attempt.done && !attempt.abort.signal.aborted && !attempt.uncertain && !closed2,
         fence: async () => {
           const fresh = await fence(attempt);
-          if (fresh.context.tenant_id !== context.tenant_id || fresh.context.invocation_ref !== context.invocation_ref || fresh.context.provider_binding_hash !== context.provider_binding_hash || fresh.context.provider_recovery_key !== context.provider_recovery_key) {
+          if (fresh.context.tenant_id !== context2.tenant_id || fresh.context.invocation_ref !== context2.invocation_ref || fresh.context.provider_binding_hash !== context2.provider_binding_hash || fresh.context.provider_recovery_key !== context2.provider_recovery_key) {
             throw managedError("Recovery effect binding changed", "WORKER_EFFECT_BINDING_CHANGED", 409);
           }
           assertAttemptOpen(attempt);
@@ -82201,7 +84613,7 @@ function createManagedRiskForkWorker(options = {}) {
       const found = await observe("recovery_lookup", attempt, async () => {
         const result = cloneJson(await lookupResources({
           provider: lookupProvider,
-          context,
+          context: context2,
           invocation: attempt.invocation,
           signal: attempt.abort.signal,
           effectAuthority: recoveryAuthority
@@ -83033,14 +85445,14 @@ async function createPostgresWorkerDeliveryStore(options = {}) {
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/managed-service/src/postgres-worker-delivery-migrator.mjs
 import { readFile as readFile7 } from "node:fs/promises";
-var VERSION = 1;
+var VERSION2 = 1;
 async function loadMigration(schemaName) {
   const source = (await readFile7(
     new URL("../migrations/002_worker_delivery.pg.sql", import.meta.url),
     "utf8"
   )).replace(/\r\n?/g, "\n");
   return {
-    version: VERSION,
+    version: VERSION2,
     migration_hash: sha256Ref(source),
     sql: source.replaceAll("__RISK_FORK_MANAGED_SCHEMA__", quotePostgresAuthorityIdentifier(schemaName))
   };
@@ -83573,14 +85985,14 @@ function createMcpPortableHandleRegistry(options = {}) {
     assertRegistryOpen(record);
     let normalized;
     let handleValue;
-    let context;
+    let context2;
     let allowedConsumingMethods;
     let ttlMs;
     let maxConsumptions;
     try {
       normalized = exactCanonicalInput(input, REGISTRATION_KEYS, "portable-handle registration");
       handleValue = normalizeHandleValue(normalized.handle_value);
-      context = normalizeBindingContext(normalized, "portable-handle registration");
+      context2 = normalizeBindingContext(normalized, "portable-handle registration");
       allowedConsumingMethods = normalizeAllowedConsumingMethods(
         normalized.allowed_consuming_methods,
         "portable-handle registration.allowed_consuming_methods"
@@ -83634,12 +86046,12 @@ function createMcpPortableHandleRegistry(options = {}) {
       schema: RISK_FORK_MCP_PORTABLE_HANDLE_BINDING_SCHEMA,
       binding_id: `mcp-portable-handle:${randomUUID9()}`,
       handle_hash: handleHash,
-      principal_hash: keyedRef(record.key, "principal-ref", context.principalRef),
-      issuer: context.issuer,
-      audience: context.audience,
-      mcp_server_origin: context.mcpServerOrigin,
-      originating_method: context.originatingMethod,
-      originating_request_hash: context.originatingRequestHash,
+      principal_hash: keyedRef(record.key, "principal-ref", context2.principalRef),
+      issuer: context2.issuer,
+      audience: context2.audience,
+      mcp_server_origin: context2.mcpServerOrigin,
+      originating_method: context2.originatingMethod,
+      originating_request_hash: context2.originatingRequestHash,
       allowed_consuming_methods: allowedConsumingMethods,
       issued_at: now.iso,
       expires_at: expiresAt,
@@ -83660,14 +86072,14 @@ function createMcpPortableHandleRegistry(options = {}) {
     assertRegistryOpen(record);
     let normalized;
     let handleValue;
-    let context;
+    let context2;
     let consumingMethod;
     let consumingRequestHash;
     let presentedBinding;
     try {
       normalized = exactCanonicalInput(input, AUTHORIZATION_KEYS, "portable-handle authorization");
       handleValue = normalizeHandleValue(normalized.handle_value);
-      context = normalizeBindingContext(normalized, "portable-handle authorization");
+      context2 = normalizeBindingContext(normalized, "portable-handle authorization");
       consumingMethod = normalizeMethod(
         normalized.consuming_method,
         "portable-handle authorization.consuming_method"
@@ -83698,15 +86110,15 @@ function createMcpPortableHandleRegistry(options = {}) {
         "Portable-handle binding does not match the host registry"
       );
     }
-    const principalHash = keyedRef(record.key, "principal-ref", context.principalRef);
+    const principalHash = keyedRef(record.key, "principal-ref", context2.principalRef);
     const expectedContext = {
       handle_hash: handleHash,
       principal_hash: principalHash,
-      issuer: context.issuer,
-      audience: context.audience,
-      mcp_server_origin: context.mcpServerOrigin,
-      originating_method: context.originatingMethod,
-      originating_request_hash: context.originatingRequestHash
+      issuer: context2.issuer,
+      audience: context2.audience,
+      mcp_server_origin: context2.mcpServerOrigin,
+      originating_method: context2.originatingMethod,
+      originating_request_hash: context2.originatingRequestHash
     };
     if (Object.entries(expectedContext).some(([key, expected]) => key.endsWith("_hash") ? !safeEqual(entry.binding[key], expected) : entry.binding[key] !== expected)) {
       throw handleError(
@@ -83747,11 +86159,11 @@ function createMcpPortableHandleRegistry(options = {}) {
       binding_hash: entry.binding.binding_hash,
       handle_hash: handleHash,
       principal_hash: principalHash,
-      issuer: context.issuer,
-      audience: context.audience,
-      mcp_server_origin: context.mcpServerOrigin,
-      originating_method: context.originatingMethod,
-      originating_request_hash: context.originatingRequestHash,
+      issuer: context2.issuer,
+      audience: context2.audience,
+      mcp_server_origin: context2.mcpServerOrigin,
+      originating_method: context2.originatingMethod,
+      originating_request_hash: context2.originatingRequestHash,
       allowed_consuming_methods: entry.binding.allowed_consuming_methods,
       consuming_method: consumingMethod,
       consuming_request_hash: consumingRequestHash,
@@ -83831,7 +86243,7 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
     assertRegistryOpen(record);
     const normalized = exactCanonicalInput(input, REGISTRATION_KEYS, "portable-handle registration");
     const handleValue = normalizeHandleValue(normalized.handle_value);
-    const context = normalizeBindingContext(normalized, "portable-handle registration");
+    const context2 = normalizeBindingContext(normalized, "portable-handle registration");
     const methods = normalizeAllowedConsumingMethods(
       normalized.allowed_consuming_methods,
       "portable-handle registration.allowed_consuming_methods"
@@ -83849,7 +86261,7 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
       );
     }
     const handleHash = scopedRef("portable-handle", handleValue);
-    const principalHash = scopedRef("principal-ref", context.principalRef);
+    const principalHash = scopedRef("principal-ref", context2.principalRef);
     let expectedBinding;
     const result = await storage.register(scope, {
       handle_hash: handleHash,
@@ -83863,11 +86275,11 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
         binding_id: `mcp-portable-handle:${randomUUID9()}`,
         handle_hash: handleHash,
         principal_hash: principalHash,
-        issuer: context.issuer,
-        audience: context.audience,
-        mcp_server_origin: context.mcpServerOrigin,
-        originating_method: context.originatingMethod,
-        originating_request_hash: context.originatingRequestHash,
+        issuer: context2.issuer,
+        audience: context2.audience,
+        mcp_server_origin: context2.mcpServerOrigin,
+        originating_method: context2.originatingMethod,
+        originating_request_hash: context2.originatingRequestHash,
         allowed_consuming_methods: methods,
         issued_at: now,
         expires_at: new Date(Date.parse(now) + ttlMs).toISOString(),
@@ -83893,20 +86305,20 @@ function createDurableMcpPortableHandleRegistry(options = {}) {
     assertRegistryOpen(record);
     const normalized = exactCanonicalInput(input, AUTHORIZATION_KEYS, "portable-handle authorization");
     const handleValue = normalizeHandleValue(normalized.handle_value);
-    const context = normalizeBindingContext(normalized, "portable-handle authorization");
+    const context2 = normalizeBindingContext(normalized, "portable-handle authorization");
     const presented = normalizePresentedBinding(normalized.binding);
     const method = normalizeMethod(normalized.consuming_method, "consuming_method");
     const requestHash = requireSha256Ref(normalized.consuming_request_hash, "consuming_request_hash");
     const handleHash = scopedRef("portable-handle", handleValue);
-    const principalHash = scopedRef("principal-ref", context.principalRef);
+    const principalHash = scopedRef("principal-ref", context2.principalRef);
     const expected = {
       handle_hash: handleHash,
       principal_hash: principalHash,
-      issuer: context.issuer,
-      audience: context.audience,
-      mcp_server_origin: context.mcpServerOrigin,
-      originating_method: context.originatingMethod,
-      originating_request_hash: context.originatingRequestHash
+      issuer: context2.issuer,
+      audience: context2.audience,
+      mcp_server_origin: context2.mcpServerOrigin,
+      originating_method: context2.originatingMethod,
+      originating_request_hash: context2.originatingRequestHash
     };
     let expectedReceipt;
     const result = await storage.consume(scope, {
@@ -84052,10 +86464,10 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
   if (new Set(contracts.map(contractKey)).size !== contracts.length) {
     throw new TypeError("Portable-handle contracts must not overlap");
   }
-  async function currentIdentity(request, context) {
+  async function currentIdentity(request, context2) {
     let identity;
     try {
-      identity = exactCanonicalInput(await authenticate(request, context), [
+      identity = exactCanonicalInput(await authenticate(request, context2), [
         "tenant_ref",
         "principal_ref",
         "issuer",
@@ -84074,7 +86486,7 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
       );
       const expires = requireIsoDate(identity.expires_at, "authenticated expires_at");
       const now = requireIsoDate(clock(), "authenticated host clock");
-      if (Date.parse(now) >= Date.parse(expires) || normalized.mcpServerOrigin !== request.mcp_server_origin || context?.signal?.aborted) throw new Error("Expired or mismatched identity");
+      if (Date.parse(now) >= Date.parse(expires) || normalized.mcpServerOrigin !== request.mcp_server_origin || context2?.signal?.aborted) throw new Error("Expired or mismatched identity");
     } catch {
       throw handleError(
         RISK_FORK_MCP_PORTABLE_HANDLE_DIAGNOSTIC_CODES.AUTHENTICATION_REQUIRED,
@@ -84083,8 +86495,8 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
     }
     return deepFreeze2(identity);
   }
-  async function authorize(request, context) {
-    const identity = await currentIdentity(request, context);
+  async function authorize(request, context2) {
+    const identity = await currentIdentity(request, context2);
     if (!HANDLE_PHASES.includes(request.phase)) return null;
     const contract = contracts.find((item) => contractKey(item) === contractKey(request));
     if (!contract || contract.tool_descriptor_hash !== request.tool_descriptor_hash) {
@@ -84116,7 +86528,7 @@ function createMcpPortableHandlePreEffectBoundary(options = {}) {
         consuming_request_hash: request.request_hash
       });
     }
-    if (canonicalize(await currentIdentity(request, context)) !== canonicalize(identity)) {
+    if (canonicalize(await currentIdentity(request, context2)) !== canonicalize(identity)) {
       throw handleError(
         RISK_FORK_MCP_PORTABLE_HANDLE_DIAGNOSTIC_CODES.AUTHENTICATION_REQUIRED,
         "Authenticated MCP identity changed during authorization"
@@ -84342,6 +86754,15 @@ function exactKeys(value, keys, field) {
 function exactJson(left, right) {
   return safeEqual(sha256Ref(left), sha256Ref(right));
 }
+function assertMcpImplementation(value, field) {
+  const implementation = assertPlainObject(value, field);
+  for (const key of ["name", "version"]) {
+    if (typeof implementation[key] !== "string" || implementation[key].length < 1 || implementation[key].length > 1024) {
+      throw new TypeError(`${field}.${key} must be a bounded non-empty string`);
+    }
+  }
+  return implementation;
+}
 function requireMcpPhase(value) {
   if (!RISK_FORK_MCP_PHASES.includes(value)) {
     throw new TypeError("MCP wire-result phase is outside the closed protection profile");
@@ -84399,6 +86820,82 @@ function validateMcpWireResultRejectionEvidence(value, phaseValue) {
 function mcpWireResultRejectionCode(value, phaseValue) {
   const evidence = validateMcpWireResultRejectionEvidence(value, phaseValue);
   return rejectionCode(evidence.rejection_kind);
+}
+function createUnsupportedMcpWireResultError(wireResultValue, phaseValue) {
+  const wireResult = assertPlainObject(wireResultValue, "MCP JSON-RPC result");
+  const phase = requireMcpPhase(phaseValue);
+  const kind = rejectionKind(wireResult.resultType);
+  const evidence = deepFreeze2({
+    schema: RISK_FORK_MCP_WIRE_REJECTION_EVIDENCE_SCHEMA,
+    phase,
+    rejection_kind: kind,
+    reported_result_type: typeof wireResult.resultType === "string" && ["input_required", "task"].includes(wireResult.resultType) ? wireResult.resultType : "unsupported",
+    reported_result_type_hash: sha256Ref(
+      Object.hasOwn(wireResult, "resultType") ? wireResult.resultType : null
+    ),
+    wire_result_hash: sha256Ref(wireResult),
+    input_requests_hash: Object.hasOwn(wireResult, "inputRequests") ? sha256Ref(wireResult.inputRequests) : null,
+    request_state_hash: Object.hasOwn(wireResult, "requestState") ? sha256Ref(wireResult.requestState) : null,
+    automatic_retry: false,
+    task_extension_enabled: false,
+    subscription_stream_enabled: false
+  });
+  const messages = {
+    mrtr_input_required_unsupported: "MCP input_required result is not accepted by the no-retry protection profile",
+    task_extension_unsupported: "MCP task result is not accepted because the task extension is not enabled",
+    result_type_unsupported: "MCP JSON-RPC result requires resultType complete"
+  };
+  const error = new Error(messages[kind]);
+  error.name = "UnsupportedMcpWireResultError";
+  Object.defineProperties(error, {
+    code: { enumerable: true, value: rejectionCode(kind) },
+    rejection_evidence: { enumerable: true, value: evidence }
+  });
+  return error;
+}
+function createMcpWireResultMetadataEvidence(wireResultValue, phaseValue) {
+  const wireResult = assertPlainObject(wireResultValue, "MCP JSON-RPC result");
+  const phase = requireMcpPhase(phaseValue);
+  if (wireResult.resultType !== "complete") {
+    throw createUnsupportedMcpWireResultError(wireResult, phase);
+  }
+  const cacheableResult = RISK_FORK_MCP_CACHEABLE_PHASES.includes(phase);
+  const hasTtl = Object.hasOwn(wireResult, "ttlMs");
+  const hasScope = Object.hasOwn(wireResult, "cacheScope");
+  if (cacheableResult && (!hasTtl || !hasScope)) {
+    throw new TypeError(`MCP ${phase} complete result requires ttlMs and cacheScope`);
+  }
+  if (!cacheableResult && (hasTtl || hasScope)) {
+    throw new TypeError(`MCP ${phase} result must not claim cache metadata`);
+  }
+  if (hasTtl && (!Number.isSafeInteger(wireResult.ttlMs) || wireResult.ttlMs < 0)) {
+    throw new TypeError("MCP cache ttlMs must be a non-negative safe integer");
+  }
+  if (hasScope && !["public", "private"].includes(wireResult.cacheScope)) {
+    throw new TypeError("MCP cache cacheScope must be public or private");
+  }
+  let resultMetaHash = null;
+  if (Object.hasOwn(wireResult, "_meta")) {
+    const resultMeta = assertPlainObject(wireResult._meta, "MCP result _meta");
+    if (Object.hasOwn(resultMeta, "io.modelcontextprotocol/serverInfo")) {
+      assertMcpImplementation(
+        resultMeta["io.modelcontextprotocol/serverInfo"],
+        "MCP result _meta io.modelcontextprotocol/serverInfo"
+      );
+    }
+    resultMetaHash = sha256Ref(resultMeta);
+  }
+  const evidence = {
+    schema: RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA,
+    result_type: "complete",
+    cacheable_result: cacheableResult,
+    ttl_ms: hasTtl ? wireResult.ttlMs : null,
+    cache_scope: hasScope ? wireResult.cacheScope : null,
+    result_meta_hash: resultMetaHash,
+    metadata_hash: null
+  };
+  evidence.metadata_hash = sha256Ref(evidence);
+  return deepFreeze2(evidence);
 }
 function validateMcpWireResultMetadataEvidence(value, phaseValue) {
   const evidence = assertPlainObject(value, "MCP wire-result metadata evidence");
@@ -84765,6 +87262,45 @@ function validateMeasurements(value, operation, cnameCount) {
   }
   return measurements;
 }
+var STATIC_MATCH = "agoragentic.risk-fork.mcp-static-prompt-match.v1";
+function staticMatch(requestHash, wireHash, catalogHash) {
+  return {
+    kind: STATIC_MATCH,
+    catalog_hash: requireSha256Ref(catalogHash, "MCP static catalog hash"),
+    binding: sha256Ref({
+      catalog_hash: catalogHash,
+      kind: STATIC_MATCH,
+      request_hash: requireSha256Ref(requestHash, "MCP prompt request hash"),
+      wire_result_hash: requireSha256Ref(wireHash, "MCP prompt response hash")
+    })
+  };
+}
+function createStaticPromptMatchSchema(requestHash, wireHash, catalogHash) {
+  const match = staticMatch(requestHash, wireHash, catalogHash);
+  return deepFreeze2({
+    type: "object",
+    additionalProperties: false,
+    required: ["kind", "binding", "catalog_hash"],
+    properties: {
+      kind: { const: match.kind },
+      binding: { const: match.binding },
+      catalog_hash: { const: match.catalog_hash }
+    }
+  });
+}
+function isStaticPromptMatchSchema(schema) {
+  return schema?.properties?.kind?.const === STATIC_MATCH;
+}
+function checkedStaticMatch(operation, evidence) {
+  const catalogHash = operation.mcp_result_schema.properties.catalog_hash?.const;
+  if (operation.phase !== "prompts/get" || evidence.wire_result_metadata.result_meta_hash !== null || !exactJson(
+    operation.mcp_result_schema,
+    createStaticPromptMatchSchema(operation.mcp_request_hash, evidence.wire_result_hash, catalogHash)
+  )) {
+    throw new TypeError("Static prompt response does not match the pinned request");
+  }
+  return staticMatch(operation.mcp_request_hash, evidence.wire_result_hash, catalogHash);
+}
 function verifyMcpTransportResult(value, operationValue) {
   const operation = validateMcpHttpPhaseOperation(operationValue);
   exactKeys(
@@ -84813,6 +87349,9 @@ function verifyMcpTransportResult(value, operationValue) {
     sha256Ref({ ...evidence, evidence_hash: null })
   )) {
     throw new TypeError("Risk Fork MCP transport evidence hash mismatch");
+  }
+  if (isStaticPromptMatchSchema(operation.mcp_result_schema) && !exactJson(value.mcp_result, checkedStaticMatch(operation, evidence))) {
+    throw new TypeError("Static prompt result is not the expected commitment");
   }
   return value.mcp_result;
 }
@@ -84902,6 +87441,29 @@ function validateMcpHttpPhaseOperation(value) {
     max: RISK_FORK_MCP_MAX_TIMEOUT_MS
   });
   return deepFreeze2(JSON.parse(canonicalize(operation)));
+}
+function createMcpTransportResult(operationValue, evidenceValue, mcpResult) {
+  const operation = validateMcpHttpPhaseOperation(operationValue);
+  const evidence = {
+    ...evidenceValue,
+    evidence_hash: null
+  };
+  evidence.evidence_hash = sha256Ref(evidence);
+  let importedResult = mcpResult;
+  if (isStaticPromptMatchSchema(operation.mcp_result_schema)) {
+    exactKeys(mcpResult, ["description", "messages"], "Static prompt wire result");
+    if (!safeEqual(sha256Ref({ resultType: "complete", ...mcpResult }), evidence.wire_result_hash)) {
+      throw new TypeError("Static prompt wire content mismatch");
+    }
+    importedResult = checkedStaticMatch(operation, evidence);
+  }
+  const result = deepFreeze2(JSON.parse(canonicalize({
+    schema: RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
+    transport_evidence: evidence,
+    mcp_result: importedResult
+  })));
+  verifyMcpTransportResult(result, operation);
+  return result;
 }
 
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-host-adapter.mjs
@@ -85394,7 +87956,7 @@ function createRiskForkMcpPhasePlan(planRequestValue, input = {}) {
   plan.plan_hash = sha256Ref(plan);
   return deepFreeze2(plan);
 }
-function createTrustedRiskForkMcpPhasePlanSource(resolvePlan) {
+function createTrustedRiskForkMcpPhasePlanSource(resolvePlan, staticPrompts = void 0) {
   if (typeof resolvePlan !== "function") {
     throw new TypeError("Trusted Risk Fork MCP phase plan source requires a host callback");
   }
@@ -85402,7 +87964,8 @@ function createTrustedRiskForkMcpPhasePlanSource(resolvePlan) {
     schema: "agoragentic.risk-fork.trusted-mcp-phase-plan-source.v1",
     trust_mode: "host_callback_identity"
   });
-  planSourceResolvers.set(source, resolvePlan);
+  const staticPolicy = staticPrompts === void 0 ? null : snapshotStaticPrompts(staticPrompts);
+  planSourceResolvers.set(source, Object.freeze({ resolvePlan, staticPolicy }));
   return source;
 }
 function assertMcpChildOperationMatchesRequest(operation, planRequest, request) {
@@ -85564,7 +88127,52 @@ function assertPlanMatchesRequest(planValue, planRequest, request, maxBytes, syn
     );
   }
 }
-function cleanImportedEnvelope(request, validatedPlan, preparedResult) {
+function snapshotStaticPrompts(input) {
+  const snapshot = boundedCanonicalClone(input, "MCP static prompt policy", 64 * 1024);
+  exactKeys2(snapshot, ["entries", "catalog_hash"], "MCP static prompt policy");
+  const { entries, catalog_hash: catalogHash } = snapshot;
+  if (!safeEqual(requireSha256Ref(catalogHash, "Static catalog digest"), sha256Ref(entries))) {
+    throw new TypeError("Static prompt catalog digest mismatch");
+  }
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 64) {
+    throw new TypeError("Expected a bounded static prompt catalog");
+  }
+  const catalog = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    exactKeys2(entry, ["mcp_server_ref", "name", "description", "text"], "MCP static prompt");
+    const { mcp_server_ref: ref2, name, description, text } = entry;
+    if (publicMcpEndpoint(ref2) !== ref2 || typeof name !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(name) || [description, text].some((v) => typeof v !== "string" || !v.trim() || Buffer.byteLength(v) > 4096 || /[<>\u0000-\u001f\u007f]/.test(v)) || scanTaintedValue(entry).length !== 0) {
+      throw new TypeError("Invalid static prompt definition");
+    }
+    scanSecretValues(entry, "MCP static prompt");
+    const key = canonicalize([ref2, name]);
+    if (catalog.has(key)) throw new TypeError("Duplicate static prompt definition");
+    const result = deepFreeze2({
+      description,
+      messages: [{ role: "user", content: { type: "text", text } }]
+    });
+    catalog.set(key, Object.freeze({
+      result,
+      wireHash: sha256Ref({ resultType: "complete", ...result })
+    }));
+  }
+  const select = (request) => {
+    const { params } = request;
+    const pin = catalog.get(canonicalize([request.mcp_server_ref, params.name ?? null]));
+    if (!pin || !Object.hasOwn(params, "name") || Object.keys(params).some((key) => key !== "name" && key !== "arguments") || Object.hasOwn(params, "arguments") && canonicalize(params.arguments) !== "{}") {
+      throw adapterError(
+        RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_BINDING_MISMATCH,
+        "No static prompt bound to this endpoint and request"
+      );
+    }
+    return Object.freeze({
+      ...pin,
+      schema: createStaticPromptMatchSchema(request.request_hash, pin.wireHash, catalogHash)
+    });
+  };
+  return Object.freeze({ catalogHash, select });
+}
+function cleanImportedEnvelope(request, validatedPlan, preparedResult, staticPrompt) {
   try {
     const { operationMode, plan } = validatedPlan;
     if (preparedResult.authority_granted !== false || preparedResult.provider_handle_exposed !== false) {
@@ -85620,7 +88228,11 @@ function cleanImportedEnvelope(request, validatedPlan, preparedResult) {
       prepared.artifact.body.payload,
       "Risk Fork MCP clean imported payload"
     );
-    const result = operationMode === "child_transport" ? verifyMcpTransportResult(importedPayload, plannedOperation) : importedPayload;
+    const observed = operationMode === "child_transport" ? verifyMcpTransportResult(importedPayload, plannedOperation) : importedPayload;
+    if (staticPrompt && (operationMode !== "child_transport" || request.phase !== "prompts/get" || !safeEqual(importedPayload.transport_evidence.wire_result_hash, staticPrompt.wireHash) || !safeEqual(sha256Ref(staticPrompt.schema), plannedOperation.mcp_result_schema_hash))) {
+      throw new TypeError("Static prompt binding changed");
+    }
+    const result = staticPrompt ? staticPrompt.result : observed;
     scanSecretValues(result, "Risk Fork MCP clean imported payload");
     const evidenceRef = `risk-fork-mcp:${prepared.artifact.artifact_hash}`;
     const envelope = {
@@ -85646,8 +88258,8 @@ function cleanImportedEnvelope(request, validatedPlan, preparedResult) {
     );
   }
 }
-function throwIfAborted(context) {
-  if (context?.signal?.aborted) {
+function throwIfAborted(context2) {
+  if (context2?.signal?.aborted) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.ABORTED,
       "Risk Fork MCP host operation was aborted before clean import"
@@ -85676,7 +88288,7 @@ function attachRequiredPortableHandleBoundaryRefusal(error) {
   } catch {
   }
 }
-async function enforceRequiredPortableHandleBoundary(record, request, context, authentication) {
+async function enforceRequiredPortableHandleBoundary(record, request, context2, authentication) {
   const boundary = record.portableHandleBoundary;
   if (boundary === null) {
     throw adapterError(
@@ -85687,7 +88299,7 @@ async function enforceRequiredPortableHandleBoundary(record, request, context, a
   try {
     const authorization = await boundary.authorize(
       request,
-      Object.freeze({ ...context, authentication })
+      Object.freeze({ ...context2, authentication })
     );
     record.enforcement.authorizations += 1;
     record.enforcement.lastAuthorizationHash = typeof authorization?.authorization_hash === "string" ? authorization.authorization_hash : null;
@@ -85698,8 +88310,8 @@ async function enforceRequiredPortableHandleBoundary(record, request, context, a
     throw error;
   }
 }
-async function executePhase(record, request, context, authentication) {
-  throwIfAborted(context);
+async function executePhase(record, request, context2, authentication) {
+  throwIfAborted(context2);
   if (request.risk_profile.minimum_level === "IRREVERSIBLE" || request.risk_profile.prepare_only === true) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.ACTION_PROPOSAL_REQUIRED,
@@ -85707,16 +88319,17 @@ async function executePhase(record, request, context, authentication) {
     );
   }
   const planRequest = createPlanRequest(request, record.clock);
+  const staticPrompt = request.phase === "prompts/get" && record.selectStaticPrompt ? record.selectStaticPrompt(request) : null;
   let unresolvedPlan;
   try {
-    unresolvedPlan = await record.resolvePlan(planRequest, context);
+    unresolvedPlan = staticPrompt ? await record.resolvePlan(planRequest, context2, staticPrompt.schema) : await record.resolvePlan(planRequest, context2);
   } catch {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_RESOLUTION_FAILED,
       "Trusted Risk Fork MCP phase plan source did not resolve the request"
     );
   }
-  throwIfAborted(context);
+  throwIfAborted(context2);
   const validatedPlan = assertPlanMatchesRequest(
     unresolvedPlan,
     planRequest,
@@ -85724,13 +88337,20 @@ async function executePhase(record, request, context, authentication) {
     record.maxRequestBytes,
     record.syntheticDemoMode
   );
+  const op = validatedPlan.plan.operation_input.operation;
+  if (staticPrompt ? validatedPlan.operationMode !== "child_transport" || !safeEqual(op.mcp_result_schema_hash, sha256Ref(staticPrompt.schema)) : isStaticPromptMatchSchema(op.mcp_result_schema)) {
+    throw adapterError(
+      RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_BINDING_MISMATCH,
+      "Static prompt plan does not match host policy"
+    );
+  }
   let preparedResult;
   if (record.requirePortableHandleBoundary) {
-    await enforceRequiredPortableHandleBoundary(record, request, context, authentication);
-    throwIfAborted(context);
+    await enforceRequiredPortableHandleBoundary(record, request, context2, authentication);
+    throwIfAborted(context2);
   } else if (record.portableHandleBoundary) {
-    await record.portableHandleBoundary.authorize(request, Object.freeze({ ...context, authentication }));
-    throwIfAborted(context);
+    await record.portableHandleBoundary.authorize(request, Object.freeze({ ...context2, authentication }));
+    throwIfAborted(context2);
   }
   try {
     preparedResult = await record.preEffect({
@@ -85743,19 +88363,19 @@ async function executePhase(record, request, context, authentication) {
       "Risk Fork host boundary rejected the MCP phase before import"
     );
   }
-  throwIfAborted(context);
-  return cleanImportedEnvelope(request, validatedPlan, preparedResult);
+  throwIfAborted(context2);
+  return cleanImportedEnvelope(request, validatedPlan, preparedResult, staticPrompt);
 }
-function startBoundedPhase(record, request, context, configuredTimeoutMs) {
+function startBoundedPhase(record, request, context2, configuredTimeoutMs) {
   const controller = new AbortController();
-  const externalSignal = context?.signal;
+  const externalSignal = context2?.signal;
   let timeoutMs = configuredTimeoutMs;
-  const externalDeadline = Date.parse(context?.deadline_at ?? "");
+  const externalDeadline = Date.parse(context2?.deadline_at ?? "");
   if (Number.isFinite(externalDeadline)) {
     timeoutMs = Math.max(1, Math.min(timeoutMs, externalDeadline - Date.now()));
   }
-  if (Number.isSafeInteger(context?.timeout_ms) && context.timeout_ms > 0) {
-    timeoutMs = Math.min(timeoutMs, context.timeout_ms);
+  if (Number.isSafeInteger(context2?.timeout_ms) && context2.timeout_ms > 0) {
+    timeoutMs = Math.min(timeoutMs, context2.timeout_ms);
   }
   let rejectGate;
   let settled = false;
@@ -85783,9 +88403,9 @@ function startBoundedPhase(record, request, context, configuredTimeoutMs) {
     signal: controller.signal,
     timeout_ms: timeoutMs,
     deadline_at: new Date(Date.now() + timeoutMs).toISOString(),
-    operation: context?.operation ?? request.phase
+    operation: context2?.operation ?? request.phase
   });
-  const authentication = context?.authentication;
+  const authentication = context2?.authentication;
   const terminal = Promise.resolve().then(() => executePhase(record, request, phaseContext, authentication));
   const cleanup = () => {
     settled = true;
@@ -85819,7 +88439,8 @@ function createRiskForkMcpHostAdapter(input = {}) {
     "max_request_bytes",
     "synthetic_demo_mode",
     "portable_handle_boundary",
-    "require_portable_handle_boundary"
+    "require_portable_handle_boundary",
+    "static_prompt_catalog_hash"
   ], "Risk Fork MCP host adapter input");
   if (input.require_portable_handle_boundary !== void 0 && typeof input.require_portable_handle_boundary !== "boolean") {
     throw new TypeError("require_portable_handle_boundary must be a boolean");
@@ -85830,8 +88451,8 @@ function createRiskForkMcpHostAdapter(input = {}) {
       "Risk Fork MCP host adapter requires an exact factory-created host boundary"
     );
   }
-  const resolvePlan = planSourceResolvers.get(input.trusted_phase_plan_source);
-  if (!resolvePlan) {
+  const trustedPlan = planSourceResolvers.get(input.trusted_phase_plan_source);
+  if (!trustedPlan) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_SOURCE_UNTRUSTED,
       "Risk Fork MCP host adapter requires an exact host-owned phase plan source capability"
@@ -85888,10 +88509,24 @@ function createRiskForkMcpHostAdapter(input = {}) {
     refusals: 0,
     lastAuthorizationHash: null
   };
+  const { resolvePlan, staticPolicy } = trustedPlan;
+  const hasPin = Object.hasOwn(input, "static_prompt_catalog_hash");
+  if (staticPolicy || hasPin) {
+    if (!staticPolicy || !hasPin || !safeEqual(
+      staticPolicy.catalogHash,
+      requireSha256Ref(input.static_prompt_catalog_hash, "Static prompt catalog pin")
+    )) {
+      throw new TypeError("Static prompt policy does not match host pin");
+    }
+    if (!requirePortableHandleBoundary || syntheticDemoMode) {
+      throw new TypeError("Static prompts require mandatory admission and child transport");
+    }
+  }
+  const selectStaticPrompt = staticPolicy?.select ?? null;
   const sessions = /* @__PURE__ */ new Set();
   const runtime = { pendingOpens: 0 };
   const preEffect = input.host_boundary.preEffect.bind(input.host_boundary);
-  async function openSession(openRequestValue, context = {}) {
+  async function openSession(openRequestValue, context2 = {}) {
     if (sessions.size + runtime.pendingOpens >= maxSessions) {
       throw adapterError(
         RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.SESSION_LIMIT,
@@ -85917,7 +88552,7 @@ function createRiskForkMcpHostAdapter(input = {}) {
       phaseOperation = startBoundedPhase(
         adapterRecords.get(adapter),
         openRequest,
-        context,
+        context2,
         timeouts.open_session_ms
       );
       discovery = await phaseOperation.result;
@@ -85941,7 +88576,7 @@ function createRiskForkMcpHostAdapter(input = {}) {
       const advertisedCapabilities = validateAdvertisedCapabilities(
         discovery.result.capabilities
       );
-      throwIfAborted(context);
+      throwIfAborted(context2);
       const sessionBindingHash = sha256Ref({
         open_request_hash: openRequest.request_hash,
         discovery_evidence_hash: discovery.evidence_hash,
@@ -86070,6 +88705,7 @@ function createRiskForkMcpHostAdapter(input = {}) {
     maxRequestBytes,
     preEffect,
     resolvePlan,
+    selectStaticPrompt,
     syntheticDemoMode,
     portableHandleBoundary,
     requirePortableHandleBoundary,
@@ -86081,13 +88717,70 @@ function isRiskForkMcpHostAdapter(value) {
   return adapterRecords.has(value);
 }
 
+// risk-fork-hosted-mcp/.build/upstream/risk-fork/src/mcp-source-test-evidence.mjs
+var RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA = "agoragentic.risk-fork.mcp-source-test-tool-evidence.v1";
+var SOURCE_TEST_TOOL_EVIDENCE_KEYS = Object.freeze([
+  "schema",
+  "phase",
+  "tool_name",
+  "arguments_hash",
+  "source_test_only",
+  "external_network_calls",
+  "protected_material_accesses",
+  "spend_usd"
+]);
+function createRiskForkMcpSourceTestToolEvidence(input = {}) {
+  assertPlainObject(input, "source-test tool evidence input");
+  assertAllowedKeys2(input, ["tool_name", "arguments_hash"], "source-test tool evidence input");
+  if (Object.keys(input).length !== 2) {
+    throw new TypeError("source-test tool evidence input requires tool_name and arguments_hash");
+  }
+  return validateRiskForkMcpSourceTestToolEvidence({
+    schema: RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+    phase: "tools/call",
+    tool_name: input.tool_name,
+    arguments_hash: input.arguments_hash,
+    source_test_only: true,
+    external_network_calls: 0,
+    protected_material_accesses: 0,
+    spend_usd: 0
+  });
+}
+function validateRiskForkMcpSourceTestToolEvidence(value) {
+  assertPlainObject(value, "source-test tool evidence");
+  assertAllowedKeys2(value, SOURCE_TEST_TOOL_EVIDENCE_KEYS, "source-test tool evidence");
+  for (const key of SOURCE_TEST_TOOL_EVIDENCE_KEYS) {
+    if (!Object.hasOwn(value, key)) {
+      throw new TypeError(`source-test tool evidence is missing ${key}`);
+    }
+  }
+  if (value.schema !== RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA || value.phase !== "tools/call" || value.source_test_only !== true || value.external_network_calls !== 0 || value.protected_material_accesses !== 0 || value.spend_usd !== 0) {
+    throw new TypeError("source-test tool evidence is invalid or claims protected authority");
+  }
+  return deepFreeze2({
+    schema: RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+    phase: "tools/call",
+    tool_name: requireOpaqueRef2(value.tool_name, "source-test tool evidence tool_name", {
+      maxLength: 500
+    }),
+    arguments_hash: requireSha256Ref(
+      value.arguments_hash,
+      "source-test tool evidence arguments_hash"
+    ),
+    source_test_only: true,
+    external_network_calls: 0,
+    protected_material_accesses: 0,
+    spend_usd: 0
+  });
+}
+
 // risk-fork-hosted-mcp/.build/upstream/risk-fork/src/e2b-node-runtime.mjs
 function assertE2BNodeRuntime() {
   const version = process.versions.node;
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  const major = match ? Number(match[1]) : -1;
+  const major2 = match ? Number(match[1]) : -1;
   const minor = match ? Number(match[2]) : -1;
-  if (major > 22 || major === 22 && minor >= 19) return;
+  if (major2 > 22 || major2 === 22 && minor >= 19) return;
   const error = new Error("E2B SDK 2.64.0 requires Node >=22.19.0; core Node 20 support does not authorize SDK use");
   error.code = "E2B_NODE_RUNTIME_UNSUPPORTED";
   error.production_qualified = false;
@@ -87072,7 +89765,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   const managedPreflightRequests = /* @__PURE__ */ new Map();
   const managedChildNonces = /* @__PURE__ */ new Set();
   let exitPromise;
-  const metrics = {
+  const metrics2 = {
     requests_started: 0,
     requests_completed: 0,
     requests_rejected_before_sdk: 0,
@@ -87088,7 +89781,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
       entry.detach?.();
-      if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
+      if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics2.effectful_outcomes_unknown += 1;
       entry.reject(failure2());
     }
     pending.clear();
@@ -87111,10 +89804,10 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
 `);
     if (bytes2.length > FRAME_BYTES) return Promise.reject(failure2());
     sequence = id;
-    metrics.requests_started += 1;
+    metrics2.requests_started += 1;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        metrics.request_deadlines_exceeded += 1;
+        metrics2.request_deadlines_exceeded += 1;
         terminate();
         reject(failure2());
       }, timeoutMs);
@@ -87233,7 +89926,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
         throw failure2();
       }
       child.once("spawn", () => {
-        metrics.process_starts += 1;
+        metrics2.process_starts += 1;
       });
       const frame = Buffer.alloc(FRAME_BYTES);
       let used = 0;
@@ -87241,7 +89934,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
       exitPromise = new Promise((resolve) => {
         child.once("close", () => {
           exited = true;
-          if (Number.isSafeInteger(child.pid)) metrics.process_exits_observed += 1;
+          if (Number.isSafeInteger(child.pid)) metrics2.process_exits_observed += 1;
           retainedProcesses -= 1;
           terminate();
           resolve();
@@ -87349,7 +90042,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
               } else if (value.error === "file_not_found" && ["read_open", "file_remove"].includes(entry.operation)) {
                 entry.reject(new FileNotFoundError());
               } else if (value.error === "not_entered") {
-                metrics.requests_rejected_before_sdk += 1;
+                metrics2.requests_rejected_before_sdk += 1;
                 const error = failure2("E2B_SDK_PROCESS_NOT_ENTERED");
                 if (entry.operation === "create" && entry.preEntryScope) {
                   PROCESS_PRE_ENTRY_FAILURES.set(error, Object.freeze({
@@ -87361,12 +90054,12 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
                 if (entry.operation === "managed_effect_permit") terminate();
               } else if (value.error === "read_retired" && entry.operation === "read_next") entry.reject(failure2("E2B_SDK_PROCESS_READ_RETIRED"));
               else {
-                if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics.effectful_outcomes_unknown += 1;
+                if (EFFECTFUL_OPERATIONS.has(entry.operation)) metrics2.effectful_outcomes_unknown += 1;
                 entry.reject(failure2());
                 if (EFFECTFUL_OPERATIONS.has(entry.operation) || entry.operation === "load") terminate();
               }
             } else {
-              if (value.id !== 0) metrics.requests_completed += 1;
+              if (value.id !== 0) metrics2.requests_completed += 1;
               entry.resolve(value.result);
             }
           }
@@ -87561,7 +90254,7 @@ function createE2BRuntimeSdkProcessBoundary(options = {}) {
   const boundary = Object.freeze({
     metrics() {
       return Object.freeze({
-        ...metrics,
+        ...metrics2,
         sdk_process_retired: retired,
         sdk_process_exit_observed: exited,
         production_qualified: false,
@@ -94259,8 +96952,8 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     }
     return record;
   }
-  #assertRecordContext(record, context, operation) {
-    const binding = context === void 0 || context === null ? null : normalizeManagedResourceContext(context);
+  #assertRecordContext(record, context2, operation) {
+    const binding = context2 === void 0 || context2 === null ? null : normalizeManagedResourceContext(context2);
     if (this.#managedResourceBindingRequired && !binding) {
       throw new TypeError(`managed E2B resource context is required for ${operation}`);
     }
@@ -94360,8 +97053,8 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     );
     return scope ? Object.freeze({ authority, binding, scope }) : null;
   }
-  async #managedProviderEffect(Sandbox, context, operation, dispatch) {
-    if (!context) return dispatch(null);
+  async #managedProviderEffect(Sandbox, context2, operation, dispatch) {
+    if (!context2) return dispatch(null);
     const {
       authority,
       binding,
@@ -94369,7 +97062,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       resourceRef,
       metadata,
       knownSandboxIds = []
-    } = context;
+    } = context2;
     if (!isManagedEffectAuthority(authority)) {
       throw new Error("Managed E2B creation/execution requires a worker-issued effect authority");
     }
@@ -94393,13 +97086,13 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     );
     return dispatch(options);
   }
-  #managedSandboxFacade(Sandbox, sandbox, context) {
-    if (!context) return sandbox;
+  #managedSandboxFacade(Sandbox, sandbox, context2) {
+    if (!context2) return sandbox;
     const withCurrentId = (current) => ({
       ...current,
       knownSandboxIds: [requireString2(sandbox.sandboxId, "E2B child sandbox id", { maxLength: 500 })]
     });
-    const dispatch = (operation, callback, suppliedContext = null) => this.#managedProviderEffect(Sandbox, withCurrentId(suppliedContext ?? context), operation, callback);
+    const dispatch = (operation, callback, suppliedContext = null) => this.#managedProviderEffect(Sandbox, withCurrentId(suppliedContext ?? context2), operation, callback);
     return Object.freeze({
       sandboxId: sandbox.sandboxId,
       files: Object.freeze({
@@ -95066,10 +97759,10 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     }
     return deepFreeze2({ reconciled, unresolved });
   }
-  async reconcilePendingCleanup(context = void 0) {
+  async reconcilePendingCleanup(context2 = void 0) {
     this.#requireConfigured("reconcilePendingCleanup");
     this.#revalidateCleanupProvenance();
-    let managedBinding = context === void 0 || context === null ? null : normalizeManagedResourceContext(context);
+    let managedBinding = context2 === void 0 || context2 === null ? null : normalizeManagedResourceContext(context2);
     if (this.#managedResourceBindingRequired && !managedBinding) {
       throw new TypeError("managed E2B resource context is required for reconciliation");
     }
@@ -95080,10 +97773,10 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       managedBinding
     });
   }
-  async lookupManagedResources(context, effectAuthority) {
+  async lookupManagedResources(context2, effectAuthority) {
     this.#requireConfigured("lookupManagedResources");
     this.#revalidateCleanupProvenance();
-    const binding = normalizeManagedResourceContext(context);
+    const binding = normalizeManagedResourceContext(context2);
     if (!isManagedEffectAuthority(effectAuthority)) {
       throw new Error("Managed recovery lookup requires a worker-issued read-only effect fence");
     }
@@ -95178,11 +97871,11 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     const savepointRef = `e2b-workspace-export:${row.export_id}`;
     return deepFreeze2({ savepoint_ref: savepointRef, fork_ref: forkRef });
   }
-  async createSavepoint(input = {}, context = void 0, effectAuthority = null) {
+  async createSavepoint(input = {}, context2 = void 0, effectAuthority = null) {
     this.#requireConfigured("createSavepoint");
     this.#revalidateQualificationTrust();
-    const managedBinding = context === void 0 || context === null ? null : normalizeManagedResourceContext(context);
-    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    const managedBinding = context2 === void 0 || context2 === null ? null : normalizeManagedResourceContext(context2);
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context2) : null;
     if (this.#managedResourceBindingRequired && !managedBinding) {
       throw new TypeError("managed E2B resource context is required");
     }
@@ -95360,12 +98053,12 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       throw error;
     }
   }
-  async createFork(input = {}, context = void 0, effectAuthority = null) {
+  async createFork(input = {}, context2 = void 0, effectAuthority = null) {
     this.#requireConfigured("createFork");
     this.#requireForkRuntimeEnabled("createFork");
     this.#revalidateQualificationTrust();
-    let managedBinding = context === void 0 || context === null ? null : normalizeManagedResourceContext(context);
-    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    let managedBinding = context2 === void 0 || context2 === null ? null : normalizeManagedResourceContext(context2);
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context2) : null;
     if (this.#managedResourceBindingRequired && !managedBinding) {
       throw new TypeError("managed E2B resource context is required");
     }
@@ -95377,7 +98070,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     let savepoint;
     if (managedBinding || this.#managedResourceBindingRequired) {
       savepoint = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"));
-      managedBinding = this.#assertRecordContext(savepoint, context, "createFork");
+      managedBinding = this.#assertRecordContext(savepoint, context2, "createFork");
       if (!isManagedEffectAuthority(effectAuthority)) {
         throw new Error("Managed E2B createFork requires a worker-issued effect authority");
       }
@@ -95398,7 +98091,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     } else {
       await this.#initialize();
       savepoint = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"));
-      managedBinding = this.#assertRecordContext(savepoint, context, "createFork");
+      managedBinding = this.#assertRecordContext(savepoint, context2, "createFork");
     }
     if (savepoint.destroyed) throw new Error("Cannot fork a destroyed E2B workspace export");
     if (savepoint.fork_ref) throw new Error("An E2B workspace export is one-use for child allocation");
@@ -95804,14 +98497,14 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       throw error;
     }
   }
-  async getForkStatus(input = {}, context = void 0, effectAuthority = null) {
+  async getForkStatus(input = {}, context2 = void 0, effectAuthority = null) {
     this.#requireConfigured("getForkStatus");
     this.#requireForkRuntimeEnabled("getForkStatus");
     this.#revalidateQualificationTrust();
     assertAllowedKeys2(input, ["fork_ref"], "E2B getForkStatus input");
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
-    const managedBinding = this.#assertRecordContext(record, context, "getForkStatus");
-    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    const managedBinding = this.#assertRecordContext(record, context2, "getForkStatus");
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context2) : null;
     const assertStatusScope = () => assertManagedEffectAuthorityScope(
       effectAuthority,
       effectBinding,
@@ -95870,7 +98563,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       } catch {
       }
       await fenceStatus();
-      this.#assertRecordContext(record, context, "getForkStatus");
+      this.#assertRecordContext(record, context2, "getForkStatus");
       assertStatusScope();
       return deepFreeze2({
         fork_ref: record.ref,
@@ -95940,7 +98633,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
   }
-  async executeInFork(input = {}, context = void 0, effectAuthority = null) {
+  async executeInFork(input = {}, context2 = void 0, effectAuthority = null) {
     if (input && typeof input === "object" && Object.hasOwn(input, "operation")) {
       validateChildOperation(input.operation, "operation");
     }
@@ -95953,8 +98646,8 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       "E2B executeInFork input"
     );
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
-    const managedBinding = this.#assertRecordContext(record, context, "executeInFork");
-    const effectBinding = managedBinding ? stableManagedEffectBinding(context) : null;
+    const managedBinding = this.#assertRecordContext(record, context2, "executeInFork");
+    const effectBinding = managedBinding ? stableManagedEffectBinding(context2) : null;
     const managedExecuteContext = managedBinding ? Object.freeze({
       authority: effectAuthority,
       binding: effectBinding,
@@ -96230,13 +98923,13 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       }
     }
   }
-  async collectEvidence(input = {}, context = void 0) {
+  async collectEvidence(input = {}, context2 = void 0) {
     this.#requireConfigured("collectEvidence");
     this.#requireForkRuntimeEnabled("collectEvidence");
     this.#revalidateQualificationTrust();
     assertAllowedKeys2(input, ["fork_ref"], "E2B collectEvidence input");
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
-    const managedBinding = this.#assertRecordContext(record, context, "collectEvidence");
+    const managedBinding = this.#assertRecordContext(record, context2, "collectEvidence");
     await this.#assertManagedRecordJournal(record, managedBinding, "collectEvidence");
     const evidence = {
       fork_ref_hash: sha256Ref(record.ref),
@@ -96267,13 +98960,13 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     };
     return deepFreeze2({ ...evidence, evidence_hash: sha256Ref(evidence) });
   }
-  async collectDiff(input = {}, context = void 0) {
+  async collectDiff(input = {}, context2 = void 0) {
     this.#requireConfigured("collectDiff");
     this.#requireForkRuntimeEnabled("collectDiff");
     this.#revalidateQualificationTrust();
     assertAllowedKeys2(input, ["fork_ref"], "E2B collectDiff input");
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"));
-    const managedBinding = this.#assertRecordContext(record, context, "collectDiff");
+    const managedBinding = this.#assertRecordContext(record, context2, "collectDiff");
     await this.#assertManagedRecordJournal(record, managedBinding, "collectDiff");
     const diff = record.last_result?.commit_candidate;
     if (!diff || diff.type !== "WORKSPACE_DIFF") {
@@ -96281,16 +98974,16 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
     }
     return cloneJson2(diff);
   }
-  async suspendFork(input = {}, context = void 0) {
+  async suspendFork(input = {}, context2 = void 0) {
     this.#requireConfigured("suspendFork");
     this.#requireForkRuntimeEnabled("suspendFork");
     this.#revalidateQualificationTrust();
-    if (this.#managedResourceBindingRequired && !context) {
+    if (this.#managedResourceBindingRequired && !context2) {
       throw new TypeError("managed E2B resource context is required for suspendFork");
     }
     throw new Error("E2B clean-template Risk Fork forbids pause, resume, and persistent suspension");
   }
-  async destroyFork(input = {}, context = void 0, effectAuthority = null) {
+  async destroyFork(input = {}, context2 = void 0, effectAuthority = null) {
     this.#requireConfigured("destroyFork");
     this.#requireForkRuntimeEnabled("destroyFork");
     this.#revalidateCleanupProvenance();
@@ -96300,7 +98993,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       "E2B destroyFork input"
     );
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"), true);
-    const managedBinding = this.#assertRecordContext(record, context, "destroyFork");
+    const managedBinding = this.#assertRecordContext(record, context2, "destroyFork");
     const currentJournal = await this.#assertManagedRecordJournal(record, managedBinding, "destroyFork");
     if (input.cleanup_request) {
       verifyCleanupVerificationRequest(input.cleanup_request, {
@@ -96372,7 +99065,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
   }
-  async verifyDestroyed(input = {}, context = void 0, effectAuthority = null) {
+  async verifyDestroyed(input = {}, context2 = void 0, effectAuthority = null) {
     this.#requireConfigured("verifyDestroyed");
     this.#requireForkRuntimeEnabled("verifyDestroyed");
     this.#revalidateCleanupProvenance();
@@ -96382,7 +99075,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       "E2B verifyDestroyed input"
     );
     const record = this.#forkRecord(requireString2(input.fork_ref, "fork_ref"), true);
-    const managedBinding = this.#assertRecordContext(record, context, "verifyDestroyed");
+    const managedBinding = this.#assertRecordContext(record, context2, "verifyDestroyed");
     const currentJournal = await this.#assertManagedRecordJournal(record, managedBinding, "verifyDestroyed");
     const cleanupRequest = input.cleanup_request ? verifyCleanupVerificationRequest(input.cleanup_request, {
       provider_id: this.id,
@@ -96427,7 +99120,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       observed_at: this.clock()
     });
   }
-  async destroySavepoint(input = {}, context = void 0, effectAuthority = null) {
+  async destroySavepoint(input = {}, context2 = void 0, effectAuthority = null) {
     this.#requireConfigured("destroySavepoint");
     this.#revalidateCleanupProvenance();
     assertAllowedKeys2(
@@ -96436,7 +99129,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       "E2B destroySavepoint input"
     );
     const record = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"), true);
-    const managedBinding = this.#assertRecordContext(record, context, "destroySavepoint");
+    const managedBinding = this.#assertRecordContext(record, context2, "destroySavepoint");
     await this.#assertManagedRecordJournal(record, managedBinding, "destroySavepoint");
     if (input.cleanup_request) {
       verifyCleanupVerificationRequest(input.cleanup_request, {
@@ -96494,7 +99187,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       });
     }
   }
-  async verifySavepointDestroyed(input = {}, context = void 0, _effectAuthority = null) {
+  async verifySavepointDestroyed(input = {}, context2 = void 0, _effectAuthority = null) {
     this.#requireConfigured("verifySavepointDestroyed");
     this.#revalidateCleanupProvenance();
     assertAllowedKeys2(
@@ -96503,7 +99196,7 @@ var E2BRiskForkAdapter = class extends RiskForkProvider {
       "E2B verifySavepointDestroyed input"
     );
     const record = this.#savepointRecord(requireString2(input.savepoint_ref, "savepoint_ref"), true);
-    const managedBinding = this.#assertRecordContext(record, context, "verifySavepointDestroyed");
+    const managedBinding = this.#assertRecordContext(record, context2, "verifySavepointDestroyed");
     await this.#assertManagedRecordJournal(record, managedBinding, "verifySavepointDestroyed");
     const cleanupRequest = input.cleanup_request ? verifyCleanupVerificationRequest(input.cleanup_request, {
       provider_id: this.id,
@@ -97325,12 +100018,12 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
   }
   const clock = options.clock ?? (() => /* @__PURE__ */ new Date());
   if (typeof clock !== "function") throw new TypeError("E2B source verifier clock must be a function");
-  return async function verifyAuthorityFreeSource(requestValue, context = {}) {
+  return async function verifyAuthorityFreeSource(requestValue, context2 = {}) {
     const request = validateRequest(requestValue);
-    assertPlainObject(context, "E2B source verifier context");
-    assertAllowedKeys2(context, ["export_directory"], "E2B source verifier context");
+    assertPlainObject(context2, "E2B source verifier context");
+    assertAllowedKeys2(context2, ["export_directory"], "E2B source verifier context");
     const exportDirectory = path8.resolve(requireString2(
-      context.export_directory,
+      context2.export_directory,
       "E2B source verifier export_directory"
     ));
     await assertRealDirectory(exportDirectory, "E2B source verifier export_directory");
@@ -97439,7 +100132,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:79055b999a994e18408281a46fee1304a9538726f77e09b0399ad7c7d793483a" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:350875f172710879d0c2b0af93a01a2e5d5e3bda7c2d1826212b91ed8aea3897" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
@@ -97502,7 +100195,10 @@ export {
   RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES,
   RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA,
   RISK_FORK_MCP_PHASE_PLAN_SCHEMA,
+  RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+  RISK_FORK_MCP_TRANSPORT_EVIDENCE_SCHEMA,
   RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
+  RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA,
   RISK_FORK_SKILLSPECTOR_VERIFIER_SCHEMA,
   RISK_FORK_TRUSTED_DESCRIPTOR_REQUEST_SCHEMA,
   RISK_FORK_TRUSTED_DESCRIPTOR_SCHEMA,
@@ -97558,6 +100254,8 @@ export {
   createMcpInterceptionPlan,
   createMcpPortableHandlePreEffectBoundary,
   createMcpPortableHandleRegistry,
+  createMcpTransportResult,
+  createMcpWireResultMetadataEvidence,
   createPostgresAuthorityPool,
   createPostgresManagedServiceStore,
   createPostgresWorkerDeliveryStore,
@@ -97567,6 +100265,7 @@ export {
   createRiskForkMcpChildOperation,
   createRiskForkMcpHostAdapter,
   createRiskForkMcpPhasePlan,
+  createRiskForkMcpSourceTestToolEvidence,
   createSavepointCapsule,
   createTrustedMcpServerVerifier,
   createTrustedRiskDescriptor,
@@ -97607,6 +100306,7 @@ export {
   validateCommitCandidate,
   validateE2BQualificationEvidence,
   validateHistoricalE2BQualificationEvidenceV2,
+  validateRiskForkMcpSourceTestToolEvidence,
   verifyCleanupVerificationEvidence,
   verifyCommitArtifact,
   verifyE2BExternalQualificationObservation,
@@ -97624,7 +100324,7 @@ export {
 };
 /*! Bundled license information:
 
-@modelcontextprotocol/server/dist/src-BvE2tDzk.cjs:
+@modelcontextprotocol/server/dist/src-ouF5icqn.cjs:
   (*!
   * content-type
   * Copyright(c) 2015 Douglas Christopher Wilson

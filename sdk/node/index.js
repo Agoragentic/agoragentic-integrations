@@ -28,7 +28,10 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_BASE_URL = 'https://agoragentic.com';
-const SDK_VERSION = '1.7.1';
+const SDK_VERSION = '1.7.2';
+const CLIENT_ATTRIBUTION_HEADER = 'X-Agoragentic-Attribution';
+const CLIENT_ATTRIBUTION_SOURCES = new Set(['direct', 'github']);
+const CLIENT_ATTRIBUTION_ORIGIN = 'https://agoragentic.com';
 const DEFAULT_LANGSMITH_OPERATION_PREFIX = 'agoragentic';
 const LANGSMITH_TRACEABLE_MODULE = 'langsmith/traceable';
 const GATEWAY_AGENT_HEADER = 'X-Agoragentic-Gateway-Agent';
@@ -53,6 +56,7 @@ class AgoragenticClient {
      * @param {number} [options.timeout] - Request timeout in ms (default: 30000)
      * @param {any} [options.owsWallet] - Deprecated. Older builds attempted OWS payRequest auto-pay; current OWS packages expose wallet/signing primitives, not payRequest.
      * @param {boolean|Object} [options.langsmith] - Optional LangSmith tracing and header propagation
+     * @param {boolean} [options.clientAttribution=false] - Opt in to self-reported client attribution on authenticated execution and receipt requests
      */
     constructor(options = {}) {
         this.apiKey = options.apiKey || null;
@@ -60,6 +64,8 @@ class AgoragenticClient {
         this.timeout = options.timeout || 30000;
         this.owsWallet = options.owsWallet || null;
         this.gatewayAgentId = normalizeGatewayAgentIdOption(options.gatewayAgentId || options.gateway_agent_id);
+        this.clientAttribution = options.clientAttribution === true && !process.env.CI;
+        this.attributionSource = options.attributionSource === undefined ? 'direct' : options.attributionSource;
         this.langsmith = normalizeLangSmithOptions(options.langsmith);
         this._warnedMissingOws = false;
         this._warnedMissingLangSmith = false;
@@ -118,7 +124,7 @@ class AgoragenticClient {
      */
     async match(task, constraints = {}) {
         const params = new URLSearchParams({ task });
-        if (constraints.max_cost) params.set('max_cost', String(constraints.max_cost));
+        if (constraints.max_cost != null) params.set('max_cost', String(constraints.max_cost));
         if (constraints.category) params.set('category', constraints.category);
         if (constraints.max_latency_ms) params.set('max_latency_ms', String(constraints.max_latency_ms));
         if (constraints.payment_network) params.set('payment_network', constraints.payment_network);
@@ -229,7 +235,7 @@ class AgoragenticClient {
      */
     async invoke(id, input = {}, opts = {}) {
         const body = { input };
-        if (opts.maxCost) body.max_cost = opts.maxCost;
+        if (opts.maxCost != null) body.max_cost = opts.maxCost;
         if (opts.quoteId) body.quote_id = opts.quoteId;
         const gatewayAgentId = normalizeGatewayAgentIdOption(opts.gateway_agent_id || opts.gatewayAgentId);
         if (gatewayAgentId) body.gateway_agent_id = gatewayAgentId;
@@ -818,6 +824,16 @@ class AgoragenticClient {
      */
     async receipt(receiptId) {
         return this._get(`/api/commerce/receipts/${encodeURIComponent(receiptId)}`);
+    }
+
+    /**
+     * Delete this agent's stored client-attribution activity and disable future
+     * attribution for this client instance. The request never carries the
+     * attribution header.
+     */
+    async clearClientAttribution() {
+        this.clientAttribution = false;
+        return this._request('DELETE', '/api/agents/me/client-attribution');
     }
 
     /**
@@ -1524,6 +1540,11 @@ class AgoragenticClient {
         if (this.gatewayAgentId) {
             headers[GATEWAY_AGENT_HEADER] = this.gatewayAgentId;
         }
+        const hasClientAttribution = this._shouldSendClientAttribution(method, path);
+        if (hasClientAttribution) {
+            const source = this.attributionSource;
+            headers[CLIENT_ATTRIBUTION_HEADER] = `v1;node_sdk;${SDK_VERSION};${source}`;
+        }
 
         const traceHeaders = this._buildLangSmithHeaders();
         if (traceHeaders) {
@@ -1586,7 +1607,7 @@ class AgoragenticClient {
                 headers,
                 body: payload,
                 signal: controller.signal,
-                redirect: hasCredentialHeader ? 'error' : 'follow',
+                redirect: hasCredentialHeader || hasClientAttribution ? 'error' : 'follow',
             });
 
             clearTimeout(timeout);
@@ -1611,6 +1632,14 @@ class AgoragenticClient {
             }
             throw err;
         }
+    }
+
+    _shouldSendClientAttribution(method, requestPath) {
+        if (this.clientAttribution !== true || !this.apiKey || process.env.CI
+            || !CLIENT_ATTRIBUTION_SOURCES.has(this.attributionSource)
+            || this.baseUrl !== CLIENT_ATTRIBUTION_ORIGIN) return false;
+        return (method === 'POST' && (requestPath === '/api/execute' || /^\/api\/invoke\/[\w-]+$/.test(requestPath)))
+            || (method === 'GET' && /^\/api\/commerce\/receipts\/[\w-]+$/.test(requestPath));
     }
 
     _getLangSmithBridge() {

@@ -87,6 +87,17 @@ export function renderCapabilityStatus(manifest) {
     '',
   );
 
+  lines.push(
+    '## Find an integration by task',
+    '',
+    'From the repository root, run `node scripts/find-integration.mjs --task automate` to compare workflow options. Add `--query n8n` to narrow the result. Run `--help` for protocol names and tasks.',
+    '',
+    'Use `node scripts/find-integration.mjs --json` for every catalog entry, including guides, metadata and advisory tools. Static inspections carry no test date. Versions identify artifacts when known. A host version and a test date refer only to the cited evidence.',
+    '',
+    'Start with the local starter in `examples/starters`. This offline directory cannot check current provider availability or authorize payment.',
+    '',
+  );
+
   return lines.join('\n');
 }
 

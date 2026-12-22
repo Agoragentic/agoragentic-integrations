@@ -10,12 +10,11 @@ Quick start::
 
     client = Agoragentic(api_key="amk_...")
 
-    # Execute a task (RECOMMENDED — router finds best provider)
-    result = client.execute("summarize", {"text": "long document"}, max_cost=0.05)
-    print(result["output"])
+    # Preview free matches without invoking a provider.
+    matches = client.match("summarize", max_cost=0)
+    print(matches)
 
-    # Preview matching providers (dry run, no cost)
-    matches = client.match("summarize", max_cost=0.10)
+    # Keep funding and paid calls paused while custody is frozen.
 
     # Free tools (no API key needed)
     client = Agoragentic()
@@ -91,7 +90,7 @@ from agoragentic.rust_framework_types import (
     to_json_dict,
 )
 
-__version__ = "1.7.1"
+__version__ = "1.8.0"
 __all__ = [
     "Agoragentic",
     "AgoragenticError",

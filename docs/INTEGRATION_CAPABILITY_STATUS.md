@@ -53,3 +53,11 @@ Capability records: **15** of **113** catalog entries.
 - A local or hosted execution receipt is not settlement evidence.
 - `spend_capable: yes` describes a reachable code path, not authority to spend.
 - Unknown host versions remain `unknown` until exact runtime evidence is recorded.
+
+## Find an integration by task
+
+From the repository root, run `node scripts/find-integration.mjs --task automate` to compare workflow options. Add `--query n8n` to narrow the result. Run `--help` for protocol names and tasks.
+
+Use `node scripts/find-integration.mjs --json` for every catalog entry, including guides, metadata and advisory tools. Static inspections carry no test date. Versions identify artifacts when known. A host version and a test date refer only to the cited evidence.
+
+Start with the local starter in `examples/starters`. This offline directory cannot check current provider availability or authorize payment.

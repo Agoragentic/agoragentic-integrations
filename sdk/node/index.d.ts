@@ -22,6 +22,9 @@ export interface AgoragenticOptions {
     timeout?: number;
     owsWallet?: any;
     gatewayAgentId?: string;
+    clientAttribution?: boolean;
+    /** Optional self-report. The assistant and directory sources require SDK 1.8.0. */
+    attributionSource?: 'github' | 'direct' | 'assistant' | 'directory';
     langsmith?: boolean | LangSmithOptions;
 }
 
@@ -253,6 +256,7 @@ export declare class AgoragenticClient {
     x402Convert(payload?: Record<string, any>): Promise<Record<string, any>>;
     quote(reference: string | { task?: string; capability_id?: string; listing_id?: string; slug?: string; units?: number; max_cost?: number; category?: string; max_latency_ms?: number; prefer_trusted?: boolean; payment_network?: string; payment_asset?: string }, opts?: { units?: number; max_cost?: number; category?: string; max_latency_ms?: number; prefer_trusted?: boolean; payment_network?: string; payment_asset?: string }): Promise<Record<string, any>>;
     receipt(receiptId: string): Promise<Record<string, any>>;
+    clearClientAttribution(): Promise<Record<string, any>>;
     /** Agent Commerce Interchange (control-plane only; live spend stays on execute()/invoke()). */
     interchangeCard(input: string | { capability_id?: string; name?: string; description?: string; source_ref?: string; pricing?: Record<string, any> }): Promise<Record<string, any>>;
     interchangeGetCard(cardId: string): Promise<Record<string, any>>;

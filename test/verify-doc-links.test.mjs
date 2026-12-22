@@ -62,3 +62,14 @@ test('normalizes nested and unmatched heading tags without changing slug text', 
   );
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('CLI guides link to existing repository files from both GitHub and npm', () => {
+  const site = 'https://github.com/Agoragentic/agoragentic-integrations/blob/main/';
+  for (const file of ['sdk/agent-os-cli/README.md', 'sdk/stable/agent-os-cli/README.md']) {
+    const text = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+    for (const target of ['docs/ONBOARDING.md', 'agent-os/README.md']) {
+      assert.ok(text.includes('](' + site + target + ')'), file + ' should link to ' + target);
+      assert.ok(fs.statSync(path.join(repoRoot, target)).isFile());
+    }
+  }
+});

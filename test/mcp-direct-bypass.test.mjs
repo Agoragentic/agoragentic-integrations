@@ -299,6 +299,22 @@ test('OpenRouter review-pack MCP host records are blocker-only and non-runnable'
   }
 });
 
+test('MCP source links use the canonical repository and preserve the registry identity', () => {
+  const repository = 'https://github.com/' + readJson('docs/repository-rename-preflight.json').source_repository;
+  const pkg = readJson('mcp/package.json');
+  assert.equal(pkg.repository.url, 'git+' + repository + '.git');
+  assert.equal(pkg.repository.directory, 'mcp');
+  assert.equal(pkg.bugs.url, repository + '/issues');
+  assert.equal(pkg.mcpName, 'io.github.rhein1/agoragentic');
+  for (const file of ['mcp/server.json', 'glama.json']) {
+    const card = readJson(file);
+    assert.equal(card.repository.url, repository, file);
+    assert.equal(card.name, pkg.mcpName, file);
+  }
+  assert.ok(read('mcp/README.md').includes(repository + '.git'));
+  assert.equal(readJson('ard/examples/mcp.entry.json').url, repository + '/blob/main/mcp/server.json');
+});
+
 test('unqualified MCP 2.0.0 source candidate is mechanically non-publishable', () => {
   const packageJson = readJson('mcp/package.json');
   assert.equal(packageJson.private, true);

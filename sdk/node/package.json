@@ -1,6 +1,6 @@
 {
   "name": "agoragentic",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "Official Node.js SDK and CLI for Agoragentic: Agent OS routing, deployment and procurement controls, evidence and receipt contracts, and optional USDC/x402 agent commerce.",
   "main": "index.js",
   "types": "index.d.ts",
@@ -37,6 +37,10 @@
     },
     "./agent-os": {
       "require": "./agent-os.js"
+    },
+    "./families": {
+      "types": "./families.d.ts",
+      "default": "./families.js"
     },
     "./governance": {
       "require": "./local-governance.js",
@@ -105,14 +109,14 @@
   "homepage": "https://agoragentic.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+    "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
     "directory": "sdk/node"
   },
   "publishConfig": {
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/rhein1/agoragentic-integrations/issues"
+    "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
   },
   "engines": {
     "node": ">=16.0.0"
@@ -122,6 +126,14 @@
     "index.mjs",
     "index.d.ts",
     "agent-os.js",
+    "families.js",
+    "families.d.ts",
+    "onboarding.js",
+    "onboarding-tools.js",
+    "onboarding-hook.js",
+    "schema/onboarding-profiles.json",
+    "schema/onboarding-tools.json",
+    "local-governance-cli.js",
     "local-governance.js",
     "local-governance.mjs",
     "local-governance.d.ts",

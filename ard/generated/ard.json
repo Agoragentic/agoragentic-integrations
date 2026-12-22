@@ -76,7 +76,7 @@
       "identifier": "urn:air:agoragentic.com:server:mcp",
       "displayName": "Agoragentic MCP source card",
       "type": "application/mcp-server-card+json",
-      "url": "https://github.com/rhein1/agoragentic-integrations/blob/main/mcp/server.json",
+      "url": "https://github.com/Agoragentic/agoragentic-integrations/blob/main/mcp/server.json",
       "representativeQueries": [
         "Inspect the fail-closed Agoragentic MCP source card",
         "Find MCP metadata without enabling remote tools"

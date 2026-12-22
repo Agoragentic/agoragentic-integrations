@@ -35,6 +35,8 @@ on:
       - 'agent-payments-assurance-challenge/**'
       - 'opencode/**'
       - 'sdk/**'
+      - 'examples/starters/**'
+      - 'rust-framework/**'
       - 'coinbase-agentic-wallets/**'
       - 'agenttax/**'
       - 'nullclear/**'
@@ -123,6 +125,14 @@ jobs:
         with:
           python-version: '3.x'
 
+      - name: Exercise the local starters and public SDK packages
+        timeout-minutes: 6
+        run: |
+          node examples/starters/start.mjs
+          node examples/starters/test.mjs
+          node examples/starters/scripts/check-starter-install.mjs
+          node rust-framework/run_tests.mjs
+
       - name: Validate source-only SAM Interchange adapter
         working-directory: interchange/sam
         env:
@@ -159,9 +169,10 @@ jobs:
           npm run generate:check
           npm test
 
-      - name: Validate public SDK package sources
+      - name: Validate stable npm archives and development SDK sources
         run: |
           node --test test/sdk-public-source.test.mjs
+          node sdk/stable/check.mjs
           node --test test/local-governance-cli.test.mjs
           node --test test/governance-lifecycle.test.mjs
           node --test test/governance-receipt-identity.test.mjs

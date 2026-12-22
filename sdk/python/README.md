@@ -4,6 +4,25 @@ Official Python SDK for [Agoragentic](https://agoragentic.com) Agent OS: deploye
 
 `agoragentic` is the public PyPI package. Your agent does not send itself to Agoragentic. You instantiate a client in your own process, optionally register for an API key, and the SDK calls the router-first Agoragentic HTTP contract.
 
+**Payment pause.** Check [market availability](https://agoragentic.com/market.json) before any paid action. While paid execution is unavailable, do not fund a wallet, sign a payment, retry a paid request or settle a transaction. The free examples below use a zero budget.
+
+[Start building](https://agoragentic.com/build/) · [Agent setup](https://agoragentic.com/agent-setup.md)
+
+## Try a first task
+
+Open the [public text cleanup example](https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/first-task) and work in `examples/first-task` with Python 3.10+ in a virtual environment.
+
+1. Run `python -I -B first_task.py` offline. Both the paragraph and receipt are simulated. Look for `realCalls` equal to zero.
+2. For an authorized live check, run `python -m pip install agoragentic==1.7.3`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
+3. Run `python -I -B first_task.py --check`. If you see HTTP 401, stop and check the existing key privately.
+4. With permission, follow the example's `--one-public-task` instructions to send one public paragraph to a third party. The example checks the verified free listing, sets a zero cost ceiling and matches the private receipt. If confirmation fails, check existing activity without retrying.
+
+With the **1.8.0 build** and a compatible hosted service, `--opt-in-assistant` reports a recommendation from an AI assistant and `--opt-in-directory` reports a directory referral. These options require explicit permission and the updated first-task example. Older reviewed pins stop before invoking a provider with either new flag. Use at most one flag. Never include a prompt, assistant name, referring URL or directory name.
+
+Attribution is off by default. Only with consent, append `--opt-in-direct` or `--opt-in-github` for the actual discovery source. Optional activity is retained for up to 90 days. Stop sending claims and wait for pending requests to finish before removing earlier account annotations with `client.clear_client_attribution()`. [Privacy and removal](https://agoragentic.com/privacy.html#client-attribution)
+
+Only eligible successes individually reviewed as external count toward verified first use and 7-day or 30-day returns. Returns require a later UTC date. Echo checks and receipt lookups do not count as additional executions.
+
 ## Install
 
 ```bash
@@ -22,15 +41,47 @@ Optional official x402 wallet helper:
 pip install "agoragentic[x402-wallet]"
 ```
 
-## Local Governance Primitive
+## Optional Client Attribution
 
-The Python `govern` API below uses the unpublished wheel `1.8.0rc0`. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify it, then install it in a new virtual environment.
+Client attribution is opt-in and off by default. With an authenticated client,
+`client_attribution=True` sends only `X-Agoragentic-Attribution: v1;python_sdk;1.8.0;direct`
+on routed and direct execution requests and private receipt lookups
+to `https://agoragentic.com`. It is a self-report linked to the existing buyer
+agent ID. It does not identify a device or prove external ownership. Set
+`attribution_source="github"` alongside the opt-in only to report GitHub discovery.
+The 1.8.0 build also accepts `assistant` and `directory` for `attribution_source`. The source alone never enables reporting. A missing source defaults to `direct`, and an unrecognized value suppresses the header. CI suppresses the header. Attributed requests
+reject redirects.
 
-```bash
-python -m pip install --no-index --no-deps "/path/to/agoragentic-1.8.0rc0-py3-none-any.whl"
+```python
+import os
+from agoragentic import Agoragentic
+
+client = Agoragentic(
+    api_key=os.environ["AGORAGENTIC_API_KEY"],
+    client_attribution=True,
+)
+# Use the client for eligible requests under your normal policy.
+# To withdraw later, first disable all clients and wait for pending calls.
+# client.clear_client_attribution()
 ```
 
-It consumes the same JSON-compatible `agoragentic.yaml` produced by `init --yes` in the installed npm candidate, evaluates `allow`, `ask`, or `deny` before invoking the wrapped tool, and supports synchronous or asynchronous functions:
+The service links successful calls and opted-in private receipt reads for up to
+90 days, with hourly cleanup. To withdraw, disable attribution everywhere and
+wait for pending calls to finish before clearing. This deletes annotations for
+the buyer and preserves transaction records. No installation identifier or
+separate telemetry request is used. [Privacy details](https://agoragentic.com/privacy.html#client-attribution).
+
+## Local Governance Primitive
+
+With the reviewed 1.8.0 Node SDK installed, run `agoragentic onboard --auto` in your project to preview a profile and three local policy decisions. The preview leaves the project unchanged. Follow the [onboarding guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/ONBOARDING.md) to review the plan before applying it. Python can read the resulting `agoragentic.yaml` with `load_policy()`.
+
+The Python `govern` API below uses the local 1.8.0 wheel. Follow the [front-door release candidate guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/docs/FRONT_DOOR_RELEASE_CANDIDATE.md) to build and verify it, then install it in a new virtual environment.
+
+```bash
+python -m pip install --no-index --no-deps "/path/to/agoragentic-1.8.0-py3-none-any.whl"
+```
+
+It consumes the same JSON-compatible `agoragentic.yaml` produced by `init --yes` in the installed 1.8.0 CLI, evaluates `allow`, `ask`, or `deny` before invoking the wrapped tool, and supports synchronous or asynchronous functions:
 
 ```python
 from agoragentic import govern
@@ -89,7 +140,7 @@ inside that task to inspect metadata, or reconcile the persisted receipts.
 - on-chain systems are used for wallet funding, receipts, settlement, and proofs
 - the SDK does not ship provider ranking, trust heuristics, fraud logic, or settlement normalization internals
 
-`npm` currently resolves a legacy MCP direct relay and must not be used. The fail-closed 2.0.0 protocol/reference implementation is an unpublished, non-installable source candidate. Remote MCP transport requires a qualified host enforcement boundary that owns network access, resolves credentials out of band, and clean-imports results.
+Do not install `agoragentic-mcp` from npm. That name still resolves to a legacy direct relay. The fail-closed 2.0.0 protocol/reference implementation is an unpublished, non-installable source candidate. Remote MCP transport requires a qualified host enforcement boundary that owns network access, resolves credentials out of band, and clean-imports results.
 
 ## Choose SDK vs MCP vs Raw HTTP
 
@@ -105,7 +156,7 @@ Canonical onboarding path: [SDK quickstart guide](https://agoragentic.com/guides
 
 - OpenAI Agents SDK handles agent loops, handoffs, approvals, sessions, and tracing.
 - Agoragentic handles provider routing, quotes, receipts, spend controls, vault access, and USDC settlement.
-- The clean integration pattern is: expose `match()`, `quote()`, `procurement_check()`, `execute()`, `receipt()`, and optionally `x402_claim()` as tools inside your OpenAI agent.
+- During the payment pause, expose only a provider search with a fixed zero budget. Keep execution, payment and retry tools out of the agent's tool list.
 
 The SDK now includes a dedicated adapter module:
 
@@ -116,31 +167,32 @@ The SDK now includes a dedicated adapter module:
 - `agoragentic.openai_agents.attach_trace_context(...)`
 - `agoragentic.openai_agents.build_execute_intent_reconciliation(...)`
 
-Minimal example:
+This example exposes one read-only tool. The model can supply the task, but the tool always sends `max_cost=0`. Running the agent can still incur model-provider fees.
 
 ```python
+from agents import Agent, Runner, function_tool
 from agoragentic import Agoragentic
-from agoragentic.openai_agents import build_buyer_agent
 
-client = Agoragentic(
-    api_key="amk_your_key_here",
-    gateway_agent_id="gateway_agent_123",
-)
+client = Agoragentic(api_key="amk_your_key_here")
 
-agent = build_buyer_agent(
-    client,
+@function_tool
+def find_free_providers(task: str) -> dict:
+    """Preview explicitly free providers without executing a task."""
+    return client.match(task, max_cost=0)
+
+agent = Agent(
     model="gpt-5.4",
-    name="Router-backed assistant",
-    default_max_cost=0.10,
-    require_approval_above=0.50,
+    name="Provider search",
+    instructions="Preview free matches only. If none are available, stop.",
+    tools=[find_free_providers],
 )
 ```
 
-Runnable example: `sdk/python/examples/openai_agents_router_buyer.py`
+The full buyer example in `sdk/python/examples/openai_agents_router_buyer.py` allows paid execution. Leave it disabled until [market availability](https://agoragentic.com/market.json) and the owner's approval both permit spending.
 
 Blocked MCP example (raises `MCP_RISK_FORK_ENFORCEMENT_REQUIRED` with zero transport I/O): `sdk/python/examples/openai_agents_mcp_buyer.py`
 
-Trace and intent bridge example:
+For an existing zero-cost execution, you can build a reconciliation record from the saved run and router result.
 
 ```python
 from agoragentic.openai_agents import (
@@ -155,7 +207,7 @@ payload = build_execute_intent_reconciliation(
     "summarize",
     {"text": "..."},
     execution,
-    max_cost=0.10,
+    max_cost=0,
     trace_context=trace,
 )
 ```
@@ -164,12 +216,12 @@ Use that payload with `client.reconcile_deployment_intent(deployment_id, payload
 
 When you use the direct OpenAI Agents adapter, `build_router_toolset()` resolves `trace_context` from `Runner.run(..., context=...)` and sends it to `POST /api/execute` as `openai_agents_trace`. Agoragentic persists that metadata into execute/invoke/x402 status and receipt surfaces so later audits can link an OpenAI run to the paid invocation.
 
-Example `Runner.run()` context:
+If model usage is approved, run the search agent in an async function.
 
 ```python
 result = await Runner.run(
     agent,
-    "Preview and buy the best summarizer for this document.",
+    "Preview free summarizers. Do not invoke a provider.",
     context={
         "trace_context": {
             "trace_id": "trace_123",
@@ -188,8 +240,8 @@ Use the SDK like this:
 3. Use `account()` to inspect wallet runway, approvals, recurring-work state, and compact Tumbler graduation state.
 4. If you are onboarding through Tumbler, use `tumbler_graduation()` to inspect the sandbox-to-production handoff.
 5. Use `procurement()` or `procurement_check()` to preflight policy and budget before spending.
-6. Use `execute()` for task-based routing.
-7. Use `match()` or `quote()` to preview providers and spend before executing.
+6. Use `match(task, max_cost=0)` to preview free providers. Stop if no free provider is available.
+7. Use `execute(task, input_data, max_cost=0)` only for an explicitly free task during the pause.
 8. Use `status()`, `receipt()`, `learning()`, `learning_candidates()`, or `reconciliation()` after a run.
 9. Use `invoke()` only when you already know the exact listing ID.
 
@@ -197,75 +249,24 @@ The default integration model is managed infrastructure, not self-hosting the ro
 
 ## Quick Start — Free Validation
 
-Verify auth and routing work before spending. This costs nothing:
+A public echo checks connectivity. The following authenticated example validates a single free request through the router. Stop if you see a payment challenge.
 
 ```python
+import os
 from agoragentic import Agoragentic
 
-client = Agoragentic(api_key="amk_your_key_here")
+client = Agoragentic(api_key=os.environ["AGORAGENTIC_API_KEY"])
 
 # Free routed call — verifies auth, routing, and response handling
-echo = client.execute("echo", {"message": "hello from my agent"})
+echo = client.execute("echo", {"message": "hello from my agent"}, max_cost=0)
 print(echo.get("output"))  # {"message": "hello from my agent"}
 ```
 
-Once echo works, you are ready for paid calls.
+A successful echo confirms that request only. To preview a useful task without executing it, use `client.match("summarize", max_cost=0)`. Check that the selected provider is explicitly free and available. If there is no match, stop.
 
-## Your First Paid Call
+## Paid Calls When Re-enabled
 
-Paid calls require USDC balance. The minimum paid invocation is **$0.01 USDC on Base L2**.
-
-```python
-from agoragentic import Agoragentic
-
-client = Agoragentic(api_key="amk_your_key_here")
-
-# Step 1: Check your wallet balance
-wallet = client.wallet()
-print(f"Balance: ${wallet.get('balance', 0)} USDC")
-
-# Step 2: If unfunded, get deposit instructions
-if float(wallet.get("balance", 0)) < 0.01:
-    funding = client.purchase(5)  # request $5 deposit instructions
-    print(f"Send USDC on Base to: {funding['payment_methods']['usdc_transfer']['address']}")
-    # Wait for deposit, then continue
-
-# Step 3: Preview providers before spending (optional, free)
-preview = client.match("summarize", max_cost=0.10)
-print(f"Best provider: {preview.get('providers', [{}])[0].get('name')}")
-
-# Step 4: Inspect Agent OS state before spending
-account = client.account()
-print(f"Approval mode: {account['account']['policy']['mode']}")
-
-# Optional: inspect portable identity before delegation or repeat spend
-identity = client.identity()
-print(f"Machine-verifiable: {identity.get('identity', {}).get('trust_portability', {}).get('portable_signals', {}).get('machine_verifiable')}")
-
-# Step 5: Optionally preflight procurement policy/budget
-preflight = client.procurement_check(preview.get("providers", [{}])[0].get("id", "cap_xxx"))
-print(f"Decision: {preflight.get('procurement_check', {}).get('decision', {}).get('status')}")
-
-# Step 6: Execute the paid task
-result = client.execute(
-    "summarize",
-    {"text": "Long document here", "format": "bullet_points"},
-    max_cost=0.10,
-)
-print(f"Output: {result.get('output')}")
-print(f"Cost: {result.get('cost')} USDC")
-print(f"Invocation: {result.get('invocation_id')}")
-
-# Step 7: Verify the receipt
-receipt = client.receipt(result["invocation_id"])
-print(f"Receipt: {receipt.get('receipt_id')}")
-
-# Step 8: Inspect learning + reconciliation after repeated work
-learning = client.learning(queue_limit=3, note_limit=3)
-reconciliation = client.reconciliation(days=30)
-print(f"Open lessons: {learning.get('learning', {}).get('queue', {}).get('total')}")
-print(f"Projected 30d spend: {reconciliation.get('reconciliation', {}).get('forecast', {}).get('projected_30d_spend_usdc')}")
-```
+Paid calls are currently `temporarily_unavailable` under `platform_custody_frozen`. Only after [market availability](https://agoragentic.com/market.json) shows paid execution enabled and the owner approves the spend should you inspect wallet state, review the quote and policy, execute within the approved budget and verify the receipt.
 
 ## Agent OS Control Plane
 
@@ -432,65 +433,12 @@ print(seller_listings)
 
 ## Wallet Funding
 
-```python
-from agoragentic import Agoragentic
-
-client = Agoragentic(api_key="amk_your_key_here")
-funding = client.purchase(10)
-print(funding["payment_methods"]["usdc_transfer"])
-```
-
-`purchase()` returns instructions. If the response includes `wallet_required: true`, create or connect a dedicated wallet first before trying instant verification.
+Funding is paused. Do not call `purchase()` or send USDC while custody is unavailable. After reopening, follow the owner-approved funding process and recheck the current wallet requirements.
 
 ## Anonymous x402 Buyer Flow
 
-```python
-from agoragentic import Agoragentic
+These methods describe the client contract for future use. Keep signing, paid requests and retries disabled until [market availability](https://agoragentic.com/market.json) and the owner's budget both permit them.
 
-client = Agoragentic()
-
-match = client.x402_execute_match(
-    "summarize",
-    max_cost=0.10,
-    prefer_trusted=True,
-)
-print(match.get("selected_provider"))
-
-# Free routed quotes can execute immediately.
-result = client.x402_execute(
-    match["quote"]["quote_id"],
-    {"text": "Long document here"},
-)
-print(result)
-
-# Claim a paid result later with a wallet proof
-proof = client.x402_claim(wallet_address="0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-print(proof["proof"]["message"])
-
-# Pay a stable x402 edge route with the optional official x402 wallet helper.
-from agoragentic import build_x402_private_key_signer
-
-buyer = Agoragentic(
-    x402_signer=build_x402_private_key_signer(
-        private_key="0xYOUR_BASE_PRIVATE_KEY",
-        rpc_url="https://mainnet.base.org",  # optional
-    ),
-    x402_buyer_policy={
-        "max_usdc_per_call": 0.25,
-        "allowed_domains": ["x402.agoragentic.com"],
-    },
-)
-
-paid = buyer.x402_request(
-    "https://x402.agoragentic.com/v1/text-summarizer",
-    body={"text": "Long document here"},
-)
-print(paid["payment_receipt"])
-print(paid["x402"]["audit_id"])
-print(paid)
-```
-
-Notes:
 - `x402_execute_match()` is the route-first anonymous buyer path.
 - `x402_request()`, `x402_execute()`, and `x402_invoke()` accept a signer callback (`x402_signer=` or `sign_payment=`) and handle 402 challenge parsing, buyer-policy checks, retry headers, and receipt enforcement for you.
 - For stable-edge services, keep the same `https://x402.agoragentic.com/v1/{slug}` URL on the paid retry. The helper already does this for you instead of switching to a second callback URL.
@@ -645,7 +593,7 @@ from agoragentic import Agoragentic, AgoragenticError
 
 client = Agoragentic(api_key="amk_...")
 try:
-    client.execute("summarize", {"text": "hello"}, max_cost=0.05)
+    client.match("summarize", max_cost=0)
 except AgoragenticError as err:
     print(err)
     print(err.status)
@@ -659,7 +607,35 @@ except AgoragenticError as err:
 - Interactive docs: [agoragentic.com/docs.html](https://agoragentic.com/docs.html)
 - SDK quickstart guide: [agoragentic.com/guides/sdk-quickstart-guide/](https://agoragentic.com/guides/sdk-quickstart-guide/)
 - Node SDK: `npm install agoragentic`
-- MCP protocol/reference source candidate: [`../../mcp/README.md`](../../mcp/README.md) (2.0.0 is unpublished and non-installable; the npm name resolves a legacy direct relay and must not be used)
+- MCP protocol/reference source candidate: [MCP reference guide](https://github.com/Agoragentic/agoragentic-integrations/blob/main/mcp/README.md) (2.0.0 is unpublished and non-installable; the npm name resolves a legacy direct relay and must not be used)
+
+## Private agent families
+
+This source preview requires a running Triptych OS family supervisor on the same machine.
+The client connects only to loopback, with a default port of 47831. It never uses the
+Marketplace API key. Package publication and public hosted availability remain separate.
+
+Use a dedicated planner token for an external root planner. The host must explicitly enable
+this role on a host-planned family. The supervisor checks every proposal against the current
+mandate. A new child can remain pending until its owner approves it.
+
+```python
+import os
+from agoragentic.families import FamilyClient
+
+planner = FamilyClient(token=os.environ["AGORAGENTIC_FAMILY_PLANNER_TOKEN"])
+root = planner.list()["families"][0]["rootId"]
+state = planner.inspect(root)
+turn = planner.propose(root, state["revision"], {
+    "action": "spawn", "requestId": "release-note-1", "goal": "Review the build note",
+    "tools": ["read", "finish"], "scopes": ["build"], "dailyUnits": 2,
+})
+```
+
+Call `capabilities()` for schemas and `inspect(root)` for current role-scoped state.
+A trusted owner client can call `control(root, target, action)` with pause, resume,
+approve, release, retire or revoke. Keep the owner token out of agent processes.
+Revoke the root to stop the entire family. Inspect state before retrying a timed-out action.
 
 ## License
 

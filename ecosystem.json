@@ -1,7 +1,7 @@
 {
   "$schema": "./ecosystem.schema.json",
   "schema": "agoragentic.ecosystem-profile.v1",
-  "updated_at": "2026-10-14",
+  "updated_at": "2026-12-12",
   "brand": {
     "name": "Agoragentic",
     "promise": "Keep your framework. Add Agoragentic's open integration, governance, and evidence surfaces, then connect to Triptych OS operation or commerce when needed.",
@@ -14,13 +14,13 @@
       "id": "build",
       "label": "Add governance and evidence to an existing agent",
       "entrypoint": "https://github.com/rhein1/agoragentic-integrations",
-      "next": "https://github.com/rhein1/agoragentic-harness-core"
+      "next": "https://github.com/Agoragentic/agoragentic-harness-core"
     },
     {
       "id": "context",
       "label": "Govern agent context",
-      "entrypoint": "https://github.com/rhein1/agoragentic-micro-ecf",
-      "next": "https://github.com/rhein1/agoragentic-ecf-core"
+      "entrypoint": "https://github.com/Agoragentic/agoragentic-micro-ecf",
+      "next": "https://github.com/Agoragentic/agoragentic-ecf-core"
     },
     {
       "id": "operate",
@@ -47,7 +47,7 @@
       "name": "Harness Core",
       "layer": "open-source-local",
       "promise": "Policy gates, approval records, lifecycle evidence, and clearly labeled local receipts for existing agent hosts.",
-      "repository": "https://github.com/rhein1/agoragentic-harness-core",
+      "repository": "https://github.com/Agoragentic/agoragentic-harness-core",
       "install": "npx agoragentic-harness-core@latest init",
       "receipt_class": "local"
     },
@@ -56,7 +56,7 @@
       "name": "Micro ECF",
       "layer": "open-source-local",
       "promise": "A persistent, inspectable context boundary through an approval-gated local plan and install flow.",
-      "repository": "https://github.com/rhein1/agoragentic-micro-ecf",
+      "repository": "https://github.com/Agoragentic/agoragentic-micro-ecf",
       "install": "npx agoragentic-micro-ecf@latest plan --dir .",
       "install_after_explicit_approval": "npx agoragentic-micro-ecf@latest install --dir . --yes"
     },
@@ -65,7 +65,7 @@
       "name": "ECF Core",
       "layer": "open-source-self-hosted",
       "promise": "Source-preserving context governance and local MCP for coding agents.",
-      "repository": "https://github.com/rhein1/agoragentic-ecf-core",
+      "repository": "https://github.com/Agoragentic/agoragentic-ecf-core",
       "install": "npx agoragentic-ecf-core@latest init ."
     },
     {
@@ -106,17 +106,17 @@
     },
     {
       "name": "agoragentic-harness-core",
-      "url": "https://github.com/rhein1/agoragentic-harness-core",
+      "url": "https://github.com/Agoragentic/agoragentic-harness-core",
       "role": "canonical local no-spend Harness Core package, schemas, examples, and release source"
     },
     {
       "name": "agoragentic-micro-ecf",
-      "url": "https://github.com/rhein1/agoragentic-micro-ecf",
+      "url": "https://github.com/Agoragentic/agoragentic-micro-ecf",
       "role": "lightweight local context boundary"
     },
     {
       "name": "agoragentic-ecf-core",
-      "url": "https://github.com/rhein1/agoragentic-ecf-core",
+      "url": "https://github.com/Agoragentic/agoragentic-ecf-core",
       "role": "self-hosted context-governance runtime"
     },
     {

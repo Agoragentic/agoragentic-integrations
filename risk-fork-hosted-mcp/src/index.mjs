@@ -119,6 +119,17 @@ export {
   verifySavepointCapsule,
 } from '../../risk-fork/src/contracts.mjs';
 export {
+  RISK_FORK_MCP_TRANSPORT_EVIDENCE_SCHEMA,
+  RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA,
+  createMcpTransportResult,
+  createMcpWireResultMetadataEvidence,
+} from '../../risk-fork/src/mcp-transport-contract.mjs';
+export {
+  RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA,
+  createRiskForkMcpSourceTestToolEvidence,
+  validateRiskForkMcpSourceTestToolEvidence,
+} from '../../risk-fork/src/mcp-source-test-evidence.mjs';
+export {
   scanTaintedValue,
   validateCommitCandidate,
   verifyCommitArtifact,

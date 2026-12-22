@@ -4,6 +4,7 @@ import { canonicalize, sha256Ref } from './canonical.mjs';
 import { networkPolicy } from './contracts.mjs';
 import { assertPreparedForCleanCommit } from './controller.mjs';
 import { isRiskForkHostBoundary } from './host-boundary.mjs';
+import { scanTaintedValue } from './taint-gate.mjs';
 import {
   isMcpPortableHandlePreEffectBoundary,
   isMcpPortableHandleRegistry,
@@ -17,6 +18,8 @@ import {
   RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
   createMcpDestinationPolicy as createDestinationPolicy,
   createMcpTransportResultSchema as transportResultSchema,
+  createStaticPromptMatchSchema,
+  isStaticPromptMatchSchema,
   publicMcpEndpoint,
   validateMcpHttpPhaseOperation,
   verifyMcpTransportResult as verifyTransportResult,
@@ -582,7 +585,10 @@ export function createRiskForkMcpPhasePlan(planRequestValue, input = {}) {
   return deepFreeze(plan);
 }
 
-export function createTrustedRiskForkMcpPhasePlanSource(resolvePlan) {
+// The frozen source is the capability for both resolution and the optional
+// static policy. Its public shape is unchanged. The adapter separately pins
+// the catalog digest. Neither a digest nor this factory certifies authorship.
+export function createTrustedRiskForkMcpPhasePlanSource(resolvePlan, staticPrompts = undefined) {
   if (typeof resolvePlan !== 'function') {
     throw new TypeError('Trusted Risk Fork MCP phase plan source requires a host callback');
   }
@@ -590,7 +596,8 @@ export function createTrustedRiskForkMcpPhasePlanSource(resolvePlan) {
     schema: 'agoragentic.risk-fork.trusted-mcp-phase-plan-source.v1',
     trust_mode: 'host_callback_identity',
   });
-  planSourceResolvers.set(source, resolvePlan);
+  const staticPolicy = staticPrompts === undefined ? null : snapshotStaticPrompts(staticPrompts);
+  planSourceResolvers.set(source, Object.freeze({ resolvePlan, staticPolicy }));
   return source;
 }
 
@@ -804,7 +811,61 @@ function assertPlanMatchesRequest(
   }
 }
 
-function cleanImportedEnvelope(request, validatedPlan, preparedResult) {
+// Only local static text is eligible. Neither the child nor the requester may
+// supply the message, role or a template selector in the returned artifact.
+function snapshotStaticPrompts(input) {
+  const snapshot = boundedCanonicalClone(input, 'MCP static prompt policy', 64 * 1024);
+  exactKeys(snapshot, ['entries', 'catalog_hash'], 'MCP static prompt policy');
+  const { entries, catalog_hash: catalogHash } = snapshot;
+  if (!safeEqual(requireSha256Ref(catalogHash, 'Static catalog digest'), sha256Ref(entries))) {
+    throw new TypeError('Static prompt catalog digest mismatch');
+  }
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 64) {
+    throw new TypeError('Expected a bounded static prompt catalog');
+  }
+  const catalog = new Map();
+  for (const entry of entries) {
+    exactKeys(entry, ['mcp_server_ref', 'name', 'description', 'text'], 'MCP static prompt');
+    const { mcp_server_ref: ref, name, description, text } = entry;
+    if (publicMcpEndpoint(ref) !== ref
+      || typeof name !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(name)
+      || [description, text].some((v) => typeof v !== 'string' || !v.trim()
+        || Buffer.byteLength(v) > 4096 || /[<>\u0000-\u001f\u007f]/.test(v))
+      || scanTaintedValue(entry).length !== 0) {
+      throw new TypeError('Invalid static prompt definition');
+    }
+    scanSecretValues(entry, 'MCP static prompt');
+    const key = canonicalize([ref, name]);
+    if (catalog.has(key)) throw new TypeError('Duplicate static prompt definition');
+    const result = deepFreeze({
+      description,
+      messages: [{ role: 'user', content: { type: 'text', text } }],
+    });
+    catalog.set(key, Object.freeze({
+      result,
+      wireHash: sha256Ref({ resultType: 'complete', ...result }),
+    }));
+  }
+  const select = (request) => {
+    const { params } = request;
+    const pin = catalog.get(canonicalize([request.mcp_server_ref, params.name ?? null]));
+    if (!pin || !Object.hasOwn(params, 'name')
+      || Object.keys(params).some((key) => key !== 'name' && key !== 'arguments')
+      || (Object.hasOwn(params, 'arguments') && canonicalize(params.arguments) !== '{}')) {
+      throw adapterError(
+        RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_BINDING_MISMATCH,
+        'No static prompt bound to this endpoint and request',
+      );
+    }
+    return Object.freeze({
+      ...pin,
+      schema: createStaticPromptMatchSchema(request.request_hash, pin.wireHash, catalogHash),
+    });
+  };
+  return Object.freeze({ catalogHash, select });
+}
+
+function cleanImportedEnvelope(request, validatedPlan, preparedResult, staticPrompt) {
   try {
     const { operationMode, plan } = validatedPlan;
     if (preparedResult.authority_granted !== false
@@ -893,9 +954,18 @@ function cleanImportedEnvelope(request, validatedPlan, preparedResult) {
       prepared.artifact.body.payload,
       'Risk Fork MCP clean imported payload',
     );
-    const result = operationMode === 'child_transport'
+    const observed = operationMode === 'child_transport'
       ? verifyTransportResult(importedPayload, plannedOperation)
       : importedPayload;
+    if (staticPrompt && (operationMode !== 'child_transport'
+      || request.phase !== 'prompts/get'
+      || !safeEqual(importedPayload.transport_evidence.wire_result_hash, staticPrompt.wireHash)
+      || !safeEqual(sha256Ref(staticPrompt.schema), plannedOperation.mcp_result_schema_hash))) {
+      throw new TypeError('Static prompt binding changed');
+    }
+    // Validation and destruction have completed. Only use the host snapshot
+    // selected before planning. Never use child data as a message or a key.
+    const result = staticPrompt ? staticPrompt.result : observed;
     scanSecretValues(result, 'Risk Fork MCP clean imported payload');
     const evidenceRef = `risk-fork-mcp:${prepared.artifact.artifact_hash}`;
     const envelope = {
@@ -995,9 +1065,14 @@ async function executePhase(record, request, context, authentication) {
     );
   }
   const planRequest = createPlanRequest(request, record.clock);
+  const staticPrompt = request.phase === 'prompts/get' && record.selectStaticPrompt
+    ? record.selectStaticPrompt(request)
+    : null;
   let unresolvedPlan;
   try {
-    unresolvedPlan = await record.resolvePlan(planRequest, context);
+    unresolvedPlan = staticPrompt
+      ? await record.resolvePlan(planRequest, context, staticPrompt.schema)
+      : await record.resolvePlan(planRequest, context);
   } catch {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_RESOLUTION_FAILED,
@@ -1012,6 +1087,16 @@ async function executePhase(record, request, context, authentication) {
     record.maxRequestBytes,
     record.syntheticDemoMode,
   );
+  const op = validatedPlan.plan.operation_input.operation;
+  if (staticPrompt
+    ? (validatedPlan.operationMode !== 'child_transport'
+      || !safeEqual(op.mcp_result_schema_hash, sha256Ref(staticPrompt.schema)))
+    : isStaticPromptMatchSchema(op.mcp_result_schema)) {
+    throw adapterError(
+      RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_BINDING_MISMATCH,
+      'Static prompt plan does not match host policy',
+    );
+  }
   let preparedResult;
   if (record.requirePortableHandleBoundary) {
     // Hosted composition: current-request authentication and durable handle
@@ -1034,7 +1119,7 @@ async function executePhase(record, request, context, authentication) {
     );
   }
   throwIfAborted(context);
-  return cleanImportedEnvelope(request, validatedPlan, preparedResult);
+  return cleanImportedEnvelope(request, validatedPlan, preparedResult, staticPrompt);
 }
 
 function startBoundedPhase(record, request, context, configuredTimeoutMs) {
@@ -1114,6 +1199,7 @@ export function createRiskForkMcpHostAdapter(input = {}) {
     'synthetic_demo_mode',
     'portable_handle_boundary',
     'require_portable_handle_boundary',
+    'static_prompt_catalog_hash',
   ], 'Risk Fork MCP host adapter input');
   if (input.require_portable_handle_boundary !== undefined
     && typeof input.require_portable_handle_boundary !== 'boolean') {
@@ -1125,8 +1211,8 @@ export function createRiskForkMcpHostAdapter(input = {}) {
       'Risk Fork MCP host adapter requires an exact factory-created host boundary',
     );
   }
-  const resolvePlan = planSourceResolvers.get(input.trusted_phase_plan_source);
-  if (!resolvePlan) {
+  const trustedPlan = planSourceResolvers.get(input.trusted_phase_plan_source);
+  if (!trustedPlan) {
     throw adapterError(
       RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES.PLAN_SOURCE_UNTRUSTED,
       'Risk Fork MCP host adapter requires an exact host-owned phase plan source capability',
@@ -1190,6 +1276,19 @@ export function createRiskForkMcpHostAdapter(input = {}) {
     refusals: 0,
     lastAuthorizationHash: null,
   };
+  const { resolvePlan, staticPolicy } = trustedPlan;
+  const hasPin = Object.hasOwn(input, 'static_prompt_catalog_hash');
+  if (staticPolicy || hasPin) {
+    if (!staticPolicy || !hasPin
+      || !safeEqual(staticPolicy.catalogHash,
+        requireSha256Ref(input.static_prompt_catalog_hash, 'Static prompt catalog pin'))) {
+      throw new TypeError('Static prompt policy does not match host pin');
+    }
+    if (!requirePortableHandleBoundary || syntheticDemoMode) {
+      throw new TypeError('Static prompts require mandatory admission and child transport');
+    }
+  }
+  const selectStaticPrompt = staticPolicy?.select ?? null;
   const sessions = new Set();
   const runtime = { pendingOpens: 0 };
   const preEffect = input.host_boundary.preEffect.bind(input.host_boundary);
@@ -1379,6 +1478,7 @@ export function createRiskForkMcpHostAdapter(input = {}) {
     maxRequestBytes,
     preEffect,
     resolvePlan,
+    selectStaticPrompt,
     syntheticDemoMode,
     portableHandleBoundary,
     requirePortableHandleBoundary,

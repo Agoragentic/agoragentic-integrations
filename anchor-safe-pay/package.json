@@ -26,7 +26,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+    "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
     "directory": "anchor-safe-pay"
   },
   "keywords": [

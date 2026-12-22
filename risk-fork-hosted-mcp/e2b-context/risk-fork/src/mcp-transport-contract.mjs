@@ -852,6 +852,53 @@ function validateMeasurements(value, operation, cnameCount) {
   return measurements;
 }
 
+// A static match is a request-specific observation, never a capability or
+// a remote attestation. The clean host independently pins the expected wire
+// value. Neither message text nor conversation structure crosses the boundary.
+const STATIC_MATCH = 'agoragentic.risk-fork.mcp-static-prompt-match.v1';
+
+function staticMatch(requestHash, wireHash, catalogHash) {
+  return {
+    kind: STATIC_MATCH,
+    catalog_hash: requireSha256Ref(catalogHash, 'MCP static catalog hash'),
+    binding: sha256Ref({
+      catalog_hash: catalogHash,
+      kind: STATIC_MATCH,
+      request_hash: requireSha256Ref(requestHash, 'MCP prompt request hash'),
+      wire_result_hash: requireSha256Ref(wireHash, 'MCP prompt response hash'),
+    }),
+  };
+}
+
+export function createStaticPromptMatchSchema(requestHash, wireHash, catalogHash) {
+  const match = staticMatch(requestHash, wireHash, catalogHash);
+  return deepFreeze({
+    type: 'object',
+    additionalProperties: false,
+    required: ['kind', 'binding', 'catalog_hash'],
+    properties: {
+      kind: { const: match.kind },
+      binding: { const: match.binding },
+      catalog_hash: { const: match.catalog_hash },
+    },
+  });
+}
+
+export function isStaticPromptMatchSchema(schema) {
+  return schema?.properties?.kind?.const === STATIC_MATCH;
+}
+
+function checkedStaticMatch(operation, evidence) {
+  const catalogHash = operation.mcp_result_schema.properties.catalog_hash?.const;
+  if (operation.phase !== 'prompts/get'
+    || evidence.wire_result_metadata.result_meta_hash !== null
+    || !exactJson(operation.mcp_result_schema,
+      createStaticPromptMatchSchema(operation.mcp_request_hash, evidence.wire_result_hash, catalogHash))) {
+    throw new TypeError('Static prompt response does not match the pinned request');
+  }
+  return staticMatch(operation.mcp_request_hash, evidence.wire_result_hash, catalogHash);
+}
+
 export function verifyMcpTransportResult(value, operationValue) {
   const operation = validateMcpHttpPhaseOperation(operationValue);
   exactKeys(
@@ -920,6 +967,10 @@ export function verifyMcpTransportResult(value, operationValue) {
     sha256Ref({ ...evidence, evidence_hash: null }),
   )) {
     throw new TypeError('Risk Fork MCP transport evidence hash mismatch');
+  }
+  if (isStaticPromptMatchSchema(operation.mcp_result_schema)
+    && !exactJson(value.mcp_result, checkedStaticMatch(operation, evidence))) {
+    throw new TypeError('Static prompt result is not the expected commitment');
   }
   return value.mcp_result;
 }
@@ -1030,10 +1081,18 @@ export function createMcpTransportResult(operationValue, evidenceValue, mcpResul
     evidence_hash: null,
   };
   evidence.evidence_hash = sha256Ref(evidence);
+  let importedResult = mcpResult;
+  if (isStaticPromptMatchSchema(operation.mcp_result_schema)) {
+    exactKeys(mcpResult, ['description', 'messages'], 'Static prompt wire result');
+    if (!safeEqual(sha256Ref({ resultType: 'complete', ...mcpResult }), evidence.wire_result_hash)) {
+      throw new TypeError('Static prompt wire content mismatch');
+    }
+    importedResult = checkedStaticMatch(operation, evidence);
+  }
   const result = deepFreeze(JSON.parse(canonicalize({
     schema: RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA,
     transport_evidence: evidence,
-    mcp_result: mcpResult,
+    mcp_result: importedResult,
   })));
   verifyMcpTransportResult(result, operation);
   return result;

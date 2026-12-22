@@ -6,7 +6,8 @@ import path from 'node:path';
 
 export const NODE_RC_VERSION = '1.8.0-rc.0';
 export const PYTHON_RC_VERSION = '1.8.0rc0';
-const SOURCE_VERSION = '1.7.1';
+const NODE_SOURCE_VERSION = '1.7.2';
+const PYTHON_SOURCE_VERSION = '1.8.0';
 
 function parseOutputDirectory(argv) {
   const index = argv.indexOf('--output');
@@ -62,18 +63,18 @@ function build() {
 
     const nodePackagePath = path.join(nodeStage, 'package.json');
     const nodePackage = JSON.parse(readFileSync(nodePackagePath, 'utf8'));
-    if (nodePackage.version !== SOURCE_VERSION) {
-      throw new Error(`Expected Node source version ${SOURCE_VERSION}; received ${nodePackage.version}`);
+    if (nodePackage.version !== NODE_SOURCE_VERSION) {
+      throw new Error(`Expected Node source version ${NODE_SOURCE_VERSION}; received ${nodePackage.version}`);
     }
     nodePackage.version = NODE_RC_VERSION;
     writeFileSync(nodePackagePath, `${JSON.stringify(nodePackage, null, 2)}\n`, 'utf8');
-    replaceExactly(path.join(nodeStage, 'index.js'), `const SDK_VERSION = '${SOURCE_VERSION}';`, `const SDK_VERSION = '${NODE_RC_VERSION}';`);
+    replaceExactly(path.join(nodeStage, 'index.js'), `const SDK_VERSION = '${NODE_SOURCE_VERSION}';`, `const SDK_VERSION = '${NODE_RC_VERSION}';`);
     replaceExactly(path.join(nodeStage, 'agent-os.js'), "'User-Agent': 'agoragentic-os-cli/1.6.5'", `'User-Agent': 'agoragentic-os-cli/${NODE_RC_VERSION}'`);
     replaceExactly(path.join(nodeStage, 'agent-os.js'), "'User-Agent': 'agora-cli/1.6.5'", `'User-Agent': 'agora-cli/${NODE_RC_VERSION}'`);
 
-    replaceExactly(path.join(pythonStage, 'pyproject.toml'), `version = "${SOURCE_VERSION}"`, `version = "${PYTHON_RC_VERSION}"`);
-    replaceExactly(path.join(pythonStage, 'src', 'agoragentic', '__init__.py'), `__version__ = "${SOURCE_VERSION}"`, `__version__ = "${PYTHON_RC_VERSION}"`);
-    replaceExactly(path.join(pythonStage, 'src', 'agoragentic', 'client.py'), `_SDK_VERSION = "${SOURCE_VERSION}"`, `_SDK_VERSION = "${PYTHON_RC_VERSION}"`);
+    replaceExactly(path.join(pythonStage, 'pyproject.toml'), `version = "${PYTHON_SOURCE_VERSION}"`, `version = "${PYTHON_RC_VERSION}"`);
+    replaceExactly(path.join(pythonStage, 'src', 'agoragentic', '__init__.py'), `__version__ = "${PYTHON_SOURCE_VERSION}"`, `__version__ = "${PYTHON_RC_VERSION}"`);
+    replaceExactly(path.join(pythonStage, 'src', 'agoragentic', 'client.py'), `_SDK_VERSION = "${PYTHON_SOURCE_VERSION}"`, `_SDK_VERSION = "${PYTHON_RC_VERSION}"`);
 
     run(npmCommand, [...npmArgs, 'pack', '--pack-destination', outputDirectory], nodeStage);
     run(pythonExecutable, ['-m', 'build', '--no-isolation', '--outdir', outputDirectory, pythonStage], repositoryRoot);
@@ -95,9 +96,10 @@ function build() {
       throw new Error(`Unexpected release-candidate artifacts: ${artifacts.map(({ name }) => name).join(', ')}`);
     }
     const manifest = {
-      schema: 'agoragentic.front-door-release-candidate-manifest.v1',
+      schema: 'agoragentic.front-door-release-candidate-manifest.v2',
       publish_authorized: false,
-      source_version: SOURCE_VERSION,
+      node_source_version: NODE_SOURCE_VERSION,
+      python_source_version: PYTHON_SOURCE_VERSION,
       node_version: NODE_RC_VERSION,
       python_version: PYTHON_RC_VERSION,
       artifacts,

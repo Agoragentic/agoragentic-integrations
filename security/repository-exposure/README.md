@@ -15,6 +15,14 @@ Use the composite action at a reviewed, immutable commit of this repository. Che
 
 An intentional address or test fixture can be approved in `.agoragentic/exposure-allowlist.json` with exact `repo`, `path`, `rule`, `fingerprint` and a nonempty `reason`. Only entries already present in the base revision apply. A PR cannot approve its own newly introduced value. Do not blanket-allow a directory or all test fixtures.
 
+### Portable npm archives in change checks
+
+For a base-to-head check, the action reads changed `.tgz` blobs directly from Git. It checks the base, head and intermediate versions, including packages added and then removed. It scans each member name and UTF-8 body with both the existing custom rules and pinned Gitleaks. No package code runs and no archive path is written to disk. Regular Git history scanning and base-only review dispositions still apply.
+
+Coverage is deliberately narrow. The reader accepts a single gzip stream with npm's fixed portable header, ordinary ustar files under `package/`, fixed metadata, zero padding and two end blocks. It rejects other layouts, duplicate or conflicting names, non-regular entries, nested archives, binary or LFS content, malformed records and trailing data. Limits are 8 MiB compressed and expanded per archive, 128 members per version, 16 distinct path/blob pairs per change and 32 MiB of member content in total. Any incomplete scan fails the job. Full-repository audits without a base revision keep the original binary-file policy.
+
+Reports count distinct archive versions, members and content bytes. Findings use a virtual archive path and the SHA-256 of the member name to avoid printing sensitive member names. Only new findings relative to the same base member are introduced. Unsupported files elsewhere still make the check incomplete.
+
 ## Local audit on D:
 
 From this directory, with Python 3.10+, Git and authenticated `gh` installed:

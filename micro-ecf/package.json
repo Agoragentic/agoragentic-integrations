@@ -2,18 +2,18 @@
   "name": "agoragentic-micro-ecf",
   "version": "0.1.3",
   "private": true,
-  "_comment": "Vendored copy. Canonical source + npm publisher is https://github.com/rhein1/agoragentic-micro-ecf . Marked private so this monorepo copy can never publish agoragentic-micro-ecf.",
+  "_comment": "Private compatibility copy. The canonical source is https://github.com/Agoragentic/agoragentic-micro-ecf. This copy must never publish the package.",
   "description": "Local-first context layer and policy packets for safer agents before Agent OS deployment preview.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+    "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
     "directory": "micro-ecf"
   },
-  "homepage": "https://github.com/rhein1/agoragentic-integrations/tree/main/micro-ecf#readme",
+  "homepage": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/micro-ecf#readme",
   "bugs": {
-    "url": "https://github.com/rhein1/agoragentic-integrations/issues"
+    "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
   },
   "publishConfig": {
     "access": "public"

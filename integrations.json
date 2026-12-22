@@ -1,6 +1,6 @@
 {
-  "version": "2.56.1",
-  "updated_at": "2026-10-14",
+  "version": "2.56.2",
+  "updated_at": "2026-12-12",
   "canonical_url": "https://agoragentic.com",
   "canonical_manifest": "https://agoragentic.com/.well-known/agent-marketplace.json",
   "packages": {
@@ -13,7 +13,7 @@
     "npm": {
       "name": "agoragentic-mcp",
       "install": "npm --prefix mcp ci && npm --prefix mcp run build",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/mcp",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/mcp",
       "distribution_status": "source_only",
       "source": "mcp",
       "min_node": "20",
@@ -34,7 +34,7 @@
     "mcp": {
       "name": "agoragentic-mcp",
       "install": "npm --prefix mcp ci && npm --prefix mcp run build",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/mcp",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/mcp",
       "distribution_status": "source_only",
       "source": "mcp",
       "min_node": "20",
@@ -43,7 +43,7 @@
     "agent_client_protocol": {
       "name": "agoragentic-mcp",
       "install": "npm --prefix mcp ci && npm --prefix mcp run build",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/mcp",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/mcp",
       "distribution_status": "source_only",
       "source": "mcp",
       "min_node": "20",
@@ -67,7 +67,7 @@
     "opencode": {
       "name": "@agoragentic/opencode",
       "install": "cd opencode && npm ci",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/opencode",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/opencode",
       "distribution_status": "source_only",
       "source": "opencode",
       "min_node": "18",
@@ -76,7 +76,7 @@
     "gstack_harness_bridge": {
       "name": "@agoragentic/gstack-harness-bridge",
       "install": "cd gstack && npm install",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/gstack",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/gstack",
       "distribution_status": "source_only",
       "source": "gstack",
       "min_node": "20",
@@ -85,7 +85,7 @@
     "hyperframes_receipt_video": {
       "name": "@agoragentic/hyperframes-receipt-video",
       "install": "cd hyperframes && npm install",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/hyperframes",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/hyperframes",
       "distribution_status": "source_only",
       "source": "hyperframes",
       "min_node": "22",
@@ -94,13 +94,13 @@
     "premortem_golden_loop": {
       "name": "agoragentic-premortem-golden-loop",
       "install": "node premortem-golden-loop/bin/agoragentic-premortem-golden-loop.mjs run --repo .",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/premortem-golden-loop",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/premortem-golden-loop",
       "min_node": "18"
     },
     "buzz_signed_workspace_evidence": {
       "name": "@agoragentic/buzz-signed-workspace-evidence",
       "install": "cd examples/buzz-signed-workspace-evidence && npm install",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/examples/buzz-signed-workspace-evidence",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/buzz-signed-workspace-evidence",
       "distribution_status": "source_only",
       "source": "examples/buzz-signed-workspace-evidence",
       "min_node": "20"
@@ -108,7 +108,7 @@
     "anydoc_document_evidence": {
       "name": "@agoragentic/anydoc-document-evidence",
       "install": "cd examples/anydoc-document-evidence && npm ci",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/examples/anydoc-document-evidence",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/anydoc-document-evidence",
       "distribution_status": "source_only",
       "source": "examples/anydoc-document-evidence",
       "min_node": "20"
@@ -116,7 +116,7 @@
     "interchange_sam": {
       "name": "@agoragentic/interchange-sam-adapter",
       "install": "cd interchange/sam && npm ci",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/interchange/sam",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange/sam",
       "distribution_status": "source_only",
       "source": "interchange/sam",
       "min_node": "20",
@@ -125,7 +125,7 @@
     "interchange_runpay": {
       "name": "@agoragentic/interchange-runpay-adapter",
       "install": "cd interchange/runpay && npm ci",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/interchange/runpay",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/interchange/runpay",
       "distribution_status": "source_only",
       "source": "interchange/runpay",
       "min_node": "20",
@@ -135,7 +135,7 @@
       "name": "@agoragentic/risk-fork",
       "version": "0.1.0-alpha.2",
       "install": "cd risk-fork && npm ci",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/risk-fork",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/risk-fork",
       "distribution_status": "source_only",
       "source": "risk-fork",
       "min_node": "20",
@@ -168,7 +168,7 @@
       "name": "@agoragentic/ard-profile",
       "version": "0.1.0-alpha.0",
       "install": "cd ard && npm ci --ignore-scripts",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/ard",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/ard",
       "distribution_status": "source_only",
       "source": "ard",
       "min_node": "20",
@@ -177,7 +177,7 @@
     "x402_spotcheck_buyer": {
       "name": "@agoragentic/example-x402-spotcheck-buyer",
       "install": "cd examples/x402-spotcheck-buyer && npm ci",
-      "registry": "https://github.com/rhein1/agoragentic-integrations/tree/main/examples/x402-spotcheck-buyer",
+      "registry": "https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/x402-spotcheck-buyer",
       "distribution_status": "source_only",
       "source": "examples/x402-spotcheck-buyer",
       "min_node": "20",
@@ -193,8 +193,8 @@
     },
     "AGORAGENTIC_RUST_AGENT_URL": {
       "required": false,
-      "how_to_get": "Run a local agoragentic-rust HTTP runtime; defaults to http://127.0.0.1:8080.",
-      "note": "Consumed by the rust-framework integration (rust-framework/python_call_rust_agent.py). Its own install string instructs setting this var."
+      "how_to_get": "Optional URL of an existing Rust HTTP runtime. The included mock selects its own loopback port.",
+      "note": "Only set this to run the standalone clients against a runtime you control."
     },
     "AGORAGENTIC_BASE_URL": {
       "required": false,
@@ -437,10 +437,10 @@
     {
       "directory": "agent-payments-assurance-challenge",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: PR #261 and the current README establish an offline scorer of self-attested records, not independent agent observation. No independent harness evidence, leaderboard approval, or publication/privacy review was established in this review; retain unpublished alpha and exclude public catalog promotion.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The README and scoring fixtures describe self-attested, offline payment records. Independent observation, privacy review and leaderboard approval are still unverified. Keep the scorer out of public discovery.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/pull/261",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -449,10 +449,10 @@
     {
       "directory": "matraix-cohort-assurance",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: PR #320 and the current README establish pinned source and deterministic synthetic fixture replay only. The package has no live MatrAIx runner; live compatibility, independent representation-integrity/privacy review, and public discovery approval remain unestablished. Synthetic evidence does not represent people or grant authority.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The README and proofs cover pinned synthetic replay only. A live MatrAIx runner, independent representation and privacy reviews, and permission for public discovery remain unverified. Fixtures carry no authority.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/pull/320",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -461,10 +461,10 @@
     {
       "directory": "integration-qualification",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: the current evaluator and closed evidence schema classify source evidence without automatic promotion. Issue #323 closed only the public source-companion scope; its closure does not establish a human promotion decision, runtime compatibility for arbitrary integrations, hosted availability, deployment, publication, or execution authority.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The evaluator and schema classify submitted evidence without granting promotion. Issue #323 closed the source companion. It establishes no human promotion decision, arbitrary runtime compatibility, hosted availability or execution authority.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/issues/323",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -473,10 +473,10 @@
     {
       "directory": "prime-agent-governance",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: the retained exact Prime Agent v0.7.2 package evidence supports provider-free runtime compatibility, but declared/effective level stays source_adapter. The captured exact closure records extract-zip 2.0.1 / GHSA-jmr9-qjv8-65gv as a promotion blocker; no fresh audit or replacement closure was qualified in this review. Issue #323 closed source-companion work only; public compatibility, restricted containment, hosted availability, and activation remain unapproved or unverified.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The v0.7.2 evidence covers provider-free compatibility. The recorded dependency blocker remains unresolved in the reviewed material. Preserve source_adapter status. No restricted canary, containment, public compatibility approval or hosted activation was verified.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/issues/323",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -485,10 +485,10 @@
     {
       "directory": "transaction-assurance",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: issue #246 remains open. Historical independent anchor-x402 evidence covers suite 0.1.0-alpha.0 and 42 vectors, not the current 0.2.0-alpha.0 / 49-vector suite. Its requested operator-controlled current-version report, JUnit, receipt, context, verifier hashes, and review statement were not established in this review. Source/self-tests cannot replace independent evidence or separately approve publication, catalog inclusion, or ecosystem-standard claims.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The README identifies 42 independent historical checks on 0.1.0-alpha.0. Issue #246 still requires an independent run and reviewed evidence for 0.2.0-alpha.0. Keep the current suite unpublished and make no ecosystem standard claim.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/issues/246",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -497,10 +497,10 @@
     {
       "directory": "verifiers-transaction-assurance",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: merged PR #259 and the current README establish an unpublished source adapter, not external qualification. Owner-approved exact-package Prime harness attestation, disclosed real-model baselines, hidden evaluation splits, adversarial reward-hacking review, trajectory/report privacy review, and explicit external-visibility approval remain required before promotion; no such qualification was established in this review.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The source adapter lacks verified external Prime attestation for its exact package, disclosed real-model baselines, hidden splits, adversarial evaluation and privacy review. Keep external publication and catalog promotion on hold.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/pull/259",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -509,10 +509,10 @@
     {
       "directory": "risk-fork-hosted-mcp",
       "status": "unpublished_alpha",
-      "reason": "Maintainer evidence re-review 2026-11-12: issue #301 remains open and its latest source checkpoint does not establish live protection. Local integrity-bound source and loopback/packed-artifact tests do not qualify a host-owned production bridge, durable authority, E2B containment, malicious-endpoint evidence, deployment, or rollback/canary proof. No immutable public-safe evidence establishing those runtime states or explicit activation was verified in this review; retain source-only, unpublished, and no-authority status.",
+      "reason": "Source review 2026-12-13 UTC at 8f84ca37. The PostgreSQL and managed-service bundle work remains local source evidence. Issue #301 still lacks a qualified host, live containment, durable execution authority and rollout or rollback proof. No deployment, activation or live protection is established.",
       "owner": "repository-maintainers",
       "tracking_ref": "https://github.com/rhein1/agoragentic-integrations/issues/301",
-      "review_by": "2026-12-12",
+      "review_by": "2027-01-06",
       "published": false,
       "external_compatibility_verified": false,
       "ready_for_manifest": false,
@@ -552,11 +552,12 @@
     },
     {
       "id": "agoragentic-rust-framework",
-      "name": "Agoragentic Rust Framework HTTP Runtime",
+      "name": "Agoragentic Rust Framework HTTP examples",
       "language": "rust",
-      "status": "ready",
+      "status": "experimental",
       "path": "rust-framework/README.md",
-      "install": "Run a local agoragentic-rust HTTP runtime, then set AGORAGENTIC_RUST_AGENT_URL=http://127.0.0.1:8080",
+      "compatibility_scope": "Client examples and a local HTTP mock only. Build the native runtime from source at https://github.com/Agoragentic/agoragentic-rust-framework",
+      "install": "node rust-framework/run_tests.mjs",
       "docs": "rust-framework/README.md"
     },
     {
@@ -2039,17 +2040,17 @@
     "base_ecosystem": "base-ecosystem/README.md",
     "acp_registry_positioning": "ACP_REGISTRY.md",
     "micro_ecf": "micro-ecf/README.md",
-    "micro_ecf_canonical_repo": "https://github.com/rhein1/agoragentic-micro-ecf",
+    "micro_ecf_canonical_repo": "https://github.com/Agoragentic/agoragentic-micro-ecf",
     "harness_core": "harness-core/README.md",
-    "harness_core_canonical_repository": "https://github.com/rhein1/agoragentic-harness-core",
+    "harness_core_canonical_repository": "https://github.com/Agoragentic/agoragentic-harness-core",
     "harness_core_npm": "https://www.npmjs.com/package/agoragentic-harness-core",
-    "harness_core_release": "https://github.com/rhein1/agoragentic-harness-core/releases/tag/v0.4.2",
+    "harness_core_release": "https://github.com/Agoragentic/agoragentic-harness-core/releases/tag/v0.4.2",
     "harness_core_release_evidence": "harness-core/CURRENT_RELEASE_EVIDENCE.json",
     "harness_core_cutover_release": "https://github.com/rhein1/agoragentic-harness-core/releases/tag/v0.3.1",
     "harness_core_cutover_evidence": "harness-core/STANDALONE_RELEASE_EVIDENCE.json",
-    "harness_core_memory_skillopt": "https://github.com/rhein1/agoragentic-harness-core/blob/main/MEMORY_SKILLOPT.md",
-    "harness_core_memory_skillopt_selection_schema": "https://raw.githubusercontent.com/rhein1/agoragentic-harness-core/main/schema/memory-skillopt-selection.v1.json",
-    "harness_core_memory_skillopt_task_draft_schema": "https://raw.githubusercontent.com/rhein1/agoragentic-harness-core/main/schema/memory-skillopt-task-draft.v1.json",
+    "harness_core_memory_skillopt": "https://github.com/Agoragentic/agoragentic-harness-core/blob/main/MEMORY_SKILLOPT.md",
+    "harness_core_memory_skillopt_selection_schema": "https://raw.githubusercontent.com/Agoragentic/agoragentic-harness-core/main/schema/memory-skillopt-selection.v1.json",
+    "harness_core_memory_skillopt_task_draft_schema": "https://raw.githubusercontent.com/Agoragentic/agoragentic-harness-core/main/schema/memory-skillopt-task-draft.v1.json",
     "premortem_golden_loop": "premortem-golden-loop/README.md",
     "premortem_prompt": "premortem-golden-loop/PROMPT.md",
     "micro_ecf_llm_install": "micro-ecf/LLM_INSTALL.md",

@@ -31,6 +31,7 @@ import {
 import {
   createImmutableWorkspaceExport,
   destroyImmutableWorkspaceExport,
+  verifyImmutableWorkspaceExportDestroyed,
 } from '../src/adapters/e2b-workspace-export.mjs';
 import { inspectProcessEnvironmentBytes } from '../e2b-template/bin/boot-guard.mjs';
 import { validateDemoOperation } from '../hackathon/src/security.mjs';
@@ -1316,33 +1317,42 @@ test('immutable E2B workspace export preserves bounded BMP folded-escape parity'
   timeout: 30_000,
 }, async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-escape-parity-safe-'));
-  const source = path.join(root, 'source');
-  const exportRoot = path.join(root, 'exports');
-  await mkdir(source);
   t.after(() => rm(root, { recursive: true, force: true }));
 
-  let caseIndex = 0;
-  for (const [, assignment] of PINNED_STRUCTURAL_ESCAPE_PARITY_SAFE_CASES) {
-    for (const encoding of SECRET_ASSIGNMENT_ENCODINGS) {
+  // Export one workspace per encoding to avoid repeatedly syncing a new
+  // manifest for each file. Every case still has a separate on-disk file.
+  assert.equal(PINNED_STRUCTURAL_ESCAPE_PARITY_SAFE_CASES.length, 22);
+  assert.equal(SECRET_ASSIGNMENT_ENCODINGS.length, 6);
+  assert.equal(new Set(SECRET_ASSIGNMENT_ENCODINGS).size, 6);
+  const results = await Promise.allSettled(SECRET_ASSIGNMENT_ENCODINGS.map(async (encoding, index) => {
+    const source = path.join(root, `source-${index}`);
+    const target = { export_root: path.join(root, `exports-${index}`), export_id: `escape_parity_safe_${index}` };
+    await mkdir(source);
+    const expected = [];
+    for (const [caseIndex, [, assignment]] of PINNED_STRUCTURAL_ESCAPE_PARITY_SAFE_CASES.entries()) {
+      // Zero padding matches the exporter's lexicographic traversal.
+      const name = `input-${String(caseIndex).padStart(2, '0')}.txt`;
       const bytes = encodeSecretAssignment(assignment, encoding);
-      await writeFile(path.join(source, 'input.txt'), bytes);
-      const value = await createImmutableWorkspaceExport({
-        source_workspace: source,
-        export_root: exportRoot,
-        export_id: `escape_parity_safe_${caseIndex}`,
-        expected_workspace_digest: sha256Ref([{
-          path: 'input.txt',
-          bytes: bytes.byteLength,
-          content_hash: sha256Ref(bytes.toString('base64')),
-        }]),
+      await writeFile(path.join(source, name), bytes);
+      expected.push({
+        path: name,
+        bytes: bytes.byteLength,
+        content_hash: sha256Ref(bytes.toString('base64')),
       });
-      await destroyImmutableWorkspaceExport({
-        export_root: exportRoot,
-        export_id: value.export_id,
-      });
-      caseIndex += 1;
     }
-  }
+    const digest = sha256Ref(expected);
+    const value = await createImmutableWorkspaceExport({
+      ...target,
+      source_workspace: source,
+      expected_workspace_digest: digest,
+    });
+    assert.equal(value.workspace_digest, digest, encoding);
+    assert.deepEqual(value.files, expected, encoding);
+    await destroyImmutableWorkspaceExport(target);
+    assert.equal(await verifyImmutableWorkspaceExportDestroyed(target), true, encoding);
+  }));
+  // Finish all file operations before removing the fixture, even on failure.
+  for (const result of results) if (result.status === 'rejected') throw result.reason;
 });
 
 test('immutable E2B workspace export rejects mixed structural folds after secret syntax', {

@@ -1,8 +1,96 @@
-# Front-door release candidate
+# Unified CLI and Python governance
 
-This repository prepares, but does not publish, the first package candidates
-that contain the canonical `agoragentic` CLI and the JavaScript and Python local
-governance APIs introduced for issue #334.
+[Start building](https://agoragentic.com/build/) · [Give this to your AI](ONBOARDING.md#give-this-to-a-coding-assistant) · [Agent setup](https://agoragentic.com/agent-setup.md)
+
+## Use the published 1.8.0 packages
+
+In an authorized project with Node.js 20 or newer, run a [local preview](ONBOARDING.md).
+
+```sh
+npx agoragentic@1.8.0 onboard --auto
+```
+
+The package runner may download software. The preview itself works offline by
+default and leaves project files unchanged. The [Node SDK](https://www.npmjs.com/package/agoragentic/v/1.8.0)
+includes the `agoragentic`, `agora` and `agoragentic-os` commands. The
+[compatibility wrapper](https://www.npmjs.com/package/agoragentic-os/v/1.8.0)
+also uses the same SDK. Install the [Python SDK](https://pypi.org/project/agoragentic/1.8.0/)
+in a fresh virtual environment with `python -m pip install agoragentic==1.8.0`
+to use a policy created by the CLI.
+
+From the source checkout, try `node sdk/node/agent-os.js demo`. The CLI runs two
+local policy decisions, prints the receipts, then removes its temporary files.
+Use `node sdk/node/agent-os.js init` to see a project policy before writing one.
+
+## Build and verify 1.8.0
+
+To reproduce the release checks, use Node.js 24 and a fresh Python 3.12 or 3.13 virtual environment
+to run the checks from the repository root. Install the pinned build tools
+first. The remaining commands need no registry credentials or network.
+
+```sh
+python -m pip install --require-hashes --only-binary=:all: -r sdk/python/requirements-build.txt
+node sdk/stable/check.mjs
+```
+
+Set `ARCHIVES` to the temporary folder printed by the last command. Use a new
+empty directory for `DIST`. Keep the four archives together.
+
+```sh
+DIST="$(mktemp -d)"
+cp "$ARCHIVES/agoragentic-1.8.0.tgz" "$ARCHIVES/agoragentic-os-1.8.0.tgz" "$DIST/"
+python -m build --no-isolation --outdir "$DIST" sdk/python
+python scripts/verify-governance-release.py "$DIST"
+```
+
+The verifier installs the SDK and wrapper offline, tests all three aliases,
+creates a policy with the installed CLI, then runs Python against that same
+policy in a clean virtual environment. It checks that publishing stops before
+execution, trimming succeeds and two local receipts omit the fixture payload.
+Finally it compares package contents in the wheel with a fresh build of the
+source archive and prints the SHA-256 digests. Keep that output outside `DIST`.
+
+## Try the verified local packages
+
+Use fresh project and virtual environment directories. These commands install
+the CLI from the SDK alone and the Python client from its wheel.
+
+```sh
+npm install --offline --ignore-scripts --no-audit --no-fund "$DIST/agoragentic-1.8.0.tgz"
+npm exec --offline -- agoragentic demo
+npm exec --offline -- agoragentic init
+python -m pip install --no-index --no-deps "$DIST/agoragentic-1.8.0-py3-none-any.whl"
+```
+
+After reviewing the proposed policy, `agoragentic init --yes` writes it.
+The local run boundary covers the directly launched process. Python and
+JavaScript tools must be wrapped individually. These checks grant no
+deployment, payment, account creation or MCP relay authority.
+
+## Release checks for maintainers
+
+Use the existing [stable npm release process](../sdk/stable/README.md) and the
+[trusted Python publisher](../.github/workflows/publish-pypi.yml) only after
+the release commit and publication are approved. The package workflows run
+on published GitHub releases. Review all three tags against the same commit.
+
+| Package | Tag | Check before proceeding |
+| --- | --- | --- |
+| Node SDK and unified CLI | `sdk-v1.8.0` | Verify the npm integrity and provenance for this commit. |
+| Compatibility wrapper | `agent-os-cli-v1.8.0` | The SDK registry digest must match the tested dependency. |
+| Python SDK | `py-v1.8.0` | Confirm the PyPI trusted publisher, wheel and source distribution. |
+
+After publication, test the registry packages in a separate clean project.
+Check the provenance and the three CLI aliases. Confirm the Python package
+consumes the CLI policy. Only then recommend the published versions.
+If a check fails, stop promotion and retain the previous tested pins.
+
+## Earlier preview compatibility
+
+The read-only candidate workflow preserves the 1.8.0 preview format for
+issue #334. These artifacts are for regression testing only. The development
+CLI uses separate hosted client sources. Never promote a preview archive
+in place of the stable build above.
 
 The candidate versions are:
 
@@ -28,7 +116,9 @@ local policy through the installed umbrella CLI, executes an installed Python
 tool through the governance boundary, and verifies that its local receipt does
 not retain the fixture payload.
 
-The build emits a SHA-256 manifest with `publish_authorized: false`. The
+The v2 SHA-256 manifest records Node and Python source versions separately.
+Verify older v1 artifacts with the verifier from their build revision.
+The manifest keeps `publish_authorized: false`. The
 candidate workflow has read-only repository permissions and retains the
 verified files as a short-lived workflow artifact. Registry publication and a
 post-publication `npx`/`pip` new-user trial remain separate owner-reviewed

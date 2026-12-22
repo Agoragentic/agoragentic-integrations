@@ -260,6 +260,9 @@ async function main() {
       (item) =>
         item.id === 'agoragentic-rust-framework' &&
         item.language === 'rust' &&
+        item.status === 'experimental' &&
+        item.install === 'node rust-framework/run_tests.mjs' &&
+        item.compatibility_scope.includes('local HTTP mock') &&
         item.path === 'rust-framework/README.md'
     ),
     'integrations.json missing rust framework integration'

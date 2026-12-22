@@ -2005,6 +2005,10 @@ async function executeFallbackTool(name, args = {}, options = {}) {
 }
 
 async function connectRemoteClient(options = {}) {
+    return openRemoteClient(options);
+}
+
+async function openRemoteClient(options, isShuttingDown) {
     assertExactKeys(
         options,
         ['remoteUrl', 'enforcementBoundary', 'riskForkPlanner'],
@@ -2254,6 +2258,9 @@ async function connectRemoteClient(options = {}) {
     enforcedSessionRecords.set(session, record);
 
     try {
+        // Both adapters own cleanup even when discovery finishes during shutdown.
+        // Hand the session back for closing without starting a new host request.
+        if (isShuttingDown?.()) return session;
         if (remoteCapabilities.tools) {
             await session.listTools();
             createRemoteToolDirectory(session);
@@ -2340,7 +2347,7 @@ async function runMcpRelay({ enforcementBoundary } = {}) {
         if (shutdownRequested) throw relayShuttingDownError();
         let remoteSession = null;
         try {
-            remoteSession = await connectRemoteClient({ enforcementBoundary });
+            remoteSession = await openRemoteClient({ enforcementBoundary }, () => shutdownRequested);
             ownedRemoteSessions.add(remoteSession);
             activeRemoteSessions.add(remoteSession);
         } catch (error) {
@@ -2617,7 +2624,7 @@ async function runAcpAdapter({ enforcementBoundary } = {}) {
         }
         if (remoteSession) return remoteSession;
         if (!remoteConnectionPromise) {
-            remoteConnectionPromise = connectRemoteClient({ enforcementBoundary });
+            remoteConnectionPromise = openRemoteClient({ enforcementBoundary }, () => shuttingDown);
         }
         let connected;
         try {

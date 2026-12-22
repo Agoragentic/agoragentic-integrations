@@ -24,7 +24,7 @@ Anthropic's reference is Apache-2.0 and describes itself as unmaintained. Agorag
 owns compatibility testing for this adapter. No affiliation or endorsement is claimed.
 
 The canonical policy, approval-artifact, lifecycle, and local receipt implementation
-remains [Harness Core](https://github.com/rhein1/agoragentic-harness-core).
+remains [Harness Core](https://github.com/Agoragentic/agoragentic-harness-core).
 The SQLite approval rows are **synthetic test-host state**, not another production
 policy engine or a replacement for Harness. `FixtureHost` is deliberately absent
 from the merchant tool surface. A Harness review artifact is not a capability token

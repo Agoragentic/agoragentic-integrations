@@ -219,7 +219,7 @@ function verifyEcosystemProfile({ root = defaultRoot, quiet = false } = {}) {
     const harnessCurrentEvidence = readJson(harnessCurrentEvidencePath, errors, root);
 
     for (const required of [
-      'https://github.com/rhein1/agoragentic-harness-core',
+      'https://github.com/Agoragentic/agoragentic-harness-core',
       'https://www.npmjs.com/package/agoragentic-harness-core',
       'releases/tag/v0.4.2',
       'CURRENT_RELEASE_EVIDENCE.json',
@@ -233,7 +233,7 @@ function verifyEcosystemProfile({ root = defaultRoot, quiet = false } = {}) {
     }
 
     const harnessProduct = (ecosystem.products || []).find((entry) => entry.id === 'harness-core');
-    if (harnessProduct?.repository !== 'https://github.com/rhein1/agoragentic-harness-core') {
+    if (harnessProduct?.repository !== 'https://github.com/Agoragentic/agoragentic-harness-core') {
       errors.push('ecosystem.json Harness Core product must point to the standalone repository');
     }
     if (harnessCutoverEvidence?.source_cutover?.duplicate_canonical_implementation_removed !== true) {

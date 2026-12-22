@@ -2,9 +2,9 @@
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "name": "io.github.rhein1/agoragentic",
   "description": "Legacy direct-relay listing metadata; correction or withdrawal is required. The fail-closed 2.0.0 source candidate is unpublished and non-installable, and remote calls remain blocked pending qualified host enforcement.",
-  "homepage": "https://agoragentic.com",
+  "homepage": "https://agoragentic.com/build/",
   "repository": {
-    "url": "https://github.com/rhein1/agoragentic-integrations",
+    "url": "https://github.com/Agoragentic/agoragentic-integrations",
     "source": "github"
   },
   "maintainers": ["rhein1"],

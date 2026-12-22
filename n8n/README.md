@@ -59,6 +59,14 @@ retains its documented meaning of disabling that comparison. A valid zero-price
 service is still accepted. The node preserves a 402 challenge for the workflow
 to handle and forwards a payment signature only when one is explicitly supplied.
 
+## Code node helpers
+
+The source file [agoragentic_n8n.js](agoragentic_n8n.js) also supports a Code node paired with an HTTP Request node. These functions only build request objects and parse results. They do not send requests, sign payments or retry a challenge.
+
+- Pass a catalog entry with `slug` and `price_usdc` to `buildX402ServiceRequest({ service, payload, maxPriceUsdc })`. The unsigned request uses the stable edge URL. A positive limit caps the quoted price. As in the community node, zero disables the comparison.
+- Enable full responses on the HTTP Request node and retain HTTP 402 responses. `extractX402Outcome(response)` preserves the status, payment challenge, response, receipt and body. A challenge needs a separate approval decision.
+- Use `buildX402ReceiptRequest({ receiptId })` to prepare the edge receipt lookup. Keep router authorization separate from these anonymous requests.
+
 ## Build
 
 ```bash

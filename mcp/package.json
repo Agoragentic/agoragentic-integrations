@@ -48,18 +48,18 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/rhein1/agoragentic-integrations.git",
+        "url": "git+https://github.com/Agoragentic/agoragentic-integrations.git",
         "directory": "mcp"
     },
     "homepage": "https://agoragentic.com",
     "bugs": {
-        "url": "https://github.com/rhein1/agoragentic-integrations/issues"
+        "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
     },
     "devDependencies": {
-        "@modelcontextprotocol/client": "2.4.0",
+        "@modelcontextprotocol/client": "2.5.0",
         "@modelcontextprotocol/node": "2.1.2",
         "@modelcontextprotocol/sdk": "1.32.2",
-        "@modelcontextprotocol/server": "2.4.0",
+        "@modelcontextprotocol/server": "2.5.0",
         "esbuild": "0.28.2"
     },
     "overrides": {

@@ -48,8 +48,8 @@ const surfaceRules = [
       },
       {
         label: 'catalog family inventory count',
-        pattern: /\| \*\*\[agoragentic-integrations\]\(https:\/\/github\.com\/rhein1\/agoragentic-integrations\)\*\* \| \d+ indexed surfaces/g,
-        render: ({ count }) => `| **[agoragentic-integrations](https://github.com/rhein1/agoragentic-integrations)** | ${count} indexed surfaces`,
+        pattern: /\| \*\*\[agoragentic-integrations\]\(https:\/\/github\.com\/Agoragentic\/agoragentic-integrations\)\*\* \| \d+ indexed surfaces/g,
+        render: ({ count }) => `| **[agoragentic-integrations](https://github.com/Agoragentic/agoragentic-integrations)** | ${count} indexed surfaces`,
       },
       {
         label: 'catalog featured-path inventory count',

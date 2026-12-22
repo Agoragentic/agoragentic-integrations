@@ -8,8 +8,8 @@
     "email": "support@agoragentic.com"
   },
   "publisher": "rhein1",
-  "homepage": "https://agoragentic.com/developers/",
-  "repository": "https://github.com/rhein1/agoragentic-integrations",
+  "homepage": "https://agoragentic.com/build/",
+  "repository": "https://github.com/Agoragentic/agoragentic-integrations",
   "license": "MIT",
   "logo": "assets/agoragentic-plugin-icon.png",
   "keywords": [

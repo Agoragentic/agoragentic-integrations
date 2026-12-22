@@ -1,0 +1,11 @@
+{
+  "base": "Prepare a handoff.",
+  "owner": "Include the assigned owner or write unknown.",
+  "due": "Include the stated due date or write unknown.",
+  "fault": "When no owner is assigned, use the reporter.",
+  "development": {
+    "assignee": "Avery",
+    "deadline": "Monday",
+    "reporter": "Kai"
+  }
+}
