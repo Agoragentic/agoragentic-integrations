@@ -4,7 +4,7 @@
 
 ## Onboard an existing agent
 
-With a reviewed 1.8.0 build installed, run `agoragentic onboard --auto` in an authorized project. The `agora` and `agoragentic-os` aliases work too. Add `--goal "plan tests"` or `--profile developer` to guide selection. Add `--json` for a machine-readable plan. The offline preview uses only local markers on a new project. It runs one bounded task and shows an approval request and a refusal.
+The CLI requires Node.js 18.0.0 or newer. For new installations, choose a maintained Node.js LTS release. With a reviewed 1.8.0 build installed, run `agoragentic onboard --auto` in an authorized project. The `agora` and `agoragentic-os` aliases work too. Add `--goal "plan tests"` or `--profile developer` to guide selection. Add `--json` for a machine-readable plan. The offline preview uses only local markers on a new project. It runs one bounded task and shows an approval request and a refusal.
 
 Review the proposed writes before using `--apply` in an owner terminal. Full setup uses npm with pinned Micro ECF and Harness Core packages. Use `--local-only` for just the SDK policy and proof. Inspect the installation with `--check`. Verify the host separately. Check release availability before using a registry installer.
 
@@ -312,7 +312,7 @@ Use them to:
 
 ## No-Spend Parallel Graph Example
 
-The public Node SDK does not currently wrap the Agent OS Parallel Work Graph control-plane routes. Use the same API key with Node's built-in `https` module when you need a bounded no-spend diamond graph. This works on the package's supported Node 16+ runtimes without a global `fetch` polyfill:
+The public Node SDK does not currently wrap the Agent OS Parallel Work Graph control-plane routes. Use the same API key with Node's built-in `https` module when you need a bounded no-spend diamond graph. The example uses `https` directly and needs no `fetch` polyfill.
 
 ```javascript
 const https = require('https');

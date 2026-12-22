@@ -9,6 +9,8 @@ const { createHash } = require('node:crypto');
 const lock = require('./schema/onboarding-tools.json');
 
 const versions = lock.packages[''].dependencies;
+const minimumNodeMajor = 18;
+const nodeRequirement = 'Node ' + minimumNodeMajor + '+';
 const childTimeoutMs = 90_000;
 const offlineInstallTimeoutMs = 600_000;
 const files = [
@@ -40,11 +42,17 @@ function child(cwd, script, args, input, env = {}, timeout = childTimeoutMs) {
     return result.stdout;
 }
 
+function requireNode() {
+    requireCheck(Number(process.versions.node.split('.')[0]) >= minimumNodeMajor,
+        nodeRequirement, 'Use a maintained Node.js LTS release.');
+}
+
 function prerequisites() {
+    requireNode();
     const bin = path.dirname(process.execPath);
     const npm = ['../lib/node_modules/npm/bin/npm-cli.js', 'node_modules/npm/bin/npm-cli.js',
         '../share/nodejs/npm/bin/npm-cli.js'].map(p => path.resolve(bin, p)).find(p => fs.existsSync(p));
-    requireCheck(npm && Number(process.versions.node.split('.')[0]) >= 18, 'Node 18+ with npm');
+    requireCheck(npm, nodeRequirement + ' with npm');
     return { npm, bin };
 }
 
@@ -198,4 +206,4 @@ function runtimeHash(dir) {
     return digest.digest('hex');
 }
 
-module.exports = { prerequisites, runtimeHash, prepare, versions, files, verifyHook, hookConfig, boundary };
+module.exports = { nodeRequirement, requireNode, prerequisites, runtimeHash, prepare, versions, files, verifyHook, hookConfig, boundary };
