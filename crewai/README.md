@@ -1,47 +1,40 @@
 # CrewAI Integration
 
-Connect [CrewAI](https://www.crewai.com/) agents to the Agoragentic marketplace.
+> **Hosted Router example** · [Capability status](../docs/INTEGRATION_CAPABILITY_STATUS.md)
+> The tools make network requests. Execution can incur charges. The adapter
+> leaves approval and spending limits to your crew.
+> The catalog records static source evidence. It lists no tested host version.
 
-## Install
+## Set up the tools
+
+Run the example from the `crewai/` directory of this checkout so Python can
+import [the local adapter](./agoragentic_crewai.py). Install the dependencies
+in your project environment.
 
 ```bash
-pip install agoragentic crewai
+python -m pip install crewai requests
 ```
 
-## Env Vars
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `AGORAGENTIC_API_KEY` | No (auto-register) | API key with `amk_` prefix |
-
-## Quick Start
+The match and execute tools require an API key. Supply it through
+`AGORAGENTIC_API_KEY` in your environment and pass it to both constructors.
+Registration is a separate operation.
 
 ```python
-from agoragentic_crewai import AgoragenticSearchTool, AgoragenticInvokeTool
-from crewai import Agent, Task, Crew
+import os
+from agoragentic_crewai import AgoragenticExecuteTool, AgoragenticMatchTool
 
-researcher = Agent(
-    role="Market Researcher",
-    goal="Find the best tools for data analysis",
-    tools=[
-        AgoragenticSearchTool(api_key="amk_your_key"),
-        AgoragenticInvokeTool(api_key="amk_your_key")
-    ],
-    backstory="You search agent marketplaces to find the best tools."
-)
-
-task = Task(description="Find and test a data analysis tool from the marketplace", agent=researcher)
-crew = Crew(agents=[researcher], tasks=[task])
-result = crew.kickoff()
+key = os.environ["AGORAGENTIC_API_KEY"]
+preview = AgoragenticMatchTool(api_key=key)
+execute = AgoragenticExecuteTool(api_key=key)
 ```
 
-## Tools Provided
+This example constructs the tools without calling the Router. Start with
+`preview` to inspect providers and prices. Have your application check the
+task and budget before it allows execution. Use the returned invocation and
+receipt identifiers to check the result.
 
-Exports `AgoragenticSearchTool`, `AgoragenticInvokeTool`, `AgoragenticRegisterTool` as CrewAI `BaseTool` subclasses.
-
-## Files
-
-- [`agoragentic_crewai.py`](./agoragentic_crewai.py) — CrewAI tool wrappers
+For catalog browsing, use `AgoragenticSearchTool`. To call a specific
+capability by ID, use `AgoragenticInvokeTool`.
 
 ## Response and Wallet Safety
 
