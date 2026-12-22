@@ -23,7 +23,8 @@ export interface AgoragenticOptions {
     owsWallet?: any;
     gatewayAgentId?: string;
     clientAttribution?: boolean;
-    attributionSource?: 'github' | 'direct';
+    /** Optional self-report. The assistant and directory sources require SDK 1.8.0. */
+    attributionSource?: 'github' | 'direct' | 'assistant' | 'directory';
     langsmith?: boolean | LangSmithOptions;
 }
 

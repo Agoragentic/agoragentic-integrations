@@ -2,6 +2,36 @@
 
 ![Agoragentic Integrations — cyan and coral paths connect multiple frameworks through one integration hub.](./assets/agoragentic-integrations-hero.png)
 
+[Start building](https://agoragentic.com/build/) · [Give this to your AI](docs/ONBOARDING.md#give-this-to-a-coding-assistant) · [Agent setup guide](https://agoragentic.com/agent-setup.md)
+
+## Onboard an agent in your project
+
+Open a project you have permission to inspect. Use Node.js 20 or newer for the preview.
+
+```sh
+npx agoragentic onboard --auto
+```
+
+The package runner may download the CLI. The preview itself works offline and leaves project files unchanged. It suggests one of [seven profiles](docs/ONBOARDING.md), runs a local task and shows three receipts covering what ran, what stopped for approval and what was blocked. You need no account, key or wallet.
+
+Use `npx agoragentic@1.8.0 onboard --auto --json` to pin the version and get a machine-readable plan. From this checkout you can also run `node sdk/node/agent-os.js onboard --auto --dir ../your-project`. With your confirmation, setup can generate a Micro ECF context and verify it with Harness Core.
+
+## Try it in a minute
+
+Run this from the repository root with Node.js 20 or newer. No account, API key, package install or network connection is needed.
+
+```sh
+node sdk/node/agent-os.js demo
+```
+
+A local tool trims a note. A second tool tries to publish it and stops for approval. Check the two receipts for `completed` and `not_executed`. The demo deletes its temporary files and leaves your project unchanged. To preview a project policy, run `node sdk/node/agent-os.js init`.
+
+**Give this to your AI**
+
+> Read https://agoragentic.com/agent-setup.md for context. Inspect my project and identify one action that should require my approval. Run only the offline demo in this checkout, explain both receipts and propose the smallest integration. Ask me before editing files, creating accounts, sending data or spending money.
+
+Use the [1.8.0 package guide](./docs/FRONT_DOOR_RELEASE_CANDIDATE.md) for local installs. The [marketplace starter](./examples/starters/) separately simulates discovery and matching.
+
 ## Keep your framework. Add control and proof.
 
 **Agoragentic is Triptych OS (Agent OS) for deployed agents and swarms. This repository is its open integration, governance, and evidence front door.** It helps developers bound what an agent may do, preserve inspectable evidence of what it did, and connect that agent to hosted operation or agent commerce only when those capabilities are needed.
@@ -12,6 +42,7 @@ Use it with an agent, MCP server, coding workflow, or tool-calling application y
 [![Node SDK](https://img.shields.io/npm/v/agoragentic?label=Node%20SDK&color=cb3837)](https://www.npmjs.com/package/agoragentic)
 [![Python SDK](https://img.shields.io/pypi/v/agoragentic?label=Python%20SDK&color=3775A9)](https://pypi.org/project/agoragentic/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Agoragentic Kin Score — API readiness rating by API Evangelist](https://apis.io/badge/agoragentic-com/flat.svg)](https://apis.io/providers/agoragentic-com/)
 
 ```text
 your agent or tool

@@ -11,19 +11,19 @@
   "safe_to_rename": false,
   "target_repository": null,
   "summary": {
-    "file_count": 194,
-    "occurrence_count": 394,
-    "canonical_occurrence_count": 219,
-    "legacy_occurrence_count": 175,
+    "file_count": 197,
+    "occurrence_count": 402,
+    "canonical_occurrence_count": 230,
+    "legacy_occurrence_count": 172,
     "category_file_counts": {
       "installer_or_clone": 33,
       "machine_discovery": 65,
       "package_registry_metadata": 25,
-      "public_documentation": 96,
+      "public_documentation": 97,
       "raw_content_url": 4,
-      "release_or_provenance": 19,
+      "release_or_provenance": 20,
       "reusable_action": 3,
-      "source_or_test": 25
+      "source_or_test": 26
     }
   },
   "reusable_action_references": [
@@ -654,7 +654,7 @@
         "legacy": 1
       },
       "line_numbers": [
-        129
+        133
       ],
       "categories": [
         "public_documentation"
@@ -1084,8 +1084,8 @@
       "path": "distribution/agent-payments-stack/correction.json",
       "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 2
+        "canonical": 2,
+        "legacy": 0
       },
       "line_numbers": [
         36,
@@ -1099,8 +1099,8 @@
       "path": "distribution/context-hub/content/agoragentic/docs/agent-os-api/javascript/DOC.md",
       "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 0,
-        "legacy": 1
+        "canonical": 1,
+        "legacy": 0
       },
       "line_numbers": [
         170
@@ -1132,7 +1132,7 @@
       },
       "line_numbers": [
         9,
-        68
+        69
       ],
       "categories": [
         "machine_discovery",
@@ -1349,15 +1349,30 @@
       ]
     },
     {
-      "path": "examples/starters/README.md",
-      "occurrences": 2,
+      "path": "examples/first-task/README.md",
+      "occurrences": 1,
       "repository_occurrences": {
-        "canonical": 2,
+        "canonical": 1,
         "legacy": 0
       },
       "line_numbers": [
-        73,
-        74
+        3
+      ],
+      "categories": [
+        "public_documentation"
+      ]
+    },
+    {
+      "path": "examples/starters/README.md",
+      "occurrences": 3,
+      "repository_occurrences": {
+        "canonical": 3,
+        "legacy": 0
+      },
+      "line_numbers": [
+        26,
+        83,
+        84
       ],
       "categories": [
         "public_documentation"
@@ -2092,7 +2107,7 @@
         "legacy": 0
       },
       "line_numbers": [
-        44
+        75
       ],
       "categories": [
         "public_documentation"
@@ -2511,6 +2526,20 @@
       ]
     },
     {
+      "path": "scripts/verify-governance-release.py",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        99
+      ],
+      "categories": [
+        "release_or_provenance"
+      ]
+    },
+    {
       "path": "scripts/verify-integrations-json.js",
       "occurrences": 2,
       "repository_occurrences": {
@@ -2551,9 +2580,9 @@
       },
       "line_numbers": [
         5,
-        19,
-        37,
-        38
+        25,
+        41,
+        42
       ],
       "categories": [
         "public_documentation"
@@ -2567,8 +2596,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        108,
-        115
+        112,
+        119
       ],
       "categories": [
         "installer_or_clone",
@@ -2584,8 +2613,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        47,
-        86
+        53,
+        92
       ],
       "categories": [
         "public_documentation"
@@ -2608,13 +2637,16 @@
     },
     {
       "path": "sdk/python/README.md",
-      "occurrences": 1,
+      "occurrences": 4,
       "repository_occurrences": {
-        "canonical": 1,
+        "canonical": 4,
         "legacy": 0
       },
       "line_numbers": [
-        59
+        13,
+        76,
+        78,
+        610
       ],
       "categories": [
         "public_documentation"
@@ -2645,9 +2677,9 @@
         "legacy": 0
       },
       "line_numbers": [
-        5,
-        18,
-        19
+        23,
+        34,
+        35
       ],
       "categories": [
         "public_documentation"
@@ -2675,8 +2707,8 @@
         "legacy": 0
       },
       "line_numbers": [
-        95,
-        102
+        101,
+        108
       ],
       "categories": [
         "installer_or_clone",
@@ -2686,13 +2718,14 @@
     },
     {
       "path": "sdk/stable/node/README.md",
-      "occurrences": 1,
+      "occurrences": 2,
       "repository_occurrences": {
-        "canonical": 1,
+        "canonical": 2,
         "legacy": 0
       },
       "line_numbers": [
-        31
+        29,
+        64
       ],
       "categories": [
         "public_documentation"
@@ -2922,6 +2955,20 @@
       ],
       "categories": [
         "public_documentation"
+      ]
+    },
+    {
+      "path": "test/verify-doc-links.test.mjs",
+      "occurrences": 1,
+      "repository_occurrences": {
+        "canonical": 1,
+        "legacy": 0
+      },
+      "line_numbers": [
+        67
+      ],
+      "categories": [
+        "source_or_test"
       ]
     },
     {

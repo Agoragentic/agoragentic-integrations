@@ -46,3 +46,77 @@ jobs:
           python --version
           python -m unittest discover -s agent-os/harness-evolution/rrsi/tests -v
           python agent-os/harness-evolution/rrsi/preview.py agent-os/harness-evolution/rrsi/fixture.json
+
+  harness2-offline:
+    name: Harness² synthetic replay (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Preserve locked source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Fetch the pinned recursion engine
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: google-research/harness2
+          ref: 6868817518876de8fd170c6a8354daca273b6191
+          path: .inputs/google
+          persist-credentials: false
+          sparse-checkout: harness2/core
+      - name: Fetch the pinned receipt adapter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Agoragentic/agoragentic-harness-core
+          ref: 19b4d707996bc25cc67084c43a27687ac2c423a4
+          path: .inputs/harness
+          persist-credentials: false
+          sparse-checkout: src/evaluations
+      - name: Fetch the pinned Desktop evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Agoragentic/agoragentic-desktop
+          ref: 36cdbb6ef5916cc51afe9ed0c5ee9bff5e904ad9
+          path: .inputs/desktop
+          persist-credentials: false
+          sparse-checkout: src
+      - name: Assemble the public source subset for the offline loader
+        shell: python -I -B -S {0}
+        run: |
+          import json
+          import subprocess
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          pins = json.loads(Path("agent-os/harness-evolution/harness2/upstream.lock.json").read_bytes())
+          with ZipFile("sources.zip", "x") as archive:
+              for project in ("google", "harness", "desktop"):
+                  root = Path(".inputs") / project
+                  ref = "HEAD^{tree}" if project == "desktop" else "HEAD"
+                  expected = pins[project]["tree" if project == "desktop" else "revision"]
+                  actual = subprocess.check_output(["git", "-C", root, "rev-parse", ref], text=True)
+                  if actual.strip() != expected:
+                      raise ValueError("Wrong checkout for " + project)
+                  if project != "desktop":
+                      for rel in pins[project]["sha256"]:
+                          source = (root / rel).resolve()
+                          source.relative_to(root.resolve())
+                          archive.write(source, "Agoragentic-Harness2-Pilot/vendor/" + project + "/" + rel)
+      - name: Exercise factual rejection and review without model calls
+        run: python -I -B -S agent-os/harness-evolution/harness2/test_offline.py --pilot sources.zip --desktop .inputs/desktop
+      - name: Reproduce the complete report
+        run: |
+          python -I -B -S agent-os/harness-evolution/harness2/preview.py --pilot sources.zip --desktop .inputs/desktop --output report.json
+          python -I -B -S agent-os/harness-evolution/harness2/preview.py --pilot sources.zip --desktop .inputs/desktop --verify report.json

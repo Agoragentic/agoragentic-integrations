@@ -8,8 +8,8 @@
   "source_attestation": {
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
-    "files": 150,
-    "sha256": "sha256:080c6b2ecb4350efb41c831d483fa80a8e9e1359535f1fe10c58bc9da18e916f"
+    "files": 151,
+    "sha256": "sha256:646291fef5306ba8a818a4b3c4014af9e893b973252480ed5aa5a3ae60f9af56"
   },
   "reviewed_sources": [
     {
@@ -643,6 +643,11 @@
       "sha256": "sha256:5732815c02b58c759b09b18cffc602e03240a0c7f147185ce7c386727f18e75b"
     },
     {
+      "path": "risk-fork/src/mcp-source-test-evidence.mjs",
+      "bytes": 3320,
+      "sha256": "sha256:5b4e48eebcfd7a5aadcfe60f60b029b69c03a5de5604b7cee92865c80ed5c818"
+    },
+    {
       "path": "risk-fork/src/mcp-transport-contract.mjs",
       "bytes": 42492,
       "sha256": "sha256:980bdf7e971c6a702bfbdc25f4bdc6460435ff9e44d8ce10ba5be74b9baed0d4"
@@ -859,7 +864,10 @@
     "RISK_FORK_MCP_HOST_DIAGNOSTIC_CODES",
     "RISK_FORK_MCP_PHASE_PLAN_REQUEST_SCHEMA",
     "RISK_FORK_MCP_PHASE_PLAN_SCHEMA",
+    "RISK_FORK_MCP_SOURCE_TEST_TOOL_EVIDENCE_SCHEMA",
+    "RISK_FORK_MCP_TRANSPORT_EVIDENCE_SCHEMA",
     "RISK_FORK_MCP_TRANSPORT_RESULT_SCHEMA",
+    "RISK_FORK_MCP_WIRE_METADATA_EVIDENCE_SCHEMA",
     "RISK_FORK_SKILLSPECTOR_VERIFIER_SCHEMA",
     "RISK_FORK_TRUSTED_DESCRIPTOR_REQUEST_SCHEMA",
     "RISK_FORK_TRUSTED_DESCRIPTOR_SCHEMA",
@@ -915,6 +923,8 @@
     "createMcpInterceptionPlan",
     "createMcpPortableHandlePreEffectBoundary",
     "createMcpPortableHandleRegistry",
+    "createMcpTransportResult",
+    "createMcpWireResultMetadataEvidence",
     "createPostgresAuthorityPool",
     "createPostgresManagedServiceStore",
     "createPostgresWorkerDeliveryStore",
@@ -924,6 +934,7 @@
     "createRiskForkMcpChildOperation",
     "createRiskForkMcpHostAdapter",
     "createRiskForkMcpPhasePlan",
+    "createRiskForkMcpSourceTestToolEvidence",
     "createSavepointCapsule",
     "createTrustedMcpServerVerifier",
     "createTrustedRiskDescriptor",
@@ -964,6 +975,7 @@
     "validateCommitCandidate",
     "validateE2BQualificationEvidence",
     "validateHistoricalE2BQualificationEvidenceV2",
+    "validateRiskForkMcpSourceTestToolEvidence",
     "verifyCleanupVerificationEvidence",
     "verifyCommitArtifact",
     "verifyE2BExternalQualificationObservation",
@@ -2993,8 +3005,8 @@
     {
       "path": "risk-fork-hosted-mcp/src/index.mjs",
       "source": "package_source",
-      "bytes": 8251,
-      "sha256": "sha256:549e16d25f0985041b93ba6210cbb9ecd90d8c45b2fe2c0b279d617f0876b6f9"
+      "bytes": 8680,
+      "sha256": "sha256:3302c00f44e3a569403302e78990bb9af2b644f5c97a4319637af2b8c0406982"
     },
     {
       "path": "risk-fork-hosted-mcp/src/pg-native-disabled.js",
@@ -3441,6 +3453,12 @@
       "sha256": "sha256:5732815c02b58c759b09b18cffc602e03240a0c7f147185ce7c386727f18e75b"
     },
     {
+      "path": "risk-fork/src/mcp-source-test-evidence.mjs",
+      "source": "reviewed_source",
+      "bytes": 3320,
+      "sha256": "sha256:5b4e48eebcfd7a5aadcfe60f60b029b69c03a5de5604b7cee92865c80ed5c818"
+    },
+    {
       "path": "risk-fork/src/mcp-transport-contract.mjs",
       "source": "reviewed_source",
       "bytes": 42492,
@@ -3745,8 +3763,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4244182,
-    "sha256": "sha256:6bab8936bf0a2cf24b6ef0a0ef75c5f2b1bae4932375acb0d7101bbb9a0ccc63"
+    "bytes": 4251706,
+    "sha256": "sha256:3e74f0b4daafdb4918cf77c5c9970c4841d8286fbbe2268a4e6596b4cab24069"
   },
   "packaged_assets": [
     {

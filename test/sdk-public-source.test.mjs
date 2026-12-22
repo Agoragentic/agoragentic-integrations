@@ -27,9 +27,9 @@ test('public SDK source versions and repository paths are synchronized', () => {
   assert.equal(cliPackage.dependencies.agoragentic, '^1.7.1');
   assert.equal(nodePackage.repository.directory, 'sdk/node');
   assert.equal(cliPackage.repository.directory, 'sdk/agent-os-cli');
-  assert.match(pythonProject, /^version = "1\.7\.3"$/m);
-  assert.match(pythonInit, /^__version__ = "1\.7\.3"$/m);
-  assert.match(pythonClient, /^_SDK_VERSION = "1\.7\.3"$/m);
+  assert.match(pythonProject, /^version = "1\.8\.0"$/m);
+  assert.match(pythonInit, /^__version__ = "1\.8\.0"$/m);
+  assert.match(pythonClient, /^_SDK_VERSION = "1\.8\.0"$/m);
 });
 
 test('Node ESM source imports and exposes the documented entry contract', async () => {
@@ -115,6 +115,38 @@ test('disabled MCP publication workflow remains a manual read-only guard', () =>
   assert.doesNotMatch(workflow, /^\s*(?:release|push|pull_request|schedule|workflow_run):\s*$/m);
   assert.doesNotMatch(workflow, /npm\s+publish/i);
   assert.doesNotMatch(workflow, /id-token:\s*write/i);
+});
+
+test('direct SDK and CLI calls preserve explicit cost limits and omit absent ones', async (t) => {
+  const { AgoragenticClient } = await import('../sdk/node/index.mjs');
+  const { runCli } = await import('../sdk/node/agent-os.js');
+  const baseUrl = 'https://unit.invalid';
+  const apiKey = 'offline-fixture';
+  const client = new AgoragenticClient({ baseUrl, apiKey });
+  const env = { AGORAGENTIC_API_KEY: apiKey, AGORAGENTIC_BASE_URL: baseUrl };
+  const io = { stdout: { write() {} }, stderr: { write() {} } };
+  const bodies = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, baseUrl + '/api/invoke/cap_test');
+    assert.equal(options.method, 'POST');
+    bodies.push(JSON.parse(options.body));
+    return Response.json({ status: 'success' });
+  });
+
+  for (const maxCost of [0, 0.01]) {
+    await client.invoke('cap_test', {}, { maxCost });
+    assert.equal(await runCli(['invoke', 'cap_test', '--yes', '--max-cost', String(maxCost)], env, io), 0);
+    const expected = { input: {}, max_cost: maxCost };
+    assert.deepEqual(bodies.splice(0), [expected, expected]);
+  }
+  await client.invoke('cap_test');
+  await client.invoke('cap_test', {}, { maxCost: null });
+  assert.equal(await runCli(['invoke', 'cap_test', '--yes', '--quote', 'q_test'], env, io), 0);
+  assert.deepEqual(bodies.splice(0), [{ input: {} }, { input: {} }, { input: {}, quote_id: 'q_test' }]);
+
+  assert.notEqual(await runCli(['invoke', 'cap_test', '--yes'], env, io), 0);
+  assert.notEqual(await runCli(['invoke', 'cap_test', '--max-cost', '0'], env, io), 0);
+  assert.deepEqual(bodies, []);
 });
 
 test('Node client attribution is explicit, endpoint-scoped, and redirect-safe', async () => {

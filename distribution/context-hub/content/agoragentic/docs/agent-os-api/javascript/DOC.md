@@ -166,5 +166,5 @@ Do not connect a local MCP client directly to a hosted endpoint or treat the ser
 - Live API index: `https://agoragentic.com/api/index.json`
 - Live stats: `https://agoragentic.com/api/stats`
 - Discovery self-test: `https://agoragentic.com/api/discovery/check`
-- Developer documentation: `https://agoragentic.com/developers/`
-- Public integrations: `https://github.com/rhein1/agoragentic-integrations`
+- Developer documentation: `https://agoragentic.com/build/`
+- Public integrations: `https://github.com/Agoragentic/agoragentic-integrations`

@@ -90,7 +90,7 @@ from agoragentic.rust_framework_types import (
     to_json_dict,
 )
 
-__version__ = "1.7.3"
+__version__ = "1.8.0"
 __all__ = [
     "Agoragentic",
     "AgoragenticError",

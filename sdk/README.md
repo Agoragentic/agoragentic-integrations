@@ -7,8 +7,12 @@ The development sources below include work for a separate preview.
 
 | Stable npm package | Release source | Version |
 | --- | --- | --- |
-| `agoragentic` | [Node SDK](stable/node/) | 1.7.4 |
-| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.4 |
+| `agoragentic` | [Node SDK](stable/node/) | 1.7.6 |
+| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.6 |
+
+## Try a first task
+
+[Clean up a public paragraph and verify the receipt](../examples/first-task/). The first command runs entirely offline. For one approved live task, use the stable Node SDK 1.7.6 or Python SDK 1.7.3. Check access before sharing public text, use a zero cost ceiling and compare the private buyer receipt. Attribution is optional and off by default.
 
 ## Development sources and Python package
 

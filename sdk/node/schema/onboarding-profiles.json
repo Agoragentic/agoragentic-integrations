@@ -1,0 +1,62 @@
+{
+  "schema": "agoragentic.onboarding-profiles.v1",
+  "profiles": {
+    "explorer": {
+      "label": "Explorer",
+      "goal": "Inventory local project markers and propose the first read-only check.",
+      "first": "project.inventory",
+      "review": []
+    },
+    "developer": {
+      "label": "Developer",
+      "goal": "Build a local test plan before editing the project.",
+      "first": "test.plan",
+      "review": [
+        "file.edit",
+        "tests.run",
+        "process.run"
+      ]
+    },
+    "repository-maintainer": {
+      "label": "Repository maintainer",
+      "goal": "Draft a review summary locally before proposing a repository change.",
+      "first": "pr.draft",
+      "review": [
+        "file.edit",
+        "tests.run"
+      ]
+    },
+    "researcher": {
+      "label": "Researcher",
+      "goal": "Prepare a research outline with references to available project markers.",
+      "first": "research.outline",
+      "review": [
+        "source.inspect"
+      ]
+    },
+    "autonomous-operator": {
+      "label": "Autonomous operator",
+      "goal": "Prepare one bounded work cycle with a stop condition.",
+      "first": "cycle.plan",
+      "review": [
+        "cycle.start"
+      ]
+    },
+    "marketplace-buyer": {
+      "label": "Marketplace buyer",
+      "goal": "Prepare a zero-cost capability search and quote request.",
+      "first": "quote.plan",
+      "review": [
+        "quote.request"
+      ]
+    },
+    "agent-creator": {
+      "label": "Agent creator",
+      "goal": "Draft a local child-agent plan with no inherited execution authority.",
+      "first": "child.plan",
+      "review": [
+        "child.review"
+      ]
+    }
+  }
+}

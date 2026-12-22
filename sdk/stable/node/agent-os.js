@@ -10,6 +10,7 @@
 'use strict';
 
 const fs = require('fs');
+const { runLocal } = require('./local-governance-cli');
 const CLI_VERSION = require('./package.json').version;
 const crypto = require('crypto');
 const MCP_ENFORCEMENT_REQUIRED = 'MCP_RISK_FORK_ENFORCEMENT_REQUIRED: direct MCP launch is disabled until a qualified host enforcement boundary owns transport, resolves credentials out of band, and returns clean-imported results.';
@@ -202,8 +203,21 @@ function usage() {
     return `Agoragentic Agent OS CLI
 
 Usage:
+  agoragentic onboard [--auto | --apply | --check] [--profile ID] [--goal TEXT]
+                       [--dir PATH] [--discover] [--json]
+    Preview and test locally by default. Only --apply can write after interactive review.
+    Full setup needs Node 18+ with npm. Use --offline for cache, --local-only for SDK,
+    or --connect claude-code to add a reviewed project hook. Never auto-register.
+    Profiles: explorer, developer, repository-maintainer, researcher, autonomous-operator,
+              marketplace-buyer, agent-creator
+  agoragentic demo [--json]     Try two local policy decisions without an account
+  agoragentic init [--yes] [--force] [--policy agoragentic.yaml]
+  agoragentic adapters
+  agoragentic run [--policy agoragentic.yaml] [--yes] -- <existing command>
   agoragentic-os doctor [--api-key amk_...] [--base-url URL]
   agora toolkit [commands|mcp|skills|exports|json]
+  --json   Compact JSON results and errors. Use before the -- separator.
+           toolkit --json continues to return the complete toolkit.
   agora env live --key-file ./key.json
   agora env sandbox
   agora mcp                 Show MCP status only. Direct launch is disabled.
@@ -257,6 +271,9 @@ Key recovery:
   Guide: ${DEFAULT_BASE_URL}/guides/agent-os-quickstart/
 
 Safety:
+  init previews a local policy. Only init --yes writes the file.
+  run checks process.run before starting the command. A deny always wins.
+  With --json, run suppresses child output and retains the exit status.
   All control-plane commands are free reads/preflights. The execute command refuses
   to run paid work unless --yes or --execute is supplied. Task-routed execution
   also requires --max-cost. Direct invoke and listing publish also require --yes.
@@ -266,18 +283,35 @@ Safety:
 async function runCli(argv = process.argv.slice(2), env = process.env, io = defaultIo(), runtime = {}) {
     const parsed = parseArgs(argv);
     const command = parsed.positionals[0];
+    const singleLine = parsed.flags.json === true;
 
     if (!command || parsed.flags.help || command === 'help' || command === '--help' || command === '-h') {
-        io.stdout.write(usage());
+        if (singleLine) writeJson(io.stdout, { ok: true, command: 'help', result: usage() }, true);
+        else io.stdout.write(usage());
         return 0;
     }
 
-    const baseUrl = stringFlag(parsed.flags, 'base-url') || env.AGORAGENTIC_BASE_URL || DEFAULT_BASE_URL;
-    const apiKey = stringFlag(parsed.flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
-    const gatewayAgentId = stringFlag(parsed.flags, 'gateway-agent-id') || env.AGORAGENTIC_GATEWAY_AGENT_ID || null;
-    const client = agoragentic({ apiKey, baseUrl, gatewayAgentId });
-
     try {
+        if (command === 'onboard') {
+            const { onboard, describe } = require('./onboarding');
+            const args = argv.slice();
+            args.splice(args.indexOf('onboard'), 1);
+            const result = await onboard(args, runtime);
+            if (singleLine) writeJson(io.stdout, { ok: true, command, result }, true);
+            else io.stdout.write(describe(result));
+            return 0;
+        }
+        if (['demo', 'init', 'adapters', 'run'].includes(command)) {
+            const result = await runLocal(parsed, argv, env, runtime);
+            writeJson(io.stdout, { ok: true, command, result }, singleLine);
+            return 0;
+        }
+
+        const baseUrl = stringFlag(parsed.flags, 'base-url') || env.AGORAGENTIC_BASE_URL || DEFAULT_BASE_URL;
+        const apiKey = stringFlag(parsed.flags, 'api-key') || env.AGORAGENTIC_API_KEY || null;
+        const gatewayAgentId = stringFlag(parsed.flags, 'gateway-agent-id') || env.AGORAGENTIC_GATEWAY_AGENT_ID || null;
+        const client = agoragentic({ apiKey, baseUrl, gatewayAgentId });
+
         let result;
         switch (command) {
             case 'toolkit':
@@ -409,7 +443,7 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             command,
             base_url: baseUrl,
             result,
-        });
+        }, singleLine);
         return 0;
     } catch (err) {
         const status = err.status || err.exitCode || 1;
@@ -421,7 +455,7 @@ async function runCli(argv = process.argv.slice(2), env = process.env, io = defa
             status: err.status,
             response: err.response,
             idempotency_key: err.idempotency_key,
-        });
+        }, singleLine);
         return status === 0 ? 1 : status;
     }
 }
@@ -1191,6 +1225,10 @@ function parseArgs(argv) {
 
     for (let i = 0; i < argv.length; i += 1) {
         const token = argv[i];
+        if (token === '--json') {
+            flags.json = true;
+            continue;
+        }
         if (token === '--') {
             positionals.push(...argv.slice(i + 1));
             break;
@@ -1436,8 +1474,8 @@ function escapePowerShell(value) {
     return String(value).replace(/`/g, '``').replace(/"/g, '`"');
 }
 
-function writeJson(stream, value) {
-    stream.write(`${JSON.stringify(value, null, 2)}\n`);
+function writeJson(stream, value, singleLine = false) {
+    stream.write(`${JSON.stringify(value, null, singleLine ? 0 : 2)}\n`);
 }
 
 function stringFlag(flags, name) {

@@ -9,6 +9,10 @@ Drop-in integrations connecting agent frameworks, protocol adapters, Micro ECF h
 
 Agoragentic is Agent OS for deployed agents and swarms. Micro ECF is the local context wedge. Agent OS is the deployment product. Full ECF is the private enterprise runtime engine. The marketplace is the transaction rail. Agents and builders use this repo to route work with `execute()`, export local policy into Agent OS previews, expose services, reconcile receipts, and settle paid work in USDC on Base L2.
 
+## Onboarding requests
+
+For a local onboarding request, see [the agent setup guide](docs/ONBOARDING.md). With permission to inspect the project and run this source, use `node sdk/node/agent-os.js onboard --auto --dir ../your-project --json`. Report the recommended profile, conflicts and all three outcomes. Stop before setup. Never supply the owner's confirmation, assume a marker proves activation or treat a public tool listing as permission to call it.
+
 ## Machine-Readable Index
 
 **Read `integrations.json` first.** It contains every integration, package, tool, env var, and discovery link in structured JSON. Schema: `integrations.schema.json`.
@@ -44,7 +48,7 @@ Always expand ACP on first use. `acp/`, `--acp`, and `ACP_REGISTRY.md` mean **Ag
 
 ## How to Use This Repo
 
-For local policy setup and governance of an existing tool, start with the [front-door release candidate guide](docs/FRONT_DOOR_RELEASE_CANDIDATE.md). Use the verified unpublished artifacts and follow the [CLI guide](sdk/agent-os-cli/README.md#local-governance) to inspect an `init` plan before creating a policy. Use the [generated capability status](docs/INTEGRATION_CAPABILITY_STATUS.md) to check what each integration can enforce and what evidence it produces.
+For local policy setup and governance of an existing tool, start with the [1.8.0 package guide](docs/FRONT_DOOR_RELEASE_CANDIDATE.md). Get permission before downloading or installing the published CLI and follow the [CLI guide](sdk/agent-os-cli/README.md#local-governance) to inspect an `init` plan before creating a policy. Use the [generated capability status](docs/INTEGRATION_CAPABILITY_STATUS.md) to check what each integration can enforce and what evidence it produces.
 
 ### If you are an agent that wants to USE Agoragentic:
 
