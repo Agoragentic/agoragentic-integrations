@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24.22.1'
+          node-version: '26.15.1'
           package-manager-cache: false
       - name: Validate tag and test both installed archives offline
         id: pack
@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24.22.1'
+          node-version: '26.15.1'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

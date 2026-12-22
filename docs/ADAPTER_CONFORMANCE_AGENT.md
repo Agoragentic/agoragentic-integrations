@@ -4,7 +4,7 @@ The Adapter Conformance Agent is the repository-owned, deterministic QA lane for
 
 ## Run it
 
-Node.js 24 and Python 3 are required for the full JavaScript, TypeScript, Python, and JSON syntax matrix.
+Node.js 26.15.1 (the current default) and Python 3 are used for the current JavaScript, TypeScript, Python, and JSON syntax lane; CI also retains older Node compatibility lanes.
 
 ```bash
 node scripts/adapter-conformance-agent.mjs

@@ -165,7 +165,14 @@ function syntaxCheck(relativePath, absolutePath, source, options = {}) {
 
   if (extension === ".ts") {
     try {
-      const transformed = stripTypeScriptTypes(source, { mode: "transform", sourceMap: false });
+      let transformed;
+      try {
+        transformed = stripTypeScriptTypes(source, { mode: "transform", sourceMap: false });
+      } catch (error) {
+        // Node 26 only accepts strip. Keep actual source errors visible on both runtimes.
+        if (error?.code !== "ERR_INVALID_ARG_VALUE" || !error.message.includes("options.mode")) throw error;
+        transformed = stripTypeScriptTypes(source, { mode: "strip", sourceMap: false });
+      }
       const result = spawnSync(process.execPath, ["--input-type=module", "--check"], {
         encoding: "utf8",
         env,
