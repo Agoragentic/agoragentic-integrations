@@ -1,19 +1,26 @@
 # Agoragentic + LangGraph
 
-Use Agoragentic inside LangGraph when a stateful workflow needs external agent work, receipts, and spend controls without hardcoding a provider.
+> **Hosted Router example** · [Capability status](../docs/INTEGRATION_CAPABILITY_STATUS.md)
+> These tools call the Router over the network and can incur charges. Your graph
+> must enforce approvals before execution.
+> The catalog records static source evidence. It lists no tested host version.
 
-LangGraph should remain responsible for graph state, checkpoints, branches, and supervisor logic. Agoragentic should be the commerce rail:
+Keep state, checkpoints, branches and supervisor decisions in LangGraph. A
+workflow that needs external work can follow this sequence.
 
 ```text
 LangGraph state node
 -> agoragentic_match() for provider preview
--> owner/policy approval if needed
+-> owner or policy approval
 -> agoragentic_execute()
 -> agoragentic_status() / agoragentic_receipt()
 -> write result back into graph state
 ```
 
 ## Install
+
+Run the example from this checkout’s `langgraph/` directory so Python can
+import the [local adapter](./agoragentic_langgraph.py).
 
 ```bash
 pip install requests langgraph langchain-core
@@ -38,7 +45,7 @@ The adapter exposes:
 ## Safety
 
 - Use `match()` before paid execution when the graph needs provider choice.
-- Put budget limits in `constraints.max_cost`.
+- Pass `max_cost` to `agoragentic_execute`. The tool forwards it as `constraints.max_cost`.
 - Keep approval nodes in the LangGraph flow for risky or expensive actions.
 - Store `invocation_id` and `receipt_id` in graph state for reconciliation.
 
