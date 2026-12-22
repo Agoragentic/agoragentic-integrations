@@ -455,7 +455,11 @@ function describe(result) {
         'First local result: ' + JSON.stringify(proof.result),
         ...proof.receipts.map(r => r.decision.decision.toUpperCase() + '  ' + r.action + '  ' + r.outcome),
         'Budget: 0. No paid execution, deployment, publication or automatic registration.',
-        'Public discovery: ' + discovery.status + (discovery.public_tools?.length ? ' · ' + discovery.public_tools.join(', ') : ''),
+        ...(discovery.status === 'metadata_only' ? [
+            'Public MCP catalog · anonymous tool names shown: ' + discovery.public_tools.length,
+            ...(discovery.public_tools.length ? [discovery.public_tools.join(', ')] : []),
+            'Discovery grants no execution permission. A custody freeze can hide configured tools and pause paid execution.',
+        ] : ['Public discovery: ' + discovery.status]),
         'Context: ' + readiness.context + '. Hook: ' + readiness.hook + '. Host activation unverified.',
         ...(result.request ? ['If approved: ' + result.request.requires + ' · ' + result.request.package_source + ' · ' + result.request.host] : []),
         mode === 'preview' ? 'Preview only. No workspace writes. Use --json for the setup request and temporary receipts.' : 'Local setup verified.',

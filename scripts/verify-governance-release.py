@@ -1,4 +1,4 @@
-"""Verify the local 1.8.0 release archives in a disposable, offline consumer."""
+"""Verify the npm 1.8.1 and Python 1.8.0 archives in a disposable, offline consumer."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,8 @@ import venv
 import zipfile
 
 
-VERSION = "1.8.0"
+NPM_VERSION = "1.8.1"
+PYTHON_VERSION = "1.8.0"
 
 
 def run(command, cwd, *, capture=False):
@@ -24,10 +25,10 @@ def run(command, cwd, *, capture=False):
 
 
 def verify(directory):
-    sdk = directory / f"agoragentic-{VERSION}.tgz"
-    cli = directory / f"agoragentic-os-{VERSION}.tgz"
-    wheel = directory / f"agoragentic-{VERSION}-py3-none-any.whl"
-    source = directory / f"agoragentic-{VERSION}.tar.gz"
+    sdk = directory / f"agoragentic-{NPM_VERSION}.tgz"
+    cli = directory / f"agoragentic-os-{NPM_VERSION}.tgz"
+    wheel = directory / f"agoragentic-{PYTHON_VERSION}-py3-none-any.whl"
+    source = directory / f"agoragentic-{PYTHON_VERSION}.tar.gz"
     artifacts = [sdk, cli, wheel, source]
     if set(directory.iterdir()) != set(artifacts) or any(
             not f.is_file() or f.is_symlink() for f in artifacts):
@@ -47,6 +48,11 @@ def verify(directory):
         if json.loads(sdk_demo)["result"]["published"] is not False:
             raise RuntimeError("The SDK-only demo did not stop publication")
         run([*install, str(sdk), str(cli)], project, capture=True)
+        for name in ("agoragentic", "agoragentic-os"):
+            manifest = project / "node_modules" / name / "package.json"
+            package = json.loads(manifest.read_text(encoding="utf8"))
+            if package["name"] != name or package["version"] != NPM_VERSION:
+                raise RuntimeError(f"Unexpected installed package for {name}")
         for alias in ("agoragentic", "agora", "agoragentic-os"):
             args = [npm, "exec", "--offline", "--", alias, "demo", "--json"]
             result = json.loads(run(args, project, capture=True))["result"]
@@ -87,14 +93,14 @@ assert govern(str.strip, action="note.trim", policy=policy)(" " + secret) == sec
 raw = [p.read_text(encoding="utf8") for p in Path(".agoragentic/receipts").glob("*.json")]
 assert len(raw) == 2 and all(secret not in r for r in raw)
 assert {json.loads(r)["outcome"] for r in raw} == {"not_executed", "completed"}
-""", VERSION], project)
+""", PYTHON_VERSION], project)
         # Compare all package files, ignoring wheel timestamps and build metadata.
         run([sys.executable, "-I", "-m", "pip", "wheel", "--no-index", "--no-build-isolation",
              "--no-deps", "--wheel-dir", str(project), str(source)], project, capture=True)
         def payload(archive):
             with zipfile.ZipFile(archive) as package:
                 # PyPI resolves README links against pypi.org, outside the source tree.
-                metadata = package.read(f"agoragentic-{VERSION}.dist-info/METADATA").decode("utf8")
+                metadata = package.read(f"agoragentic-{PYTHON_VERSION}.dist-info/METADATA").decode("utf8")
                 links = set(re.findall(r"\]\(([^)\s]+)", metadata))
                 repo = "https://github.com/Agoragentic/agoragentic-integrations/blob/main/"
                 if not {repo + "docs/ONBOARDING.md", repo + "mcp/README.md"} <= links:
@@ -105,7 +111,7 @@ assert {json.loads(r)["outcome"] for r in raw} == {"not_executed", "completed"}
                         if name.startswith("agoragentic/")}
         if payload(wheel) != payload(project / wheel.name):
             raise RuntimeError("Python sdist and wheel have different package contents")
-    return {"version": VERSION, "offline_install_verified": True, "publication_performed": False,
+    return {"version": NPM_VERSION, "python_version": PYTHON_VERSION, "offline_install_verified": True, "publication_performed": False,
             "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts}}
 
 

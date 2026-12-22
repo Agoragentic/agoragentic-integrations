@@ -55,6 +55,18 @@ Confirm only if the absolute directory, packages, host and files match your inte
 - Add `--connect claude-code` to the full setup only for an approved project. This creates `AGORAGENTIC.md`, a project `.claude/settings.local.json` PreToolUse hook and a retained runtime under `~/.agoragentic-hosts/`. It refuses existing local settings. It can restrict the whole project session. Only a matching marker report can be auto-allowed. Other eligible reads and selected edits require review. Shell calls, network tools and delegation are denied. A stricter Harness decision wins. Verify a benign read and blocked action inside your actual host before relying on it. Review the runtime's `decisions.jsonl` for local decisions. They do not prove execution.
 - Add `--discover` only with permission to contact the [public MCP catalog](https://agoragentic.com/.well-known/mcp/server.json). This optional GET sends no project or goal data and returns only anonymous tool names. Unavailability leaves local proof intact. For separate host setup, review the [agent guide](https://agoragentic.com/agent-setup.md). Registration, account linking, external calls and settlement each need separate authorization.
 
+### Installing through a proxy
+
+The 1.8.1 source adds proxy support to the pinned npm install. The published 1.8.0 installer uses a clean npm environment without proxy settings. Use a prefilled cache with `--offline` on 1.8.0 if the registry requires a proxy.
+
+For 1.8.1, set `HTTPS_PROXY` in the launching terminal to an approved HTTP or HTTPS origin such as `http://proxy.example:8080`. Use `HTTP_PROXY` as a fallback. Lowercase equivalents work too. Keep both spellings consistent if you set both. npm receives the selected origin and any `NO_PROXY` host list. A matching exclusion can send registry traffic directly. Check exclusions with your network administrator.
+
+Keep credentials, paths and query parameters out of the proxy URL. Setup rejects unsafe settings before starting npm. It ignores project and user npm configuration, tokens and custom TLS overrides. For authenticated proxies use an approved prefilled cache and `--offline`. Keep certificate verification enabled. Neither offline installation nor the local hook probes receive proxy settings. The initial `npx` package download is a separate step.
+
+### Reading the MCP catalog
+
+`onboard --discover` lists anonymous names from the public catalog at the time of the request. `agora toolkit mcp` describes configured tools. A custody freeze can withhold configured tools and pause paid execution. Neither list grants execution permission. `agora mcp` reports the local transport status and cannot start a direct session.
+
 ## Inspect or remove the installation
 
 Inspect `.agoragentic/onboarding/proof.json` for the original three receipts. A repeat check produces fresh ephemeral examples. It compares the local policy, generated files, marker summary and any retained runtime with the recorded installation. Local snapshots can detect drift. They are unsigned and do not attest host enforcement. Repeating the same setup verifies existing files without replacing them. Existing unrelated policies and changed installations require manual review.

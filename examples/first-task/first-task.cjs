@@ -51,8 +51,8 @@ async function read(pathname, key) {
 }
 const consentSources = new Map(['direct','github','assistant','directory'].map(source => ['--opt-in-'+source,source]));
 function checkSdkVersion(version, source) {
-  if (version === '1.8.0') return;
-  if (version !== '1.7.6') safe('Use the reviewed Node SDK 1.7.6 or the verified 1.8.0 build.');
+  if (version === '1.8.0' || version === '1.8.1') return;
+  if (version !== '1.7.6') safe('Use a reviewed Node SDK build (1.8.0, 1.8.1 or legacy 1.7.6).');
   if (source === 'assistant' || source === 'directory')
     safe('This optional source needs SDK 1.8.0. No task was sent. Omit the flag to use 1.7.6 without attribution.');
 }

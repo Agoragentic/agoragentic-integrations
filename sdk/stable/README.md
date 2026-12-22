@@ -1,12 +1,11 @@
 # Stable npm releases
 
-The 1.8.0 [Node SDK](node) includes the `agoragentic` CLI, both previous
+The 1.8.1 candidate for the [Node SDK](node) includes the `agoragentic` CLI, both previous
 aliases, a local demonstration and the `agoragentic/governance` export.
-The [Agent OS CLI](agent-os-cli) compatibility wrapper requires SDK 1.8.0
+The [Agent OS CLI](agent-os-cli) compatibility wrapper requires SDK 1.8.1
 or a compatible newer version. Both preserve compact JSON and zero budgets.
 Use the [offline release checks](../../docs/FRONT_DOOR_RELEASE_CANDIDATE.md)
-before release. Neither package launches MCP. Registry availability requires
-separate verification.
+before release. Neither package launches MCP. The published baseline is 1.8.0. Verify registry availability before using the candidate tags below.
 
 Both packages start from the published npm 1.7.2 archives. The SDK retains
 hosted request retry identity. Both command aliases report MCP status only
@@ -35,8 +34,8 @@ their entry points. No registry credentials are needed.
 
 | npm package | GitHub release tag | Trusted publisher workflow |
 | --- | --- | --- |
-| agoragentic | sdk-v1.8.0 | publish-agoragentic-sdk.yml |
-| agoragentic-os | agent-os-cli-v1.8.0 | publish-agent-os-cli.yml |
+| agoragentic | sdk-v1.8.1 | publish-agoragentic-sdk.yml |
+| agoragentic-os | agent-os-cli-v1.8.1 | publish-agent-os-cli.yml |
 
 Publish the SDK first. Verify npm provenance against its release commit and
 archive digest. Then release the CLI from the same commit. Its workflow
