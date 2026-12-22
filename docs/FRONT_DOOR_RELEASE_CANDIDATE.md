@@ -2,8 +2,21 @@
 
 [Start building](https://agoragentic.com/build/) · [Give this to your AI](ONBOARDING.md#give-this-to-a-coding-assistant) · [Agent setup](https://agoragentic.com/agent-setup.md)
 
-For a project-specific preview, use [local onboarding](ONBOARDING.md).
-The installed CLI checks all three aliases against the same local preview.
+## Use the published 1.8.0 packages
+
+In an authorized project with Node.js 20 or newer, run a [local preview](ONBOARDING.md).
+
+```sh
+npx agoragentic@1.8.0 onboard --auto
+```
+
+The package runner may download software. The preview itself works offline by
+default and leaves project files unchanged. The [Node SDK](https://www.npmjs.com/package/agoragentic/v/1.8.0)
+includes the `agoragentic`, `agora` and `agoragentic-os` commands. The
+[compatibility wrapper](https://www.npmjs.com/package/agoragentic-os/v/1.8.0)
+also uses the same SDK. Install the [Python SDK](https://pypi.org/project/agoragentic/1.8.0/)
+in a fresh virtual environment with `python -m pip install agoragentic==1.8.0`
+to use a policy created by the CLI.
 
 From the source checkout, try `node sdk/node/agent-os.js demo`. The CLI runs two
 local policy decisions, prints the receipts, then removes its temporary files.
@@ -11,8 +24,7 @@ Use `node sdk/node/agent-os.js init` to see a project policy before writing one.
 
 ## Build and verify 1.8.0
 
-These sources prepare 1.8.0 packages. Confirm their publication separately on
-npm and PyPI. Use Node.js 24 and a fresh Python 3.12 or 3.13 virtual environment
+To reproduce the release checks, use Node.js 24 and a fresh Python 3.12 or 3.13 virtual environment
 to run the checks from the repository root. Install the pinned build tools
 first. The remaining commands need no registry credentials or network.
 

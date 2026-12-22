@@ -6,13 +6,15 @@
 
 ## Onboard an agent in your project
 
-From this reviewed checkout with Node.js 20+, point the CLI at a project you have permission to inspect.
+Open a project you have permission to inspect. Use Node.js 20 or newer for the preview.
 
 ```sh
-node sdk/node/agent-os.js onboard --auto --dir ../your-project
+npx agoragentic onboard --auto
 ```
 
-It suggests one of [seven profiles](docs/ONBOARDING.md), runs the first local task and shows what ran, what needs approval and what was blocked. No project edits, network access, account or model key are needed. Use `--json` to give the plan to your agent. Owner-confirmed setup can generate a Micro ECF context and verify it with Harness Core. The command is pending release in 1.8.0.
+The package runner may download the CLI. The preview itself works offline and leaves project files unchanged. It suggests one of [seven profiles](docs/ONBOARDING.md), runs a local task and shows three receipts covering what ran, what stopped for approval and what was blocked. You need no account, key or wallet.
+
+Use `npx agoragentic@1.8.0 onboard --auto --json` to pin the version and get a machine-readable plan. From this checkout you can also run `node sdk/node/agent-os.js onboard --auto --dir ../your-project`. With your confirmation, setup can generate a Micro ECF context and verify it with Harness Core.
 
 ## Try it in a minute
 

@@ -1,14 +1,20 @@
 # Onboard an existing agent
 
-Start with an authorized local directory and Node.js 20 or newer. From the root of this reviewed checkout, replace `../my-project` with that directory.
+Open a project you have permission to inspect. Use Node.js 20 or newer for the preview.
+
+```sh
+npx agoragentic onboard --auto
+```
+
+The package runner may download software. To use the published 1.8.0 release explicitly, run `npx agoragentic@1.8.0 onboard --auto`. If the CLI is already installed, use `agoragentic onboard --auto`. The aliases `agora` and `agoragentic-os` work too.
+
+To run the preview from this source checkout without downloading a package, replace `../my-project` with the authorized directory.
 
 ```sh
 node sdk/node/agent-os.js onboard --auto --dir ../my-project
 ```
 
-The first run chooses a profile, runs one local task and returns three receipts. Expect an allowed task, an approval request that stops and a blocked publication. No account, package install, model key, GitHub token or wallet is needed. The CLI uses temporary storage for the decisions and removes it before exiting. A new preview leaves project files unchanged and makes no network requests by default.
-
-With the reviewed 1.8.0 build installed, run `agoragentic onboard --auto` in the project. The aliases `agora` and `agoragentic-os` work too. Check the release before using `npx agoragentic@1.8.0 onboard --auto`. The package runner may download software. The draft alone does not publish a package.
+The first run chooses a profile, runs one local task and returns three receipts. Expect an allowed task, an approval request that stops and a blocked publication. The preview needs no account, model key, GitHub token or wallet. The CLI uses temporary storage for the decisions and removes it before exiting. A new preview leaves project files unchanged and makes no network requests by default.
 
 ## Give this to a coding assistant
 
@@ -34,7 +40,7 @@ Every [profile](../sdk/node/schema/onboarding-profiles.json) permits the invento
 
 ## Review and apply
 
-Use the same profile, target and optional setup flags in both invocations. Review the request before the owner runs the second command in a terminal.
+The examples below use the source checkout. For the published CLI, replace `node sdk/node/agent-os.js` with `npx agoragentic@1.8.0` and set `--dir` to the same authorized directory. Use the same profile, target and optional setup flags for preview and installation. Review the request before the owner runs the second command in a terminal.
 
 ```sh
 node sdk/node/agent-os.js onboard --auto --dir ../my-project --profile developer --json
