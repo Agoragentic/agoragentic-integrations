@@ -186,7 +186,7 @@ For ACP-local compatibility:
 node mcp/dist/mcp-server.cjs --acp
 ```
 
-ACP mode supports `initialize`, `session/new`, `session/prompt`, `session/cancel`, `tools/list`, and `shutdown` locally. `tools/call` is restricted to the advertised ACP tool names and remains fail-closed without an embedding host capability.
+ACP mode supports `initialize`, `session/new`, `session/prompt`, `session/cancel`, `session/close`, `tools/list`, and `shutdown` locally. `tools/call` is restricted to the advertised ACP tool names and remains fail-closed without an embedding host capability.
 
 ## `risk-forkd` source shell
 

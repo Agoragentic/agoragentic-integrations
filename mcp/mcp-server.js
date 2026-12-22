@@ -2543,6 +2543,9 @@ function buildAcpInitializeResult() {
             resources: false,
             prompts: false,
             loadSession: false,
+            sessionCapabilities: {
+                close: {},
+            },
             promptCapabilities: {
                 image: false,
             },
@@ -2799,6 +2802,14 @@ async function runAcpAdapter({ enforcementBoundary } = {}) {
                     acpSessions.get(sessionId).cancelled = true;
                 }
                 await writeResponse(buildAcpResponse(id, { ok: true }));
+            } else if (request.method === 'session/close') {
+                const sessionId = request.params?.sessionId;
+                if (typeof sessionId !== 'string' || sessionId.length === 0) {
+                    await writeResponse(buildAcpError(id, -32602, 'session/close requires a sessionId'));
+                    continue;
+                }
+                acpSessions.delete(sessionId);
+                await writeResponse(buildAcpResponse(id, {}));
             } else if (request.method === 'tools/list') {
                 await writeResponse(buildAcpResponse(id, { tools: ACP_TOOLS }));
             } else if (request.method === 'tools/call') {
@@ -2821,6 +2832,7 @@ async function runAcpAdapter({ enforcementBoundary } = {}) {
                             'session/new',
                             'session/prompt',
                             'session/cancel',
+                            'session/close',
                             'tools/list',
                             'tools/call',
                             'shutdown',

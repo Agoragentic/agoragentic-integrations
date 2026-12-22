@@ -41,12 +41,15 @@ The repository's [local manifest](./agent.json) describes the adapter for source
 
 `tools/list` returns a compatibility inventory whose descriptions state the enforcement requirement. The registry recommends no executable tools while the adapter is blocked. Every advertised network-backed `tools/call` fails with `MCP_RISK_FORK_ENFORCEMENT_REQUIRED` unless an embedding host supplies the factory-created capability. That capability proves only API shape and closed-session identity; it does not self-attest that the host is Risk Fork-qualified. Arbitrary unadvertised tool names are rejected before a remote session can be opened.
 
-Local `initialize`, `session/new`, `session/prompt`, `session/cancel`, and `shutdown` responses remain available because they do not perform remote I/O.
+The local adapter supports `initialize`, `session/new`, `session/prompt`, `session/cancel`, `session/close` and `shutdown` without remote I/O. A client can close a probe session more than once. Closing one session leaves the others available.
+
+Model pickers such as OpenBot's may open a session to inspect available models. This adapter exposes a tool inventory and returns no model choices. A successful session handshake verifies local protocol support only.
 
 ## Local Verification
 
 ```bash
 node scripts/verify-acp.js
+node --test mcp/test/acp-openbot-compatibility.test.js
 ```
 
 The verifier checks the disabled registry launch fields, source-checkout metadata, icon, JSON-RPC notification behavior, local handshake, advertised inventory, arbitrary-tool rejection, and the zero-I/O enforcement failure for an advertised tool call.
