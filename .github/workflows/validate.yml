@@ -286,6 +286,9 @@ jobs:
       - name: Verify generated integration capability status
         run: node scripts/generate-integration-capability-status.mjs --check
 
+      - name: Test offline integration discovery
+        run: node --test test/find-integration.test.mjs
+
       - name: Verify canonical integration count projections
         run: node scripts/sync-integration-counts.mjs --check
 
