@@ -116,6 +116,7 @@ probe(['--input-type=module', '-e', `
   assert.equal(longBase.baseUrl, 'https://unit.invalid');
   const attribution = [];
   globalThis.fetch = async (_, options) => {
+    assert.equal(options.headers['User-Agent'], 'agoragentic-node/${version}');
     attribution.push(options.headers['X-Agoragentic-Attribution']);
     return Response.json({});
   };

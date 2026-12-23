@@ -22,7 +22,9 @@ From the source checkout, try `node sdk/node/agent-os.js demo`. The CLI runs two
 local policy decisions, prints the receipts, then removes its temporary files.
 Use `node sdk/node/agent-os.js init` to see a project policy before writing one.
 
-## Build and verify 1.8.0
+## Build and verify the npm 1.8.1 candidate with Python 1.8.0
+
+This patch changes npm onboarding only. Keep the Python 1.8.0 wheel and source distribution for compatibility checks. To reproduce all three original 1.8.0 packages, use the signed `sdk-v1.8.0` tag.
 
 To reproduce the release checks, use Node.js 24 and a fresh Python 3.12 or 3.13 virtual environment
 to run the checks from the repository root. Install the pinned build tools
@@ -38,7 +40,7 @@ empty directory for `DIST`. Keep the four archives together.
 
 ```sh
 DIST="$(mktemp -d)"
-cp "$ARCHIVES/agoragentic-1.8.0.tgz" "$ARCHIVES/agoragentic-os-1.8.0.tgz" "$DIST/"
+cp "$ARCHIVES/agoragentic-1.8.1.tgz" "$ARCHIVES/agoragentic-os-1.8.1.tgz" "$DIST/"
 python -m build --no-isolation --outdir "$DIST" sdk/python
 python scripts/verify-governance-release.py "$DIST"
 ```
@@ -56,7 +58,7 @@ Use fresh project and virtual environment directories. These commands install
 the CLI from the SDK alone and the Python client from its wheel.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund "$DIST/agoragentic-1.8.0.tgz"
+npm install --offline --ignore-scripts --no-audit --no-fund "$DIST/agoragentic-1.8.1.tgz"
 npm exec --offline -- agoragentic demo
 npm exec --offline -- agoragentic init
 python -m pip install --no-index --no-deps "$DIST/agoragentic-1.8.0-py3-none-any.whl"
@@ -69,16 +71,13 @@ deployment, payment, account creation or MCP relay authority.
 
 ## Release checks for maintainers
 
-Use the existing [stable npm release process](../sdk/stable/README.md) and the
-[trusted Python publisher](../.github/workflows/publish-pypi.yml) only after
-the release commit and publication are approved. The package workflows run
-on published GitHub releases. Review all three tags against the same commit.
+Use the [stable npm release process](../sdk/stable/README.md) only after the release commit and publication are approved. The workflows run on published GitHub releases. Verify both new npm tags against the same commit. The [trusted Python publisher](../.github/workflows/publish-pypi.yml) is outside this patch.
 
 | Package | Tag | Check before proceeding |
 | --- | --- | --- |
-| Node SDK and unified CLI | `sdk-v1.8.0` | Verify the npm integrity and provenance for this commit. |
-| Compatibility wrapper | `agent-os-cli-v1.8.0` | The SDK registry digest must match the tested dependency. |
-| Python SDK | `py-v1.8.0` | Confirm the PyPI trusted publisher, wheel and source distribution. |
+| Node SDK and unified CLI | `sdk-v1.8.1` | Verify the npm integrity and provenance for this commit. |
+| Compatibility wrapper | `agent-os-cli-v1.8.1` | The SDK registry digest must match the tested dependency. |
+| Python SDK | `py-v1.8.0` | Verify compatibility with the existing wheel and source distribution. Keep this tag unchanged. |
 
 After publication, test the registry packages in a separate clean project.
 Check the provenance and the three CLI aliases. Confirm the Python package

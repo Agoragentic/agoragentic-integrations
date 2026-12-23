@@ -54,6 +54,8 @@ const scenario = async (change, args=['--one-public-task'], blocked=false) => {
     const flag='--opt-in-'+source;
     assert.throws(()=>checkSdkVersion('1.7.6',source),/1.8.0/);
     assert.doesNotThrow(()=>checkSdkVersion('1.8.0',source));
+    assert.doesNotThrow(()=>checkSdkVersion('1.8.1',source));
+    assert.throws(()=>checkSdkVersion('1.8.2',source), /reviewed Node SDK/);
     await scenario(()=>{},['--one-public-task',flag]);n++;
     await scenario(()=>{},['--check',flag],'pre');n++;
     await scenario(()=>{},['--one-public-task',flag,'--opt-in-github'],'pre');n++;

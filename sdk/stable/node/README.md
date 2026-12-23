@@ -8,6 +8,10 @@ The CLI requires Node.js 18.0.0 or newer. For new installations, choose a mainta
 
 Review the proposed writes before using `--apply` in an owner terminal. Full setup uses npm with pinned Micro ECF and Harness Core packages. Use `--local-only` for just the SDK policy and proof. Inspect the installation with `--check`. Verify the host separately. Check release availability before using a registry installer.
 
+The 1.8.1 installer accepts a credential-free HTTP or HTTPS proxy origin in `HTTPS_PROXY` for its pinned npm download. Use `--offline` with a prefilled cache for authenticated networks. The registry examples below use the published 1.8.0 baseline.
+
+With permission, `onboard --discover` lists anonymous names from the public MCP catalog. `agora toolkit mcp` shows configured definitions. A custody freeze may withhold tools. Neither operation grants permission to execute them.
+
 ## Try local governance
 
 From an installed 1.8.0 SDK, run `agoragentic demo` or the `agora demo` alias.
@@ -77,7 +81,7 @@ AGORAGENTIC_API_KEY=amk_your_api_key npx --package=agoragentic@1.8.0 -- agoragen
 ## Optional Client Attribution
 
 Client attribution is opt-in and off by default. With an authenticated client,
-`clientAttribution: true` sends only `X-Agoragentic-Attribution: v1;node_sdk;1.8.0;direct`
+`clientAttribution: true` sends only `X-Agoragentic-Attribution: v1;node_sdk;1.8.1;direct`
 on routed and direct execution requests and private receipt lookups
 to `https://agoragentic.com`. It is a self-report linked to the existing buyer
 agent ID. It does not identify a device or prove external ownership. Set

@@ -27,6 +27,54 @@ function requireCheck(ok, stage, hint = 'Check Node, npm and the package cache.'
         { code: 'onboard_verification_failed', exitCode: 2 });
 }
 
+// Only the online, locked npm install can use the owner's proxy. Never inherit
+// npm_config_* (npx can populate these from the project), credentials or TLS overrides.
+function npmProxyEnvironment() {
+    function setting(name) {
+        const upper = process.env[name];
+        const lower = process.env[name.toLowerCase()];
+        requireCheck(!upper || !lower || upper === lower, 'npm proxy settings',
+            'Use one consistent value for ' + name + ' and its lowercase equivalent.');
+        return upper || lower;
+    }
+    const raw = setting('HTTPS_PROXY') || setting('HTTP_PROXY');
+    if (!raw) return {};
+
+    // Validate the original string before URL normalization can erase userinfo,
+    // whitespace, a dot path or a delimiter. Never return parser errors or raw input.
+    let proxy;
+    if (raw.length <= 2048 && !/\s/.test(raw) &&
+        /^https?:\/\/(?:[a-z0-9._-]+|\[[a-f0-9:.]+\])(?::[0-9]{1,5})?\/?$/i.test(raw)) {
+        try { proxy = new URL(raw); } catch { /* use the fixed diagnostic below */ }
+    }
+    requireCheck(proxy?.hostname && proxy.port !== '0', 'npm proxy settings',
+        'Use an approved HTTP or HTTPS proxy origin in HTTPS_PROXY without credentials, paths or query parameters. ' +
+        'If your proxy requires credentials, use a prefilled cache and --offline.');
+    const noProxy = setting('NO_PROXY');
+    requireCheck(!noProxy || (noProxy.length <= 4096 && !/[^a-z0-9.*,:_\/\[\] -]/i.test(noProxy)),
+        'npm proxy settings', 'Use a comma-separated NO_PROXY host list without credentials.');
+    return { HTTPS_PROXY: proxy.origin, ...(noProxy ? { NO_PROXY: noProxy } : {}) };
+}
+
+function npmFailureHint(stderr) {
+    // npm's raw diagnostics may contain URLs, paths or other private information.
+    const code = /^(?:npm (?:error|ERR!) )?code ([A-Z0-9_]+)\b/im.exec(stderr || '')?.[1].toUpperCase();
+    switch (code) {
+        case 'ENOTCACHED':
+            return 'The npm cache lacks a pinned package. Populate the cache online on an approved network before retrying offline.';
+        case 'EINTEGRITY':
+            return 'Package integrity verification failed. Check the npm cache and registry before retrying.';
+        case 'CERT_HAS_EXPIRED': case 'SELF_SIGNED_CERT_IN_CHAIN': case 'DEPTH_ZERO_SELF_SIGNED_CERT':
+        case 'UNABLE_TO_VERIFY_LEAF_SIGNATURE': case 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY':
+            return 'Check the registry certificate and approved network trust settings. Keep TLS verification enabled.';
+        case 'E407': case 'EAI_AGAIN': case 'ENOTFOUND': case 'ECONNREFUSED': case 'ECONNRESET':
+        case 'ETIMEDOUT': case 'ERR_SOCKET_TIMEOUT': case 'EHOSTUNREACH': case 'ENETUNREACH':
+            return 'Check npm registry access and HTTPS_PROXY. Use a credential-free proxy origin or a prefilled cache with --offline.';
+        default:
+            return undefined;
+    }
+}
+
 // Run fixed Node entry points only. Do not resolve executables, npm settings,
 // host hooks or dependencies from the workspace being onboarded.
 function child(cwd, script, args, input, env = {}, timeout = childTimeoutMs) {
@@ -38,7 +86,10 @@ function child(cwd, script, args, input, env = {}, timeout = childTimeoutMs) {
     if (args[0] === 'ci' && result.error?.code === 'ETIMEDOUT') {
         requireCheck(false, 'npm ci after ' + timeout / 1000 + ' seconds', 'The install timed out. Check disk activity and retry.');
     }
-    requireCheck(!result.error && result.status === 0, path.basename(script) + ' ' + (args[0] || 'probe'));
+    if (result.error || result.status !== 0) {
+        requireCheck(false, path.basename(script) + ' ' + (args[0] || 'probe'),
+            args[0] === 'ci' ? npmFailureHint(result.stderr) : undefined);
+    }
     return result.stdout;
 }
 
@@ -65,10 +116,13 @@ function install(dir, offline) {
     // No project npmrc, user credentials, lifecycle scripts or unpinned resolution.
     const cache = process.platform === 'win32'
         ? path.join(process.env.LOCALAPPDATA || os.homedir(), 'npm-cache') : path.join(os.homedir(), '.npm');
-    child(dir, npm, ['ci', '--ignore-scripts', '--no-bin-links', '--no-audit', '--no-fund', '--fetch-retries=1',
+    child(dir, npm, ['ci', '--ignore-scripts', '--no-bin-links', '--no-audit', '--no-fund',
+        '--no-update-notifier', '--fetch-retries=1',
         '--registry=https://registry.npmjs.org/', '--userconfig', config, '--globalconfig', path.join(dir, 'global.npmrc'),
         '--cache', cache, offline ? '--offline' : '--prefer-offline'], undefined,
-    { HOME: dir, USERPROFILE: dir, PATH: bin }, offline ? offlineInstallTimeoutMs : childTimeoutMs);
+    { HOME: dir, USERPROFILE: dir, PATH: bin, TMP: dir, TEMP: dir, TMPDIR: dir,
+        ...(offline ? {} : npmProxyEnvironment()) },
+    offline ? offlineInstallTimeoutMs : childTimeoutMs);
     for (const [name, version] of Object.entries(versions)) {
         const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'node_modules', name, 'package.json'), 'utf8'));
         requireCheck(pkg.name === name && pkg.version === version, 'package versions');

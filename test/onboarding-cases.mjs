@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import test from 'node:test';
+import './onboarding-proxy-cases.mjs';
 
 const require = createRequire(import.meta.url);
 const { onboard, describe, policyFor } = require('../sdk/node/onboarding.js');
@@ -194,7 +195,13 @@ test('discovery reads only the fixed anonymous MCP catalog and exposes public na
       { name:'agoragentic_invalid\n', auth_required:false }, null,
     ] });
   };
-  const { discovery } = await onboard(['--discover','--goal','privatephrase'], { cwd, fetch });
+  const result = await onboard(['--discover','--goal','privatephrase'], { cwd, fetch });
+  const { discovery } = result;
+  const report = describe(result);
+  assert.match(report, /anonymous tool names shown: 3/);
+  assert.match(report, /Discovery grants no execution permission/);
+  assert.match(report, /custody freeze/);
+  assert.doesNotMatch(report, /agoragentic_private|remote instructions|privatephrase/);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'https://agoragentic.com/.well-known/mcp/server.json');
   assert.equal(calls[0].options.credentials, 'omit');
@@ -206,6 +213,16 @@ test('discovery reads only the fixed anonymous MCP catalog and exposes public na
   assert.deepEqual(discovery.public_tools,
     ['agoragentic_search', 'search_external_marketplaces', 'preview_external_handoff']);
   assert.doesNotMatch(JSON.stringify(discovery), /privatephrase|remote instructions/);
+});
+
+test('a catalog without anonymous tools is distinct from a failed lookup', async t => {
+  const cwd = workspace(t);
+  const fetch = async () => new Response(JSON.stringify({ name: 'agoragentic', tools: [{ name: 'private', auth_required: true }] }),
+    { headers: { 'Content-Type': 'application/json' } });
+  const result = await onboard(['--discover'], { cwd, fetch });
+  assert.match(describe(result), /anonymous tool names shown: 0/);
+  assert.equal(result.discovery.status, 'metadata_only');
+  assert.equal(result.discovery.execution_authorized, false);
 });
 
 test('discovery failure leaves a usable local result without granting authority', async t => {
