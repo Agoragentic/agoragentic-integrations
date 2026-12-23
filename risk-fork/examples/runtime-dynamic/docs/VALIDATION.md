@@ -14,7 +14,7 @@ This is evidence for that source SHA only. The brand, presenter and documentatio
 
 The initial dependency-free agent/authorization/SDK-wrapper suite passed **27/27** with injected SDK/RPC implementations. No actual Dynamic SDK install, credential use or network operation is established by that result.
 
-The October 5 dependency repair is tracked in [PR #414](https://github.com/rhein1/agoragentic-integrations/pull/414). It retains Dynamic SDK 0.0.225 and viem 2.38.2, pins WalletConnect Utils 2.21.10 and axios 1.20.0, and uses semver-scoped overrides without the npm 11-invalid nested parent override. The current agent/authorization/lock suite passed **28/28**, with zero skips, on Windows Node 24.13.0. Before the repaired lock was regenerated, its new axios-floor assertion failed against 1.18.0; this is retained regression evidence, not a passing run.
+The October 5 dependency repair is tracked in [PR #414](https://github.com/rhein1/agoragentic-integrations/pull/414). It retains Dynamic SDK 0.0.225 and viem 2.38.2, pins WalletConnect Utils 2.21.10, axios 1.21.0 and es-toolkit 1.53.1, and uses semver-scoped overrides without the npm 11-invalid nested parent override. The current agent/authorization/lock suite passed **28/28**, with zero skips, on Windows Node 24.13.0. Before the repaired lock was regenerated, its new axios-floor assertion failed against 1.18.0; this is retained regression evidence, not a passing run.
 
 Credential-free dependency qualification on October 5:
 
