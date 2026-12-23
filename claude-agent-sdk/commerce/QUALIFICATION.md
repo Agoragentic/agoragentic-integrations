@@ -40,7 +40,7 @@ at verification time. Python and TypeScript package versions are independently s
 
 ### December 2 WebSocket dependency repair
 
-The private development package overrides only `agoragentic-harness-core@0.4.2`'s
+The December 2 repair overrode only `agoragentic-harness-core@0.4.2`'s
 `ws` resolution to exact `8.23.0` for
 [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
 The installed-dependency test resolves from Harness itself, so a patched root
@@ -49,19 +49,28 @@ composition, strict type, SDK wire and actual CLI fixture checks remain required
 The WebSocket repair used no audit exception or Harness downgrade. It retained
 Claude SDK `0.3.330`, bundled CLI `2.1.330`, Harness `0.4.2` and AHP `0.8.0`.
 
-This root override repairs this checkout's development graph only. The owning
-Harness source needs its direct pin repaired and a separately reviewed release;
-it does not retroactively change published Harness `0.4.2`, fix downstream
-installations or establish deployment, provider use, MCP protection or payment
-authority. Historical qualification above is not evidence for this changed
-closure; use the current exact-head checks. See the upstream
-[8.23.0 release](https://github.com/websockets/ws/releases/tag/8.23.0).
+The override covered only the development graph in this checkout. It did
+not change published Harness `0.4.2` or downstream installations. See the
+upstream [8.23.0 release](https://github.com/websockets/ws/releases/tag/8.23.0).
 
-### Claude Agent SDK 0.3.346 and CLI 2.1.346
+### Current development dependencies
 
-The current TypeScript conformance pin is Claude Agent SDK 0.3.346. The CLI
+The Claude fixture uses the [Harness Core 0.4.3 release](https://github.com/Agoragentic/agoragentic-harness-core/releases/tag/v0.4.3).
+Its [publish run](https://github.com/Agoragentic/agoragentic-harness-core/actions/runs/49908684837)
+and [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/agoragentic-harness-core@0.4.3)
+identify commit `19b4d707996bc25cc67084c43a27687ac2c423a4`. The package
+integrity in the lockfile matches the published archive. The separate
+[August catalog record](../../harness-core/CURRENT_RELEASE_EVIDENCE.json)
+covers 0.4.2 and provides no qualification for this fixture.
+
+Harness Core 0.4.3 pins `ws` to `8.23.0` directly. The consumer no longer
+needs the old Harness override. The installed-dependency test checks that
+declaration, the resolved version and the exact module path from both packages.
+The fixture still validates the exported proof and receipt schemas.
+
+Strict type checking uses TypeScript 7.1.2 with Claude Agent SDK 0.3.353. The CLI
 fixture checks the installed SDK version against the package pin, requires its
-manifest to declare CLI 2.1.346, and verifies the selected native executable
+manifest to declare CLI 2.1.353, and verifies the selected native executable
 against that manifest before starting the child process. The existing loopback
 fixture still requires one inert write in the control and zero writes with the
 adapter's deny hook. Use the exact-head CLI, wire, type and audit results for
