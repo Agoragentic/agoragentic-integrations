@@ -228,11 +228,16 @@ probe(['--input-type=module', '-e', `
 `]);
 for (const { name, bin } of packages) {
   const path = join(work, 'node_modules', name);
-  assert.equal(read(join(path, 'package.json')).version, version);
+  const installed = read(join(path, 'package.json'));
+  assert.equal(installed.version, version);
+  assert.equal(installed.engines.node, '>=18.0.0', name);
+  assert.match(readFileSync(join(path, 'README.md'), 'utf8'), /Node\.js 18\.0\.0 or newer/, name);
   const command = join(path, bin);
   const json = (args, success = true) => JSON.parse(probe([command, ...args], success, true));
   const preview = json(['onboard', '--auto', '--profile', 'explorer', '--json']).result;
   assert.equal(preview.mode, 'preview');
+  assert.equal(preview.request.requires, 'Node 18+ with npm');
+  assert.match(probe([command, 'onboard', '--help']), /Node 18\+ with npm/);
   assert.equal(preview.profiles.length, 7);
   assert.deepEqual(preview.proof.receipts.map(r => r.decision.decision), ['allow', 'ask', 'deny']);
   assert.equal(preview.discovery.status, 'offline');

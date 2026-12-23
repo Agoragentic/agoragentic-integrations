@@ -25,11 +25,11 @@
     },
     {
       "path": "fixtures/zod4-compat/build/package.json",
-      "sha256": "sha256:9e7eb130cb97dfe6fe01919a5ac2a9d01d0a1e432f55c352c33bc78dbeb4030d"
+      "sha256": "sha256:96ac5ead53f11b0dcff9896c08b3eecf2fa3381bdafe6792275fd30988cdd781"
     },
     {
       "path": "fixtures/zod4-compat/build/package-lock.json",
-      "sha256": "sha256:2a6c7b4de7379626ebe2217f4fd118731205f5f8f0b30d6cde78c56228813720"
+      "sha256": "sha256:03cf19dedf6882daf564864208f51d0e2a341a87229ead1b2a31552f5d416b03"
     },
     {
       "path": "fixtures/zod4-compat/build/consumer-check/public-exports.mts",

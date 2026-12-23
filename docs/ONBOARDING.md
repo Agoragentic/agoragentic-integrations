@@ -1,6 +1,6 @@
 # Onboard an existing agent
 
-Open a project you have permission to inspect. Use Node.js 20 or newer for the preview.
+Open a project you have permission to inspect. The CLI requires Node.js 18.0.0 or newer. For new installations, choose a maintained Node.js LTS release. Full setup requires npm.
 
 ```sh
 npx agoragentic onboard --auto

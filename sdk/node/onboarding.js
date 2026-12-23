@@ -383,6 +383,7 @@ async function apply(root, id, seen, flags, request, proof) {
 
 async function onboard(argv, runtime = {}) {
     const flags = parse(argv);
+    tools.requireNode();
     const cwd = typeof runtime.cwd === 'function' ? runtime.cwd() : runtime.cwd || process.cwd();
     const target = path.resolve(cwd, flags.dir || '.');
     if (!fs.lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) stop('workspace_invalid', 'Choose an existing local directory.');
@@ -422,7 +423,7 @@ async function onboard(argv, runtime = {}) {
     const handoff = Object.keys(seen).filter(key => has(hostGuidance, key))
         .map(host => ({ host, suggested_step: hostGuidance[host], active: 'unconfirmed' }));
     const request = { profile: id, goal: profile.goal, markers: seen, policy, conflicts,
-        requires: full ? "Node 18+ with npm" : "Node only",
+        requires: full ? tools.nodeRequirement + ' with npm' : tools.nodeRequirement,
         writes: [...immutableFiles(full, connected), metadata],
         packages: full ? tools.versions : {},
         registry_access: full && !flags.offline ? 'Pinned npm packages with scripts disabled' : 'none',

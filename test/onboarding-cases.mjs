@@ -20,6 +20,58 @@ function workspace(t) {
   return dir;
 }
 
+test('SDK, CLI, installer dependencies and onboarding guides agree on the Node minimum', () => {
+  for (const folder of ['node', 'agent-os-cli', 'stable/node', 'stable/agent-os-cli']) {
+    assert.equal(require('../sdk/' + folder + '/package.json').engines.node, '>=18.0.0', folder);
+  }
+  const index = require('../integrations.json');
+  for (const name of ['node_sdk', 'agent_os_cli']) assert.equal(index.packages[name].min_node, '18');
+  const { packages } = require('../sdk/node/schema/onboarding-tools.json');
+  for (const name of Object.keys(packages[''].dependencies)) {
+    assert.match(packages['node_modules/' + name].engines.node, /^>=18(?:\.0\.0)?$/, name);
+  }
+  for (const doc of ['README.md', 'docs/ONBOARDING.md', 'docs/FRONT_DOOR_RELEASE_CANDIDATE.md',
+    'sdk/node/README.md', 'sdk/agent-os-cli/README.md']) {
+    const text = fs.readFileSync(new URL('../' + doc, import.meta.url), 'utf8');
+    assert.match(text, /Node\.js 18\.0\.0 or newer/, doc);
+  }
+  const help = spawnSync(process.execPath, [command, 'onboard', '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /Node 18\+ with npm/);
+});
+
+test('onboarding checks Node before workspace access and requires npm only for full setup', t => {
+  const cwd = workspace(t);
+  // Exercise the runtime guard even on CI runners with only a current Node installed.
+  const program = `
+    const assert = require('node:assert/strict');
+    const { onboard } = require(process.argv[1]);
+    const tools = require(process.argv[2]);
+    const unsupported = { code: 'onboard_verification_failed', exitCode: 2, message: /Node 18\\+/ };
+    async function check() {
+      Object.defineProperty(process.versions, 'node', { value: '17.9.1', configurable: true });
+      assert.throws(() => tools.prerequisites(), unsupported);
+      for (const flags of [['--auto'], ['--apply'], ['--apply', '--local-only'], ['--check']]) {
+        await assert.rejects(onboard(flags, { cwd: () => assert.fail('read workspace') }), unsupported);
+      }
+      Object.defineProperty(process.versions, 'node', { value: '18.0.0' });
+      assert.ok(tools.prerequisites().npm);
+      // A standalone Node executable can still show a plan without a bundled npm.
+      process.execPath = require('node:path').resolve('standalone', 'bin', 'node');
+      assert.equal((await onboard([])).mode, 'preview');
+      await assert.rejects(onboard(['--apply', '--offline']), {
+        code: 'onboard_verification_failed', message: /Node 18\\+ with npm/,
+      });
+      await assert.rejects(onboard(['--apply', '--local-only']), { code: 'owner_review_required' });
+    }
+    check().catch(error => { console.error(error); process.exitCode = 1; });
+  `;
+  const result = spawnSync(process.execPath, ['-e', program, require.resolve('../sdk/node/onboarding.js'),
+    require.resolve('../sdk/node/onboarding-tools.js')], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readdirSync(cwd), []);
+});
+
 for (const id of identifiers) {
   test('bounded first task and policy for ' + id, async t => {
     const cwd = workspace(t);
@@ -84,12 +136,14 @@ test('common goal language chooses a profile locally and discards the raw goal',
 test('preview scopes report the actual setup plans and never run them', async t => {
   const cwd = workspace(t);
   const { request } = await onboard(['--offline', '--connect', 'claude-code'], { cwd });
+  assert.equal(request.requires, 'Node 18+ with npm');
   assert.equal(request.package_source, 'npm_cache_only');
   assert.deepEqual(request.packages, { 'agoragentic-harness-core': '0.4.3', 'agoragentic-micro-ecf': '0.1.6' });
   for (const f of ['AGORAGENTIC.md','.claude/settings.local.json','.agoragentic/onboarding/.micro-ecf/source-map.json']) {
     assert.ok(request.writes.includes(f));
   }
   const local = await onboard(['--local-only'], { cwd });
+  assert.equal(local.request.requires, 'Node 18+');
   assert.deepEqual(local.request.packages, {});
   assert.equal(local.request.writes.length, 4);
   assert.deepEqual(fs.readdirSync(cwd), []);
