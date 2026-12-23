@@ -212,9 +212,9 @@ claims provider cleanup or production qualification.
 
 ## Reproducible artifact checks
 
-The build graph pins `@modelcontextprotocol/node@2.1.2`, which declares support
-for the patched `@hono/node-server@2.1.8`, alongside `hono@4.13.18`. The MCP
-client and server are aligned at 2.5.0 to satisfy the Node adapter's server peer
+The build graph pins `@modelcontextprotocol/node@2.1.3`, which declares support
+for the patched `@hono/node-server@2.1.8`, alongside `hono@4.13.26`. The MCP
+client and server are aligned at 2.6.0 to satisfy the Node adapter's server peer
 and share the same core version. The exact
 package contract and frozen lock retain these development dependencies; they
 do not add a listener, change the host contract, or permit package publication.

@@ -82,7 +82,7 @@ Agents deployment, MCP transport, authenticated UI, live merchant, or payment pa
 ## Compose with canonical Harness evidence
 
 `harness-evidence.mjs` calls the existing Harness APIs; it does not contain a copied
-policy/receipt engine. Its optional dependency is `agoragentic-harness-core@0.4.2`.
+policy/receipt engine. Its optional dependency is `agoragentic-harness-core@0.4.3`.
 Install that exact dependency in an isolated development workspace using the
 project's dependency-review process, then make it available to this module.
 
@@ -98,7 +98,7 @@ an action, and the JSON hash is not a signature. It emits no invented file-artif
 references. Its Harness policy mapping is advisory, not in-path enforcement.
 
 The dependency-free JavaScript tests exercise evidence validation and cross-language
-hash consistency. Actual composition against installed Harness Core 0.4.2 and its
+hash consistency. Actual composition against installed Harness Core 0.4.3 and its
 exported proof/receipt schemas passes in `dependencies.test.mjs`.
 
 ## Deliberate limits

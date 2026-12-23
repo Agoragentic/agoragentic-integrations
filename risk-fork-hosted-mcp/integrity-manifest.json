@@ -9,7 +9,7 @@
     "schema": "agoragentic.risk-fork-hosted-mcp.reviewed-sources.v2",
     "normalization": "utf8_crlf_to_lf_lone_cr_preserved",
     "files": 151,
-    "sha256": "sha256:350875f172710879d0c2b0af93a01a2e5d5e3bda7c2d1826212b91ed8aea3897"
+    "sha256": "sha256:280e50f57d3b1d034f8236496647ea675ea5374b24f344abcaf6c9ad2fbe5f39"
   },
   "reviewed_sources": [
     {
@@ -25,7 +25,7 @@
     {
       "path": "mcp/package.json",
       "bytes": 3366,
-      "sha256": "sha256:c1b4c7dd9eb4460a2d7ad82a5b6f19f85e23108dc7cdf1a10cd39a71363b6e2b"
+      "sha256": "sha256:be5d658ed0d6cb7babbe30ee789bf9054d40fc5d895dab0c3f5a8830c2c11d37"
     },
     {
       "path": "risk-fork/LICENSE",
@@ -1008,7 +1008,7 @@
       "path": "mcp/package.json",
       "source": "reviewed_source",
       "bytes": 3366,
-      "sha256": "sha256:c1b4c7dd9eb4460a2d7ad82a5b6f19f85e23108dc7cdf1a10cd39a71363b6e2b"
+      "sha256": "sha256:be5d658ed0d6cb7babbe30ee789bf9054d40fc5d895dab0c3f5a8830c2c11d37"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/LICENSE",
@@ -1017,28 +1017,34 @@
       "sha256": "sha256:0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/auth-CV4m0LEJ.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/auth-Db9tdUZ4.cjs",
       "source": "workspace_dependency",
-      "bytes": 11633,
-      "sha256": "sha256:14fe8799005e3d47268917ac12b7dfe50e7d17c5b745bb5397600ac9d550d8f6"
+      "bytes": 11627,
+      "sha256": "sha256:08e93d3f55f024e79c15717aff3ff9e4be293e4033d8c5ecbe0054d89fdf0178"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/chunk-CbDLau6x.cjs",
+      "source": "workspace_dependency",
+      "bytes": 1117,
+      "sha256": "sha256:12d09da8939729e43eb7505d73ce2ee2c3175273119041fc8aa26fd558cabdcf"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/internal.cjs",
       "source": "workspace_dependency",
       "bytes": 15289,
-      "sha256": "sha256:4ee574de5150664133180fdc9e9fb4f8a42bea3087498fd4f6285f63eb6582ac"
+      "sha256": "sha256:a77f42e3729432d4ba452f5536be8520fd4d880c8e2ce35af17d8a349f76eda0"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/schemas-lGLjBX8n.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/schemas-CF5FoF-4.cjs",
       "source": "workspace_dependency",
-      "bytes": 84357,
-      "sha256": "sha256:080c50de006100fc89db21ce82320b7c0726c4a345bb7d2c1f85ab968134a627"
+      "bytes": 84498,
+      "sha256": "sha256:b0d0963106d2d76b24743ae7a5c7fcab9d6d1819acebe171707c9a8ff17f8741"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/package.json",
       "source": "workspace_dependency",
-      "bytes": 2663,
-      "sha256": "sha256:04b19403341ce6b09a6111c30dd42813df53bd6adae105f7f9a9ece45e2db049"
+      "bytes": 3356,
+      "sha256": "sha256:a2a612db1cb55eea1ded363a4e7db581f1531e009f3c24a648fb0630c136645b"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/LICENSE",
@@ -1047,10 +1053,10 @@
       "sha256": "sha256:0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DEEuOocJ.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DTzvHEAh.cjs",
       "source": "workspace_dependency",
       "bytes": 300170,
-      "sha256": "sha256:899fb519b83271da0d5aec144b867adc7e5da6e3099a3f5845c55d9566017dc5"
+      "sha256": "sha256:65ba7c6d63d1044749c90a624a0e192575a239998650b8e74e44e35d7c8ac752"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/chunk-Bnu9O96Y.cjs",
@@ -1067,44 +1073,56 @@
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/index.cjs",
       "source": "workspace_dependency",
-      "bytes": 74561,
-      "sha256": "sha256:5630ba559dc5bb9f51faad9d1954c96ae575a1ce2226574f95ad5bd49833f04d"
+      "bytes": 79214,
+      "sha256": "sha256:24a1db22cd318d275c21f4a5b8d5bdbc654084647b296ad4173ea72a86472a7e"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dc_vevPs.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-2WtLFytn.cjs",
       "source": "workspace_dependency",
-      "bytes": 16554,
-      "sha256": "sha256:51e7ab6c12f3ee3bcf3247190edb9ce95da4abba93b31dd7ca4cd162c2131b26"
+      "bytes": 16622,
+      "sha256": "sha256:a876c68b921f89aa7542d87b0f0c95c16de8e882e0aa4d6bed3e34b4a8c60b5f"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-BAvBRc_4.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-CvQMfoE4.cjs",
       "source": "workspace_dependency",
-      "bytes": 107129,
-      "sha256": "sha256:8646e9f4af9adb62df552d38c0c3e51779ff1028c61619435b5d22e9612b4448"
+      "bytes": 98848,
+      "sha256": "sha256:de7122a538109f456d94515ad44eb7d841ee1e98881e64ccf718debd75ef73ea"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/modernOnlyExtensions-I6hQslkw.cjs",
+      "source": "workspace_dependency",
+      "bytes": 11981,
+      "sha256": "sha256:c1d979d40dfc1ba3cbd38e205d9429f089860e7648dea05079d23c6eaca0f7f8"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/shimsNode.cjs",
       "source": "workspace_dependency",
       "bytes": 425,
-      "sha256": "sha256:7493075115a9165b965585792d479caf37f6a4f6d4187694dbdee9fc3cba4c1c"
+      "sha256": "sha256:14fa3e9fd7c89cd7f0a74745acb28bea35f4d4b74d4a95f652196b8192fbbb5f"
     },
     {
-      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-ouF5icqn.cjs",
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-DKH-cFD5.cjs",
       "source": "workspace_dependency",
-      "bytes": 382684,
-      "sha256": "sha256:e8ad91a25dfbb2c0a8f74982f289c506527fd03ff7f786f452f4a66cc1114094"
+      "bytes": 385975,
+      "sha256": "sha256:a6625b7fcc9b60fb7ea82b49abb4e9f1d21512e8bdbaad5d5dcdc8a53d2a1eda"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/stdio.cjs",
       "source": "workspace_dependency",
-      "bytes": 22461,
-      "sha256": "sha256:8195a236bf04f85ac893ac2c245fa0cff76376657f2e9e6b8f67061d4e689b63"
+      "bytes": 22509,
+      "sha256": "sha256:bb96d3795b28e3d4450a6e5d7493c30553f527a7bf286fbbf29b4d2b92bb2cdd"
+    },
+    {
+      "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/streamingMethods-DVNOKZVo.cjs",
+      "source": "workspace_dependency",
+      "bytes": 1437,
+      "sha256": "sha256:068a28a818315669303bdff62bf68b654af7b50caaa66ed6fad36010188e1d6e"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/package.json",
       "source": "workspace_dependency",
-      "bytes": 5282,
-      "sha256": "sha256:710bfd7fe143c7414c60807d7021356d154d575ca600002e1b2d7daddaf9a411"
+      "bytes": 6330,
+      "sha256": "sha256:5f5d2ec577b9022fa51e7d733100fb16a6db0e393336e651d99a970a8b37d209"
     },
     {
       "path": "risk-fork-hosted-mcp/node_modules/@opentelemetry/api/LICENSE",
@@ -3504,11 +3522,11 @@
   "third_party_notices": {
     "path": "THIRD_PARTY_NOTICES.txt",
     "bytes": 68723,
-    "sha256": "sha256:6f4280d9b8a0083b4700258174fe8a50ff08945d85a2744d1a1d231b86c5adea",
+    "sha256": "sha256:a7da3e1a09646aeda7d9185f4315fb51fe67bd5d6f949d588d34b252c4122171",
     "sources": [
       {
         "package": "@modelcontextprotocol/core",
-        "version": "2.5.0",
+        "version": "2.6.0",
         "declared_license": "Apache-2.0",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/LICENSE",
@@ -3519,7 +3537,7 @@
       },
       {
         "package": "@modelcontextprotocol/server",
-        "version": "2.5.0",
+        "version": "2.6.0",
         "declared_license": "Apache-2.0",
         "method": "standalone_license_file",
         "path": "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/LICENSE",
@@ -3763,8 +3781,8 @@
   },
   "artifact": {
     "path": "dist/runtime/index.mjs",
-    "bytes": 4252240,
-    "sha256": "sha256:a95a3d4debc85f7d5053c4020d21922620510ed3fa0e1a744606817a8aefb3d0"
+    "bytes": 4267698,
+    "sha256": "sha256:bb3519dec2353fe2558896725c5ec71cc2a521588117f932aaeaf491a281b70c"
   },
   "packaged_assets": [
     {
@@ -3788,7 +3806,7 @@
     {
       "path": "THIRD_PARTY_NOTICES.txt",
       "bytes": 68723,
-      "sha256": "sha256:6f4280d9b8a0083b4700258174fe8a50ff08945d85a2744d1a1d231b86c5adea"
+      "sha256": "sha256:a7da3e1a09646aeda7d9185f4315fb51fe67bd5d6f949d588d34b252c4122171"
     },
     {
       "path": "dist/migrations/001_managed_control_plane.pg.sql",
