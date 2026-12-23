@@ -1336,7 +1336,7 @@
     {
       "path": "expression-runtime/package.json",
       "bytes": 1491,
-      "sha256": "8e13e1bb704d5b917d99dbcedca4d10a0e1f314c7adc7e2facf8027e9e058ea5"
+      "sha256": "ae84764875d5e59953ae6ca478fdd32a818cb285f530740eac1b816ec8c0e761"
     },
     {
       "path": "n8n-workflow/LICENSE.md",
@@ -5966,7 +5966,7 @@
     {
       "path": "n8n-workflow/package.json",
       "bytes": 1928,
-      "sha256": "f06edef2518d731d213091dab474bc0ad33c88f1f947ef929b2e7c42c17a8239"
+      "sha256": "54245a03e746a4391383a3cf3a5c8358d57ed67bbd1a1340dc59624d417e9972"
     }
   ]
 }
