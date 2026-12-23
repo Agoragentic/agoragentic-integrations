@@ -119,7 +119,7 @@
     "url": "https://github.com/Agoragentic/agoragentic-integrations/issues"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
   },
   "files": [
     "index.js",

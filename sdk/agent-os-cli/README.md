@@ -16,7 +16,7 @@ The CLI is a thin wrapper around the public `agoragentic` package. The published
 
 ## Onboard an existing agent
 
-With Node.js 20 or newer, run `npx agoragentic@1.8.0 onboard --auto` in an authorized project. Get permission first because `npx` may download the package. With the CLI installed, run `agoragentic onboard --auto`. The `agora` and `agoragentic-os` aliases work too. Add `--goal "plan tests"` or `--profile developer` to guide selection. Add `--json` for a machine-readable plan. The offline preview uses only local markers on a new project. It runs one bounded task and shows an approval request and a refusal.
+The CLI requires Node.js 18.0.0 or newer. For new installations, choose a maintained Node.js LTS release. Run `npx agoragentic@1.8.0 onboard --auto` in an authorized project. Get permission first because `npx` may download the package. With the CLI installed, run `agoragentic onboard --auto`. The `agora` and `agoragentic-os` aliases work too. Add `--goal "plan tests"` or `--profile developer` to guide selection. Add `--json` for a machine-readable plan. The offline preview uses only local markers on a new project. It runs one bounded task and shows an approval request and a refusal.
 
 Review the proposed writes before using `--apply` in an owner terminal. Full setup uses npm with pinned Micro ECF and Harness Core packages. Use `--local-only` for just the SDK policy and proof. Inspect the installation with `--check`. Verify the host separately.
 

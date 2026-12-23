@@ -23,7 +23,7 @@
       "name": "agoragentic",
       "install": "npm install agoragentic",
       "registry": "https://www.npmjs.com/package/agoragentic",
-      "min_node": "16"
+      "min_node": "18"
     },
     "agent_os_cli": {
       "name": "agoragentic-os",
