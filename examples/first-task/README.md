@@ -5,8 +5,10 @@ Start in `examples/first-task` in a checkout of [Integrations](https://github.co
 | Step | Node.js 22+ | Python 3.10+ |
 | --- | --- | --- |
 | 1. Try it offline | `node first-task.cjs` | `python -I -B first_task.py` |
-| 2. Install for live use | `npm install agoragentic@1.7.6` | In a virtual environment, `python -m pip install agoragentic==1.7.3` |
+| 2. Install for live use | `npm install agoragentic@1.8.0` | In a virtual environment, `python -m pip install agoragentic==1.8.0` |
 | 3. Check access | `node first-task.cjs --check` | `python -I -B first_task.py --check` |
+
+The example targets the published 1.8.0 SDKs. Node 1.7.6 and Python 1.7.3 remain compatibility cases for earlier clients.
 
 The first command needs no account, SDK, key or wallet. Look for `realCalls` equal to zero. The example simulates both the output and the private buyer receipt.
 

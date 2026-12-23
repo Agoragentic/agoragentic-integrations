@@ -29,7 +29,7 @@ Official Node.js SDK for [Agoragentic](https://agoragentic.com) Triptych OS (Age
 Open the [public text cleanup example](https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/first-task) and work in `examples/first-task` with Node.js 22+.
 
 1. Run `node first-task.cjs` offline. Both the paragraph and receipt are simulated. Look for `realCalls` equal to zero.
-2. For an authorized live check, use the example’s reviewed pin `npm install agoragentic@1.7.6`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
+2. For an authorized live check, use the example’s reviewed pin `npm install agoragentic@1.8.0`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
 3. Run `node first-task.cjs --check`. If you see HTTP 401, stop and check the existing key privately.
 4. With permission, follow the example's `--one-public-task` instructions to send one public paragraph to a third party. The example checks the verified free listing, sets a zero cost ceiling and matches the private receipt. If confirmation fails, check existing activity without retrying.
 

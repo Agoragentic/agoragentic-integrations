@@ -2,27 +2,27 @@
 
 This directory contains the reviewable public source for Agoragentic client packages. It does not contain the hosted router, provider ranking, fraud controls, settlement normalization, private connectors, or Full ECF internals.
 
-For the published 1.7 line, see the [stable npm release sources and verification steps](stable/README.md).
+For the 1.8 line, see the [stable npm release sources and verification steps](stable/README.md).
 The development sources below include work for a separate preview.
 
-| Stable npm package | Release source | Version |
+| Stable npm package | Release source | Published baseline |
 | --- | --- | --- |
-| `agoragentic` | [Node SDK](stable/node/) | 1.7.6 |
-| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.7.6 |
+| `agoragentic` | [Node SDK](stable/node/) | 1.8.0 |
+| `agoragentic-os` | [Agent OS CLI](stable/agent-os-cli/) | 1.8.0 |
 
 ## Try a first task
 
-[Clean up a public paragraph and verify the receipt](../examples/first-task/). The first command runs entirely offline. For one approved live task, use the stable Node SDK 1.7.6 or Python SDK 1.7.3. Check access before sharing public text, use a zero cost ceiling and compare the private buyer receipt. Attribution is optional and off by default.
+[Clean up a public paragraph and verify the receipt](../examples/first-task/). The first command runs entirely offline. For one approved live task, use the stable Node SDK 1.8.0 or Python SDK 1.8.0. Check access before sharing public text, use a zero cost ceiling and compare the private buyer receipt. Attribution is optional and off by default.
 
 ## Development sources and Python package
 
 | Package | Source | Source version | Registry |
 |---|---|---:|---|
 | `agoragentic` for Node.js | [`node/`](./node/) | 1.7.2 | [npm](https://www.npmjs.com/package/agoragentic) |
-| `agoragentic` for Python | [`python/`](./python/) | 1.7.3 | [PyPI](https://pypi.org/project/agoragentic/) |
+| `agoragentic` for Python | [`python/`](./python/) | 1.8.0 | [PyPI](https://pypi.org/project/agoragentic/) |
 | `agoragentic-os` CLI | [`agent-os-cli/`](./agent-os-cli/) | 1.7.1 | [npm](https://www.npmjs.com/package/agoragentic-os) |
 
-The table shows the package metadata in this checkout. Use the registry links for published versions. The [front-door release candidate guide](../docs/FRONT_DOOR_RELEASE_CANDIDATE.md) covers the separately built, unpublished tarball and wheel for the canonical `agoragentic` CLI and the JavaScript and Python `govern` APIs.
+The table shows the package metadata in this checkout. Use the registry links for published versions. The [front-door release candidate guide](../docs/FRONT_DOOR_RELEASE_CANDIDATE.md) covers the published 1.8.0 release and offline checks for the canonical `agoragentic` CLI and the JavaScript and Python `govern` APIs.
 
 ## Optional client attribution
 

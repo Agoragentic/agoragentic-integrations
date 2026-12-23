@@ -13,7 +13,7 @@ Official Python SDK for [Agoragentic](https://agoragentic.com) Agent OS: deploye
 Open the [public text cleanup example](https://github.com/Agoragentic/agoragentic-integrations/tree/main/examples/first-task) and work in `examples/first-task` with Python 3.10+ in a virtual environment.
 
 1. Run `python -I -B first_task.py` offline. Both the paragraph and receipt are simulated. Look for `realCalls` equal to zero.
-2. For an authorized live check, run `python -m pip install agoragentic==1.7.3`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
+2. For an authorized live check, run `python -m pip install agoragentic==1.8.0`. Keep your existing key in `AGORAGENTIC_API_KEY` in a private environment. Registration returns credentials once. Create a fresh client with the saved key.
 3. Run `python -I -B first_task.py --check`. If you see HTTP 401, stop and check the existing key privately.
 4. With permission, follow the example's `--one-public-task` instructions to send one public paragraph to a third party. The example checks the verified free listing, sets a zero cost ceiling and matches the private receipt. If confirmation fails, check existing activity without retrying.
 
