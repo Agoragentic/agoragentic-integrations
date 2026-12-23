@@ -67,6 +67,7 @@ test('online npm alone gets an approved proxy origin with no parent credentials 
   if (process.platform === 'win32') expected.push('SystemRoot');
   assert.deepEqual(Object.keys(options.env).sort(), expected.sort());
   assert.ok(args.includes('--registry=https://registry.npmjs.org/'));
+  assert.ok(args.includes('--no-update-notifier'));
   assert.ok(args.includes('--ignore-scripts') && args.includes('--no-bin-links'));
   assert.equal(args[args.indexOf('--userconfig') + 1], join(options.cwd, 'empty.npmrc'));
   assert.equal(args[args.indexOf('--globalconfig') + 1], join(options.cwd, 'global.npmrc'));

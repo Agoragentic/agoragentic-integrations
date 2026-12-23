@@ -108,7 +108,8 @@ function install(dir, offline) {
     // No project npmrc, user credentials, lifecycle scripts or unpinned resolution.
     const cache = process.platform === 'win32'
         ? path.join(process.env.LOCALAPPDATA || os.homedir(), 'npm-cache') : path.join(os.homedir(), '.npm');
-    child(dir, npm, ['ci', '--ignore-scripts', '--no-bin-links', '--no-audit', '--no-fund', '--fetch-retries=1',
+    child(dir, npm, ['ci', '--ignore-scripts', '--no-bin-links', '--no-audit', '--no-fund',
+        '--no-update-notifier', '--fetch-retries=1',
         '--registry=https://registry.npmjs.org/', '--userconfig', config, '--globalconfig', path.join(dir, 'global.npmrc'),
         '--cache', cache, offline ? '--offline' : '--prefer-offline'], undefined,
     { HOME: dir, USERPROFILE: dir, PATH: bin, TMP: dir, TEMP: dir, TMPDIR: dir,
