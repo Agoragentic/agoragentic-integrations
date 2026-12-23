@@ -88,7 +88,7 @@ test('parser file reads reject non-files and symlinks', async t => {
 
 test('the locked upstream parser is used by every installed lint consumer', async () => {
 	const { verifyInstalled } = await verifier();
-	assert.deepEqual(verifyInstalled(), { parser: '8.75.0', consumers: 4, minimatch: '11.0.13' });
+	assert.deepEqual(verifyInstalled(), { parser: '8.76.0', consumers: 4, minimatch: '11.0.13' });
 	const pkg = readJson('package.json');
 	assert.match(pkg.scripts.check, /^npm run check:lint-parser && npm run check:fixture &&/);
 	assert.equal(pkg.files.includes('fixtures'), false);
@@ -98,6 +98,8 @@ test('lint parser rejects unsafe dependency resolutions', async t => {
 	const { verifyParserLock } = await verifier();
 	const parser = 'node_modules/@typescript-eslint/typescript-estree';
 	const mutations = {
+		'mismatched lint suite': pkg => { pkg.devDependencies['typescript-eslint'] = '8.75.0'; },
+		'mismatched root parser': (_pkg, lock) => { lock.packages[''].devDependencies['@typescript-eslint/typescript-estree'] = '8.75.0'; },
 		'linked parser': (_pkg, lock) => { lock.packages[parser].link = true; },
 		'missing integrity': (_pkg, lock) => { delete lock.packages[parser].integrity; },
 		'replaced archive origin': (_pkg, lock) => { lock.packages[parser].resolved = 'file:parser.tgz'; },
