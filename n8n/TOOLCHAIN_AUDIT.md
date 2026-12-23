@@ -269,7 +269,10 @@ npm currently serves `n8n-nodes-agoragentic@0.1.3` from the existing
 reviewed and merged before the exact `n8n-v0.1.4` tag can invoke the trusted
 publishing workflow.
 
-## Coordinated compatibility decision
+## Historical compatibility decision for the Zod 3 fixture
+
+The versions below describe the September 30 checks. The current Zod 4
+compiler uses Axios 1.23.0 as recorded above.
 
 The 2.39.1 fixture and available 2.41.1 stable / 2.42.1 beta releases pin
 `axios@1.18.0` exactly. Seven newly reported Axios advisories require 1.20.0;
