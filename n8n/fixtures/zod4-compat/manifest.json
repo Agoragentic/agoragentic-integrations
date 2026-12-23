@@ -14,7 +14,7 @@
   "build_toolchain": {
     "manifest": "build/package.json",
     "lockfile": "build/package-lock.json",
-    "lockfile_sha256": "sha256:2a6c7b4de7379626ebe2217f4fd118731205f5f8f0b30d6cde78c56228813720",
+    "lockfile_sha256": "sha256:03cf19dedf6882daf564864208f51d0e2a341a87229ead1b2a31552f5d416b03",
     "node_engine": ">=24.0.0",
     "audit": "Zero vulnerabilities at all severities"
   },
@@ -192,13 +192,13 @@
     }
   ],
   "residual_boundary": "Parser collection limits are bounded only where this fixture asserts them; unbounded or sparse consumer collections still require host-level resource budgets.",
-  "artifact_inventory_sha256": "sha256:25549c2a2c10d921a9a4e35144400611038dd22de589075225d7b25bc4b22bff",
-  "build_inputs_sha256": "sha256:8fd6f4124327d54ec36fa3943c7394f9817e42384e7c9eade8ec0bd460d282f0",
+  "artifact_inventory_sha256": "sha256:2c3c2616c4699db977aac15bc8d816a3686e282d2e4a7624c53c7b547876a3b2",
+  "build_inputs_sha256": "sha256:bdacae52eccb1cb0f963ac6c1322d7f44b900dd9b2fd52344370f73841b46b44",
   "evidence": {
     "source-inventory.json": "sha256:dd441c0efac1191c6e180e359d39f3fa6b52df49f46e8e179ba122550eabfb76",
     "source-changes.patch": "sha256:17ddfffe46915afd94f26a109dddc69745f64ffda1ac3b06b7f9018d8aa2991a",
-    "build-inputs.json": "sha256:8fd6f4124327d54ec36fa3943c7394f9817e42384e7c9eade8ec0bd460d282f0",
+    "build-inputs.json": "sha256:bdacae52eccb1cb0f963ac6c1322d7f44b900dd9b2fd52344370f73841b46b44",
     "bundle-inputs.json": "sha256:b769fb92081013dee566fefb860c90fb8d37c0c942a23e45b1a3bc34af4d75b7",
-    "artifact-inventory.json": "sha256:25549c2a2c10d921a9a4e35144400611038dd22de589075225d7b25bc4b22bff"
+    "artifact-inventory.json": "sha256:2c3c2616c4699db977aac15bc8d816a3686e282d2e4a7624c53c7b547876a3b2"
   }
 }
