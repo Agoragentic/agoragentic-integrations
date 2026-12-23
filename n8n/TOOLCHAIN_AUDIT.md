@@ -7,6 +7,17 @@ peer ranges, clean install, tests, lint, build, dependency audits, and package
 contents. Historical CLI compatibility and Creator Portal acceptance were not
 revalidated.
 
+## Zod 4 fixture compiler refresh — 2026-12-22
+
+The development fixture pins Axios 1.23.0. npm removed the unused
+`proxy-from-env` dependency from the compiler lock. The runtime package,
+upstream source, consumer requirements and audit rules are unchanged.
+
+The fixture generator rebuilt 1,193 files from 300 verified source files.
+Only the two generated package manifests changed. Each records the new
+build input digest. A second build reproduced the fixture and passed the
+strict installed-consumer checks.
+
 ## Published parser refresh — 2026-12-02
 
 The two direct TypeScript ESLint pins and their shared parser move to 8.74.0.
