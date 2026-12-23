@@ -4,7 +4,7 @@
 
 ## Use the published 1.8.0 packages
 
-In an authorized project with Node.js 20 or newer, run a [local preview](ONBOARDING.md).
+The CLI requires Node.js 18.0.0 or newer. For new installations, choose a maintained Node.js LTS release. Full setup requires npm. Run a [local preview](ONBOARDING.md) in an authorized project.
 
 ```sh
 npx agoragentic@1.8.0 onboard --auto
