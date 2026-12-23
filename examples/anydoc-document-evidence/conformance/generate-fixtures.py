@@ -12,8 +12,10 @@ import json
 from pathlib import Path
 import re
 import shutil
+import struct
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
+import zlib
 
 from docx import Document
 from docx.opc.packuri import PackURI
@@ -21,7 +23,6 @@ from docx.opc.part import Part
 from docx.oxml import parse_xml
 from docx.shared import Inches as DocxInches
 from openpyxl import Workbook, load_workbook
-from PIL import Image, ImageDraw
 from pptx import Presentation
 from pptx.util import Inches
 from reportlab.lib.pdfencrypt import StandardEncryption
@@ -69,13 +70,58 @@ GENERATOR_DISTRIBUTIONS = (
     "et-xmlfile",
     "lxml",
     "openpyxl",
-    "Pillow",
     "python-docx",
     "python-pptx",
     "reportlab",
     "typing-extensions",
     "xlsxwriter",
 )
+
+
+def _png_chunk(kind: bytes, body: bytes) -> bytes:
+    payload = kind + body
+    return struct.pack(">I", len(body)) + payload + struct.pack(">I", zlib.crc32(payload) & 0xFFFFFFFF)
+
+
+def png_from_rgb(width: int, height: int, pixels: bytes | bytearray) -> bytes:
+    """Encode 8-bit RGB pixels as a PNG without an imaging dependency."""
+    assert len(pixels) == width * height * 3
+    rows = b"".join(
+        b"\x00" + bytes(pixels[offset:offset + width * 3])
+        for offset in range(0, len(pixels), width * 3)
+    )
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", header)
+        + _png_chunk(b"IDAT", zlib.compress(rows, 9))
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+def solid_png(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
+    return png_from_rgb(width, height, bytes(rgb) * (width * height))
+
+
+def verify_rgb_png(data: bytes, size: tuple[int, int]) -> None:
+    """Check every chunk CRC and the decoded RGB raster without Pillow."""
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    offset = 8
+    chunks: list[tuple[bytes, bytes]] = []
+    while offset < len(data):
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        kind = data[offset + 4:offset + 8]
+        body = data[offset + 8:offset + 8 + length]
+        crc = struct.unpack(">I", data[offset + 8 + length:offset + 12 + length])[0]
+        assert crc == (zlib.crc32(kind + body) & 0xFFFFFFFF)
+        chunks.append((kind, body))
+        offset += 12 + length
+    assert offset == len(data)
+    assert chunks and chunks[0][0] == b"IHDR" and chunks[-1][0] == b"IEND"
+    width, height, depth, colour = struct.unpack(">IIBB", chunks[0][1][:10])
+    assert (width, height) == size and (depth, colour) == (8, 2)
+    raw = zlib.decompress(b"".join(body for kind, body in chunks if kind == b"IDAT"))
+    assert len(raw) == height * (width * 3 + 1)
 
 
 def sha256_file(path: Path) -> str:
@@ -159,9 +205,7 @@ def write_docx() -> None:
 
 
 def write_docx_embedded_image() -> None:
-    png = BytesIO()
-    Image.new("RGB", DOCX_IMAGE_SIZE, "navy").save(png, format="PNG")
-    png.seek(0)
+    png = BytesIO(solid_png(*DOCX_IMAGE_SIZE, (0, 0, 128)))
     document = Document()
     document.add_paragraph("Text beside a synthetic image")
     document.add_picture(png, width=DocxInches(1))
@@ -334,14 +378,14 @@ def write_text_pdf() -> None:
 
 
 def draw_pdf_image_page(pdf: canvas.Canvas) -> None:
-    image = Image.new("RGB", (300, 120), "white")
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((20, 20, 280, 100), outline="black", width=3)
-    draw.text((40, 50), "pixels only", fill="black")
-
-    png = BytesIO()
-    image.save(png, format="PNG")
-    png.seek(0)
+    width, height = 300, 120
+    pixels = bytearray(b"\xff" * (width * height * 3))
+    for y in range(20, 101):
+        for x in range(20, 281):
+            if y < 23 or y > 97 or x < 23 or x > 277:
+                offset = (y * width + x) * 3
+                pixels[offset:offset + 3] = b"\x00\x00\x00"
+    png = BytesIO(png_from_rgb(width, height, pixels))
     pdf.drawImage(ImageReader(png), 30, 30, width=300, height=120)
 
 
@@ -450,9 +494,7 @@ def verify_sources() -> dict[str, list[str]]:
     with ZipFile(image_path) as archive:
         media = [name for name in archive.namelist() if name.startswith("word/media/")]
         assert len(media) == 1
-        with Image.open(BytesIO(archive.read(media[0]))) as image:
-            assert image.format == "PNG" and image.size == DOCX_IMAGE_SIZE
-            image.verify()
+        verify_rgb_png(archive.read(media[0]), DOCX_IMAGE_SIZE)
 
     comment_path = GENERATED / "commented-document.docx"
     comment_document = Document(comment_path)
