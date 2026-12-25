@@ -1,5 +1,5 @@
 /** Compose with canonical Harness Core; do not copy its policy or receipt engine.
- * Optional installed dependency: agoragentic-harness-core@0.4.2.
+ * Optional installed dependency: agoragentic-harness-core@0.4.3.
  * A local receipt records self-reported synthetic evidence, not remote proof.
  */
 import { createHash } from 'node:crypto';
@@ -36,7 +36,7 @@ export async function composeHarnessEvidence(input) {
   const { decideClaudeCodeToolCall } = await import('agoragentic-harness-core/adapters/claude-code');
   const packageFile = path.resolve(path.dirname(fileURLToPath(import.meta.resolve('agoragentic-harness-core'))), '../package.json');
   const manifest = JSON.parse(await readFile(packageFile, 'utf8'));
-  if (manifest.version !== '0.4.2') throw new Error('harness_version_mismatch');
+  if (manifest.version !== '0.4.3') throw new Error('harness_version_mismatch');
   const project = {
     agent: { schema: 'agoragentic.harness.agent.v1', name: 'Commerce local fixture', framework: 'custom_python',
       primary_goal: 'Record a synthetic local listing edit', description: 'Fixture evidence only' },
