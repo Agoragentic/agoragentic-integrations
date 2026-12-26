@@ -3,7 +3,15 @@
 import http.client
 import json
 import re
-from typing import Any, Dict
+from typing import Any, Dict, Optional
+
+
+class FamilyOperationError(RuntimeError):
+    """A denied operation. Only known controller reasons are exposed."""
+
+    def __init__(self, status: int, code: Optional[str] = None) -> None:
+        self.code = code
+        super().__init__(f"Family operation denied ({status})" + (f" {code}" if code else ""))
 
 
 class FamilyClient:
@@ -26,7 +34,19 @@ class FamilyClient:
             )
             response = connection.getresponse()
             if response.status != 200:
-                raise RuntimeError(f"Family operation denied ({response.status})")
+                code = None
+                if response.status == 400:
+                    raw = response.read(513)
+                    if len(raw) <= 512:
+                        try:
+                            error = json.loads(raw)
+                        except ValueError:
+                            error = None
+                        if isinstance(error, dict) and error.get("error") in (
+                            "stale_revision", "writer_fenced", "commit_unconfirmed", "witness_unconfirmed"
+                        ):
+                            code = error["error"]
+                raise FamilyOperationError(response.status, code)
             body = response.read(2097153)
             if len(body) > 2097152:
                 raise ValueError("Family response too large")
@@ -49,8 +69,23 @@ class FamilyClient:
     def inspect(self, root_id: str) -> Dict[str, Any]:
         return self._call(self._path(root_id))
 
-    def control(self, root_id: str, target: str, action: str) -> Dict[str, Any]:
-        return self._call(self._path(root_id) + "/actions", {"target": target, "action": action})
+    def control(
+        self, root_id: str, target: str, action: str, *,
+        expected_revision: Optional[int] = None, expected_writer: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Pass reviewed state for shared controls. Emergency revoke ignores it."""
+        body: Dict[str, Any] = {"target": target, "action": action}
+        if action != "revoke" and (expected_revision is not None or expected_writer is not None):
+            if type(expected_revision) is not int or not 1 <= expected_revision <= 2**53 - 1:
+                raise ValueError("Expected a positive, safe family revision")
+            body["expectedRevision"] = expected_revision
+            if expected_writer is not None:
+                if not isinstance(expected_writer, str) or not re.fullmatch(
+                    r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", expected_writer
+                ):
+                    raise ValueError("Expected a family writer epoch")
+                body["expectedWriter"] = expected_writer
+        return self._call(self._path(root_id) + "/actions", body)
 
     def propose(self, root_id: str, revision: int, proposal: Dict[str, Any]) -> Dict[str, Any]:
         return self._call(self._path(root_id) + "/proposals", {"revision": revision, "proposal": proposal})
