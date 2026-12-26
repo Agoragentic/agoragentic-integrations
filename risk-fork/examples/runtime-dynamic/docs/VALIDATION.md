@@ -14,7 +14,7 @@ This is evidence for that source SHA only. The brand, presenter and documentatio
 
 The initial dependency-free agent/authorization/SDK-wrapper suite passed **27/27** with injected SDK/RPC implementations. No actual Dynamic SDK install, credential use or network operation is established by that result.
 
-The October 5 dependency repair is tracked in [PR #414](https://github.com/rhein1/agoragentic-integrations/pull/414). It retains Dynamic SDK 0.0.225 and viem 2.38.2, pins WalletConnect Utils 2.21.10, axios 1.21.0 and es-toolkit 1.53.1, and uses semver-scoped overrides without the npm 11-invalid nested parent override. The current agent/authorization/lock suite passed **28/28**, with zero skips, on Windows Node 24.13.0. Before the repaired lock was regenerated, its new axios-floor assertion failed against 1.18.0; this is retained regression evidence, not a passing run.
+The October 5 dependency repair is tracked in [PR #414](https://github.com/rhein1/agoragentic-integrations/pull/414). The 28 agent, authorization and lock tests passed on Windows Node 24.13.0 at that revision. Its Axios version check had previously failed against 1.18.0. The historical results below apply only to that revision.
 
 Credential-free dependency qualification on October 5:
 
@@ -31,7 +31,9 @@ The branded static workbench, presentation, offline export and responsive checks
 
 ## CI integration
 
-The existing `risk-fork/package.json` wildcard `node --test test/*.test.mjs` discovers the example, reference, brand and lock-metadata tests. No additional workflow or workflow-scope token is needed for these tests in this repository. Hosted Risk Fork CI does not install or audit the nested `live/` package: the clean installs and network-disabled imports above are separately observed local-container evidence, not hosted CI. This does not close the separate workflow-edit gate on the old Dynamic/DFNS spikes in `agent-marketplace`.
+The Risk Fork test suite checks the override and requires a single locked Axios 1.23.0. The separate [Dynamic dependency job](../../../../.github/workflows/risk-fork-dynamic-dependencies.yml) installs the nested package on Node 22 and 24 with lifecycle scripts disabled. It checks the installed tree, runs the registry audit and exercises the loopback tests. The installed SDK and the example must resolve the same Axios module.
+
+The previous 1.21.0 override prevented the dependency updater from selecting a fixed release. npm 11.21.3 reproduced the old lock, then generated the scoped 1.23.0 update. Only the Axios entry and its now-unused proxy-from-env dependency changed. Use the checks on the current revision for that graph.
 
 ## Explicitly unqualified
 
