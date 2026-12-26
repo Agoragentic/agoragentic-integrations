@@ -17,7 +17,7 @@ for (const directory of ['mcp', 'claude-agent-sdk', 'risk-fork-hosted-mcp']) {
         const manifest = load('package.json');
         const lock = load('package-lock.json');
         assert.equal(manifest.private, true);
-        for (const [name, version] of [['@hono/node-server', '2.1.8'], ['hono', '4.13.18']]) {
+        for (const [name, version] of [['@hono/node-server', '2.1.8'], ['hono', '4.13.26']]) {
             assert.equal(manifest.overrides[name], version);
             const copies = Object.entries(lock.packages).filter(([entryPath]) =>
                 entryPath.endsWith(`node_modules/${name}`));

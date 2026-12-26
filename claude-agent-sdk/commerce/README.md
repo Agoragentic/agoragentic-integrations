@@ -100,7 +100,7 @@ references. Its Harness policy mapping is advisory, not in-path enforcement.
 The dependency-free JavaScript tests exercise evidence validation and cross-language
 hash consistency. `dependencies.test.mjs` composes fixture evidence with installed
 Harness Core 0.4.3, validates its exported proof and receipt schemas, and checks
-both the declared and resolved WebSocket dependency.
+the consumer override, the Harness declaration and the resolved WebSocket module.
 
 ## Deliberate limits
 

@@ -4,14 +4,14 @@ Verified locally on September 8, 2026 with Python 3.14.2 and Node 24.13.0.
 This is a source integration with reproducible dependency-backed checks, not a
 live merchant connector or a qualified complete Commerce runtime. The catalog remains experimental.
 
-| Boundary | Evidence | Scope |
+| September 8 boundary | Evidence | Scope |
 | --- | --- | --- |
 | Preflight and synthetic SQLite store | 31 Python and 14 JavaScript regression tests | Approval expiry/revocation/binding, retries, persistence, atomic local evidence, receipt projection |
 | Anthropic shared executor | `upstream_conformance.py`, eight cases | Real pinned executor, provenance, two approval gates, visible approved edit, expiry/revocation/changed request, apply-time guardrails |
 | Python SDK 0.2.139 | `sdk_conformance.py` | Real HookMatcher/options, registration conversion, callback dispatch and serialized denial; synthetic CLI transport peer |
 | TypeScript SDK 0.3.263 | `sdk-contract.ts`, `sdk-wire.test.mjs` | Strict SDK type compatibility and public query control-wire dispatch; synthetic in-memory CLI peer |
 | Real CLI 2.1.263 + TypeScript SDK 0.3.263 | `cli-enforcement.test.mjs`, two cases | Real native CLI and Write tool; loopback Messages fixture; control = one file effect/one PostToolUse, adapter deny = zero effects/zero PostToolUse |
-| Harness Core 0.4.2 | `dependencies.test.mjs` | Real canonical APIs, exported proof/receipt schemas, zero spend and explicit local evidence scope |
+| Harness Core 0.4.2 (historical) | `dependencies.test.mjs` | Real canonical APIs, exported proof/receipt schemas, zero spend and explicit local evidence scope |
 | Clean consumer installation | `framework-adapter-contracts.test.mjs` | Catalog copy instruction installs the Python adapter into an empty project and the imported adapter fails paid execution closed |
 | Optimized Python qualification | `qualification-safety.test.mjs` | Qualification, fixture-evidence, and adapter-entrypoint checks contain no removable assertions; paid gating and deliberate failures remain stable under normal Python and `python -O` |
 
@@ -23,8 +23,8 @@ Python dependencies follow the upstream requirements pins (including anthropic
 are resolved during setup; this is not a fully hash-locked Python supply chain.
 The npm dependency closure is committed in `../package-lock.json`.
 
-The development closure now explicitly overrides the transitive
-`@modelcontextprotocol/sdk` to `1.31.0` for
+The current development closure pins `@modelcontextprotocol/sdk` to `1.32.0`.
+The earlier `1.31.0` override addressed
 [GHSA-6qxp-vccf-f47h](https://github.com/advisories/GHSA-6qxp-vccf-f47h).
 This does not change the Claude SDK or CLI pin, enable OAuth/MCP, or qualify a
 live host. Use the exact-head type, wire, CLI, and dependency-audit results when
@@ -53,7 +53,7 @@ The override covered only the development graph in this checkout. It did
 not change published Harness `0.4.2` or downstream installations. See the
 upstream [8.23.0 release](https://github.com/websockets/ws/releases/tag/8.23.0).
 
-### Current development dependencies
+### Current development dependencies with Harness Core 0.4.3
 
 The Claude fixture uses the [Harness Core 0.4.3 release](https://github.com/Agoragentic/agoragentic-harness-core/releases/tag/v0.4.3).
 Its [publish run](https://github.com/Agoragentic/agoragentic-harness-core/actions/runs/49908684837)
@@ -63,9 +63,10 @@ integrity in the lockfile matches the published archive. The separate
 [August catalog record](../../harness-core/CURRENT_RELEASE_EVIDENCE.json)
 covers 0.4.2 and provides no qualification for this fixture.
 
-Harness Core 0.4.3 pins `ws` to `8.23.0` directly. The consumer no longer
-needs the old Harness override. The installed-dependency test checks that
-declaration, the resolved version and the exact module path from both packages.
+Harness Core 0.4.3 declares `ws` at `8.23.0` directly. The consumer retains
+a matching override for Harness Core 0.4.3. The installed-dependency test
+checks both pins and the installed Harness version, then verifies that both resolve
+the same module path and the expected version.
 The fixture still validates the exported proof and receipt schemas.
 
 Strict type checking uses TypeScript 7.1.2 with Claude Agent SDK 0.3.353. The CLI
@@ -123,7 +124,7 @@ adapter. It does not qualify Python's bundled CLI, a real model/provider, commer
 tool approval through MCP, an authenticated UI, or a live merchant. The shared
 executor/SQLite proof remains separate from the CLI Write proof. Upstream
 `qualified_runtimes` stays empty because no complete Commerce Agents runtime has
-been qualified. Keep the PR draft for independent review and scope acceptance.
+been qualified. Independent review and owner acceptance remain required.
 Local Harness receipts remain self-reported fixture evidence, not settlement proof.
 
 No custody activation, payment enablement, deployment, registry publication,

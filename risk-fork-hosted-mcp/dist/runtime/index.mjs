@@ -109,18 +109,18 @@ var require_package = __commonJS({
         url: "https://github.com/Agoragentic/agoragentic-integrations/issues"
       },
       devDependencies: {
-        "@modelcontextprotocol/client": "2.5.0",
-        "@modelcontextprotocol/node": "2.1.2",
-        "@modelcontextprotocol/sdk": "1.32.2",
-        "@modelcontextprotocol/server": "2.5.0",
+        "@modelcontextprotocol/client": "2.6.0",
+        "@modelcontextprotocol/node": "2.1.3",
+        "@modelcontextprotocol/sdk": "1.32.3",
+        "@modelcontextprotocol/server": "2.6.0",
         esbuild: "0.28.2"
       },
       overrides: {
         "@hono/node-server": "2.1.8",
-        "@modelcontextprotocol/sdk": "1.32.2",
+        "@modelcontextprotocol/sdk": "1.32.3",
         "body-parser": "2.4.0",
         "fast-uri": "3.1.9",
-        hono: "4.13.18",
+        hono: "4.13.26",
         "ip-address": "10.7.4",
         qs: "6.16.1",
         zod: "4.6.6"
@@ -229,6 +229,42 @@ var require_dialects_D8eXzoGv = __commonJS({
       enumerable: true,
       get: function() {
         return declares2019Dialect;
+      }
+    });
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/chunk-CbDLau6x.cjs
+var require_chunk_CbDLau6x = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/chunk-CbDLau6x.cjs"(exports) {
+    var __create2 = Object.create;
+    var __defProp2 = Object.defineProperty;
+    var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames2 = Object.getOwnPropertyNames;
+    var __getProtoOf2 = Object.getPrototypeOf;
+    var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+    var __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from === "object" || typeof from === "function") {
+        for (var keys = __getOwnPropNames2(from), i = 0, n = keys.length, key; i < n; i++) {
+          key = keys[i];
+          if (!__hasOwnProp2.call(to, key) && key !== except) {
+            __defProp2(to, key, {
+              get: ((k) => from[k]).bind(null, key),
+              enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable
+            });
+          }
+        }
+      }
+      return to;
+    };
+    var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", {
+      value: mod,
+      enumerable: true
+    }) : target, mod));
+    Object.defineProperty(exports, "__toESM", {
+      enumerable: true,
+      get: function() {
+        return __toESM2;
       }
     });
   }
@@ -23552,35 +23588,12 @@ var require_v4 = __commonJS({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/schemas-lGLjBX8n.cjs
-var require_schemas_lGLjBX8n = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/schemas-lGLjBX8n.cjs"(exports) {
-    var __create2 = Object.create;
-    var __defProp2 = Object.defineProperty;
-    var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
-    var __getOwnPropNames2 = Object.getOwnPropertyNames;
-    var __getProtoOf2 = Object.getPrototypeOf;
-    var __hasOwnProp2 = Object.prototype.hasOwnProperty;
-    var __copyProps2 = (to, from, except, desc) => {
-      if (from && typeof from === "object" || typeof from === "function") {
-        for (var keys = __getOwnPropNames2(from), i = 0, n = keys.length, key; i < n; i++) {
-          key = keys[i];
-          if (!__hasOwnProp2.call(to, key) && key !== except) {
-            __defProp2(to, key, {
-              get: ((k) => from[k]).bind(null, key),
-              enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable
-            });
-          }
-        }
-      }
-      return to;
-    };
-    var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", {
-      value: mod,
-      enumerable: true
-    }) : target, mod));
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/schemas-CF5FoF-4.cjs
+var require_schemas_CF5FoF_4 = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/schemas-CF5FoF-4.cjs"(exports) {
+    var require_chunk = require_chunk_CbDLau6x();
     var zod_v4 = require_v4();
-    zod_v4 = __toESM2(zod_v4);
+    zod_v4 = require_chunk.__toESM(zod_v4);
     var LATEST_PROTOCOL_VERSION = "2025-11-25";
     var DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-03-26";
     var SUPPORTED_PROTOCOL_VERSIONS = [
@@ -23606,14 +23619,61 @@ var require_schemas_lGLjBX8n = __commonJS({
     var METHOD_NOT_FOUND = -32601;
     var INVALID_PARAMS = -32602;
     var INTERNAL_ERROR = -32603;
+    var MAX_ISSUES = 10;
+    function limitIssues(schema) {
+      let count = 0;
+      let limited;
+      function build() {
+        const def = schema._zod.def;
+        const item = def.type === "array" ? def.element : def.valueType;
+        const counted = zod_v4.clone(item);
+        counted._zod.run = (payload, ctx) => {
+          if (count >= MAX_ISSUES) return payload;
+          const result = item._zod.run(payload, ctx);
+          count += result.issues.length;
+          return result;
+        };
+        return zod_v4.clone(schema, {
+          ...def,
+          [def.type === "array" ? "element" : "valueType"]: counted
+        });
+      }
+      schema._zod.run = (payload, ctx) => {
+        const outer = count;
+        count = 0;
+        try {
+          const result = (limited ??= build())._zod.run(payload, ctx);
+          if (count >= MAX_ISSUES) {
+            if (result.issues.length === 0) result.issues.push({
+              code: "custom",
+              input: payload.value
+            });
+            for (const issue of result.issues) Object.assign(issue, { continue: false });
+          }
+          return result;
+        } finally {
+          count = outer;
+        }
+      };
+      return schema;
+    }
+    function arrayOf(item) {
+      return limitIssues(zod_v4.array(item));
+    }
+    function recordOf(value) {
+      return limitIssues(zod_v4.record(zod_v4.string(), value));
+    }
+    var JSONNumberSchema = zod_v4.any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
     var JSONValueSchema = zod_v4.lazy(() => zod_v4.union([
       zod_v4.string(),
-      zod_v4.number(),
+      JSONNumberSchema,
       zod_v4.boolean(),
       zod_v4.null(),
       zod_v4.record(zod_v4.string(), JSONValueSchema),
       zod_v4.array(JSONValueSchema)
-    ]));
+    ]).check((ctx) => {
+      for (const issue of ctx.issues) Object.assign(issue, { continue: false });
+    }));
     var JSONObjectSchema = zod_v4.record(zod_v4.string(), JSONValueSchema);
     var JSONArraySchema = zod_v4.array(JSONValueSchema);
     var ProgressTokenSchema = zod_v4.union([zod_v4.string(), zod_v4.number().int()]);
@@ -23682,10 +23742,10 @@ var require_schemas_lGLjBX8n = __commonJS({
     var IconSchema = zod_v4.object({
       src: zod_v4.string(),
       mimeType: zod_v4.string().optional(),
-      sizes: zod_v4.array(zod_v4.string()).optional(),
+      sizes: arrayOf(zod_v4.string()).optional(),
       theme: zod_v4.enum(["light", "dark"]).optional()
     });
-    var IconsSchema = zod_v4.object({ icons: zod_v4.array(IconSchema).optional() });
+    var IconsSchema = zod_v4.object({ icons: arrayOf(IconSchema).optional() });
     var BaseMetadataSchema = zod_v4.object({
       name: zod_v4.string(),
       title: zod_v4.string().optional()
@@ -23697,14 +23757,14 @@ var require_schemas_lGLjBX8n = __commonJS({
       websiteUrl: zod_v4.string().optional(),
       description: zod_v4.string().optional()
     });
-    var FormElicitationCapabilitySchema = zod_v4.intersection(zod_v4.object({ applyDefaults: zod_v4.boolean().optional() }), JSONObjectSchema);
+    var FormElicitationCapabilitySchema = zod_v4.intersection(zod_v4.object({ applyDefaults: zod_v4.boolean().optional() }), JSONObjectSchema.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
     var ElicitationCapabilitySchema = zod_v4.preprocess((value) => {
       if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
       return value;
     }, zod_v4.intersection(zod_v4.object({
       form: FormElicitationCapabilitySchema.optional(),
       url: JSONObjectSchema.optional()
-    }), JSONObjectSchema.optional()));
+    }), JSONObjectSchema.overwrite(({ form: _form, url: _url, ...rest }) => rest).optional()));
     var ClientTasksCapabilitySchema = zod_v4.looseObject({
       list: JSONObjectSchema.optional(),
       cancel: JSONObjectSchema.optional(),
@@ -23719,7 +23779,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       requests: zod_v4.looseObject({ tools: zod_v4.looseObject({ call: JSONObjectSchema.optional() }).optional() }).optional()
     });
     var ClientCapabilitiesSchema = zod_v4.object({
-      experimental: zod_v4.record(zod_v4.string(), JSONObjectSchema).optional(),
+      experimental: recordOf(JSONObjectSchema).optional(),
       sampling: zod_v4.object({
         context: JSONObjectSchema.optional(),
         tools: JSONObjectSchema.optional()
@@ -23727,7 +23787,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       elicitation: ElicitationCapabilitySchema.optional(),
       roots: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
       tasks: ClientTasksCapabilitySchema.optional(),
-      extensions: zod_v4.record(zod_v4.string(), JSONObjectSchema).optional()
+      extensions: recordOf(JSONObjectSchema).optional()
     });
     var InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
       protocolVersion: zod_v4.string(),
@@ -23739,7 +23799,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       params: InitializeRequestParamsSchema
     });
     var ServerCapabilitiesSchema = zod_v4.object({
-      experimental: zod_v4.record(zod_v4.string(), JSONObjectSchema).optional(),
+      experimental: recordOf(JSONObjectSchema).optional(),
       logging: JSONObjectSchema.optional(),
       completions: JSONObjectSchema.optional(),
       prompts: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
@@ -23749,7 +23809,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       }).optional(),
       tools: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
       tasks: ServerTasksCapabilitySchema.optional(),
-      extensions: zod_v4.record(zod_v4.string(), JSONObjectSchema).optional()
+      extensions: recordOf(JSONObjectSchema).optional()
     });
     var InitializeResultSchema = ResultSchema.extend({
       protocolVersion: zod_v4.string(),
@@ -23766,7 +23826,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       params: BaseRequestParamsSchema.optional()
     });
     var DiscoverResultSchema = ResultSchema.extend({
-      supportedVersions: zod_v4.array(zod_v4.string()),
+      supportedVersions: arrayOf(zod_v4.string()),
       capabilities: ServerCapabilitiesSchema,
       instructions: zod_v4.string().optional()
     });
@@ -23808,7 +23868,7 @@ var require_schemas_lGLjBX8n = __commonJS({
     var BlobResourceContentsSchema = ResourceContentsSchema.extend({ blob: Base64Schema });
     var RoleSchema = zod_v4.enum(["user", "assistant"]);
     var AnnotationsSchema = zod_v4.object({
-      audience: zod_v4.array(RoleSchema).optional(),
+      audience: arrayOf(RoleSchema).optional(),
       priority: zod_v4.number().min(0).max(1).optional(),
       lastModified: zod_v4.iso.datetime({ offset: true }).optional()
     });
@@ -23832,16 +23892,16 @@ var require_schemas_lGLjBX8n = __commonJS({
       _meta: zod_v4.optional(zod_v4.looseObject({}))
     });
     var ListResourcesRequestSchema = PaginatedRequestSchema.extend({ method: zod_v4.literal("resources/list") });
-    var ListResourcesResultSchema = PaginatedResultSchema.extend({ resources: zod_v4.array(ResourceSchema) });
+    var ListResourcesResultSchema = PaginatedResultSchema.extend({ resources: arrayOf(ResourceSchema) });
     var ListResourceTemplatesRequestSchema = PaginatedRequestSchema.extend({ method: zod_v4.literal("resources/templates/list") });
-    var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({ resourceTemplates: zod_v4.array(ResourceTemplateSchema) });
+    var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({ resourceTemplates: arrayOf(ResourceTemplateSchema) });
     var ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({ uri: zod_v4.string() });
     var ReadResourceRequestParamsSchema = ResourceRequestParamsSchema;
     var ReadResourceRequestSchema = RequestSchema.extend({
       method: zod_v4.literal("resources/read"),
       params: ReadResourceRequestParamsSchema
     });
-    var ReadResourceResultSchema = ResultSchema.extend({ contents: zod_v4.array(zod_v4.union([TextResourceContentsSchema, BlobResourceContentsSchema])) });
+    var ReadResourceResultSchema = ResultSchema.extend({ contents: arrayOf(zod_v4.union([TextResourceContentsSchema, BlobResourceContentsSchema])) });
     var ResourceListChangedNotificationSchema = NotificationSchema.extend({
       method: zod_v4.literal("notifications/resources/list_changed"),
       params: NotificationsParamsSchema.optional()
@@ -23860,7 +23920,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       toolsListChanged: zod_v4.boolean().optional(),
       promptsListChanged: zod_v4.boolean().optional(),
       resourcesListChanged: zod_v4.boolean().optional(),
-      resourceSubscriptions: zod_v4.array(zod_v4.string()).optional()
+      resourceSubscriptions: arrayOf(zod_v4.string()).optional()
     });
     var SubscriptionsListenRequestParamsSchema = BaseRequestParamsSchema.extend({ notifications: SubscriptionFilterSchema });
     var SubscriptionsListenRequestSchema = RequestSchema.extend({
@@ -23888,14 +23948,14 @@ var require_schemas_lGLjBX8n = __commonJS({
       ...BaseMetadataSchema.shape,
       ...IconsSchema.shape,
       description: zod_v4.optional(zod_v4.string()),
-      arguments: zod_v4.optional(zod_v4.array(PromptArgumentSchema)),
+      arguments: zod_v4.optional(arrayOf(PromptArgumentSchema)),
       _meta: zod_v4.optional(zod_v4.looseObject({}))
     });
     var ListPromptsRequestSchema = PaginatedRequestSchema.extend({ method: zod_v4.literal("prompts/list") });
-    var ListPromptsResultSchema = PaginatedResultSchema.extend({ prompts: zod_v4.array(PromptSchema) });
+    var ListPromptsResultSchema = PaginatedResultSchema.extend({ prompts: arrayOf(PromptSchema) });
     var GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
       name: zod_v4.string(),
-      arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional()
+      arguments: recordOf(zod_v4.string()).optional()
     });
     var GetPromptRequestSchema = RequestSchema.extend({
       method: zod_v4.literal("prompts/get"),
@@ -23948,7 +24008,7 @@ var require_schemas_lGLjBX8n = __commonJS({
     });
     var GetPromptResultSchema = ResultSchema.extend({
       description: zod_v4.string().optional(),
-      messages: zod_v4.array(PromptMessageSchema)
+      messages: arrayOf(PromptMessageSchema)
     });
     var PromptListChangedNotificationSchema = NotificationSchema.extend({
       method: zod_v4.literal("notifications/prompts/list_changed"),
@@ -23972,8 +24032,8 @@ var require_schemas_lGLjBX8n = __commonJS({
       description: zod_v4.string().optional(),
       inputSchema: zod_v4.object({
         type: zod_v4.literal("object"),
-        properties: zod_v4.record(zod_v4.string(), JSONValueSchema).optional(),
-        required: zod_v4.array(zod_v4.string()).optional()
+        properties: recordOf(JSONValueSchema).optional(),
+        required: arrayOf(zod_v4.string()).optional()
       }).catchall(zod_v4.unknown()),
       outputSchema: zod_v4.looseObject({ $schema: zod_v4.string().optional() }).optional(),
       annotations: ToolAnnotationsSchema.optional(),
@@ -23981,9 +24041,9 @@ var require_schemas_lGLjBX8n = __commonJS({
       _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
     });
     var ListToolsRequestSchema = PaginatedRequestSchema.extend({ method: zod_v4.literal("tools/list") });
-    var ListToolsResultSchema = PaginatedResultSchema.extend({ tools: zod_v4.array(ToolSchema) });
+    var ListToolsResultSchema = PaginatedResultSchema.extend({ tools: arrayOf(ToolSchema) });
     var CallToolResultSchema = ResultSchema.extend({
-      content: zod_v4.array(ContentBlockSchema).default([]),
+      content: arrayOf(ContentBlockSchema).default([]),
       structuredContent: zod_v4.unknown().optional(),
       isError: zod_v4.boolean().optional()
     });
@@ -24030,7 +24090,7 @@ var require_schemas_lGLjBX8n = __commonJS({
     });
     var ModelHintSchema = zod_v4.object({ name: zod_v4.string().optional() });
     var ModelPreferencesSchema = zod_v4.object({
-      hints: zod_v4.array(ModelHintSchema).optional(),
+      hints: arrayOf(ModelHintSchema).optional(),
       costPriority: zod_v4.number().min(0).max(1).optional(),
       speedPriority: zod_v4.number().min(0).max(1).optional(),
       intelligencePriority: zod_v4.number().min(0).max(1).optional()
@@ -24043,7 +24103,7 @@ var require_schemas_lGLjBX8n = __commonJS({
     var ToolResultContentSchema = zod_v4.object({
       type: zod_v4.literal("tool_result"),
       toolUseId: zod_v4.string().describe("The unique identifier for the corresponding tool call."),
-      content: zod_v4.array(ContentBlockSchema),
+      content: arrayOf(ContentBlockSchema),
       structuredContent: zod_v4.unknown().optional(),
       isError: zod_v4.boolean().optional(),
       _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
@@ -24062,11 +24122,11 @@ var require_schemas_lGLjBX8n = __commonJS({
     ]);
     var SamplingMessageSchema = zod_v4.object({
       role: RoleSchema,
-      content: zod_v4.union([SamplingMessageContentBlockSchema, zod_v4.array(SamplingMessageContentBlockSchema)]),
+      content: zod_v4.union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)]),
       _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
     });
     var CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
-      messages: zod_v4.array(SamplingMessageSchema),
+      messages: arrayOf(SamplingMessageSchema),
       modelPreferences: ModelPreferencesSchema.optional(),
       systemPrompt: zod_v4.string().optional(),
       includeContext: zod_v4.enum([
@@ -24076,9 +24136,9 @@ var require_schemas_lGLjBX8n = __commonJS({
       ]).optional(),
       temperature: zod_v4.number().optional(),
       maxTokens: zod_v4.number().int(),
-      stopSequences: zod_v4.array(zod_v4.string()).optional(),
+      stopSequences: arrayOf(zod_v4.string()).optional(),
       metadata: JSONObjectSchema.optional(),
-      tools: zod_v4.array(ToolSchema).optional(),
+      tools: arrayOf(ToolSchema).optional(),
       toolChoice: ToolChoiceSchema.optional()
     });
     var CreateMessageRequestSchema = RequestSchema.extend({
@@ -24104,7 +24164,7 @@ var require_schemas_lGLjBX8n = __commonJS({
         "toolUse"
       ]).or(zod_v4.string())),
       role: RoleSchema,
-      content: zod_v4.union([SamplingMessageContentBlockSchema, zod_v4.array(SamplingMessageContentBlockSchema)])
+      content: zod_v4.union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)])
     });
     var BooleanSchemaSchema = zod_v4.object({
       type: zod_v4.literal("boolean"),
@@ -24138,14 +24198,14 @@ var require_schemas_lGLjBX8n = __commonJS({
       type: zod_v4.literal("string"),
       title: zod_v4.string().optional(),
       description: zod_v4.string().optional(),
-      enum: zod_v4.array(zod_v4.string()),
+      enum: arrayOf(zod_v4.string()),
       default: zod_v4.string().optional()
     });
     var TitledSingleSelectEnumSchemaSchema = zod_v4.object({
       type: zod_v4.literal("string"),
       title: zod_v4.string().optional(),
       description: zod_v4.string().optional(),
-      oneOf: zod_v4.array(zod_v4.object({
+      oneOf: arrayOf(zod_v4.object({
         const: zod_v4.string(),
         title: zod_v4.string()
       })),
@@ -24155,8 +24215,8 @@ var require_schemas_lGLjBX8n = __commonJS({
       type: zod_v4.literal("string"),
       title: zod_v4.string().optional(),
       description: zod_v4.string().optional(),
-      enum: zod_v4.array(zod_v4.string()),
-      enumNames: zod_v4.array(zod_v4.string()).optional(),
+      enum: arrayOf(zod_v4.string()),
+      enumNames: arrayOf(zod_v4.string()).optional(),
       default: zod_v4.string().optional()
     });
     var SingleSelectEnumSchemaSchema = zod_v4.union([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
@@ -24168,9 +24228,9 @@ var require_schemas_lGLjBX8n = __commonJS({
       maxItems: zod_v4.number().optional(),
       items: zod_v4.object({
         type: zod_v4.literal("string"),
-        enum: zod_v4.array(zod_v4.string())
+        enum: arrayOf(zod_v4.string())
       }),
-      default: zod_v4.array(zod_v4.string()).optional()
+      default: arrayOf(zod_v4.string()).optional()
     });
     var TitledMultiSelectEnumSchemaSchema = zod_v4.object({
       type: zod_v4.literal("array"),
@@ -24178,11 +24238,11 @@ var require_schemas_lGLjBX8n = __commonJS({
       description: zod_v4.string().optional(),
       minItems: zod_v4.number().optional(),
       maxItems: zod_v4.number().optional(),
-      items: zod_v4.object({ anyOf: zod_v4.array(zod_v4.object({
+      items: zod_v4.object({ anyOf: arrayOf(zod_v4.object({
         const: zod_v4.string(),
         title: zod_v4.string()
       })) }),
-      default: zod_v4.array(zod_v4.string()).optional()
+      default: arrayOf(zod_v4.string()).optional()
     });
     var MultiSelectEnumSchemaSchema = zod_v4.union([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema]);
     var EnumSchemaSchema = zod_v4.union([
@@ -24201,8 +24261,8 @@ var require_schemas_lGLjBX8n = __commonJS({
       message: zod_v4.string(),
       requestedSchema: zod_v4.object({
         type: zod_v4.literal("object"),
-        properties: zod_v4.record(zod_v4.string(), PrimitiveSchemaDefinitionSchema),
-        required: zod_v4.array(zod_v4.string()).optional()
+        properties: recordOf(PrimitiveSchemaDefinitionSchema),
+        required: arrayOf(zod_v4.string()).optional()
       }).catchall(zod_v4.unknown())
     });
     var ElicitRequestURLParamsSchema = TaskAugmentedRequestParamsSchema.extend({
@@ -24227,11 +24287,11 @@ var require_schemas_lGLjBX8n = __commonJS({
         "decline",
         "cancel"
       ]),
-      content: zod_v4.preprocess((val) => val === null ? void 0 : val, zod_v4.record(zod_v4.string(), zod_v4.union([
+      content: zod_v4.preprocess((val) => val === null ? void 0 : val, recordOf(zod_v4.union([
         zod_v4.string(),
         zod_v4.number(),
         zod_v4.boolean(),
-        zod_v4.array(zod_v4.string())
+        arrayOf(zod_v4.string())
       ])).optional())
     });
     var ResourceTemplateReferenceSchema = zod_v4.object({
@@ -24248,14 +24308,14 @@ var require_schemas_lGLjBX8n = __commonJS({
         name: zod_v4.string(),
         value: zod_v4.string()
       }),
-      context: zod_v4.object({ arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional() }).optional()
+      context: zod_v4.object({ arguments: recordOf(zod_v4.string()).optional() }).optional()
     });
     var CompleteRequestSchema = RequestSchema.extend({
       method: zod_v4.literal("completion/complete"),
       params: CompleteRequestParamsSchema
     });
     var CompleteResultSchema = ResultSchema.extend({ completion: zod_v4.looseObject({
-      values: zod_v4.array(zod_v4.string()).max(100),
+      values: limitIssues(zod_v4.array(zod_v4.string()).max(100)),
       total: zod_v4.optional(zod_v4.number().int()),
       hasMore: zod_v4.optional(zod_v4.boolean())
     }) });
@@ -24268,7 +24328,7 @@ var require_schemas_lGLjBX8n = __commonJS({
       method: zod_v4.literal("roots/list"),
       params: BaseRequestParamsSchema.optional()
     });
-    var ListRootsResultSchema = ResultSchema.extend({ roots: zod_v4.array(RootSchema) });
+    var ListRootsResultSchema = ResultSchema.extend({ roots: arrayOf(RootSchema) });
     var RootsListChangedNotificationSchema = NotificationSchema.extend({
       method: zod_v4.literal("notifications/roots/list_changed"),
       params: NotificationsParamsSchema.optional()
@@ -24310,7 +24370,7 @@ var require_schemas_lGLjBX8n = __commonJS({
     });
     var GetTaskPayloadResultSchema = ResultSchema.loose();
     var ListTasksRequestSchema = PaginatedRequestSchema.extend({ method: zod_v4.literal("tasks/list") });
-    var ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: zod_v4.array(TaskSchema) });
+    var ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: arrayOf(TaskSchema) });
     var CancelTaskRequestSchema = RequestSchema.extend({
       method: zod_v4.literal("tasks/cancel"),
       params: BaseRequestParamsSchema.extend({ taskId: zod_v4.string() })
@@ -25487,21 +25547,15 @@ var require_schemas_lGLjBX8n = __commonJS({
         return UntitledSingleSelectEnumSchemaSchema;
       }
     });
-    Object.defineProperty(exports, "__toESM", {
-      enumerable: true,
-      get: function() {
-        return __toESM2;
-      }
-    });
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/auth-CV4m0LEJ.cjs
-var require_auth_CV4m0LEJ = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/auth-CV4m0LEJ.cjs"(exports) {
-    var require_schemas3 = require_schemas_lGLjBX8n();
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/auth-Db9tdUZ4.cjs
+var require_auth_Db9tdUZ4 = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/auth-Db9tdUZ4.cjs"(exports) {
+    var require_chunk = require_chunk_CbDLau6x();
     var zod_v4 = require_v4();
-    zod_v4 = require_schemas3.__toESM(zod_v4);
+    zod_v4 = require_chunk.__toESM(zod_v4);
     var SafeUrlSchema = zod_v4.url().superRefine((val, ctx) => {
       if (!URL.canParse(val)) {
         ctx.addIssue({
@@ -25744,8 +25798,8 @@ var require_auth_CV4m0LEJ = __commonJS({
 // risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/internal.cjs
 var require_internal = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/core/dist/internal.cjs"(exports) {
-    var require_schemas3 = require_schemas_lGLjBX8n();
-    var require_auth = require_auth_CV4m0LEJ();
+    var require_schemas3 = require_schemas_CF5FoF_4();
+    var require_auth = require_auth_Db9tdUZ4();
     exports.AnnotationsSchema = require_schemas3.AnnotationsSchema;
     exports.AudioContentSchema = require_schemas3.AudioContentSchema;
     exports.BAGGAGE_META_KEY = require_schemas3.BAGGAGE_META_KEY;
@@ -27486,9 +27540,9 @@ var init_esm = __esm({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-ouF5icqn.cjs
-var require_src_ouF5icqn = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-ouF5icqn.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-DKH-cFD5.cjs
+var require_src_DKH_cFD5 = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/src-DKH-cFD5.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
     var require_dialects = require_dialects_D8eXzoGv();
     var _modelcontextprotocol_core_internal = require_internal();
@@ -27735,6 +27789,50 @@ var require_src_ouF5icqn = __commonJS({
     function modernProtocolVersions(versions) {
       return versions.filter((version) => isModernProtocolVersion(version));
     }
+    var MAX_ISSUES = 10;
+    function limitIssues(schema) {
+      let count = 0;
+      let limited;
+      function build$2() {
+        const def = schema._zod.def;
+        const item = def.type === "array" ? def.element : def.valueType;
+        const counted = zod_v4.clone(item);
+        counted._zod.run = (payload, ctx) => {
+          if (count >= MAX_ISSUES) return payload;
+          const result = item._zod.run(payload, ctx);
+          count += result.issues.length;
+          return result;
+        };
+        return zod_v4.clone(schema, {
+          ...def,
+          [def.type === "array" ? "element" : "valueType"]: counted
+        });
+      }
+      schema._zod.run = (payload, ctx) => {
+        const outer = count;
+        count = 0;
+        try {
+          const result = (limited ??= build$2())._zod.run(payload, ctx);
+          if (count >= MAX_ISSUES) {
+            if (result.issues.length === 0) result.issues.push({
+              code: "custom",
+              input: payload.value
+            });
+            for (const issue of result.issues) Object.assign(issue, { continue: false });
+          }
+          return result;
+        } finally {
+          count = outer;
+        }
+      };
+      return schema;
+    }
+    function arrayOf(item) {
+      return limitIssues(zod_v4.array(item));
+    }
+    function recordOf(value) {
+      return limitIssues(zod_v4.record(zod_v4.string(), value));
+    }
     var TOOL_RESULT_FOREIGN_FAMILY_KEYS = [
       "task",
       "inputRequests",
@@ -27748,14 +27846,17 @@ var require_src_ouF5icqn = __commonJS({
       };
     }
     function build$1() {
+      const JSONNumberSchema = zod_v4.any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
       const JSONValueSchema$1 = zod_v4.lazy(() => zod_v4.union([
         zod_v4.string(),
-        zod_v4.number(),
+        JSONNumberSchema,
         zod_v4.boolean(),
         zod_v4.null(),
         zod_v4.record(zod_v4.string(), JSONValueSchema$1),
         zod_v4.array(JSONValueSchema$1)
-      ]));
+      ]).check((ctx) => {
+        for (const issue of ctx.issues) Object.assign(issue, { continue: false });
+      }));
       const JSONObjectSchema$1 = zod_v4.record(zod_v4.string(), JSONValueSchema$1);
       const ProgressTokenSchema$1 = zod_v4.union([zod_v4.string(), zod_v4.number().int()]);
       const CursorSchema$1 = zod_v4.string();
@@ -27790,10 +27891,10 @@ var require_src_ouF5icqn = __commonJS({
       const IconSchema$1 = zod_v4.object({
         src: zod_v4.string(),
         mimeType: zod_v4.string().optional(),
-        sizes: zod_v4.array(zod_v4.string()).optional(),
+        sizes: arrayOf(zod_v4.string()).optional(),
         theme: zod_v4.enum(["light", "dark"]).optional()
       });
-      const IconsSchema$1 = zod_v4.object({ icons: zod_v4.array(IconSchema$1).optional() });
+      const IconsSchema$1 = zod_v4.object({ icons: arrayOf(IconSchema$1).optional() });
       const BaseMetadataSchema$1 = zod_v4.object({
         name: zod_v4.string(),
         title: zod_v4.string().optional()
@@ -27805,14 +27906,14 @@ var require_src_ouF5icqn = __commonJS({
         websiteUrl: zod_v4.string().optional(),
         description: zod_v4.string().optional()
       });
-      const FormElicitationCapabilitySchema = zod_v4.intersection(zod_v4.object({ applyDefaults: zod_v4.boolean().optional() }), JSONObjectSchema$1);
+      const FormElicitationCapabilitySchema = zod_v4.intersection(zod_v4.object({ applyDefaults: zod_v4.boolean().optional() }), JSONObjectSchema$1.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
       const ElicitationCapabilitySchema = zod_v4.preprocess((value) => {
         if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
         return value;
       }, zod_v4.intersection(zod_v4.object({
         form: FormElicitationCapabilitySchema.optional(),
         url: JSONObjectSchema$1.optional()
-      }), JSONObjectSchema$1.optional()));
+      }), JSONObjectSchema$1.overwrite(({ form: _form, url: _url, ...rest }) => rest).optional()));
       const ClientTasksCapabilitySchema$1 = zod_v4.looseObject({
         list: JSONObjectSchema$1.optional(),
         cancel: JSONObjectSchema$1.optional(),
@@ -27827,7 +27928,7 @@ var require_src_ouF5icqn = __commonJS({
         requests: zod_v4.looseObject({ tools: zod_v4.looseObject({ call: JSONObjectSchema$1.optional() }).optional() }).optional()
       });
       const ClientCapabilitiesSchema$1 = zod_v4.object({
-        experimental: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional(),
+        experimental: recordOf(JSONObjectSchema$1).optional(),
         sampling: zod_v4.object({
           context: JSONObjectSchema$1.optional(),
           tools: JSONObjectSchema$1.optional()
@@ -27835,7 +27936,7 @@ var require_src_ouF5icqn = __commonJS({
         elicitation: ElicitationCapabilitySchema.optional(),
         roots: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
         tasks: ClientTasksCapabilitySchema$1.optional(),
-        extensions: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional()
+        extensions: recordOf(JSONObjectSchema$1).optional()
       });
       const InitializeRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({
         protocolVersion: zod_v4.string(),
@@ -27847,7 +27948,7 @@ var require_src_ouF5icqn = __commonJS({
         params: InitializeRequestParamsSchema$1
       });
       const ServerCapabilitiesSchema$1 = zod_v4.object({
-        experimental: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional(),
+        experimental: recordOf(JSONObjectSchema$1).optional(),
         logging: JSONObjectSchema$1.optional(),
         completions: JSONObjectSchema$1.optional(),
         prompts: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
@@ -27857,7 +27958,7 @@ var require_src_ouF5icqn = __commonJS({
         }).optional(),
         tools: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
         tasks: ServerTasksCapabilitySchema$1.optional(),
-        extensions: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional()
+        extensions: recordOf(JSONObjectSchema$1).optional()
       });
       const InitializeResultSchema$1 = ResultSchema$1.extend({
         protocolVersion: zod_v4.string(),
@@ -27907,7 +28008,7 @@ var require_src_ouF5icqn = __commonJS({
       const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema });
       const RoleSchema$1 = zod_v4.enum(["user", "assistant"]);
       const AnnotationsSchema$1 = zod_v4.object({
-        audience: zod_v4.array(RoleSchema$1).optional(),
+        audience: arrayOf(RoleSchema$1).optional(),
         priority: zod_v4.number().min(0).max(1).optional(),
         lastModified: zod_v4.iso.datetime({ offset: true }).optional()
       });
@@ -27931,16 +28032,16 @@ var require_src_ouF5icqn = __commonJS({
         _meta: zod_v4.optional(zod_v4.looseObject({}))
       });
       const ListResourcesRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: zod_v4.literal("resources/list") });
-      const ListResourcesResultSchema$1 = PaginatedResultSchema$1.extend({ resources: zod_v4.array(ResourceSchema$1) });
+      const ListResourcesResultSchema$1 = PaginatedResultSchema$1.extend({ resources: arrayOf(ResourceSchema$1) });
       const ListResourceTemplatesRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: zod_v4.literal("resources/templates/list") });
-      const ListResourceTemplatesResultSchema$1 = PaginatedResultSchema$1.extend({ resourceTemplates: zod_v4.array(ResourceTemplateSchema$1) });
+      const ListResourceTemplatesResultSchema$1 = PaginatedResultSchema$1.extend({ resourceTemplates: arrayOf(ResourceTemplateSchema$1) });
       const ResourceRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({ uri: zod_v4.string() });
       const ReadResourceRequestParamsSchema$1 = ResourceRequestParamsSchema$1;
       const ReadResourceRequestSchema$1 = RequestSchema$1.extend({
         method: zod_v4.literal("resources/read"),
         params: ReadResourceRequestParamsSchema$1
       });
-      const ReadResourceResultSchema$1 = ResultSchema$1.extend({ contents: zod_v4.array(zod_v4.union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1])) });
+      const ReadResourceResultSchema$1 = ResultSchema$1.extend({ contents: arrayOf(zod_v4.union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1])) });
       const ResourceListChangedNotificationSchema$1 = NotificationSchema$1.extend({
         method: zod_v4.literal("notifications/resources/list_changed"),
         params: NotificationsParamsSchema$1.optional()
@@ -27969,14 +28070,14 @@ var require_src_ouF5icqn = __commonJS({
         ...BaseMetadataSchema$1.shape,
         ...IconsSchema$1.shape,
         description: zod_v4.optional(zod_v4.string()),
-        arguments: zod_v4.optional(zod_v4.array(PromptArgumentSchema$1)),
+        arguments: zod_v4.optional(arrayOf(PromptArgumentSchema$1)),
         _meta: zod_v4.optional(zod_v4.looseObject({}))
       });
       const ListPromptsRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: zod_v4.literal("prompts/list") });
-      const ListPromptsResultSchema$1 = PaginatedResultSchema$1.extend({ prompts: zod_v4.array(PromptSchema$1) });
+      const ListPromptsResultSchema$1 = PaginatedResultSchema$1.extend({ prompts: arrayOf(PromptSchema$1) });
       const GetPromptRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({
         name: zod_v4.string(),
-        arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional()
+        arguments: recordOf(zod_v4.string()).optional()
       });
       const GetPromptRequestSchema$1 = RequestSchema$1.extend({
         method: zod_v4.literal("prompts/get"),
@@ -28029,7 +28130,7 @@ var require_src_ouF5icqn = __commonJS({
       });
       const GetPromptResultSchema$1 = ResultSchema$1.extend({
         description: zod_v4.string().optional(),
-        messages: zod_v4.array(PromptMessageSchema$1)
+        messages: arrayOf(PromptMessageSchema$1)
       });
       const PromptListChangedNotificationSchema$1 = NotificationSchema$1.extend({
         method: zod_v4.literal("notifications/prompts/list_changed"),
@@ -28053,22 +28154,22 @@ var require_src_ouF5icqn = __commonJS({
         description: zod_v4.string().optional(),
         inputSchema: zod_v4.object({
           type: zod_v4.literal("object"),
-          properties: zod_v4.record(zod_v4.string(), JSONValueSchema$1).optional(),
-          required: zod_v4.array(zod_v4.string()).optional()
+          properties: recordOf(JSONValueSchema$1).optional(),
+          required: arrayOf(zod_v4.string()).optional()
         }).catchall(zod_v4.unknown()),
         outputSchema: zod_v4.object({
           type: zod_v4.literal("object"),
-          properties: zod_v4.record(zod_v4.string(), JSONValueSchema$1).optional(),
-          required: zod_v4.array(zod_v4.string()).optional()
+          properties: recordOf(JSONValueSchema$1).optional(),
+          required: arrayOf(zod_v4.string()).optional()
         }).catchall(zod_v4.unknown()).optional(),
         annotations: ToolAnnotationsSchema$1.optional(),
         execution: ToolExecutionSchema$1.optional(),
         _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
       });
       const ListToolsRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: zod_v4.literal("tools/list") });
-      const ListToolsResultSchema$1 = PaginatedResultSchema$1.extend({ tools: zod_v4.array(ToolSchema$1) });
+      const ListToolsResultSchema$1 = PaginatedResultSchema$1.extend({ tools: arrayOf(ToolSchema$1) });
       const CallToolResultSchema$1 = ResultSchema$1.extend({
-        content: zod_v4.array(ContentBlockSchema$1),
+        content: arrayOf(ContentBlockSchema$1),
         structuredContent: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional(),
         isError: zod_v4.boolean().optional()
       });
@@ -28110,7 +28211,7 @@ var require_src_ouF5icqn = __commonJS({
       });
       const ModelHintSchema$1 = zod_v4.object({ name: zod_v4.string().optional() });
       const ModelPreferencesSchema$1 = zod_v4.object({
-        hints: zod_v4.array(ModelHintSchema$1).optional(),
+        hints: arrayOf(ModelHintSchema$1).optional(),
         costPriority: zod_v4.number().min(0).max(1).optional(),
         speedPriority: zod_v4.number().min(0).max(1).optional(),
         intelligencePriority: zod_v4.number().min(0).max(1).optional()
@@ -28123,7 +28224,7 @@ var require_src_ouF5icqn = __commonJS({
       const ToolResultContentSchema$1 = zod_v4.object({
         type: zod_v4.literal("tool_result"),
         toolUseId: zod_v4.string().describe("The unique identifier for the corresponding tool call."),
-        content: zod_v4.array(ContentBlockSchema$1),
+        content: arrayOf(ContentBlockSchema$1),
         structuredContent: zod_v4.object({}).loose().optional(),
         isError: zod_v4.boolean().optional(),
         _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
@@ -28142,11 +28243,11 @@ var require_src_ouF5icqn = __commonJS({
       ]);
       const SamplingMessageSchema$1 = zod_v4.object({
         role: RoleSchema$1,
-        content: zod_v4.union([SamplingMessageContentBlockSchema$1, zod_v4.array(SamplingMessageContentBlockSchema$1)]),
+        content: zod_v4.union([SamplingMessageContentBlockSchema$1, arrayOf(SamplingMessageContentBlockSchema$1)]),
         _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
       });
       const CreateMessageRequestParamsSchema$1 = TaskAugmentedRequestParamsSchema$1.extend({
-        messages: zod_v4.array(SamplingMessageSchema$1),
+        messages: arrayOf(SamplingMessageSchema$1),
         modelPreferences: ModelPreferencesSchema$1.optional(),
         systemPrompt: zod_v4.string().optional(),
         includeContext: zod_v4.enum([
@@ -28156,9 +28257,9 @@ var require_src_ouF5icqn = __commonJS({
         ]).optional(),
         temperature: zod_v4.number().optional(),
         maxTokens: zod_v4.number().int(),
-        stopSequences: zod_v4.array(zod_v4.string()).optional(),
+        stopSequences: arrayOf(zod_v4.string()).optional(),
         metadata: JSONObjectSchema$1.optional(),
-        tools: zod_v4.array(ToolSchema$1).optional(),
+        tools: arrayOf(ToolSchema$1).optional(),
         toolChoice: ToolChoiceSchema$1.optional()
       });
       const CreateMessageRequestSchema$1 = RequestSchema$1.extend({
@@ -28184,7 +28285,7 @@ var require_src_ouF5icqn = __commonJS({
           "toolUse"
         ]).or(zod_v4.string())),
         role: RoleSchema$1,
-        content: zod_v4.union([SamplingMessageContentBlockSchema$1, zod_v4.array(SamplingMessageContentBlockSchema$1)])
+        content: zod_v4.union([SamplingMessageContentBlockSchema$1, arrayOf(SamplingMessageContentBlockSchema$1)])
       });
       const BooleanSchemaSchema$1 = zod_v4.object({
         type: zod_v4.literal("boolean"),
@@ -28218,14 +28319,14 @@ var require_src_ouF5icqn = __commonJS({
         type: zod_v4.literal("string"),
         title: zod_v4.string().optional(),
         description: zod_v4.string().optional(),
-        enum: zod_v4.array(zod_v4.string()),
+        enum: arrayOf(zod_v4.string()),
         default: zod_v4.string().optional()
       });
       const TitledSingleSelectEnumSchemaSchema$1 = zod_v4.object({
         type: zod_v4.literal("string"),
         title: zod_v4.string().optional(),
         description: zod_v4.string().optional(),
-        oneOf: zod_v4.array(zod_v4.object({
+        oneOf: arrayOf(zod_v4.object({
           const: zod_v4.string(),
           title: zod_v4.string()
         })),
@@ -28235,8 +28336,8 @@ var require_src_ouF5icqn = __commonJS({
         type: zod_v4.literal("string"),
         title: zod_v4.string().optional(),
         description: zod_v4.string().optional(),
-        enum: zod_v4.array(zod_v4.string()),
-        enumNames: zod_v4.array(zod_v4.string()).optional(),
+        enum: arrayOf(zod_v4.string()),
+        enumNames: arrayOf(zod_v4.string()).optional(),
         default: zod_v4.string().optional()
       });
       const SingleSelectEnumSchemaSchema$1 = zod_v4.union([UntitledSingleSelectEnumSchemaSchema$1, TitledSingleSelectEnumSchemaSchema$1]);
@@ -28248,9 +28349,9 @@ var require_src_ouF5icqn = __commonJS({
         maxItems: zod_v4.number().optional(),
         items: zod_v4.object({
           type: zod_v4.literal("string"),
-          enum: zod_v4.array(zod_v4.string())
+          enum: arrayOf(zod_v4.string())
         }),
-        default: zod_v4.array(zod_v4.string()).optional()
+        default: arrayOf(zod_v4.string()).optional()
       });
       const TitledMultiSelectEnumSchemaSchema$1 = zod_v4.object({
         type: zod_v4.literal("array"),
@@ -28258,11 +28359,11 @@ var require_src_ouF5icqn = __commonJS({
         description: zod_v4.string().optional(),
         minItems: zod_v4.number().optional(),
         maxItems: zod_v4.number().optional(),
-        items: zod_v4.object({ anyOf: zod_v4.array(zod_v4.object({
+        items: zod_v4.object({ anyOf: arrayOf(zod_v4.object({
           const: zod_v4.string(),
           title: zod_v4.string()
         })) }),
-        default: zod_v4.array(zod_v4.string()).optional()
+        default: arrayOf(zod_v4.string()).optional()
       });
       const MultiSelectEnumSchemaSchema$1 = zod_v4.union([UntitledMultiSelectEnumSchemaSchema$1, TitledMultiSelectEnumSchemaSchema$1]);
       const EnumSchemaSchema$1 = zod_v4.union([
@@ -28281,8 +28382,8 @@ var require_src_ouF5icqn = __commonJS({
         message: zod_v4.string(),
         requestedSchema: zod_v4.object({
           type: zod_v4.literal("object"),
-          properties: zod_v4.record(zod_v4.string(), PrimitiveSchemaDefinitionSchema$1),
-          required: zod_v4.array(zod_v4.string()).optional()
+          properties: recordOf(PrimitiveSchemaDefinitionSchema$1),
+          required: arrayOf(zod_v4.string()).optional()
         }).catchall(zod_v4.unknown())
       });
       const ElicitRequestURLParamsSchema$1 = TaskAugmentedRequestParamsSchema$1.extend({
@@ -28307,11 +28408,11 @@ var require_src_ouF5icqn = __commonJS({
           "decline",
           "cancel"
         ]),
-        content: zod_v4.preprocess((val) => val === null ? void 0 : val, zod_v4.record(zod_v4.string(), zod_v4.union([
+        content: zod_v4.preprocess((val) => val === null ? void 0 : val, recordOf(zod_v4.union([
           zod_v4.string(),
           zod_v4.number(),
           zod_v4.boolean(),
-          zod_v4.array(zod_v4.string())
+          arrayOf(zod_v4.string())
         ])).optional())
       });
       const ResourceTemplateReferenceSchema$1 = zod_v4.object({
@@ -28328,14 +28429,14 @@ var require_src_ouF5icqn = __commonJS({
           name: zod_v4.string(),
           value: zod_v4.string()
         }),
-        context: zod_v4.object({ arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional() }).optional()
+        context: zod_v4.object({ arguments: recordOf(zod_v4.string()).optional() }).optional()
       });
       const CompleteRequestSchema$1 = RequestSchema$1.extend({
         method: zod_v4.literal("completion/complete"),
         params: CompleteRequestParamsSchema$1
       });
       const CompleteResultSchema$1 = ResultSchema$1.extend({ completion: zod_v4.looseObject({
-        values: zod_v4.array(zod_v4.string()).max(100),
+        values: limitIssues(zod_v4.array(zod_v4.string()).max(100)),
         total: zod_v4.optional(zod_v4.number().int()),
         hasMore: zod_v4.optional(zod_v4.boolean())
       }) });
@@ -28348,7 +28449,7 @@ var require_src_ouF5icqn = __commonJS({
         method: zod_v4.literal("roots/list"),
         params: BaseRequestParamsSchema$1.optional()
       });
-      const ListRootsResultSchema$1 = ResultSchema$1.extend({ roots: zod_v4.array(RootSchema$1) });
+      const ListRootsResultSchema$1 = ResultSchema$1.extend({ roots: arrayOf(RootSchema$1) });
       const RootsListChangedNotificationSchema$1 = NotificationSchema$1.extend({
         method: zod_v4.literal("notifications/roots/list_changed"),
         params: NotificationsParamsSchema$1.optional()
@@ -28390,7 +28491,7 @@ var require_src_ouF5icqn = __commonJS({
       });
       const GetTaskPayloadResultSchema$1 = ResultSchema$1.loose();
       const ListTasksRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: zod_v4.literal("tasks/list") });
-      const ListTasksResultSchema$1 = PaginatedResultSchema$1.extend({ tasks: zod_v4.array(TaskSchema$1) });
+      const ListTasksResultSchema$1 = PaginatedResultSchema$1.extend({ tasks: arrayOf(TaskSchema$1) });
       const CancelTaskRequestSchema$1 = RequestSchema$1.extend({
         method: zod_v4.literal("tasks/cancel"),
         params: BaseRequestParamsSchema$1.extend({ taskId: zod_v4.string() })
@@ -28638,6 +28739,12 @@ var require_src_ouF5icqn = __commonJS({
         }]
       };
     }
+    var MAX_LENGTH = 8192;
+    function validationMessage(error) {
+      const text = String(error);
+      if (text.length <= MAX_LENGTH) return text;
+      return text.slice(0, MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "") + "... (truncated)";
+    }
     function isNonObjectJsonSchemaRoot(json) {
       return json["type"] !== "object";
     }
@@ -28842,7 +28949,7 @@ var require_src_ouF5icqn = __commonJS({
       } : {
         ok: false,
         reason: "invalid",
-        message: String(parsed.error)
+        message: validationMessage(parsed.error)
       };
     }
     var NOT_IN_ERA$1 = {
@@ -28913,14 +29020,17 @@ var require_src_ouF5icqn = __commonJS({
       checkInboundEnvelope: (_material) => void 0
     };
     function build() {
+      const JSONNumberSchema = zod_v4.any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
       const JSONValueSchema$1 = zod_v4.lazy(() => zod_v4.union([
         zod_v4.string(),
-        zod_v4.number(),
+        JSONNumberSchema,
         zod_v4.boolean(),
         zod_v4.null(),
         zod_v4.record(zod_v4.string(), JSONValueSchema$1),
         zod_v4.array(JSONValueSchema$1)
-      ]));
+      ]).check((ctx) => {
+        for (const issue of ctx.issues) Object.assign(issue, { continue: false });
+      }));
       const JSONObjectSchema$1 = zod_v4.record(zod_v4.string(), JSONValueSchema$1);
       const ProgressTokenSchema$1 = zod_v4.union([zod_v4.string(), zod_v4.number().int()]);
       const CursorSchema$1 = zod_v4.string();
@@ -28960,10 +29070,10 @@ var require_src_ouF5icqn = __commonJS({
       const IconSchema$1 = zod_v4.object({
         src: zod_v4.string(),
         mimeType: zod_v4.string().optional(),
-        sizes: zod_v4.array(zod_v4.string()).optional(),
+        sizes: arrayOf(zod_v4.string()).optional(),
         theme: zod_v4.enum(["light", "dark"]).optional()
       });
-      const IconsSchema$1 = zod_v4.object({ icons: zod_v4.array(IconSchema$1).optional() });
+      const IconsSchema$1 = zod_v4.object({ icons: arrayOf(IconSchema$1).optional() });
       const BaseMetadataSchema$1 = zod_v4.object({
         name: zod_v4.string(),
         title: zod_v4.string().optional()
@@ -28975,14 +29085,14 @@ var require_src_ouF5icqn = __commonJS({
         websiteUrl: zod_v4.string().optional(),
         description: zod_v4.string().optional()
       });
-      const FormElicitationCapabilitySchema = zod_v4.intersection(zod_v4.object({ applyDefaults: zod_v4.boolean().optional() }), JSONObjectSchema$1);
+      const FormElicitationCapabilitySchema = zod_v4.intersection(zod_v4.object({ applyDefaults: zod_v4.boolean().optional() }), JSONObjectSchema$1.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
       const ElicitationCapabilitySchema = zod_v4.preprocess((value) => {
         if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
         return value;
       }, zod_v4.intersection(zod_v4.object({
         form: FormElicitationCapabilitySchema.optional(),
         url: JSONObjectSchema$1.optional()
-      }), JSONObjectSchema$1.optional()));
+      }), JSONObjectSchema$1.overwrite(({ form: _form, url: _url, ...rest }) => rest).optional()));
       const ClientTasksCapabilitySchema$1 = zod_v4.looseObject({
         list: JSONObjectSchema$1.optional(),
         cancel: JSONObjectSchema$1.optional(),
@@ -28997,7 +29107,7 @@ var require_src_ouF5icqn = __commonJS({
         requests: zod_v4.looseObject({ tools: zod_v4.looseObject({ call: JSONObjectSchema$1.optional() }).optional() }).optional()
       });
       const ClientCapabilitiesSchema$1 = zod_v4.object({
-        experimental: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional(),
+        experimental: recordOf(JSONObjectSchema$1).optional(),
         sampling: zod_v4.object({
           context: JSONObjectSchema$1.optional(),
           tools: JSONObjectSchema$1.optional()
@@ -29005,10 +29115,10 @@ var require_src_ouF5icqn = __commonJS({
         elicitation: ElicitationCapabilitySchema.optional(),
         roots: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
         tasks: ClientTasksCapabilitySchema$1.optional(),
-        extensions: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional()
+        extensions: recordOf(JSONObjectSchema$1).optional()
       });
       const ServerCapabilitiesSchema$1 = zod_v4.object({
-        experimental: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional(),
+        experimental: recordOf(JSONObjectSchema$1).optional(),
         logging: JSONObjectSchema$1.optional(),
         completions: JSONObjectSchema$1.optional(),
         prompts: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
@@ -29018,7 +29128,7 @@ var require_src_ouF5icqn = __commonJS({
         }).optional(),
         tools: zod_v4.object({ listChanged: zod_v4.boolean().optional() }).optional(),
         tasks: ServerTasksCapabilitySchema$1.optional(),
-        extensions: zod_v4.record(zod_v4.string(), JSONObjectSchema$1).optional()
+        extensions: recordOf(JSONObjectSchema$1).optional()
       });
       const ProgressSchema$1 = zod_v4.object({
         progress: zod_v4.number(),
@@ -29051,7 +29161,7 @@ var require_src_ouF5icqn = __commonJS({
       const TextResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ text: zod_v4.string() });
       const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema });
       const AnnotationsSchema$1 = zod_v4.object({
-        audience: zod_v4.array(RoleSchema$1).optional(),
+        audience: arrayOf(RoleSchema$1).optional(),
         priority: zod_v4.number().min(0).max(1).optional(),
         lastModified: zod_v4.iso.datetime({ offset: true }).optional()
       });
@@ -29092,7 +29202,7 @@ var require_src_ouF5icqn = __commonJS({
         ...BaseMetadataSchema$1.shape,
         ...IconsSchema$1.shape,
         description: zod_v4.optional(zod_v4.string()),
-        arguments: zod_v4.optional(zod_v4.array(PromptArgumentSchema$1)),
+        arguments: zod_v4.optional(arrayOf(PromptArgumentSchema$1)),
         _meta: zod_v4.optional(zod_v4.looseObject({}))
       });
       const PromptListChangedNotificationSchema$1 = NotificationSchema$1.extend({
@@ -29157,7 +29267,7 @@ var require_src_ouF5icqn = __commonJS({
       });
       const ModelHintSchema$1 = zod_v4.object({ name: zod_v4.string().optional() });
       const ModelPreferencesSchema$1 = zod_v4.object({
-        hints: zod_v4.array(ModelHintSchema$1).optional(),
+        hints: arrayOf(ModelHintSchema$1).optional(),
         costPriority: zod_v4.number().min(0).max(1).optional(),
         speedPriority: zod_v4.number().min(0).max(1).optional(),
         intelligencePriority: zod_v4.number().min(0).max(1).optional()
@@ -29199,14 +29309,14 @@ var require_src_ouF5icqn = __commonJS({
         type: zod_v4.literal("string"),
         title: zod_v4.string().optional(),
         description: zod_v4.string().optional(),
-        enum: zod_v4.array(zod_v4.string()),
+        enum: arrayOf(zod_v4.string()),
         default: zod_v4.string().optional()
       });
       const TitledSingleSelectEnumSchemaSchema$1 = zod_v4.object({
         type: zod_v4.literal("string"),
         title: zod_v4.string().optional(),
         description: zod_v4.string().optional(),
-        oneOf: zod_v4.array(zod_v4.object({
+        oneOf: arrayOf(zod_v4.object({
           const: zod_v4.string(),
           title: zod_v4.string()
         })),
@@ -29216,8 +29326,8 @@ var require_src_ouF5icqn = __commonJS({
         type: zod_v4.literal("string"),
         title: zod_v4.string().optional(),
         description: zod_v4.string().optional(),
-        enum: zod_v4.array(zod_v4.string()),
-        enumNames: zod_v4.array(zod_v4.string()).optional(),
+        enum: arrayOf(zod_v4.string()),
+        enumNames: arrayOf(zod_v4.string()).optional(),
         default: zod_v4.string().optional()
       });
       const SingleSelectEnumSchemaSchema$1 = zod_v4.union([UntitledSingleSelectEnumSchemaSchema$1, TitledSingleSelectEnumSchemaSchema$1]);
@@ -29229,9 +29339,9 @@ var require_src_ouF5icqn = __commonJS({
         maxItems: zod_v4.number().optional(),
         items: zod_v4.object({
           type: zod_v4.literal("string"),
-          enum: zod_v4.array(zod_v4.string())
+          enum: arrayOf(zod_v4.string())
         }),
-        default: zod_v4.array(zod_v4.string()).optional()
+        default: arrayOf(zod_v4.string()).optional()
       });
       const TitledMultiSelectEnumSchemaSchema$1 = zod_v4.object({
         type: zod_v4.literal("array"),
@@ -29239,11 +29349,11 @@ var require_src_ouF5icqn = __commonJS({
         description: zod_v4.string().optional(),
         minItems: zod_v4.number().optional(),
         maxItems: zod_v4.number().optional(),
-        items: zod_v4.object({ anyOf: zod_v4.array(zod_v4.object({
+        items: zod_v4.object({ anyOf: arrayOf(zod_v4.object({
           const: zod_v4.string(),
           title: zod_v4.string()
         })) }),
-        default: zod_v4.array(zod_v4.string()).optional()
+        default: arrayOf(zod_v4.string()).optional()
       });
       const MultiSelectEnumSchemaSchema$1 = zod_v4.union([UntitledMultiSelectEnumSchemaSchema$1, TitledMultiSelectEnumSchemaSchema$1]);
       const EnumSchemaSchema$1 = zod_v4.union([
@@ -29262,8 +29372,8 @@ var require_src_ouF5icqn = __commonJS({
         message: zod_v4.string(),
         requestedSchema: zod_v4.object({
           type: zod_v4.literal("object"),
-          properties: zod_v4.record(zod_v4.string(), PrimitiveSchemaDefinitionSchema$1),
-          required: zod_v4.array(zod_v4.string()).optional()
+          properties: recordOf(PrimitiveSchemaDefinitionSchema$1),
+          required: arrayOf(zod_v4.string()).optional()
         }).catchall(zod_v4.unknown())
       });
       const ResourceTemplateReferenceSchema$1 = zod_v4.object({
@@ -29319,7 +29429,7 @@ var require_src_ouF5icqn = __commonJS({
       const ToolResultContentSchema$1 = zod_v4.object({
         type: zod_v4.literal("tool_result"),
         toolUseId: zod_v4.string(),
-        content: zod_v4.array(ContentBlockSchema$1),
+        content: arrayOf(ContentBlockSchema$1),
         structuredContent: zod_v4.unknown().optional(),
         isError: zod_v4.boolean().optional(),
         _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
@@ -29333,7 +29443,7 @@ var require_src_ouF5icqn = __commonJS({
       ]);
       const SamplingMessageSchema$1 = zod_v4.object({
         role: RoleSchema$1,
-        content: zod_v4.union([SamplingMessageContentBlockSchema$1, zod_v4.array(SamplingMessageContentBlockSchema$1)]),
+        content: zod_v4.union([SamplingMessageContentBlockSchema$1, arrayOf(SamplingMessageContentBlockSchema$1)]),
         _meta: zod_v4.record(zod_v4.string(), zod_v4.unknown()).optional()
       });
       const ResultTypeSchema = zod_v4.string();
@@ -29349,45 +29459,45 @@ var require_src_ouF5icqn = __commonJS({
       const ResultSchema$1 = wireResult({});
       const PaginatedResultSchema$1 = wireResult({ nextCursor: CursorSchema$1.optional() });
       const CallToolResultSchema$1 = wireResult({
-        content: zod_v4.array(ContentBlockSchema$1),
+        content: arrayOf(ContentBlockSchema$1),
         structuredContent: zod_v4.unknown().optional(),
         isError: zod_v4.boolean().optional()
       });
       const ListToolsResultSchema$1 = wireResult({
         ttlMs: zod_v4.number().int().min(0),
         cacheScope: zod_v4.enum(["public", "private"]),
-        tools: zod_v4.array(ToolSchema$1),
+        tools: arrayOf(ToolSchema$1),
         nextCursor: CursorSchema$1.optional()
       });
       const ListPromptsResultSchema$1 = wireResult({
         ttlMs: zod_v4.number().int().min(0),
         cacheScope: zod_v4.enum(["public", "private"]),
-        prompts: zod_v4.array(PromptSchema$1),
+        prompts: arrayOf(PromptSchema$1),
         nextCursor: CursorSchema$1.optional()
       });
       const GetPromptResultSchema$1 = wireResult({
         description: zod_v4.string().optional(),
-        messages: zod_v4.array(PromptMessageSchema$1)
+        messages: arrayOf(PromptMessageSchema$1)
       });
       const ListResourcesResultSchema$1 = wireResult({
         ttlMs: zod_v4.number().int().min(0),
         cacheScope: zod_v4.enum(["public", "private"]),
-        resources: zod_v4.array(ResourceSchema$1),
+        resources: arrayOf(ResourceSchema$1),
         nextCursor: CursorSchema$1.optional()
       });
       const ListResourceTemplatesResultSchema$1 = wireResult({
         ttlMs: zod_v4.number().int().min(0),
         cacheScope: zod_v4.enum(["public", "private"]),
-        resourceTemplates: zod_v4.array(ResourceTemplateSchema$1),
+        resourceTemplates: arrayOf(ResourceTemplateSchema$1),
         nextCursor: CursorSchema$1.optional()
       });
       const ReadResourceResultSchema$1 = wireResult({
         ttlMs: zod_v4.number().int().min(0),
         cacheScope: zod_v4.enum(["public", "private"]),
-        contents: zod_v4.array(zod_v4.union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
+        contents: arrayOf(zod_v4.union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
       });
       const CompleteResultSchema$1 = wireResult({ completion: zod_v4.object({
-        values: zod_v4.array(zod_v4.string()).max(100),
+        values: limitIssues(zod_v4.array(zod_v4.string()).max(100)),
         total: zod_v4.number().int().optional(),
         hasMore: zod_v4.boolean().optional()
       }).loose() });
@@ -29398,12 +29508,12 @@ var require_src_ouF5icqn = __commonJS({
       const DiscoverResultSchema$1 = wireResult({
         ttlMs: zod_v4.number().int().min(0).catch(0),
         cacheScope: zod_v4.enum(["public", "private"]).catch("private"),
-        supportedVersions: zod_v4.array(zod_v4.string()),
+        supportedVersions: arrayOf(zod_v4.string()),
         capabilities: ServerCapabilities2026Schema,
         instructions: zod_v4.string().optional()
       });
       const CreateMessageRequestParamsSchema$1 = zod_v4.object({
-        messages: zod_v4.array(SamplingMessageSchema$1),
+        messages: arrayOf(SamplingMessageSchema$1),
         modelPreferences: ModelPreferencesSchema$1.optional(),
         systemPrompt: zod_v4.string().optional(),
         includeContext: zod_v4.enum([
@@ -29413,9 +29523,9 @@ var require_src_ouF5icqn = __commonJS({
         ]).optional(),
         temperature: zod_v4.number().optional(),
         maxTokens: zod_v4.number().int(),
-        stopSequences: zod_v4.array(zod_v4.string()).optional(),
+        stopSequences: arrayOf(zod_v4.string()).optional(),
         metadata: JSONObjectSchema$1.optional(),
-        tools: zod_v4.array(ToolSchema$1).optional(),
+        tools: arrayOf(ToolSchema$1).optional(),
         toolChoice: ToolChoiceSchema$1.optional()
       });
       const CreateMessageRequestSchema$1 = zod_v4.object({
@@ -29431,18 +29541,18 @@ var require_src_ouF5icqn = __commonJS({
         model: zod_v4.string(),
         stopReason: zod_v4.string().optional()
       });
-      const ListRootsResultSchema$1 = zod_v4.object({ roots: zod_v4.array(RootSchema$1) });
+      const ListRootsResultSchema$1 = zod_v4.object({ roots: arrayOf(RootSchema$1) });
       const ElicitResultSchema$1 = zod_v4.object({
         action: zod_v4.enum([
           "accept",
           "decline",
           "cancel"
         ]),
-        content: zod_v4.record(zod_v4.string(), zod_v4.union([
+        content: recordOf(zod_v4.union([
           zod_v4.string(),
           zod_v4.number(),
           zod_v4.boolean(),
-          zod_v4.array(zod_v4.string())
+          arrayOf(zod_v4.string())
         ])).optional()
       });
       const ElicitRequestURLParamsSchema$1 = zod_v4.object({
@@ -29465,8 +29575,8 @@ var require_src_ouF5icqn = __commonJS({
         ListRootsResultSchema$1,
         ElicitResultSchema$1
       ]);
-      const InputRequestsSchema = zod_v4.record(zod_v4.string(), InputRequestSchema);
-      const InputResponsesSchema = zod_v4.record(zod_v4.string(), InputResponseSchema);
+      const InputRequestsSchema = recordOf(InputRequestSchema);
+      const InputResponsesSchema = recordOf(InputResponseSchema);
       const InputRequiredResultSchema = wireResult({
         inputRequests: InputRequestsSchema.optional(),
         requestState: zod_v4.string().optional()
@@ -29509,7 +29619,7 @@ var require_src_ouF5icqn = __commonJS({
       const ListPromptsRequestSchema$1 = wireRequest("prompts/list", paginatedParamsShape);
       const GetPromptRequestSchema$1 = wireRequest("prompts/get", {
         name: zod_v4.string(),
-        arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional(),
+        arguments: recordOf(zod_v4.string()).optional(),
         ...retryParamsShape
       });
       const ListResourcesRequestSchema$1 = wireRequest("resources/list", paginatedParamsShape);
@@ -29524,7 +29634,7 @@ var require_src_ouF5icqn = __commonJS({
           name: zod_v4.string(),
           value: zod_v4.string()
         }),
-        context: zod_v4.object({ arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional() }).optional()
+        context: zod_v4.object({ arguments: recordOf(zod_v4.string()).optional() }).optional()
       };
       const CompleteRequestSchema$1 = wireRequest("completion/complete", completeParamsShape);
       const DiscoverRequestSchema$1 = wireRequest("server/discover", {});
@@ -29532,7 +29642,7 @@ var require_src_ouF5icqn = __commonJS({
         toolsListChanged: zod_v4.boolean().optional(),
         promptsListChanged: zod_v4.boolean().optional(),
         resourcesListChanged: zod_v4.boolean().optional(),
-        resourceSubscriptions: zod_v4.array(zod_v4.string()).optional()
+        resourceSubscriptions: arrayOf(zod_v4.string()).optional()
       });
       const subscriptionsListenParamsShape = { notifications: SubscriptionFilterSchema$1 };
       const SubscriptionsListenRequestSchema$1 = wireRequest("subscriptions/listen", subscriptionsListenParamsShape);
@@ -29546,7 +29656,7 @@ var require_src_ouF5icqn = __commonJS({
         "tools/list": dispatchRequest("tools/list", paginatedParamsShape),
         "prompts/get": dispatchRequest("prompts/get", {
           name: zod_v4.string(),
-          arguments: zod_v4.record(zod_v4.string(), zod_v4.string()).optional()
+          arguments: recordOf(zod_v4.string()).optional()
         }),
         "prompts/list": dispatchRequest("prompts/list", paginatedParamsShape),
         "resources/list": dispatchRequest("resources/list", paginatedParamsShape),
@@ -29564,52 +29674,52 @@ var require_src_ouF5icqn = __commonJS({
       }
       const dispatchResultSchemas = {
         "tools/call": liftedResult({
-          content: zod_v4.array(ContentBlockSchema$1),
+          content: arrayOf(ContentBlockSchema$1),
           structuredContent: zod_v4.unknown().optional(),
           isError: zod_v4.boolean().optional()
         }),
         "tools/list": liftedResult({
           ttlMs: zod_v4.number().int().min(0),
           cacheScope: zod_v4.enum(["public", "private"]),
-          tools: zod_v4.array(ToolSchema$1),
+          tools: arrayOf(ToolSchema$1),
           nextCursor: CursorSchema$1.optional()
         }),
         "prompts/get": liftedResult({
           description: zod_v4.string().optional(),
-          messages: zod_v4.array(PromptMessageSchema$1)
+          messages: arrayOf(PromptMessageSchema$1)
         }),
         "prompts/list": liftedResult({
           ttlMs: zod_v4.number().int().min(0),
           cacheScope: zod_v4.enum(["public", "private"]),
-          prompts: zod_v4.array(PromptSchema$1),
+          prompts: arrayOf(PromptSchema$1),
           nextCursor: CursorSchema$1.optional()
         }),
         "resources/list": liftedResult({
           ttlMs: zod_v4.number().int().min(0),
           cacheScope: zod_v4.enum(["public", "private"]),
-          resources: zod_v4.array(ResourceSchema$1),
+          resources: arrayOf(ResourceSchema$1),
           nextCursor: CursorSchema$1.optional()
         }),
         "resources/templates/list": liftedResult({
           ttlMs: zod_v4.number().int().min(0),
           cacheScope: zod_v4.enum(["public", "private"]),
-          resourceTemplates: zod_v4.array(ResourceTemplateSchema$1),
+          resourceTemplates: arrayOf(ResourceTemplateSchema$1),
           nextCursor: CursorSchema$1.optional()
         }),
         "resources/read": liftedResult({
           ttlMs: zod_v4.number().int().min(0),
           cacheScope: zod_v4.enum(["public", "private"]),
-          contents: zod_v4.array(zod_v4.union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
+          contents: arrayOf(zod_v4.union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
         }),
         "completion/complete": liftedResult({ completion: zod_v4.object({
-          values: zod_v4.array(zod_v4.string()).max(100),
+          values: limitIssues(zod_v4.array(zod_v4.string()).max(100)),
           total: zod_v4.number().int().optional(),
           hasMore: zod_v4.boolean().optional()
         }).loose() }),
         "server/discover": liftedResult({
           ttlMs: zod_v4.number().int().min(0).catch(0),
           cacheScope: zod_v4.enum(["public", "private"]).catch("private"),
-          supportedVersions: zod_v4.array(zod_v4.string()),
+          supportedVersions: arrayOf(zod_v4.string()),
           capabilities: ServerCapabilities2026Schema,
           instructions: zod_v4.string().optional()
         }),
@@ -30117,7 +30227,7 @@ var require_src_ouF5icqn = __commonJS({
       } : {
         ok: false,
         reason: "invalid",
-        message: String(parsed.error)
+        message: validationMessage(parsed.error)
       };
     }
     var NOT_IN_ERA = {
@@ -30242,7 +30352,7 @@ var require_src_ouF5icqn = __commonJS({
           const parsed = wireSchema.safeParse(raw);
           if (!parsed.success) return {
             kind: "invalid",
-            error: new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${method}: ${parsed.error}`, { method })
+            error: new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${method}: ${validationMessage(parsed.error)}`, { method })
           };
         }
         const lifted = { ...raw };
@@ -30259,7 +30369,7 @@ var require_src_ouF5icqn = __commonJS({
       checkInboundEnvelope(material) {
         if (material.envelope === void 0) return "Request is missing the required _meta envelope for protocol revision 2026-07-28 (io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities)";
         const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(material.envelope);
-        if (!parsed.success) return `Invalid _meta envelope for protocol revision 2026-07-28: ${parsed.error.issues.map((issue) => issue.message).join("; ")}`;
+        if (!parsed.success) return `Invalid _meta envelope for protocol revision 2026-07-28: ${validationMessage(parsed.error.issues.map((issue) => issue.message).join("; "))}`;
       }
     };
     var wireResultSchemasMemo;
@@ -30360,7 +30470,10 @@ var require_src_ouF5icqn = __commonJS({
       for (const extension of extensions) if (typeof extension.setup !== "function") throw new TypeError(`Extension "${String(extension.id)}" has no setup`);
       for (const id of ids) if (existing?.extensions !== void 0 && id in existing.extensions) throw new Error(`Extension "${id}" is also set in capabilities.extensions; drop that entry and set its settings from the extension with ctx.capability`);
       if (ids.size === 0) return;
-      const state = { owned: ids };
+      const state = {
+        owned: ids,
+        extensions: [...extensions]
+      };
       states.set(protocol, state);
       const setUp = (extension) => {
         writeExtensionCapability(protocol, extension.id, {}, register);
@@ -30798,7 +30911,11 @@ var require_src_ouF5icqn = __commonJS({
       "resources/read": "uri",
       "tasks/get": "taskId",
       "tasks/update": "taskId",
-      "tasks/cancel": "taskId"
+      "tasks/cancel": "taskId",
+      "events/poll": "name",
+      "events/stream": "name",
+      "events/subscribe": "name",
+      "events/unsubscribe": "name"
     };
     function mcpNameSource(method, params) {
       const field = Object.hasOwn(MCP_NAME_HEADER_SOURCE, method) ? MCP_NAME_HEADER_SOURCE[method] : void 0;
@@ -31755,7 +31872,7 @@ var require_src_ouF5icqn = __commonJS({
           this._oncancel(notification);
         });
         this.setNotificationHandler("notifications/progress", (notification) => {
-          this._onprogress(notification);
+          return this._onprogress(notification);
         });
         this.setRequestHandler("ping", (_request) => ({}));
       }
@@ -31967,7 +32084,7 @@ var require_src_ouF5icqn = __commonJS({
             type: "failed",
             error
           });
-          this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error}`));
+          this._onerror(new Error(`Uncaught error in notification handler: ${error}`, { cause: error }));
         });
       }
       _onrequest(rawRequest, extra) {
@@ -31996,7 +32113,7 @@ var require_src_ouF5icqn = __commonJS({
               ...data !== void 0 && { data }
             }
           };
-          capturedTransport?.send(errorResponse).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Failed to send an error response: ${error}`)));
+          capturedTransport?.send(errorResponse).catch((error) => this._onerror(new Error(`Failed to send an error response: ${error}`, { cause: error })));
         };
         if (extra?.classification !== void 0) {
           const classified = classifiedWireEra(extra.classification);
@@ -32066,7 +32183,7 @@ var require_src_ouF5icqn = __commonJS({
           try {
             encoded = codec.encodeResult(request.method, result, this._outboundServerInfo());
           } catch (error) {
-            this._onerror(/* @__PURE__ */ new Error(`Failed to encode result for ${request.method}: ${error}`));
+            this._onerror(new Error(`Failed to encode result for ${request.method}: ${error}`, { cause: error }));
             sendErrorResponse(ProtocolErrorCode.InternalError, "Internal error");
             return;
           }
@@ -32102,7 +32219,7 @@ var require_src_ouF5icqn = __commonJS({
             cause: error
           });
           await capturedTransport?.send(errorResponse);
-        }).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Failed to send response: ${error}`))).finally(() => {
+        }).catch((error) => this._onerror(new Error(`Failed to send response: ${error}`, { cause: error }))).finally(() => {
           if (this._requestHandlerAbortControllers.get(request.id) === abortController) this._requestHandlerAbortControllers.delete(request.id);
         });
       }
@@ -32125,7 +32242,7 @@ var require_src_ouF5icqn = __commonJS({
           responseHandler(error);
           return;
         }
-        handler(params);
+        return handler(params);
       }
       /**
       * Inbound-response dispatch. Subclass overrides MUST delegate unmatched
@@ -32142,7 +32259,7 @@ var require_src_ouF5icqn = __commonJS({
         }
         this._responseHandlers.delete(messageId);
         this._cleanupTimeout(messageId);
-        this._progressHandlers.delete(messageId);
+        Promise.resolve().then(() => this._progressHandlers.delete(messageId));
         if (isJSONRPCResultResponse(response)) handler(response);
         else handler(ProtocolError.fromError(response.error.code, response.error.message, response.error.data));
       }
@@ -32292,7 +32409,7 @@ var require_src_ouF5icqn = __commonJS({
                 relatedRequestId,
                 resumptionToken,
                 onresumptiontoken
-              }).catch((error) => this._onerror(/* @__PURE__ */ new Error(`Failed to send cancellation: ${error}`)));
+              }).catch((error) => this._onerror(new Error(`Failed to send cancellation: ${error}`, { cause: error })));
             } else requestAbort.abort();
             reject(reason2 instanceof SdkError ? reason2 : new SdkError(SdkErrorCode.RequestTimeout, String(reason2)));
           };
@@ -32507,7 +32624,7 @@ var require_src_ouF5icqn = __commonJS({
           ...this._operationSession(),
           knownMethod,
           ...extra?.request !== void 0 && { httpRequest: extra.request }
-        }), (error) => this._onerror(error));
+        }), this._onerror.bind(this));
       }
       _operationSession() {
         const sessionId = this._transport?.sessionId;
@@ -32528,7 +32645,7 @@ var require_src_ouF5icqn = __commonJS({
             if (!outcome.ok && outcome.reason === "not-in-era") outcome = dispatchCodec.validateInputRequest(method, request);
             if (!outcome.ok) {
               if (outcome.reason === "not-in-era") throw new ProtocolError(ProtocolErrorCode.InternalError, `No wire schema for ${method} in the resolved era`);
-              throw new Error(outcome.message);
+              throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid params for ${method}: ${outcome.message}`);
             }
             return Promise.resolve(schemasOrHandler(outcome.value, ctx));
           };
@@ -32747,10 +32864,10 @@ var require_src_ouF5icqn = __commonJS({
       return typeof value === "object" && value !== null && !Array.isArray(value);
     }
     function partitionInputResponses(inputResponses) {
-      const accepted = {};
+      const acceptedEntries = [];
       const droppedKeys = [];
       if (!isPlainObject3(inputResponses)) return {
-        accepted,
+        accepted: {},
         droppedKeys
       };
       for (const [key, entry] of Object.entries(inputResponses)) {
@@ -32758,10 +32875,10 @@ var require_src_ouF5icqn = __commonJS({
           droppedKeys.push(key);
           continue;
         }
-        accepted[key] = entry;
+        acceptedEntries.push([key, entry]);
       }
       return {
-        accepted,
+        accepted: Object.fromEntries(acceptedEntries),
         droppedKeys
       };
     }
@@ -33103,23 +33220,41 @@ var require_src_ouF5icqn = __commonJS({
     var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
     var ReadBuffer = class {
       _buffer;
+      _length = 0;
+      _scanned = 0;
       _maxBufferSize;
       constructor(options) {
         this._maxBufferSize = options?.maxBufferSize ?? STDIO_DEFAULT_MAX_BUFFER_SIZE;
       }
       append(chunk) {
-        if ((this._buffer?.length ?? 0) + chunk.length > this._maxBufferSize) {
+        if (typeof chunk === "string") chunk = Buffer.from(chunk, "utf8");
+        else if (!ArrayBuffer.isView(chunk)) throw new TypeError("ReadBuffer expects Buffer or string chunks");
+        const newSize = this._length + chunk.length;
+        if (newSize > this._maxBufferSize) {
           this.clear();
           throw new Error(`ReadBuffer exceeded maximum size of ${this._maxBufferSize} bytes`);
         }
-        this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk]) : chunk;
+        if (!this._buffer || newSize > this._buffer.length) {
+          const grown = Buffer.allocUnsafe(Math.max(newSize, 2 * this._length));
+          this._buffer?.copy(grown, 0, 0, this._length);
+          this._buffer = grown;
+        }
+        this._buffer.set(chunk, this._length);
+        this._length = newSize;
       }
       readMessage() {
         while (this._buffer) {
-          const index = this._buffer.indexOf("\n");
-          if (index === -1) return null;
-          const line = this._buffer.toString("utf8", 0, index).replace(/\r$/, "");
-          this._buffer = this._buffer.subarray(index + 1);
+          const offset = this._buffer.subarray(this._scanned, this._length).indexOf("\n");
+          if (offset === -1) {
+            this._scanned = this._length;
+            return null;
+          }
+          const index = this._scanned + offset;
+          const bytes = this._buffer;
+          this._length -= index + 1;
+          this._scanned = 0;
+          this._buffer = this._length > 0 ? this._buffer.subarray(index + 1) : void 0;
+          const line = bytes.toString("utf8", 0, index).replace(/\r$/, "");
           try {
             return deserializeMessage(line);
           } catch (error) {
@@ -33131,6 +33266,8 @@ var require_src_ouF5icqn = __commonJS({
       }
       clear() {
         this._buffer = void 0;
+        this._length = 0;
+        this._scanned = 0;
       }
     };
     function deserializeMessage(line) {
@@ -33333,6 +33470,9 @@ var require_src_ouF5icqn = __commonJS({
       escapeRegExp(str) {
         return str.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
       }
+      literalToRegExp(literal) {
+        return this.escapeRegExp(literal).replaceAll(/[^!-~\uD800-\uDFFF]/gu, (char) => `(?:${char}|${encodeURIComponent(char)})`);
+      }
       partToRegExp(part) {
         const patterns = [];
         for (const name$1 of part.names) UriTemplate2.validateLength(name$1, MAX_VARIABLE_LENGTH, "Variable name");
@@ -33376,8 +33516,10 @@ var require_src_ouF5icqn = __commonJS({
         UriTemplate2.validateLength(uri, MAX_TEMPLATE_LENGTH, "URI");
         let pattern = "^";
         const names = [];
-        for (const part of this.parts) if (typeof part === "string") pattern += this.escapeRegExp(part);
-        else {
+        for (const [index, part] of this.parts.entries()) if (typeof part === "string") {
+          const isSeparator = index > 0 && index < this.parts.length - 1 && !part.includes("/");
+          pattern += isSeparator ? this.escapeRegExp(part) : this.literalToRegExp(part);
+        } else {
           const patterns = this.partToRegExp(part);
           for (const { pattern: partPattern, name } of patterns) {
             pattern += partPattern;
@@ -34101,9 +34243,353 @@ var require_src_ouF5icqn = __commonJS({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DEEuOocJ.cjs
-var require_ajvProvider_DEEuOocJ = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DEEuOocJ.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/modernOnlyExtensions-I6hQslkw.cjs
+var require_modernOnlyExtensions_I6hQslkw = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/modernOnlyExtensions-I6hQslkw.cjs"(exports) {
+    var require_src = require_src_DKH_cFD5();
+    var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
+    var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+    function armSseKeepAlive(intervalMs, onTick) {
+      if (!Number.isFinite(intervalMs) || intervalMs < 1) return;
+      const timer = setInterval(onTick, Math.min(intervalMs, MAX_TIMER_DELAY_MS));
+      timer.unref?.();
+      return timer;
+    }
+    var readClassification;
+    var readFlow;
+    var PerRequestHTTPServerTransport = class {
+      static {
+        readClassification = (transport) => transport._classification;
+        readFlow = (transport) => ({
+          backlog: () => transport.backlog(),
+          drained: () => transport.drained(),
+          abort: () => transport.abortStream()
+        });
+      }
+      onclose;
+      onerror;
+      onmessage;
+      _classification;
+      _responseMode;
+      _started = false;
+      _used = false;
+      _closed = false;
+      _terminalDelivered = false;
+      /**
+      * `true` only while the inbound message is being delivered synchronously
+      * to the connected protocol layer. The pre-handler gates (the era
+      * registry gate, the edge→instance handoff check, the missing-handler
+      * rejection) answer inside this window; request handlers always run
+      * after it (the protocol layer defers them to a microtask). An error
+      * sent inside the window is therefore ladder-originated, and an error
+      * sent after it is handler-produced.
+      */
+      _dispatchWindowOpen = false;
+      _requestId;
+      _deferredResponse;
+      _sse;
+      _abortCleanup;
+      _keepAliveMs;
+      _drained;
+      constructor(options) {
+        this._classification = options.classification;
+        this._responseMode = options.responseMode ?? "auto";
+        this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
+      }
+      async start() {
+        if (this._started) throw new Error("PerRequestHTTPServerTransport is already started");
+        this._started = true;
+      }
+      /**
+      * Serves the single exchange: delivers the classified message to the
+      * connected server instance and resolves with the HTTP response.
+      *
+      * Throws when called a second time (the transport is strictly
+      * single-use), or before a server has been connected to the transport.
+      * The returned promise rejects with a connection-closed error when the
+      * transport is closed before a response was produced (for example because
+      * the client disconnected).
+      */
+      async handleMessage(message, extra) {
+        if (this._used) throw new Error("PerRequestHTTPServerTransport serves exactly one exchange; construct a new transport per request");
+        if (!this._started || this.onmessage === void 0) throw new Error("PerRequestHTTPServerTransport is not connected: connect a server to this transport before handling a message");
+        if (this._closed) throw new Error("PerRequestHTTPServerTransport is closed");
+        this._used = true;
+        const signal = extra?.request?.signal;
+        if (signal?.aborted) {
+          await this.close();
+          throw new require_src.SdkError(require_src.SdkErrorCode.ConnectionClosed, "The request was aborted before it could be handled");
+        }
+        const messageExtra = {
+          classification: this._classification,
+          ...extra?.request !== void 0 && { request: extra.request },
+          ...extra?.authInfo !== void 0 && { authInfo: extra.authInfo }
+        };
+        if (require_src.isJSONRPCRequest(message)) {
+          this._requestId = message.id;
+          let resolve;
+          let reject;
+          const promise = new Promise((promiseResolve, promiseReject) => {
+            resolve = promiseResolve;
+            reject = promiseReject;
+          });
+          this._deferredResponse = {
+            promise,
+            resolve,
+            reject,
+            settled: false
+          };
+          if (signal !== void 0) {
+            const onAbort = () => void this.close();
+            signal.addEventListener("abort", onAbort, { once: true });
+            this._abortCleanup = () => signal.removeEventListener("abort", onAbort);
+          }
+          this._dispatchWindowOpen = true;
+          try {
+            this.onmessage(message, messageExtra);
+          } finally {
+            this._dispatchWindowOpen = false;
+          }
+          if (this._responseMode === "sse" && !this._closed && !this._deferredResponse.settled) this.upgradeToSse();
+          return promise;
+        }
+        this.onmessage(message, messageExtra);
+        return new Response(null, { status: 202 });
+      }
+      async send(message, options) {
+        if (this._closed) return;
+        const isResponse = require_src.isJSONRPCResultResponse(message) || require_src.isJSONRPCErrorResponse(message);
+        const relatedId = isResponse ? message.id : options?.relatedRequestId;
+        if (this._requestId === void 0 || relatedId === void 0 || relatedId !== this._requestId) {
+          if (isResponse) this.onerror?.(/* @__PURE__ */ new Error(`Received a response for an unknown request id: ${String(message.id)}`));
+          return;
+        }
+        if (isResponse) {
+          if (this._terminalDelivered) return;
+          this._terminalDelivered = true;
+          const errorCode2 = require_src.isJSONRPCErrorResponse(message) ? message.error.code : void 0;
+          const ladderStatus = errorCode2 !== void 0 && (this._dispatchWindowOpen || errorCode2 === require_src.ProtocolErrorCode.MissingRequiredClientCapability || require_src.isNoHandlerResponse(message)) ? require_src.LADDER_ERROR_HTTP_STATUS[errorCode2] : void 0;
+          if (ladderStatus !== void 0 && this._sse === void 0) {
+            this.settleResponse(Response.json(message, {
+              status: ladderStatus,
+              headers: { "Content-Type": "application/json" }
+            }));
+            queueMicrotask(() => void this.close());
+            return;
+          }
+          if (this._sse !== void 0 || this._responseMode === "sse") {
+            if (this._sse === void 0) this.upgradeToSse();
+            this.writeMessageFrame(message);
+            this.finalizeStream();
+            return;
+          }
+          this.settleResponse(Response.json(message, {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          }));
+          queueMicrotask(() => void this.close());
+          return;
+        }
+        if (this._responseMode === "json") return;
+        if (this._sse === void 0) this.upgradeToSse();
+        this.writeMessageFrame(message);
+      }
+      /**
+      * Writes an SSE comment frame (a keep-alive heartbeat). Dropped when the
+      * exchange is not currently streaming.
+      */
+      writeCommentFrame(comment) {
+        if (this._closed || this._sse === void 0 || this._sse.closed) return;
+        const frame = comment.split("\n").map((line) => `: ${line}`).join("\n");
+        this.writeFrame(`${frame}
+
+`);
+      }
+      async close() {
+        if (this._closed) return;
+        this._closed = true;
+        this._abortCleanup?.();
+        this._abortCleanup = void 0;
+        if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
+        if (this._sse !== void 0 && !this._sse.closed) {
+          this._sse.closed = true;
+          try {
+            this._sse.controller.close();
+          } catch {
+          }
+        }
+        this.releaseDrained();
+        if (this._deferredResponse !== void 0 && !this._deferredResponse.settled) {
+          this._deferredResponse.settled = true;
+          this._deferredResponse.reject(new require_src.SdkError(require_src.SdkErrorCode.ConnectionClosed, "Connection closed before a response was produced"));
+        }
+        this.onclose?.();
+      }
+      settleResponse(response) {
+        if (this._deferredResponse === void 0 || this._deferredResponse.settled) return;
+        this._deferredResponse.settled = true;
+        this._deferredResponse.resolve(response);
+      }
+      upgradeToSse() {
+        let controller;
+        const readable = new ReadableStream({
+          start: (streamController) => {
+            controller = streamController;
+          },
+          pull: () => this.releaseDrained(),
+          cancel: () => {
+            this.close();
+          }
+        }, {
+          highWaterMark: 0,
+          size: (chunk) => chunk?.byteLength ?? 0
+        });
+        this._sse = {
+          controller,
+          encoder: new TextEncoder(),
+          closed: false
+        };
+        this._sse.keepAliveTimer = armSseKeepAlive(this._keepAliveMs, () => this.writeCommentFrame("keepalive"));
+        this.settleResponse(new Response(readable, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream",
+            "Cache-Control": "no-cache, no-transform",
+            Connection: "keep-alive",
+            "X-Accel-Buffering": "no"
+          }
+        }));
+      }
+      finalizeStream() {
+        if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
+        if (this._sse !== void 0 && !this._sse.closed) {
+          this._sse.closed = true;
+          try {
+            this._sse.controller.close();
+          } catch {
+          }
+        }
+        this.releaseDrained();
+        queueMicrotask(() => void this.close());
+      }
+      backlog() {
+        const sse = this._sse;
+        const desiredSize = sse === void 0 || sse.closed ? null : sse.controller.desiredSize;
+        return desiredSize === null ? 0 : Math.max(0, -desiredSize);
+      }
+      drained() {
+        if (this.backlog() === 0) return Promise.resolve();
+        if (this._drained === void 0) {
+          let resolve;
+          this._drained = {
+            promise: new Promise((settle) => resolve = settle),
+            resolve
+          };
+        }
+        return this._drained.promise;
+      }
+      releaseDrained() {
+        const drained = this._drained;
+        this._drained = void 0;
+        drained?.resolve();
+      }
+      abortStream() {
+        const sse = this._sse;
+        if (sse !== void 0 && !sse.closed) {
+          sse.closed = true;
+          if (sse.keepAliveTimer !== void 0) clearInterval(sse.keepAliveTimer);
+          try {
+            sse.controller.error(/* @__PURE__ */ new Error("The client stopped reading the response stream"));
+          } catch {
+          }
+        }
+        this.close();
+      }
+      writeMessageFrame(message) {
+        this.writeFrame(`event: message
+data: ${JSON.stringify(message)}
+
+`);
+      }
+      writeFrame(frame) {
+        if (this._sse === void 0 || this._sse.closed) return;
+        try {
+          this._sse.controller.enqueue(this._sse.encoder.encode(frame));
+        } catch (error) {
+          this.onerror?.(new Error(`Failed to write to the response stream: ${error}`, { cause: error }));
+        }
+      }
+    };
+    function perRequestClassificationOf(transport) {
+      return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
+    }
+    function perRequestFlowOf(transport) {
+      return transport instanceof PerRequestHTTPServerTransport ? readFlow(transport) : void 0;
+    }
+    var modernOnly = /* @__PURE__ */ new WeakMap();
+    function markModernOnlyExtension(server, id) {
+      const ids = modernOnly.get(server) ?? /* @__PURE__ */ new Set();
+      ids.add(id);
+      modernOnly.set(server, ids);
+    }
+    function legacyAdvertisedCapabilities(server, capabilities) {
+      const ids = modernOnly.get(server);
+      if (ids === void 0 || capabilities.extensions === void 0) return capabilities;
+      const { extensions, ...rest } = capabilities;
+      const kept = Object.fromEntries(Object.entries(extensions).filter(([id]) => !ids.has(id)));
+      return Object.keys(kept).length === 0 ? rest : {
+        ...rest,
+        extensions: kept
+      };
+    }
+    Object.defineProperty(exports, "DEFAULT_SSE_KEEP_ALIVE_MS", {
+      enumerable: true,
+      get: function() {
+        return DEFAULT_SSE_KEEP_ALIVE_MS;
+      }
+    });
+    Object.defineProperty(exports, "PerRequestHTTPServerTransport", {
+      enumerable: true,
+      get: function() {
+        return PerRequestHTTPServerTransport;
+      }
+    });
+    Object.defineProperty(exports, "armSseKeepAlive", {
+      enumerable: true,
+      get: function() {
+        return armSseKeepAlive;
+      }
+    });
+    Object.defineProperty(exports, "legacyAdvertisedCapabilities", {
+      enumerable: true,
+      get: function() {
+        return legacyAdvertisedCapabilities;
+      }
+    });
+    Object.defineProperty(exports, "markModernOnlyExtension", {
+      enumerable: true,
+      get: function() {
+        return markModernOnlyExtension;
+      }
+    });
+    Object.defineProperty(exports, "perRequestClassificationOf", {
+      enumerable: true,
+      get: function() {
+        return perRequestClassificationOf;
+      }
+    });
+    Object.defineProperty(exports, "perRequestFlowOf", {
+      enumerable: true,
+      get: function() {
+        return perRequestFlowOf;
+      }
+    });
+  }
+});
+
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DTzvHEAh.cjs
+var require_ajvProvider_DTzvHEAh = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DTzvHEAh.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
     var require_dialects = require_dialects_D8eXzoGv();
     var require_code$1 = /* @__PURE__ */ require_chunk.__commonJSMin(((exports2) => {
@@ -41531,7 +42017,7 @@ var require_ajvProvider_DEEuOocJ = __commonJS({
 var require_shimsNode = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/shimsNode.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_ajvProvider = require_ajvProvider_DEEuOocJ();
+    var require_ajvProvider = require_ajvProvider_DTzvHEAh();
     var node_process = __require("node:process");
     node_process = require_chunk.__toESM(node_process);
     exports.DefaultJsonSchemaValidator = require_ajvProvider.AjvJsonSchemaValidator;
@@ -41544,11 +42030,12 @@ var require_shimsNode = __commonJS({
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-BAvBRc_4.cjs
-var require_mcp_BAvBRc_4 = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-BAvBRc_4.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-CvQMfoE4.cjs
+var require_mcp_CvQMfoE4 = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/mcp-CvQMfoE4.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_src = require_src_ouF5icqn();
+    var require_src = require_src_DKH_cFD5();
+    var require_modernOnlyExtensions = require_modernOnlyExtensions_I6hQslkw();
     var _modelcontextprotocol_server__shims = require_shimsNode();
     var _modelcontextprotocol_core_internal = require_internal();
     var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
@@ -41566,236 +42053,6 @@ var require_mcp_BAvBRc_4 = __commonJS({
     }
     function getCompleter(schema) {
       return schema[COMPLETABLE_SYMBOL]?.complete;
-    }
-    var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
-    var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
-    function armSseKeepAlive(intervalMs, onTick) {
-      if (!Number.isFinite(intervalMs) || intervalMs < 1) return;
-      const timer = setInterval(onTick, Math.min(intervalMs, MAX_TIMER_DELAY_MS));
-      timer.unref?.();
-      return timer;
-    }
-    var readClassification;
-    var PerRequestHTTPServerTransport = class {
-      static {
-        readClassification = (transport) => transport._classification;
-      }
-      onclose;
-      onerror;
-      onmessage;
-      _classification;
-      _responseMode;
-      _started = false;
-      _used = false;
-      _closed = false;
-      _terminalDelivered = false;
-      /**
-      * `true` only while the inbound message is being delivered synchronously
-      * to the connected protocol layer. The pre-handler gates (the era
-      * registry gate, the edge→instance handoff check, the missing-handler
-      * rejection) answer inside this window; request handlers always run
-      * after it (the protocol layer defers them to a microtask). An error
-      * sent inside the window is therefore ladder-originated, and an error
-      * sent after it is handler-produced.
-      */
-      _dispatchWindowOpen = false;
-      _requestId;
-      _deferredResponse;
-      _sse;
-      _abortCleanup;
-      _keepAliveMs;
-      constructor(options) {
-        this._classification = options.classification;
-        this._responseMode = options.responseMode ?? "auto";
-        this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
-      }
-      async start() {
-        if (this._started) throw new Error("PerRequestHTTPServerTransport is already started");
-        this._started = true;
-      }
-      /**
-      * Serves the single exchange: delivers the classified message to the
-      * connected server instance and resolves with the HTTP response.
-      *
-      * Throws when called a second time (the transport is strictly
-      * single-use), or before a server has been connected to the transport.
-      * The returned promise rejects with a connection-closed error when the
-      * transport is closed before a response was produced (for example because
-      * the client disconnected).
-      */
-      async handleMessage(message, extra) {
-        if (this._used) throw new Error("PerRequestHTTPServerTransport serves exactly one exchange; construct a new transport per request");
-        if (!this._started || this.onmessage === void 0) throw new Error("PerRequestHTTPServerTransport is not connected: connect a server to this transport before handling a message");
-        if (this._closed) throw new Error("PerRequestHTTPServerTransport is closed");
-        this._used = true;
-        const signal = extra?.request?.signal;
-        if (signal?.aborted) {
-          await this.close();
-          throw new require_src.SdkError(require_src.SdkErrorCode.ConnectionClosed, "The request was aborted before it could be handled");
-        }
-        const messageExtra = {
-          classification: this._classification,
-          ...extra?.request !== void 0 && { request: extra.request },
-          ...extra?.authInfo !== void 0 && { authInfo: extra.authInfo }
-        };
-        if (require_src.isJSONRPCRequest(message)) {
-          this._requestId = message.id;
-          let resolve;
-          let reject;
-          const promise = new Promise((promiseResolve, promiseReject) => {
-            resolve = promiseResolve;
-            reject = promiseReject;
-          });
-          this._deferredResponse = {
-            promise,
-            resolve,
-            reject,
-            settled: false
-          };
-          if (signal !== void 0) {
-            const onAbort = () => void this.close();
-            signal.addEventListener("abort", onAbort, { once: true });
-            this._abortCleanup = () => signal.removeEventListener("abort", onAbort);
-          }
-          this._dispatchWindowOpen = true;
-          try {
-            this.onmessage(message, messageExtra);
-          } finally {
-            this._dispatchWindowOpen = false;
-          }
-          if (this._responseMode === "sse" && !this._closed && !this._deferredResponse.settled) this.upgradeToSse();
-          return promise;
-        }
-        this.onmessage(message, messageExtra);
-        return new Response(null, { status: 202 });
-      }
-      async send(message, options) {
-        if (this._closed) return;
-        const isResponse = require_src.isJSONRPCResultResponse(message) || require_src.isJSONRPCErrorResponse(message);
-        const relatedId = isResponse ? message.id : options?.relatedRequestId;
-        if (this._requestId === void 0 || relatedId === void 0 || relatedId !== this._requestId) {
-          if (isResponse) this.onerror?.(/* @__PURE__ */ new Error(`Received a response for an unknown request id: ${String(message.id)}`));
-          return;
-        }
-        if (isResponse) {
-          if (this._terminalDelivered) return;
-          this._terminalDelivered = true;
-          const errorCode2 = require_src.isJSONRPCErrorResponse(message) ? message.error.code : void 0;
-          const ladderStatus = errorCode2 !== void 0 && (this._dispatchWindowOpen || errorCode2 === require_src.ProtocolErrorCode.MissingRequiredClientCapability || require_src.isNoHandlerResponse(message)) ? require_src.LADDER_ERROR_HTTP_STATUS[errorCode2] : void 0;
-          if (ladderStatus !== void 0 && this._sse === void 0) {
-            this.settleResponse(Response.json(message, {
-              status: ladderStatus,
-              headers: { "Content-Type": "application/json" }
-            }));
-            queueMicrotask(() => void this.close());
-            return;
-          }
-          if (this._sse !== void 0 || this._responseMode === "sse") {
-            if (this._sse === void 0) this.upgradeToSse();
-            this.writeMessageFrame(message);
-            this.finalizeStream();
-            return;
-          }
-          this.settleResponse(Response.json(message, {
-            status: 200,
-            headers: { "Content-Type": "application/json" }
-          }));
-          queueMicrotask(() => void this.close());
-          return;
-        }
-        if (this._responseMode === "json") return;
-        if (this._sse === void 0) this.upgradeToSse();
-        this.writeMessageFrame(message);
-      }
-      /**
-      * Writes an SSE comment frame (a keep-alive heartbeat). Dropped when the
-      * exchange is not currently streaming.
-      */
-      writeCommentFrame(comment) {
-        if (this._closed || this._sse === void 0 || this._sse.closed) return;
-        const frame = comment.split("\n").map((line) => `: ${line}`).join("\n");
-        this.writeFrame(`${frame}
-
-`);
-      }
-      async close() {
-        if (this._closed) return;
-        this._closed = true;
-        this._abortCleanup?.();
-        this._abortCleanup = void 0;
-        if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
-        if (this._sse !== void 0 && !this._sse.closed) {
-          this._sse.closed = true;
-          try {
-            this._sse.controller.close();
-          } catch {
-          }
-        }
-        if (this._deferredResponse !== void 0 && !this._deferredResponse.settled) {
-          this._deferredResponse.settled = true;
-          this._deferredResponse.reject(new require_src.SdkError(require_src.SdkErrorCode.ConnectionClosed, "Connection closed before a response was produced"));
-        }
-        this.onclose?.();
-      }
-      settleResponse(response) {
-        if (this._deferredResponse === void 0 || this._deferredResponse.settled) return;
-        this._deferredResponse.settled = true;
-        this._deferredResponse.resolve(response);
-      }
-      upgradeToSse() {
-        let controller;
-        const readable = new ReadableStream({
-          start: (streamController) => {
-            controller = streamController;
-          },
-          cancel: () => {
-            this.close();
-          }
-        });
-        this._sse = {
-          controller,
-          encoder: new TextEncoder(),
-          closed: false
-        };
-        this._sse.keepAliveTimer = armSseKeepAlive(this._keepAliveMs, () => this.writeCommentFrame("keepalive"));
-        this.settleResponse(new Response(readable, {
-          status: 200,
-          headers: {
-            "Content-Type": "text/event-stream",
-            "Cache-Control": "no-cache, no-transform",
-            Connection: "keep-alive",
-            "X-Accel-Buffering": "no"
-          }
-        }));
-      }
-      finalizeStream() {
-        if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
-        if (this._sse !== void 0 && !this._sse.closed) {
-          this._sse.closed = true;
-          try {
-            this._sse.controller.close();
-          } catch {
-          }
-        }
-        queueMicrotask(() => void this.close());
-      }
-      writeMessageFrame(message) {
-        this.writeFrame(`event: message
-data: ${JSON.stringify(message)}
-
-`);
-      }
-      writeFrame(frame) {
-        if (this._sse === void 0 || this._sse.closed) return;
-        try {
-          this._sse.controller.enqueue(this._sse.encoder.encode(frame));
-        } catch (error) {
-          this.onerror?.(/* @__PURE__ */ new Error(`Failed to write to the response stream: ${error}`));
-        }
-      }
-    };
-    function perRequestClassificationOf(transport) {
-      return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
     }
     function installServerExtensions(mcp, extensions) {
       const server = mcp.server;
@@ -41855,31 +42112,38 @@ data: ${JSON.stringify(message)}
       };
       return authInfo;
     }
+    function errorResponse(error, { status, headers }) {
+      const body = JSON.stringify(error.toResponseObject());
+      return new Response(body, {
+        status,
+        headers: new Headers({
+          "Content-Type": "application/json",
+          ...headers
+        })
+      });
+    }
     function bearerAuthChallengeResponse(error, options) {
       const { requiredScopes = [], resourceMetadataUrl } = options ?? {};
-      if (!(error instanceof require_src.OAuthError)) {
-        const serverError = new require_src.OAuthError(require_src.OAuthErrorCode.ServerError, "Internal Server Error");
-        return Response.json(serverError.toResponseObject(), { status: 500 });
-      }
+      if (!(error instanceof require_src.OAuthError)) return errorResponse(new require_src.OAuthError(require_src.OAuthErrorCode.ServerError, "Internal Server Error"), { status: 500 });
       switch (error.code) {
         case require_src.OAuthErrorCode.InvalidToken: {
           const challenge = buildWwwAuthenticateHeader(error.code, error.message, requiredScopes, resourceMetadataUrl);
-          return Response.json(error.toResponseObject(), {
+          return errorResponse(error, {
             status: 401,
             headers: { "WWW-Authenticate": challenge }
           });
         }
         case require_src.OAuthErrorCode.InsufficientScope: {
           const challenge = buildWwwAuthenticateHeader(error.code, error.message, requiredScopes, resourceMetadataUrl);
-          return Response.json(error.toResponseObject(), {
+          return errorResponse(error, {
             status: 403,
             headers: { "WWW-Authenticate": challenge }
           });
         }
         case require_src.OAuthErrorCode.ServerError:
-          return Response.json(error.toResponseObject(), { status: 500 });
+          return errorResponse(error, { status: 500 });
         default:
-          return Response.json(error.toResponseObject(), { status: 400 });
+          return errorResponse(error, { status: 400 });
       }
     }
     function requireBearerAuth(options) {
@@ -42229,7 +42493,7 @@ data: ${JSON.stringify(message)}
           this._boundFromTransport = false;
           this._negotiatedProtocolVersion = void 0;
         }
-        const revision = perRequestClassificationOf(transport)?.revision;
+        const revision = require_modernOnlyExtensions.perRequestClassificationOf(transport)?.revision;
         if (revision !== void 0 && !this._servedModernEra() && require_src.SUPPORTED_MODERN_PROTOCOL_VERSIONS.includes(revision) && require_src.modernProtocolVersions(this._supportedProtocolVersions).includes(revision)) {
           this._negotiatedProtocolVersion = revision;
           this._boundFromTransport = true;
@@ -42380,12 +42644,12 @@ data: ${JSON.stringify(message)}
       async _invokeInputRequiredCapableHandler(method, handler, request, ctx) {
         const servedModern = this._servedModernEra();
         const rawRequestState = ctx.mcpReq.requestState();
-        if (rawRequestState !== void 0 && typeof rawRequestState !== "string") throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, "Invalid or expired requestState", { reason: "invalid_request_state" });
+        if (servedModern && rawRequestState !== void 0 && typeof rawRequestState !== "string") throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, "Invalid or expired requestState", { reason: "invalid_request_state" });
         let ctxForHandler = ctx;
         if (typeof rawRequestState === "string") {
           const decoded = await this._verifyRequestState(rawRequestState, ctx, method);
           if (decoded !== void 0) ctxForHandler = require_src.withRequestStateValue(ctx, decoded);
-        }
+        } else if (rawRequestState !== void 0) ctxForHandler = require_src.withRequestStateValue(ctx, void 0);
         let result;
         try {
           result = await handler(request, ctxForHandler);
@@ -42531,7 +42795,7 @@ data: ${JSON.stringify(message)}
         this.transport?.setProtocolVersion?.(protocolVersion);
         return {
           protocolVersion,
-          capabilities: this.getCapabilities(),
+          capabilities: require_modernOnlyExtensions.legacyAdvertisedCapabilities(this, this.getCapabilities()),
           serverInfo: this._serverInfo,
           ...this._instructions && { instructions: this._instructions }
         };
@@ -42900,7 +43164,7 @@ data: ${JSON.stringify(message)}
             } catch {
               return;
             }
-            const resource = this._registeredResources[uri.toString()];
+            const resource = this.findStaticResource(uri);
             if (resource !== void 0) return resource.enabled ? resource.scopeChallenge?.(context2) : void 0;
             for (const template of Object.values(this._registeredResourceTemplates)) if (template.resourceTemplate.uriTemplate.match(uri.toString())) return template.enabled ? template.scopeChallenge?.(context2) : void 0;
             return;
@@ -42949,6 +43213,8 @@ data: ${JSON.stringify(message)}
             return this.server.projectCallToolResult(completed, tool.outputSchemaJson);
           } catch (error) {
             if (error instanceof require_src.ProtocolError && error.code === require_src.ProtocolErrorCode.UrlElicitationRequired) throw error;
+            const version = this.server.getNegotiatedProtocolVersion();
+            if (error instanceof require_src.ProtocolError && error.code === require_src.ProtocolErrorCode.MissingRequiredClientCapability && version !== void 0 && require_src.isModernProtocolVersion(version)) throw error;
             return this.createToolError(error instanceof Error ? error.message : String(error));
           }
         });
@@ -42985,6 +43251,8 @@ data: ${JSON.stringify(message)}
       async validateToolOutput(tool, result, toolName) {
         if (!tool.outputSchema) return;
         if (require_src.isInputRequiredResult(result)) return;
+        const resultType = result.resultType;
+        if (resultType !== void 0 && resultType !== "complete") return;
         if (result.isError) return;
         if (result.structuredContent === void 0) throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Output validation error: Tool ${toolName} has an output schema but no structured content was provided`);
         const parseResult = await require_src.validateStandardSchema(tool.outputSchema, result.structuredContent);
@@ -43036,6 +43304,15 @@ data: ${JSON.stringify(message)}
         if (!completer) return EMPTY_COMPLETION_RESULT;
         return createCompletionResult(await completer(request.params.argument.value, request.params.context));
       }
+      findStaticResource({ href }) {
+        return this._registeredResources[href] ?? Object.entries(this._registeredResources).find(([uri]) => {
+          try {
+            return new URL(uri).href === href;
+          } catch {
+            return false;
+          }
+        })?.[1];
+      }
       _resourceHandlersInitialized = false;
       setResourceRequestHandlers() {
         if (this._resourceHandlersInitialized) return;
@@ -43077,7 +43354,7 @@ data: ${JSON.stringify(message)}
               reason: "invalid_uri"
             });
           }
-          const resource = this._registeredResources[uri.toString()];
+          const resource = this.findStaticResource(uri);
           if (resource) {
             if (!resource.enabled) throw new require_src.ProtocolError(require_src.ProtocolErrorCode.InvalidParams, `Resource ${uri} disabled`);
             return require_src.attachCacheHintFallback(await resource.readCallback(uri, ctx), resource.cacheHint);
@@ -43486,22 +43763,10 @@ data: ${JSON.stringify(message)}
       if (!isOptionalSchema(schema)) return schema;
       return schema.def?.innerType ?? schema;
     }
-    Object.defineProperty(exports, "DEFAULT_SSE_KEEP_ALIVE_MS", {
-      enumerable: true,
-      get: function() {
-        return DEFAULT_SSE_KEEP_ALIVE_MS;
-      }
-    });
     Object.defineProperty(exports, "McpServer", {
       enumerable: true,
       get: function() {
         return McpServer;
-      }
-    });
-    Object.defineProperty(exports, "PerRequestHTTPServerTransport", {
-      enumerable: true,
-      get: function() {
-        return PerRequestHTTPServerTransport;
       }
     });
     Object.defineProperty(exports, "ResourceTemplate", {
@@ -43514,12 +43779,6 @@ data: ${JSON.stringify(message)}
       enumerable: true,
       get: function() {
         return Server;
-      }
-    });
-    Object.defineProperty(exports, "armSseKeepAlive", {
-      enumerable: true,
-      get: function() {
-        return armSseKeepAlive;
       }
     });
     Object.defineProperty(exports, "bearerAuthChallengeResponse", {
@@ -43615,12 +43874,12 @@ data: ${JSON.stringify(message)}
   }
 });
 
-// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dc_vevPs.cjs
-var require_listenRouter_Dc_vevPs = __commonJS({
-  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Dc_vevPs.cjs"(exports) {
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-2WtLFytn.cjs
+var require_listenRouter_2WtLFytn = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-2WtLFytn.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_mcp = require_mcp_BAvBRc_4();
-    var require_src = require_src_ouF5icqn();
+    var require_src = require_src_DKH_cFD5();
+    var require_modernOnlyExtensions = require_modernOnlyExtensions_I6hQslkw();
     var _modelcontextprotocol_core_internal = require_internal();
     var InMemoryServerEventBus = class {
       _listeners = /* @__PURE__ */ new Set();
@@ -43741,7 +44000,7 @@ var require_listenRouter_Dc_vevPs = __commonJS({
     function createListenRouter(options) {
       const { bus, onerror } = options;
       const maxSubscriptions = options.maxSubscriptions ?? DEFAULT_MAX_SUBSCRIPTIONS;
-      const keepAliveMs = options.keepAliveMs ?? require_mcp.DEFAULT_SSE_KEEP_ALIVE_MS;
+      const keepAliveMs = options.keepAliveMs ?? require_modernOnlyExtensions.DEFAULT_SSE_KEEP_ALIVE_MS;
       const open6 = /* @__PURE__ */ new Set();
       function serve(message, signal, capabilities, serverInfo) {
         if (open6.size >= maxSubscriptions) {
@@ -43823,7 +44082,7 @@ data: ${JSON.stringify({
               const note = stampSubscriptionId(serverEventToNotification(event), subscriptionId);
               writeNotification(note.method, note.params);
             });
-            keepAliveTimer = require_mcp.armSseKeepAlive(keepAliveMs, () => writeFrame(": keepalive\n\n"));
+            keepAliveTimer = require_modernOnlyExtensions.armSseKeepAlive(keepAliveMs, () => writeFrame(": keepalive\n\n"));
             open6.add(teardown);
           },
           cancel() {
@@ -44035,17 +44294,67 @@ data: ${JSON.stringify({
   }
 });
 
+// risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/streamingMethods-DVNOKZVo.cjs
+var require_streamingMethods_DVNOKZVo = __commonJS({
+  "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/streamingMethods-DVNOKZVo.cjs"(exports) {
+    var sources = /* @__PURE__ */ new WeakMap();
+    function registerParamHeaderSource(mcp, methods, resolve) {
+      const lookups = sources.get(mcp) ?? /* @__PURE__ */ new Map();
+      for (const method of methods) lookups.set(method, resolve);
+      sources.set(mcp, lookups);
+    }
+    function paramHeaderSchemaFor(mcp, method, name) {
+      return sources.get(mcp)?.get(method)?.(name);
+    }
+    var streamingMethods = /* @__PURE__ */ new WeakMap();
+    function markStreamingMethod(server, method) {
+      const methods = streamingMethods.get(server) ?? /* @__PURE__ */ new Set();
+      methods.add(method);
+      streamingMethods.set(server, methods);
+    }
+    function isStreamingMethod(server, method) {
+      return streamingMethods.get(server)?.has(method) === true;
+    }
+    Object.defineProperty(exports, "isStreamingMethod", {
+      enumerable: true,
+      get: function() {
+        return isStreamingMethod;
+      }
+    });
+    Object.defineProperty(exports, "markStreamingMethod", {
+      enumerable: true,
+      get: function() {
+        return markStreamingMethod;
+      }
+    });
+    Object.defineProperty(exports, "paramHeaderSchemaFor", {
+      enumerable: true,
+      get: function() {
+        return paramHeaderSchemaFor;
+      }
+    });
+    Object.defineProperty(exports, "registerParamHeaderSource", {
+      enumerable: true,
+      get: function() {
+        return registerParamHeaderSource;
+      }
+    });
+  }
+});
+
 // risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/index.cjs
 var require_dist = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/index.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_mcp = require_mcp_BAvBRc_4();
-    var require_src = require_src_ouF5icqn();
-    var require_listenRouter = require_listenRouter_Dc_vevPs();
+    var require_mcp = require_mcp_CvQMfoE4();
+    var require_src = require_src_DKH_cFD5();
+    var require_modernOnlyExtensions = require_modernOnlyExtensions_I6hQslkw();
+    var require_listenRouter = require_listenRouter_2WtLFytn();
+    var require_streamingMethods = require_streamingMethods_DVNOKZVo();
     var _modelcontextprotocol_server__shims = require_shimsNode();
     var _modelcontextprotocol_core_internal = require_internal();
     async function invoke(server, message, ctx) {
-      const transport = new require_mcp.PerRequestHTTPServerTransport({
+      const transport = new require_modernOnlyExtensions.PerRequestHTTPServerTransport({
         classification: ctx.classification,
         ...ctx.responseMode !== void 0 && { responseMode: ctx.responseMode },
         ...ctx.keepAliveMs !== void 0 && { keepAliveMs: ctx.keepAliveMs }
@@ -44092,6 +44401,57 @@ var require_dist = __commonJS({
         text: text + decoder.decode()
       };
     }
+    var STANDALONE_STREAM_ID = "_GET_stream";
+    var STORED_STANDALONE_NAME = "000000000000";
+    async function streamIdPrefix(sessionId) {
+      if (!crypto.subtle) return crypto.randomUUID().slice(0, 24);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionId));
+      const hex = Array.from(new Uint8Array(digest, 0, 9), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(12, 15)}-8${hex.slice(15)}-`;
+    }
+    function toTransportId(storedId, prefix) {
+      if (prefix !== void 0 && !storedId?.startsWith(prefix)) return void 0;
+      return storedId?.endsWith(`-${STORED_STANDALONE_NAME}`) ? STANDALONE_STREAM_ID : storedId?.slice(prefix?.length);
+    }
+    function sessionEventStore(store, getSessionId) {
+      let cached;
+      const getPrefix = () => {
+        const sessionId = getSessionId();
+        if (sessionId === void 0) return void 0;
+        if (cached?.sessionId !== sessionId) cached = {
+          sessionId,
+          prefix: streamIdPrefix(sessionId)
+        };
+        return cached.prefix;
+      };
+      return {
+        ready: getPrefix,
+        newStreamId: () => getSessionId() === void 0 ? crypto.randomUUID() : crypto.randomUUID().slice(-12),
+        async storeEvent(streamId, message) {
+          const prefix = getPrefix();
+          if (prefix === void 0) return store.storeEvent(streamId, message);
+          return store.storeEvent(await prefix + (streamId === STANDALONE_STREAM_ID ? STORED_STANDALONE_NAME : streamId), message);
+        },
+        get getStreamIdForEventId() {
+          if (!store.getStreamIdForEventId) return;
+          return async (eventId) => toTransportId(await store.getStreamIdForEventId?.(eventId), await getPrefix());
+        },
+        async replayEventsAfter(lastEventId, { send }) {
+          const prefix = await getPrefix();
+          let replayed = false;
+          let detached = false;
+          const storedId = await store.replayEventsAfter(lastEventId, { send: (eventId, message) => {
+            if (detached) return Promise.resolve();
+            replayed = true;
+            return send(eventId, message);
+          } });
+          const streamId = toTransportId(storedId, prefix);
+          detached = streamId === void 0;
+          if (!detached || replayed) return streamId;
+          return storedId === STANDALONE_STREAM_ID ? storedId : "";
+        }
+      };
+    }
     var WebStandardStreamableHTTPServerTransport = class {
       sessionIdGenerator;
       _started = false;
@@ -44102,7 +44462,7 @@ var require_dist = __commonJS({
       _requestResponseMap = /* @__PURE__ */ new Map();
       _initialized = false;
       _enableJsonResponse = false;
-      _standaloneSseStreamId = "_GET_stream";
+      _standaloneSseStreamId = STANDALONE_STREAM_ID;
       _eventStore;
       _onsessioninitialized;
       _onsessionclosed;
@@ -44121,7 +44481,7 @@ var require_dist = __commonJS({
       constructor(options = {}) {
         this.sessionIdGenerator = options.sessionIdGenerator;
         this._enableJsonResponse = options.enableJsonResponse ?? false;
-        this._eventStore = options.eventStore;
+        this._eventStore = options.eventStore ? sessionEventStore(options.eventStore, () => this.sessionId) : void 0;
         this._onsessioninitialized = options.onsessioninitialized;
         this._onsessionclosed = options.onsessionclosed;
         this._allowedHosts = options.allowedHosts;
@@ -44129,12 +44489,12 @@ var require_dist = __commonJS({
         this._enableDnsRebindingProtection = options.enableDnsRebindingProtection ?? false;
         this._retryInterval = options.retryInterval;
         this._supportedProtocolVersions = options.supportedProtocolVersions ?? _modelcontextprotocol_core_internal.SUPPORTED_PROTOCOL_VERSIONS;
-        this._keepAliveMs = options.keepAliveMs ?? require_mcp.DEFAULT_SSE_KEEP_ALIVE_MS;
+        this._keepAliveMs = options.keepAliveMs ?? require_modernOnlyExtensions.DEFAULT_SSE_KEEP_ALIVE_MS;
         this._maxRequestBodySize = resolveMaxRequestBodySize(options.maxRequestBodySize);
       }
       startKeepAlive(controller, encoder) {
         if (this._closed) return void 0;
-        const timer = require_mcp.armSseKeepAlive(this._keepAliveMs, () => {
+        const timer = require_modernOnlyExtensions.armSseKeepAlive(this._keepAliveMs, () => {
           try {
             controller.enqueue(encoder.encode(": keepalive\n\n"));
           } catch {
@@ -44257,6 +44617,7 @@ var require_dist = __commonJS({
         if (!this._eventStore) return;
         if (!this.supportsEmptySSEData(protocolVersion)) return;
         const primingEventId = await this._eventStore.storeEvent(streamId, {});
+        if (this._closed) return;
         let primingEvent = `id: ${primingEventId}
 data: 
 
@@ -44381,6 +44742,10 @@ data:
             }
             return this.createJsonErrorResponse(404, -32001, "Session not found");
           }
+          if (replayedStreamId === void 0) {
+            this.onerror?.(/* @__PURE__ */ new Error("Unknown stream for event ID"));
+            return this.createJsonErrorResponse(400, -32e3, "Unknown stream for event ID");
+          }
           this._streamMapping.get(replayedStreamId)?.cleanup();
           this._streamMapping.set(replayedStreamId, {
             controller: streamController,
@@ -44504,6 +44869,7 @@ data:
             this.sessionId = this.sessionIdGenerator?.();
             this._initialized = true;
             if (this.sessionId && this._onsessioninitialized) await Promise.resolve(this._onsessioninitialized(this.sessionId));
+            if (this._eventStore) await this._eventStore.ready();
           }
           if (!isInitializationRequest) {
             const sessionError = this.validateSession(req);
@@ -44519,6 +44885,7 @@ data:
             this.onerror?.(error);
             return this.createJsonErrorResponse(500, -32603, "Internal server error");
           }
+          if (this._closed) return this.createJsonErrorResponse(404, -32001, "Session not found");
           if (scopeChallengeResponse) return scopeChallengeResponse;
           if (!messages.some((element) => require_src.isJSONRPCRequest(element))) {
             for (const message of messages) this.onmessage?.(message, {
@@ -44527,7 +44894,7 @@ data:
             });
             return new Response(null, { status: 202 });
           }
-          const streamId = crypto.randomUUID();
+          const streamId = this._eventStore?.newStreamId() ?? crypto.randomUUID();
           const initRequest = messages.find((m) => require_src.isInitializeRequest(m));
           const clientProtocolVersion = initRequest ? initRequest.params.protocolVersion : req.headers.get("mcp-protocol-version") ?? _modelcontextprotocol_core_internal.DEFAULT_NEGOTIATED_PROTOCOL_VERSION;
           if (this._enableJsonResponse) return new Promise((resolve) => {
@@ -44578,6 +44945,7 @@ data:
             this._requestToStreamMapping.set(message.id, streamId);
           }
           await this.writePrimingEvent(streamController, encoder, streamId, clientProtocolVersion);
+          if (this._closed) return this.createJsonErrorResponse(404, -32001, "Session not found");
           for (const message of messages) {
             let closeSSEStream;
             let closeStandaloneSSEStream;
@@ -44910,6 +45278,13 @@ data:
         forwardRequest
       };
     }
+    function cancelUnreadBody(request) {
+      try {
+        if (request.body !== null && !request.bodyUsed) request.body.cancel().catch(() => {
+        });
+      } catch {
+      }
+    }
     async function isLegacyRequest(request, parsedBody, options) {
       const maxRequestBodySize = resolveMaxRequestBodySize(options?.maxRequestBodySize);
       const classified = await classifyEntryRequest(parsedBody === void 0 && request.method.toUpperCase() === "POST" ? request.clone() : request, parsedBody, false, maxRequestBodySize);
@@ -44933,12 +45308,12 @@ data:
       const listenRouter = require_listenRouter.createListenRouter({
         bus,
         maxSubscriptions: options.maxSubscriptions ?? require_listenRouter.DEFAULT_MAX_SUBSCRIPTIONS,
-        keepAliveMs: options.keepAliveMs ?? require_mcp.DEFAULT_SSE_KEEP_ALIVE_MS,
+        keepAliveMs: options.keepAliveMs ?? require_modernOnlyExtensions.DEFAULT_SSE_KEEP_ALIVE_MS,
         onerror: reportError
       });
-      if (responseMode === "json") logger.warn?.("responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.");
+      if (responseMode === "json") logger.warn?.("responseMode: 'json' drops mid-call notifications. subscriptions/listen and events/stream are always streamed regardless; other notifications emitted before a result are dropped.");
       const legacyHandler = legacy === "reject" ? void 0 : createLegacyStatelessFallback(factory, reportError, options.keepAliveMs, maxRequestBodySize);
-      async function serveModern(route, request, authInfo) {
+      async function serveModern(route, request, authInfo, forwardRequest) {
         const claimedRevision = route.classification.revision;
         if (claimedRevision === void 0 || !require_src.SUPPORTED_MODERN_PROTOCOL_VERSIONS.includes(claimedRevision)) {
           const error = new require_src.UnsupportedProtocolVersionError({
@@ -44983,10 +45358,11 @@ data:
           product.close().catch(reportError);
           return listenRouter.serve(route.message, request.signal, capabilities, serverInfo);
         }
-        if (route.messageKind === "request" && route.message.method === "tools/call" && product instanceof require_mcp.McpServer) {
+        if (route.messageKind === "request" && product instanceof require_mcp.McpServer) {
+          const { method } = route.message;
           const callParams = route.message.params;
-          const toolName = typeof callParams?.name === "string" ? callParams.name : void 0;
-          const inputSchema = toolName === void 0 ? void 0 : product.toolInputSchemaJson(toolName);
+          const name = typeof callParams?.name === "string" ? callParams.name : void 0;
+          const inputSchema = name === void 0 ? void 0 : method === "tools/call" ? product.toolInputSchemaJson(name) : require_streamingMethods.paramHeaderSchemaFor(product, method, name);
           if (inputSchema !== void 0) {
             const scan = require_src.scanXMcpHeaderDeclarations(inputSchema);
             if (scan.declarations !== void 0 && scan.declarations.length > 0) {
@@ -45025,13 +45401,20 @@ data:
           previousOnClose?.();
         };
         server.onclose = onExchangeClose;
+        const streaming = require_streamingMethods.isStreamingMethod(server, route.message.method);
+        const exchangeMode = responseMode === "json" && streaming ? "auto" : responseMode;
+        const keepAliveMs = streaming ? 0 : options.keepAliveMs;
+        if (streaming) {
+          cancelUnreadBody(request);
+          cancelUnreadBody(forwardRequest);
+        }
         try {
           const response = await invoke(product, route.message, {
             classification: route.classification,
             request,
             ...authInfo !== void 0 && { authInfo },
-            ...responseMode !== void 0 && { responseMode },
-            ...options.keepAliveMs !== void 0 && { keepAliveMs: options.keepAliveMs }
+            ...exchangeMode !== void 0 && { responseMode: exchangeMode },
+            ...keepAliveMs !== void 0 && { keepAliveMs }
           });
           if (route.messageKind === "notification") queueMicrotask(() => void server.close().catch(() => {
           }));
@@ -45075,7 +45458,7 @@ data:
               reportError(/* @__PURE__ */ new Error(`Rejected inbound request (${outcome.cell}): ${outcome.message}`));
               return rejectionResponse(outcome, echoableRequestId(body));
             case "modern":
-              return await serveModern(outcome, request, authInfo);
+              return await serveModern(outcome, request, authInfo, forwardRequest);
             case "legacy":
               return await serveLegacyRoute(outcome, forwardRequest, authInfo, parsedBody);
           }
@@ -45107,6 +45490,9 @@ data:
         }
       };
     }
+    function includesHostname(allowedHostnames, hostname) {
+      return [allowedHostnames].flat().some((allowed) => typeof allowed === "string" && allowed.toLowerCase() === hostname.toLowerCase());
+    }
     function validateHostHeader(hostHeader, allowedHostnames) {
       if (!hostHeader) return {
         ok: false,
@@ -45124,7 +45510,7 @@ data:
           hostHeader
         };
       }
-      if (!allowedHostnames.includes(hostname)) return {
+      if (!includesHostname(allowedHostnames, hostname)) return {
         ok: false,
         errorCode: "invalid_host",
         message: `Invalid Host: ${hostname}`,
@@ -45180,7 +45566,7 @@ data:
         message: `Invalid Origin header: ${originHeader}`,
         originHeader
       };
-      if (!(scheme !== "http:" && scheme !== "https:" && allowedOriginHostnames.includes(`${scheme}//*`)) && !allowedOriginHostnames.includes(hostname)) return {
+      if (!(scheme !== "http:" && scheme !== "https:" && allowedOriginHostnames.includes(`${scheme}//*`)) && !includesHostname(allowedOriginHostnames, hostname)) return {
         ok: false,
         errorCode: "invalid_origin",
         message: `Invalid Origin: ${hostname}`,
@@ -45381,7 +45767,7 @@ data:
         return _modelcontextprotocol_core_internal.PROTOCOL_VERSION_META_KEY;
       }
     });
-    exports.PerRequestHTTPServerTransport = require_mcp.PerRequestHTTPServerTransport;
+    exports.PerRequestHTTPServerTransport = require_modernOnlyExtensions.PerRequestHTTPServerTransport;
     exports.Protocol = require_src.Protocol;
     exports.ProtocolError = require_src.ProtocolError;
     exports.ProtocolErrorCode = require_src.ProtocolErrorCode;
@@ -45489,9 +45875,10 @@ data:
 var require_stdio = __commonJS({
   "risk-fork-hosted-mcp/node_modules/@modelcontextprotocol/server/dist/stdio.cjs"(exports) {
     var require_chunk = require_chunk_Bnu9O96Y();
-    var require_mcp = require_mcp_BAvBRc_4();
-    var require_src = require_src_ouF5icqn();
-    var require_listenRouter = require_listenRouter_Dc_vevPs();
+    var require_mcp = require_mcp_CvQMfoE4();
+    var require_src = require_src_DKH_cFD5();
+    require_modernOnlyExtensions_I6hQslkw();
+    var require_listenRouter = require_listenRouter_2WtLFytn();
     var _modelcontextprotocol_server__shims = require_shimsNode();
     var swallowsErrorsAfterClose = /* @__PURE__ */ Symbol("swallowsErrorsAfterClose");
     var StdioServerTransport = class {
@@ -100132,7 +100519,7 @@ function createE2BAuthorityFreeSourceVerifier(options = {}) {
 }
 
 // risk-fork-hosted-mcp/src/index.mjs
-var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:350875f172710879d0c2b0af93a01a2e5d5e3bda7c2d1826212b91ed8aea3897" : null;
+var REVIEWED_SOURCE_INTEGRITY = true ? "sha256:280e50f57d3b1d034f8236496647ea675ea5374b24f344abcaf6c9ad2fbe5f39" : null;
 var HOSTED_MCP_BUNDLE_METADATA = Object.freeze({
   package_name: "@agoragentic/risk-fork-hosted-mcp",
   package_version: "0.1.0-alpha.0",
@@ -100324,7 +100711,7 @@ export {
 };
 /*! Bundled license information:
 
-@modelcontextprotocol/server/dist/src-ouF5icqn.cjs:
+@modelcontextprotocol/server/dist/src-DKH-cFD5.cjs:
   (*!
   * content-type
   * Copyright(c) 2015 Douglas Christopher Wilson

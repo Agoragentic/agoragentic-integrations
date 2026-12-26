@@ -7,20 +7,20 @@ const test = require('node:test');
 
 const repositoryRoot = path.resolve(__dirname, '..', '..');
 const sdkPins = Object.freeze({
-    mcp: '1.32.2',
+    mcp: '1.32.3',
     'risk-fork-hosted-mcp': '1.32.0',
     'claude-agent-sdk': '1.32.0',
 });
 const clientPins = Object.freeze({
-    mcp: '2.5.0',
-    'risk-fork-hosted-mcp': '2.5.0',
+    mcp: '2.6.0',
+    'risk-fork-hosted-mcp': '2.6.0',
     'claude-agent-sdk': '2.3.0',
 });
 const modernPins = Object.freeze({
-    '@modelcontextprotocol/client': '2.5.0',
-    '@modelcontextprotocol/node': '2.1.2',
-    '@modelcontextprotocol/server': '2.5.0',
-    '@modelcontextprotocol/core': '2.5.0',
+    '@modelcontextprotocol/client': '2.6.0',
+    '@modelcontextprotocol/node': '2.1.3',
+    '@modelcontextprotocol/server': '2.6.0',
+    '@modelcontextprotocol/core': '2.6.0',
 });
 const load = (directory, name) => JSON.parse(readFileSync(
     path.join(repositoryRoot, directory, name), 'utf8',
@@ -87,7 +87,7 @@ for (const directory of ['mcp', 'risk-fork-hosted-mcp']) {
                     assert.equal(entry.dependencies['@modelcontextprotocol/core'], modernPins['@modelcontextprotocol/core']);
                 }
                 if (name === '@modelcontextprotocol/node') {
-                    assert.equal(entry.peerDependencies['@modelcontextprotocol/server'], '^2.4.0');
+                    assert.equal(entry.peerDependencies['@modelcontextprotocol/server'], '^2.6.0');
                     assert.equal(entry.dependencies['@hono/node-server'], '^1.19.9 || ^2.1.3');
                 }
             }

@@ -78,10 +78,10 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
     prepublishOnly: 'node -e "throw new Error(\'RISK_FORK_HOSTED_MCP_PUBLISH_DISABLED\')"',
   },
   devDependencies: {
-    '@modelcontextprotocol/client': '2.5.0',
-    '@modelcontextprotocol/node': '2.1.2',
+    '@modelcontextprotocol/client': '2.6.0',
+    '@modelcontextprotocol/node': '2.1.3',
     '@modelcontextprotocol/sdk': '1.32.0',
-    '@modelcontextprotocol/server': '2.5.0',
+    '@modelcontextprotocol/server': '2.6.0',
     ajv: '8.20.0',
     'ajv-formats': '3.0.1',
     esbuild: '0.28.1',
@@ -89,7 +89,7 @@ const EXPECTED_PACKAGE_JSON = Object.freeze({
   },
   overrides: {
     '@hono/node-server': '2.1.8',
-    hono: '4.13.18',
+    hono: '4.13.26',
   },
   peerDependencies: { e2b: '2.64.0' },
   peerDependenciesMeta: { e2b: { optional: true } },
