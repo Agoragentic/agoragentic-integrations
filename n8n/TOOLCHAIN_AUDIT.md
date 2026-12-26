@@ -1,11 +1,11 @@
 # n8n Toolchain Audit
 
-Original toolchain audit: 2026-09-13 (supersedes 2026-09-01)
+## Parser and formatter after #721 — 2026-12-25
 
-Dependency-fixture refresh: 2026-09-30. Rechecked the manifest and lockfile,
-peer ranges, clean install, tests, lint, build, dependency audits, and package
-contents. Historical CLI compatibility and Creator Portal acceptance were not
-revalidated.
+TypeScript ESLint and the shared parser use 8.76.0 with minimatch 11.0.13.
+Prettier uses 3.10.3. The project service also resolves a nested copy of
+`@typescript-eslint/types` at 8.77.0. The parser remains shared across all four
+consumers. The lock check rejects a mismatched suite or root parser pin.
 
 ## Zod 4 fixture compiler refresh — 2026-12-22
 
@@ -268,6 +268,15 @@ npm currently serves `n8n-nodes-agoragentic@0.1.3` from the existing
 `n8n-v0.1.3` release. This audited source candidate is 0.1.4 and must be
 reviewed and merged before the exact `n8n-v0.1.4` tag can invoke the trusted
 publishing workflow.
+
+## September audit history
+
+Original toolchain audit: 2026-09-13 (supersedes 2026-09-01)
+
+Dependency-fixture refresh: 2026-09-30. Rechecked the manifest and lockfile,
+peer ranges, clean install, tests, lint, build, dependency audits, and package
+contents. Historical CLI compatibility and Creator Portal acceptance were not
+revalidated.
 
 ## Historical compatibility decision for the Zod 3 fixture
 

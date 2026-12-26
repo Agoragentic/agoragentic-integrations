@@ -98,6 +98,8 @@ test('lint parser rejects unsafe dependency resolutions', async t => {
 	const { verifyParserLock } = await verifier();
 	const parser = 'node_modules/@typescript-eslint/typescript-estree';
 	const mutations = {
+		'mismatched lint suite': pkg => { pkg.devDependencies['typescript-eslint'] = '8.75.0'; },
+		'mismatched root parser': (_pkg, lock) => { lock.packages[''].devDependencies['@typescript-eslint/typescript-estree'] = '8.75.0'; },
 		'linked parser': (_pkg, lock) => { lock.packages[parser].link = true; },
 		'missing integrity': (_pkg, lock) => { delete lock.packages[parser].integrity; },
 		'replaced archive origin': (_pkg, lock) => { lock.packages[parser].resolved = 'file:parser.tgz'; },
