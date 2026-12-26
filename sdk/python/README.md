@@ -633,9 +633,27 @@ turn = planner.propose(root, state["revision"], {
 ```
 
 Call `capabilities()` for schemas and `inspect(root)` for current role-scoped state.
-A trusted owner client can call `control(root, target, action)` with pause, resume,
-approve, release, retire or revoke. Keep the owner token out of agent processes.
-Revoke the root to stop the entire family. Inspect state before retrying a timed-out action.
+Keep the owner token out of agent processes. A trusted owner can use
+`control(root, target, action)` on a local supervisor. On a shared supervisor,
+pause, resume, approve, release and retire require the revision from an inspection
+the owner has reviewed. Include the exact writer epoch when present. Use the
+family and member IDs from that inspection.
+
+```python
+# reviewed is the previously inspected and approved shared state.
+owner.control(root, target, "pause",
+              expected_revision=reviewed["revision"],
+              expected_writer=reviewed.get("writerEpoch"))
+```
+
+`FamilyOperationError` is a `RuntimeError` with a `code` for known controller denials.
+
+Emergency `owner.control(root, root, "revoke")` stops the tree without a fresh
+inspection. Both review fields are omitted even if supplied. The client never
+retries a mutation. On `stale_revision` or `writer_fenced`, inspect and review the
+current state again. After a timeout, disconnect, `commit_unconfirmed` or
+`witness_unconfirmed`, reconcile the state and receipts before deciding whether
+another action is needed.
 
 ## License
 

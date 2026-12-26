@@ -172,6 +172,7 @@ jobs:
       - name: Validate stable npm archives and development SDK sources
         run: |
           node --test test/sdk-public-source.test.mjs
+          node --test test/family-client.test.mjs
           node sdk/stable/check.mjs
           node --test test/local-governance-cli.test.mjs
           node --test test/governance-lifecycle.test.mjs
