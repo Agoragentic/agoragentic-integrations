@@ -11,7 +11,7 @@ live merchant connector or a qualified complete Commerce runtime. The catalog re
 | Python SDK 0.2.139 | `sdk_conformance.py` | Real HookMatcher/options, registration conversion, callback dispatch and serialized denial; synthetic CLI transport peer |
 | TypeScript SDK 0.3.263 | `sdk-contract.ts`, `sdk-wire.test.mjs` | Strict SDK type compatibility and public query control-wire dispatch; synthetic in-memory CLI peer |
 | Real CLI 2.1.263 + TypeScript SDK 0.3.263 | `cli-enforcement.test.mjs`, two cases | Real native CLI and Write tool; loopback Messages fixture; control = one file effect/one PostToolUse, adapter deny = zero effects/zero PostToolUse |
-| Harness Core 0.4.2 | `dependencies.test.mjs` | Real canonical APIs, exported proof/receipt schemas, zero spend and explicit local evidence scope |
+| Harness Core 0.4.3 | `dependencies.test.mjs` | Real canonical APIs, exported proof/receipt schemas, zero spend and explicit local evidence scope |
 | Clean consumer installation | `framework-adapter-contracts.test.mjs` | Catalog copy instruction installs the Python adapter into an empty project and the imported adapter fails paid execution closed |
 | Optimized Python qualification | `qualification-safety.test.mjs` | Qualification, fixture-evidence, and adapter-entrypoint checks contain no removable assertions; paid gating and deliberate failures remain stable under normal Python and `python -O` |
 
@@ -40,7 +40,7 @@ at verification time. Python and TypeScript package versions are independently s
 
 ### December 2 WebSocket dependency repair
 
-The private development package overrides only `agoragentic-harness-core@0.4.2`'s
+The private development package overrides only `agoragentic-harness-core@0.4.3`'s
 `ws` resolution to exact `8.23.0` for
 [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
 The installed-dependency test resolves from Harness itself, so a patched root
@@ -57,11 +57,11 @@ authority. Historical qualification above is not evidence for this changed
 closure; use the current exact-head checks. See the upstream
 [8.23.0 release](https://github.com/websockets/ws/releases/tag/8.23.0).
 
-### Claude Agent SDK 0.3.346 and CLI 2.1.346
+### Claude Agent SDK 0.3.353 and CLI 2.1.353
 
-The current TypeScript conformance pin is Claude Agent SDK 0.3.346. The CLI
+The current TypeScript conformance pin is Claude Agent SDK 0.3.353. The CLI
 fixture checks the installed SDK version against the package pin, requires its
-manifest to declare CLI 2.1.346, and verifies the selected native executable
+manifest to declare CLI 2.1.353, and verifies the selected native executable
 against that manifest before starting the child process. The existing loopback
 fixture still requires one inert write in the control and zero writes with the
 adapter's deny hook. Use the exact-head CLI, wire, type and audit results for

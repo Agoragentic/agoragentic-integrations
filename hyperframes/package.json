@@ -20,7 +20,7 @@
   "overrides": {
     "@hono/node-server": "2.1.8",
     "chromium-bidi": "157.0.8090-0",
-    "hono": "4.13.18",
+    "hono": "4.13.26",
     "onnxruntime-node": "1.30.0",
     "puppeteer-core": "25.16.0",
     "sharp": "0.35.5",

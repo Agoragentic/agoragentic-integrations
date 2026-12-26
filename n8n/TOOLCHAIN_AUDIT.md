@@ -1,11 +1,11 @@
 # n8n Toolchain Audit
 
-## Parser and formatter candidate — 2026-12-23
+## Parser and formatter after #721 — 2026-12-25
 
-TypeScript ESLint and its single parser use 8.76.0 with minimatch 11.0.13.
-Prettier uses 3.10.3. npm 11.21.3 deduplicated the types package. The twelve
-updated registry URLs and SHA-512 values match proposals #716, #717 and #718.
-Confirm the clean install, four consumer paths, lint, build, audits and package in CI.
+TypeScript ESLint and the shared parser use 8.76.0 with minimatch 11.0.13.
+Prettier uses 3.10.3. The project service also resolves a nested copy of
+`@typescript-eslint/types` at 8.77.0. The parser remains shared across all four
+consumers. The lock check rejects a mismatched suite or root parser pin.
 
 ## Zod 4 fixture compiler refresh — 2026-12-22
 
