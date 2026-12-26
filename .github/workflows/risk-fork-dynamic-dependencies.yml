@@ -40,6 +40,33 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
+      - name: Check the scoped Axios lock update with npm before committing the generated diff
+        if: matrix.node-version == 24
+        run: |
+          work="$(mktemp -d)"
+          cp package.json package-lock.json "$work/"
+          (
+            cd "$work"
+            node --version
+            npm --version
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          )
+          cmp package-lock.json "$work/package-lock.json"
+          (
+            cd "$work"
+            node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+          assert.equal(manifest.overrides['axios@^1.0.0'], '1.21.0');
+          manifest.overrides['axios@^1.0.0'] = '1.23.0';
+          writeFileSync('package.json', JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            node -e "require('node:assert/strict').equal(require('./package-lock.json').packages['node_modules/axios'].version, '1.23.0')"
+          )
+          sha256sum "$work/package-lock.json"
+          diff -u package-lock.json "$work/package-lock.json" || test "$?" -eq 1
       - name: Install locked dependencies without native install scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Validate dependency graph and audit registry advisories
