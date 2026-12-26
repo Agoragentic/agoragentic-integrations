@@ -38,6 +38,36 @@ function classify(item) {
   return { artifact:special[item.id] ?? kind, tasks };
 }
 
+const capabilityTypes = read('integrations.schema.json').$defs.integrationCapabilityRecord.properties.capabilities.properties;
+const labels = {
+  router_client:'Router client', manifest_mapping:'mapping', pre_action_enforcement:'pre-action enforcement',
+  post_action_evidence:'post-action evidence', approval_support:'approvals', receipt_support:'receipts',
+  agent_os_export:'Agent OS export'
+};
+
+// Project only the catalog vocabulary. An absent record differs from an explicit "none".
+function declarations(record) {
+  const capabilities = Object.fromEntries(Object.keys(labels).map(key => {
+    const value = record?.capabilities?.[key];
+    return [key, capabilityTypes[key].enum.includes(value) ? value : 'unknown'];
+  }));
+  const {network_required, spend_capable} = record?.requirements ?? {};
+  return {capabilities, requirements:{
+    network_required: typeof network_required === 'boolean' ? network_required : null,
+    spend_capable: typeof spend_capable === 'boolean' ? spend_capable : null
+  }};
+}
+
+function describe({capabilities, requirements}) {
+  const {network_required, spend_capable} = requirements;
+  if (Object.values(capabilities).every(value => value === 'unknown') &&
+      network_required === null && spend_capable === null) return 'Capabilities and requirements unknown';
+  const flag = value => value === null ? 'unknown' : value ? 'yes' : 'no';
+  const fields = Object.entries(labels).map(([key, label]) => label + ' ' + capabilities[key]);
+  fields.push('network required ' + flag(network_required), 'spend capable ' + flag(spend_capable));
+  return 'Declared ' + fields.join(' | ');
+}
+
 // Metadata has no live signal. A proven fixture or a ready maturity label
 // cannot establish present host availability or permission to spend.
 export function directory(manifest, {task='all', query='', market='unknown'} = {}) {
@@ -46,7 +76,8 @@ export function directory(manifest, {task='all', query='', market='unknown'} = {
   return manifest.integrations.map(item => {
     if (!item.id || ids.has(item.id) || !item.path || !item.docs) throw Error('Incomplete or duplicate catalog row');
     ids.add(item.id);
-    const {evidence, requirements} = item.capability_record ?? {};
+    const evidence = item.capability_record?.evidence;
+    const {capabilities, requirements} = declarations(item.capability_record);
     const version = manifest.packages?.[item.id.replaceAll('-', '_')]?.version;
     const level = evidence?.proof_class ?? 'unknown';
     const bound = level !== 'static' && level !== 'unknown' && evidence?.evidence_ref;
@@ -56,7 +87,8 @@ export function directory(manifest, {task='all', query='', market='unknown'} = {
       hostVersion:evidence?.host_version_tested ?? 'unknown', testLevel:level,
       lastTest:bound ? evidence.last_verified_at ?? null : null,
       lastInspection:evidence?.last_verified_at ?? null, evidence:evidence?.evidence_ref ?? null,
-      availability: requirements?.network_required === false ? 'local evidence only' : 'unknown',
+      capabilities, requirements,
+      availability: requirements.network_required === false ? 'local evidence only' : 'unknown',
       paid: market === 'paused' ? 'paused' : 'unverified', docs:item.docs, source:item.path
     };
   }).filter(row => (task==='all'||row.tasks.includes(task)) &&
@@ -72,6 +104,8 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   if (args.includes('--help')) {
     console.log('node scripts/find-integration.mjs [--task NAME] [--query TEXT] [--json]');
     console.log(taskNames.join(', '));
+    console.log('"unknown" means no valid declaration. "none" means explicitly absent.');
+    console.log('The JSON requirements use null for missing values. Spend capability never authorizes payment.');
     console.log(protocolGuide.join('\n'));
   } else {
     const options={};
@@ -87,6 +121,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
       for (const r of rows) {
         console.log([r.name,r.artifact,r.transport,'version '+r.version,'test level '+r.testLevel,
           'last test '+(r.lastTest ?? 'unknown'),'availability '+r.availability, r.docs].join(' | '));
+        console.log('  ' + describe(r));
       }
     }
   }
