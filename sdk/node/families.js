@@ -2,6 +2,21 @@
 
 const http = require('node:http');
 
+// Never echo arbitrary response text from the local service.
+function denied(status, parts, bytes) {
+  const err = Error('Family operation denied (' + status + ')');
+  if (status === 400 && bytes <= 512) {
+    try {
+      const code = JSON.parse(Buffer.concat(parts).toString('utf8')).error;
+      if (['stale_revision', 'writer_fenced', 'commit_unconfirmed', 'witness_unconfirmed'].includes(code)) {
+        err.code = code;
+        err.message += ' ' + code;
+      }
+    } catch { /* Keep the status-only error. */ }
+  }
+  return err;
+}
+
 /** A scoped Triptych OS client. Supply only the role token for the intended caller. */
 function createFamilyClient({ token, port = 47831 } = {}) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(token) ||
@@ -30,7 +45,7 @@ function createFamilyClient({ token, port = 47831 } = {}) {
           else parts.push(part);
         });
         res.on('end', () => {
-          if (res.statusCode !== 200) return reject(Error('Family operation denied (' + res.statusCode + ')'));
+          if (res.statusCode !== 200) return reject(denied(res.statusCode, parts, bytes));
           try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8'))); }
           catch { reject(Error('Invalid family response')); }
         });
@@ -46,7 +61,25 @@ function createFamilyClient({ token, port = 47831 } = {}) {
     capabilities: () => call('/v1/capabilities'),
     list: () => call('/v1/families'),
     inspect: rootId => call(path(rootId)),
-    control: (rootId, target, action) => call(path(rootId) + '/actions', { target, action }),
+    control(rootId, target, action, review) {
+      const body = { target, action };
+      // Emergency revoke must work even if the reviewed state is obsolete.
+      if (action !== 'revoke' && review !== undefined) {
+        const { expectedRevision, expectedWriter } = review;
+        if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+          throw new TypeError('Expected a positive, safe family revision');
+        }
+        body.expectedRevision = expectedRevision;
+        if (expectedWriter !== undefined) {
+          if (typeof expectedWriter !== 'string' ||
+              !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(expectedWriter)) {
+            throw new TypeError('Expected a family writer epoch');
+          }
+          body.expectedWriter = expectedWriter;
+        }
+      }
+      return call(path(rootId) + '/actions', body);
+    },
     propose: (rootId, revision, proposal) => call(path(rootId) + '/proposals', { revision, proposal }),
   });
 }
