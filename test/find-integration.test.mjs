@@ -41,3 +41,49 @@ test('unknown and paused cannot be converted to a paid action', async()=>{
     assert.doesNotMatch(JSON.stringify(rows),/"(install|execute|fund|invoke|next_action)":/);
   }
 });
+
+test('catalog JSON distinguishes declared capabilities from missing evidence', () => {
+  const rows = JSON.parse(cli('--json'));
+  const dimensions = JSON.parse(fs.readFileSync(new URL('../integrations.schema.json', import.meta.url)))
+    .$defs.integrationCapabilityRecord.properties.capabilities.required;
+  const unknown = Object.fromEntries(dimensions.map(key => [key, 'unknown']));
+  for (const [index, entry] of manifest.integrations.entries()) {
+    const row = rows[index];
+    const record = entry.capability_record;
+    assert.equal(row.id, entry.id);
+    assert.deepEqual(row.capabilities, record?.capabilities ?? unknown, entry.id);
+    assert.deepEqual(row.requirements, record?.requirements ?? {
+      network_required: null, spend_capable: null
+    }, entry.id);
+    assert.equal(row.evidence, record?.evidence.evidence_ref ?? null);
+  }
+});
+
+test('a ready label and unrecognized fields cannot supply capability or payment claims', async () => {
+  const {directory} = await import(script);
+  const item = {id:'sample', name:'Sample', status:'ready', path:'sample/index.js', docs:'sample/README.md'};
+  const [missing, partial] = directory({integrations:[item, {...item, id:'partial', capability_record:{
+    capabilities:{pre_action_enforcement:'host_enforced', receipt_support:'none', execute:'ignored'},
+    requirements:{network_required:false, spend_capable:'false', install:'ignored'}
+  }}]});
+  assert.equal(missing.capabilities.pre_action_enforcement, 'unknown');
+  assert.equal(missing.requirements.spend_capable, null);
+  assert.equal(partial.capabilities.pre_action_enforcement, 'unknown');
+  assert.equal(partial.capabilities.receipt_support, 'none');
+  assert.deepEqual(partial.requirements, {network_required:false, spend_capable:null});
+  assert.equal(partial.paid, 'unverified');
+  assert.ok(!('execute' in partial.capabilities));
+});
+
+test('offline text distinguishes declarations from proof and live authority', () => {
+  const source = cli('--task', 'automate', '--query', 'n8n');
+  assert.match(source, /test level static.*last test unknown/);
+  assert.match(source, /Declared .*enforcement none.*receipts hosted_execution/);
+  assert.match(source, /network required yes.*spend capable yes/);
+  assert.match(source, /paid execution unverified/);
+  const mapping = cli('--task', 'govern', '--query', 'codex-harness-mapping');
+  assert.match(mapping, /mapping documented.*enforcement none/);
+  assert.match(mapping, /network required no.*spend capable no/);
+  assert.match(cli('--query', 'openai-agents-ts'), /Capabilities and requirements unknown/);
+  assert.match(cli('--help'), /unknown.*none/);
+});
