@@ -7,6 +7,12 @@ on:
       - '.github/workflows/front-door-release-candidate.yml'
       - 'scripts/build-front-door-release-candidates.mjs'
       - 'scripts/verify-front-door-release-candidates.mjs'
+      - 'scripts/family_sdk_candidates.py'
+      - 'scripts/test_family_sdk_candidates.py'
+      - 'test/family-client.test.mjs'
+      - 'sdk/stable/**'
+      - 'sdk/agent-os-cli/cli.js'
+      - 'mcp/package.json'
       - 'sdk/node/**'
       - 'sdk/python/**'
       - 'test/front-door-release-candidate.test.mjs'
@@ -51,5 +57,49 @@ jobs:
         with:
           name: agoragentic-front-door-1.8.0-rc.0
           path: ${{ runner.temp }}/front-door-rc/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed-family-sdks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26.15.1'
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+
+      - name: Install pinned build and declaration tools
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r sdk/python/requirements-build.txt
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts typescript@5.9.3
+          test "$(openssl dgst -sha512 -binary typescript-5.9.3.tgz | openssl base64 -A)" = "jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="
+          npm install --prefix ./tools --ignore-scripts --no-package-lock --offline --no-audit --no-fund "$RUNNER_TEMP/typescript-5.9.3.tgz"
+
+      - name: Reject stale or unreviewed candidate inputs
+        run: python scripts/test_family_sdk_candidates.py
+
+      - name: Exercise family clients from installed SDK archives
+        run: |
+          python scripts/family_sdk_candidates.py \
+            --tsc "$RUNNER_TEMP/tools/node_modules/.bin/tsc" \
+            --output "$RUNNER_TEMP/family-sdks"
+
+      - name: Retain tested SDKs and input comparison for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: family-sdk-candidates
+          path: ${{ runner.temp }}/family-sdks/
           if-no-files-found: error
           retention-days: 7

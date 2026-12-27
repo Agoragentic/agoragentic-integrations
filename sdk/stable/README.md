@@ -42,3 +42,34 @@ archive digest. Then release the CLI from the same commit. Its workflow
 requires the npm SDK digest to match the locally tested dependency.
 Only the final publish job requests an OIDC token. It checks the archive
 digest and publishes with provenance without checking out or running package code.
+
+## Family SDK candidates for review
+
+The [front-door workflow](../../.github/workflows/front-door-release-candidate.yml)
+tests the shared-controller changes from #723 using proposed Node SDK 1.8.2
+and Python SDK 1.8.1 versions. The existing 1.8.1 npm pair and Python 1.8.0
+release inputs stay unchanged. The stable npm builder needs a matching CLI
+wrapper, so the check stages one temporarily and discards it after testing.
+
+The [candidate builder](../../scripts/family_sdk_candidates.py) copies
+tracked sources into a temporary directory and checks the reviewed hashes.
+It adds the `agoragentic/families` export and its declarations in that copy.
+It builds the wheel from the source distribution, installs the wheel and SDK
+tarball outside the source tree, and runs the family suites against those
+installations. Node uses loopback and Python uses a test double. Neither
+suite measures database failover or production controller behavior.
+
+On a clean Linux checkout with the workflow's Node, Python, hash-pinned
+Python build tools and TypeScript 5.9.3, run these commands from the root.
+Choose a new output directory outside the repository.
+
+```sh
+python scripts/test_family_sdk_candidates.py
+python scripts/family_sdk_candidates.py --tsc "$(command -v tsc)" --output "$(mktemp -d)/family-sdks"
+```
+
+The seven-day `family-sdk-candidates` artifact contains the three SDK archives,
+a comparison of staging inputs and a manifest with the tested checkout and
+SHA-256 digests. These are review artifacts. A future release needs a separate
+version decision, review of the actual release inputs, fresh release checks
+and authorization before tagging. Keep the #703 release on its own revision.
