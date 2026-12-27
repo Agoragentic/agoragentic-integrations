@@ -12,7 +12,8 @@ const lock = local('./package-lock.json');
 test('Dynamic SDK Axios resolution and every locked redirect copy use the patched package', () => {
   const dynamic = createRequire(local.resolve('@dynamic-labs-wallet/node-evm'));
   const axios = createRequire(dynamic.resolve('axios'));
-  assert.equal(axios('axios/package.json').version, '1.21.0');
+  assert.equal(axios('axios/package.json').version, '1.23.0');
+  assert.equal(dynamic.resolve('axios'), local.resolve('axios'));
   assert.equal(axios('follow-redirects/package.json').version, '1.16.2');
   assert.equal(axios.resolve('follow-redirects'), local.resolve('follow-redirects'));
   const copies = Object.entries(lock.packages).filter(([name]) => name.endsWith('node_modules/follow-redirects'));

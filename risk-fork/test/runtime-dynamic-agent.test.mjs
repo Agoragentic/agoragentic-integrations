@@ -55,7 +55,7 @@ test('live Dynamic dependency lock excludes the known vulnerable transitive rang
  assert.equal(manifest.dependencies['@walletconnect/utils'],'2.21.10');
  assert.equal(manifest.overrides['@walletconnect/utils'],'$@walletconnect/utils');
  assert.deepEqual(manifest.overrides,{
-  '@walletconnect/utils':'$@walletconnect/utils','axios@^1.0.0':'1.21.0',
+  '@walletconnect/utils':'$@walletconnect/utils','axios@^1.0.0':'1.23.0',
   'ws@^8.0.0':'8.23.0','ws@^7.0.0':'7.5.14','decode-uri-component@^0.2.2':'0.5.0',
   'uuid@^11.0.0':'11.1.1','bn.js@^4.0.0':'4.12.3',
   'follow-redirects':'1.16.2','zod':'4.6.6','es-toolkit':'1.53.1'
@@ -65,10 +65,11 @@ test('live Dynamic dependency lock excludes the known vulnerable transitive rang
  assert.equal(Object.hasOwn(manifest.overrides,'query-string'),false);
  assert.equal(Object.hasOwn(manifest.overrides,'ws'),false);
  assert.equal(Object.hasOwn(manifest.overrides,'bn.js'),false);
- for(const [name,floor] of [['@walletconnect/utils','2.21.10'],['axios','1.21.0'],['uuid','11.1.1'],['follow-redirects','1.16.2']]){
+ for(const [name,floor] of [['@walletconnect/utils','2.21.10'],['uuid','11.1.1'],['follow-redirects','1.16.2']]){
   const versions=lockedVersions(lock,name);assert.ok(versions.length>0,name);
   for(const version of versions)assert.equal(atLeast(version,floor),true,`${name}@${version}`);
  }
+ assert.deepEqual(lockedVersions(lock,'axios'),['1.23.0'],'review the exact locked Axios copy');
  assert.deepEqual(lockedVersions(lock,'query-string'),[]);
  assert.deepEqual(lockedVersions(lock,'decode-uri-component'),[]);
  const ws=lockedVersions(lock,'ws');
