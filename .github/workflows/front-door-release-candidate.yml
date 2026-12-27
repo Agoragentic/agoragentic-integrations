@@ -61,7 +61,8 @@ jobs:
           retention-days: 7
 
   installed-family-sdks:
-    runs-on: ubuntu-latest
+    # Match python-sdk-compat. Ubuntu 26.04 has no setup-python 3.8 distribution.
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -87,14 +88,12 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.8'
-          update-environment: false
 
       - name: Setup newest tested Python consumer
         id: newest
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.14'
-          update-environment: false
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
