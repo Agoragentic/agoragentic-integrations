@@ -156,7 +156,7 @@ def verify_minimum_node(dist, consumer, node):
     subprocess.run([node.parent / "npm", "install", "--offline", "--ignore-scripts", "--no-audit",
                     "--no-fund", "--no-package-lock", dist / f"agoragentic-{NODE}.tgz"],
                    cwd=consumer, check=True, env=env)
-    subprocess.run([node, "--input-type=module", "-e", """
+    write(consumer / "controls.mjs", """
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
@@ -184,7 +184,8 @@ try {
 } finally {
   server.close();
 }
-"""], cwd=consumer, check=True, env=env)
+""")
+    subprocess.run([node, "controls.mjs"], cwd=consumer, check=True, env=env)
 
 
 def verify_python(work, archive, consumer, executable, build_wheels=None):
