@@ -148,14 +148,54 @@ client.control('root', 'child', 'approve', {expectedWriter: 'writer'});
                     "NodeNext", "--target", "ES2022", "contract.mts"], cwd=consumer, check=True)
 
 
-def verify_python(work, dist, consumer):
-    subprocess.run([sys.executable, "-I", "-m", "build", "--no-isolation", "--outdir", dist],
-                   cwd=work / "sdk/python", check=True)
-    wheel = dist / f"agoragentic-{PYTHON}-py3-none-any.whl"
-    subprocess.run([sys.executable, "-I", "-m", "venv", "env"], cwd=consumer, check=True)
+def verify_minimum_node(dist, consumer, node):
+    # Node 18.0.0 predates the test runner API used by the full suite.
+    consumer.mkdir()
+    write(consumer / "package.json", '{"private":true}\n')
+    env = {**os.environ, "PATH": str(node.parent) + os.pathsep + os.environ["PATH"]}
+    subprocess.run([node.parent / "npm", "install", "--offline", "--ignore-scripts", "--no-audit",
+                    "--no-fund", "--no-package-lock", dist / f"agoragentic-{NODE}.tgz"],
+                   cwd=consumer, check=True, env=env)
+    subprocess.run([node, "--input-type=module", "-e", """
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
+import {createFamilyClient} from 'agoragentic/families';
+
+assert.equal(process.version, 'v18.0.0');
+assert.equal(createRequire(import.meta.url)('agoragentic/families').createFamilyClient, createFamilyClient);
+const seen = [];
+const server = createServer(async (req, res) => {
+  let body = '';
+  for await (const part of req) body += part;
+  seen.push(JSON.parse(body));
+  res.end('{}');
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+try {
+  const target = '11111111-1111-4111-8111-111111111111';
+  const review = {expectedRevision: 3, expectedWriter: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'};
+  const client = createFamilyClient({token: 'a'.repeat(40), port: server.address().port});
+  for (const action of ['pause', 'resume', 'approve', 'release', 'retire', 'revoke']) {
+    await client.control(target, target, action, review);
+    assert.deepEqual(seen.splice(0), [{target, action, ...(action === 'revoke' ? {} : review)}]);
+  }
+  console.log(process.version, 'installed family controls passed');
+} finally {
+  server.close();
+}
+"""], cwd=consumer, check=True, env=env)
+
+
+def verify_python(work, archive, consumer, executable, build_wheels=None):
+    consumer.mkdir()
+    subprocess.run([executable, "-I", "-m", "venv", "env"], cwd=consumer, check=True)
     python = consumer / "env/bin/python"
-    subprocess.run([python, "-I", "-m", "pip", "install", "--no-index", "--no-deps", wheel],
-                   cwd=consumer, check=True)
+    pip = [python, "-I", "-m", "pip", "install", "--no-index", "--no-cache-dir"]
+    if build_wheels:
+        subprocess.run([*pip, "--find-links", build_wheels, "--require-hashes", "-r",
+                        work / "sdk/python/requirements-build.txt"], cwd=consumer, check=True)
+    subprocess.run([*pip, "--no-deps", "--no-build-isolation", archive], cwd=consumer, check=True)
     subprocess.run([python, "-I", "-c", """
 from hashlib import sha256
 from importlib.metadata import version
@@ -163,7 +203,8 @@ from pathlib import Path
 import sys
 from agoragentic import __version__, client, families
 path = Path(families.__file__).resolve()
-assert path.is_relative_to(Path(sys.prefix).resolve())
+path.relative_to(Path(sys.prefix).resolve())
+print(sys.version.split()[0], "installed family client", __version__)
 assert __version__ == client._SDK_VERSION == version("agoragentic") == sys.argv[1]
 assert sha256(path.read_bytes()).hexdigest() == sys.argv[2]
 """, PYTHON, PINS["sdk/python/src/agoragentic/families.py"]], cwd=consumer, check=True)
@@ -177,7 +218,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tsc", type=Path, required=True)
+    parser.add_argument("--minimum-node", type=Path, required=True)
+    parser.add_argument("--python-consumer", type=Path, action="append", required=True)
+    parser.add_argument("--build-wheels", type=Path, required=True)
     args = parser.parse_args()
+    require(len(args.python_consumer) == 2, "Expected oldest and newest supported Python consumers")
     output = args.output.resolve()
     require(not output.is_relative_to(ROOT), "Choose a new output directory outside the checkout")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -189,7 +234,19 @@ def main():
         stage(work)
         patch = prepare(work)
         verify_node(work, dist, consumer, args.tsc.resolve())
-        verify_python(work, dist, consumer)
+        verify_minimum_node(dist, root / "minimum-node", args.minimum_node.absolute())
+        subprocess.run([sys.executable, "-I", "-m", "build", "--no-isolation", "--outdir", dist],
+                       cwd=work / "sdk/python", check=True)
+        wheel = dist / f"agoragentic-{PYTHON}-py3-none-any.whl"
+        for expected, interpreter in zip(("3.8", "3.14"), args.python_consumer):
+            version = subprocess.check_output([interpreter, "-I", "-c",
+                                               "import sys; print('%s.%s' % sys.version_info[:2])"],
+                                              text=True).strip()
+            require(version == expected, f"Expected Python {expected}, found {version}")
+            verify_python(work, wheel, root / ("wheel-" + expected), interpreter.resolve())
+        verify_python(work, wheel, root / "wheel-build-python", sys.executable)
+        verify_python(work, dist / f"agoragentic-{PYTHON}.tar.gz", root / "sdist", sys.executable,
+                      args.build_wheels.resolve())
         require({p.name for p in dist.iterdir()} == {
             f"agoragentic-{NODE}.tgz", f"agoragentic-{PYTHON}-py3-none-any.whl",
             f"agoragentic-{PYTHON}.tar.gz"}, "Unexpected artifacts")

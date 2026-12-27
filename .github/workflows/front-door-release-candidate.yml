@@ -69,10 +69,32 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup minimum Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '18.0.0'
+
+      - name: Locate minimum Node
+        run: echo "MINIMUM_NODE=$(command -v node)" >> "$GITHUB_ENV"
+
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26.15.1'
+
+      - name: Setup oldest supported Python consumer
+        id: oldest
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.8'
+          update-environment: false
+
+      - name: Setup newest tested Python consumer
+        id: newest
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+          update-environment: false
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -81,7 +103,8 @@ jobs:
 
       - name: Install pinned build and declaration tools
         run: |
-          python -m pip install --require-hashes --only-binary=:all: -r sdk/python/requirements-build.txt
+          python -m pip download --require-hashes --only-binary=:all: -r sdk/python/requirements-build.txt -d "$RUNNER_TEMP/build-wheels"
+          python -m pip install --no-index --find-links "$RUNNER_TEMP/build-wheels" --require-hashes -r sdk/python/requirements-build.txt
           cd "$RUNNER_TEMP"
           npm pack --ignore-scripts typescript@5.9.3
           test "$(openssl dgst -sha512 -binary typescript-5.9.3.tgz | openssl base64 -A)" = "jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="
@@ -94,6 +117,10 @@ jobs:
         run: |
           python scripts/family_sdk_candidates.py \
             --tsc "$RUNNER_TEMP/tools/node_modules/.bin/tsc" \
+            --minimum-node "$MINIMUM_NODE" \
+            --python-consumer "${{ steps.oldest.outputs.python-path }}" \
+            --python-consumer "${{ steps.newest.outputs.python-path }}" \
+            --build-wheels "$RUNNER_TEMP/build-wheels" \
             --output "$RUNNER_TEMP/family-sdks"
 
       - name: Retain tested SDKs and input comparison for review
