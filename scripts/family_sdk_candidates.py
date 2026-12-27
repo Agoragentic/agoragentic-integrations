@@ -215,6 +215,19 @@ assert sha256(path.read_bytes()).hexdigest() == sys.argv[2]
                    cwd=consumer, check=True)
 
 
+def provenance(revision, commit, pull=None):
+    # Read the raw headers so a shallow checkout still records both merge parents.
+    headers = commit.split(b"\n\n", 1)[0].splitlines()
+    tree, = [line[5:].decode("ascii") for line in headers if line.startswith(b"tree ")]
+    parents = [line[7:].decode("ascii") for line in headers if line.startswith(b"parent ")]
+    result = {"source": revision, "source_tree": tree, "parents": parents}
+    if pull is not None:
+        base, head = pull["base"]["sha"], pull["head"]["sha"]
+        require(parents == [base, head], "Unexpected pull request merge parents")
+        result.update(pr_base=base, pr_head=head)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -227,6 +240,11 @@ def main():
     output = args.output.resolve()
     require(not output.is_relative_to(ROOT), "Choose a new output directory outside the checkout")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    commit = subprocess.check_output(["git", "cat-file", "commit", revision], cwd=ROOT)
+    pull = None
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        pull = json.loads(read(Path(os.environ["GITHUB_EVENT_PATH"])))["pull_request"]
+    source = provenance(revision, commit, pull)
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         work, dist, consumer = root / "source", root / "dist", root / "consumer"
@@ -253,7 +271,7 @@ def main():
             f"agoragentic-{PYTHON}.tar.gz"}, "Unexpected artifacts")
         write(dist / "candidate-inputs.diff", patch)
         manifest = {
-            "source": revision, "publish_authorized": False, "node": NODE, "python": PYTHON,
+            **source, "publish_authorized": False, "node": NODE, "python": PYTHON,
             "inputs": PINS, "sha256": {p.name: sha(p) for p in sorted(dist.iterdir())},
         }
         write(dist / "manifest.json", json.dumps(manifest, indent=2) + "\n")

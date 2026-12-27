@@ -9,6 +9,19 @@ import unittest
 import family_sdk_candidates as candidate
 
 
+class ProvenanceTests(unittest.TestCase):
+    def test_merge_identity_survives_shallow_checkout(self):
+        headers = b"tree t\nparent b\nparent h\n\nparent ignored\n"
+        pull = {"base": {"sha": "b"}, "head": {"sha": "h"}}
+        self.assertEqual(candidate.provenance("m", headers, pull), {
+            "source": "m", "source_tree": "t", "parents": ["b", "h"],
+            "pr_base": "b", "pr_head": "h",
+        })
+        for wrong in (b"tree t\nparent h\nparent b", b"tree t\nparent b\nparent old"):
+            with self.assertRaisesRegex(ValueError, "merge parents"):
+                candidate.provenance("m", wrong, pull)
+
+
 class CandidateTests(unittest.TestCase):
     def setUp(self):
         scratch = TemporaryDirectory()
