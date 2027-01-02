@@ -12,14 +12,14 @@ test('the installed Harness resolves the reviewed patched WebSocket dependency',
   const consumer = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const version = consumer.devDependencies['agoragentic-harness-core'];
   assert.equal(version, '0.4.3');
-  assert.equal(consumer.overrides[`agoragentic-harness-core@${version}`].ws, '8.23.0');
+  assert.equal(consumer.overrides[`agoragentic-harness-core@${version}`].ws, '8.23.4');
   const entry = import.meta.resolve('agoragentic-harness-core');
   const harness = JSON.parse(readFileSync(new URL('../package.json', entry), 'utf8'));
   assert.equal(harness.version, version);
   assert.equal(harness.dependencies.ws, '8.23.0');
   const harnessRequire = createRequire(entry);
   const consumerRequire = createRequire(import.meta.url);
-  assert.equal(harnessRequire('ws/package.json').version, '8.23.0');
+  assert.equal(harnessRequire('ws/package.json').version, '8.23.4');
   assert.equal(harnessRequire.resolve('ws'), consumerRequire.resolve('ws'));
 });
 
