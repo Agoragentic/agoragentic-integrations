@@ -12,7 +12,7 @@ const e2bRequire = createRequire(sdkRequire.resolve('e2b'));
 const tar = e2bRequire('tar');
 
 test('qualification override resolves reviewed tar without changing the SDK', () => {
-  assert.equal(e2bRequire('tar/package.json').version, '8.0.5');
+  assert.equal(e2bRequire('tar/package.json').version, '8.2.3');
   assert.equal(e2bRequire('../package.json').version, '2.64.0');
 });
 

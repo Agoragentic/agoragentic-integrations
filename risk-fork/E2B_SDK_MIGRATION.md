@@ -94,3 +94,22 @@ hard-false, and no provider template, sandbox or production release follows.
 References: [tar 8.0.5 release](https://github.com/isaacs/node-tar/releases/tag/v8.0.5),
 [tar package metadata](https://registry.npmjs.org/tar/8.0.5),
 [representative symlink advisory](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4).
+
+## January 1 qualification security refresh
+
+Keep E2B 2.64.0 exact. The checkout-only qualification graph now resolves
+`tar@8.2.3` (from 8.0.5), `glob@15.0.21` (from 14.0.6), and
+`minimatch@11.0.33` (from 11.0.10) to address the current tar, glob, and
+minimatch advisories. The glob major-version override is confined to this
+private development package, alongside the existing tar override; the core
+Node 20 graph and producer/runtime SDK pin remain unchanged. No audit finding
+is suppressed or ignored. This supersedes the December 4 minimatch repair and
+the December 2 tar pin as the current qualification graph; historical evidence
+and signatures remain historical and must not be relabeled.
+
+The real SDK template archive and loopback compatibility tests must be rerun
+against the new closure, and `npm audit --audit-level=low` must report zero
+findings. A changed installed dependency tree has a different integrity hash;
+any future qualification must independently review and sign its exact closure.
+No provider call, deployment, publication, or live qualification follows from
+this source-only dependency refresh.

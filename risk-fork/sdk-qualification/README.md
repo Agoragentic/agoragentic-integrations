@@ -16,9 +16,10 @@ serialization, and envd access-token binding through loopback only. Synthetic
 build/live gate tests make no provider calls. They do not establish live E2B
 qualification or permission to use a provider. See [migration notes](../E2B_SDK_MIGRATION.md).
 
-The checkout-only qualification graph overrides E2B 2.64.0's `tar` dependency to
-exact `8.0.5` to address the upstream tar 7.x advisories. This is a deliberate
-major-version override, not an audit exception. Both packages fit this graph's
+The checkout-only qualification graph keeps E2B exact at 2.64.0 while overriding
+its `tar` dependency to exact `8.2.3` and its `glob` dependency to exact
+`15.0.21` to address the current tar and glob advisories. These are deliberate
+major-version overrides, not audit exceptions. All packages fit this graph's
 Node >=22.19 floor. The core package's optional peer and production closure do
 not inherit this development-root override. Hosts must independently audit and
 qualify their own installed closure; an unmodified E2B install is not repaired
@@ -32,16 +33,15 @@ template or sandbox. Existing closure tests reject changed dependency bytes;
 old signed closure hashes cannot be reused for this changed install.
 
 The locked `e2b -> glob -> minimatch` development closure now resolves
-`minimatch@11.0.10`, the patched release for
-[GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
-This transitive patch fits glob's existing range; it changes neither the E2B
-version nor the core runtime graph and adds no override or audit exception.
-The matcher regression resolves through the actual SDK dependency chain and
-checks default case sensitivity after an own `__proto__` options key, alongside
-the real SDK COPY compatibility tests above. Both full dependency audits remain
-required, including development dependencies and low-severity findings.
-Qualification is local/provider-free only; any previously signed installed
-closure must be independently requalified, not relabeled for these new bytes.
+`glob@15.0.21` and `minimatch@11.0.33`, addressing the current glob and
+minimatch advisories without changing the E2B version or the core runtime
+graph. The matcher regression resolves through the actual SDK dependency chain
+and checks default case sensitivity after an own `__proto__` options key,
+alongside the real SDK COPY compatibility tests above. Both full dependency
+audits remain required, including development dependencies and low-severity
+findings. Qualification is local/provider-free only; any previously signed
+installed closure must be independently requalified, not relabeled for these
+new bytes.
 
 ## Coordinated SDK updates
 
