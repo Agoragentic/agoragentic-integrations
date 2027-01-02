@@ -63,10 +63,11 @@ integrity in the lockfile matches the published archive. The separate
 [August catalog record](../../harness-core/CURRENT_RELEASE_EVIDENCE.json)
 covers 0.4.2 and provides no qualification for this fixture.
 
-Harness Core 0.4.3 declares `ws` at `8.23.0` directly. The consumer retains
-a matching override for Harness Core 0.4.3. The installed-dependency test
-checks both pins and the installed Harness version, then verifies that both resolve
-the same module path and the expected version.
+Harness Core 0.4.3 declares `ws` at `8.23.0` directly. The consumer overrides
+that resolution to exact `8.23.4` for Harness Core 0.4.3 to address the current
+`ws` advisories. The installed-dependency test checks the declared Harness
+version, the consumer override and the installed Harness version, then verifies
+that both resolve the same module path and the patched installed version.
 The fixture still validates the exported proof and receipt schemas.
 
 Strict type checking uses TypeScript 7.1.2 with Claude Agent SDK 0.3.353. The CLI

@@ -1607,7 +1607,7 @@ class AgoragenticClient {
                 headers,
                 body: payload,
                 signal: controller.signal,
-                redirect: hasCredentialHeader || hasClientAttribution ? 'error' : 'follow',
+                redirect: payload !== undefined || hasCredentialHeader || hasClientAttribution ? 'error' : 'follow',
             });
 
             clearTimeout(timeout);

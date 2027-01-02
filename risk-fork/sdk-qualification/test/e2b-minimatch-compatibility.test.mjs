@@ -10,8 +10,8 @@ const globRequire = createRequire(sdkRequire.resolve('glob'));
 const { minimatch } = globRequire('minimatch');
 
 test('SDK glob closure uses the reviewed patched minimatch', () => {
-  assert.equal(sdkRequire('glob/package.json').version, '14.0.6');
-  assert.equal(globRequire('minimatch/package.json').version, '11.0.10');
+  assert.equal(sdkRequire('glob/package.json').version, '15.0.21');
+  assert.equal(globRequire('minimatch/package.json').version, '11.0.33');
 });
 
 test('matcher cache preserves default case sensitivity after own proto options', () => {

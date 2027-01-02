@@ -1,5 +1,13 @@
 # n8n Toolchain Audit
 
+## Security dependency refresh — 2027-01-01
+
+The TypeScript ESLint stack and shared parser remain at 8.76.0. The lock now
+resolves minimatch 11.0.31 (from 11.0.13) and js-yaml 4.4.1 (from 4.3.2) to
+address the open development-dependency advisories. No audit finding is ignored
+or suppressed: the production audit and the strict development audit must both
+remain clean on this graph.
+
 ## Parser and formatter after #721 — 2026-12-25
 
 TypeScript ESLint and the shared parser use 8.76.0 with minimatch 11.0.13.

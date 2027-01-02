@@ -18,7 +18,7 @@
   },
   "overrides": {
     "agoragentic-harness-core@0.4.3": {
-      "ws": "8.23.0"
+      "ws": "8.23.4"
     },
     "@hono/node-server": "2.1.8",
     "@modelcontextprotocol/sdk": "1.32.0",
